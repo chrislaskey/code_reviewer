@@ -18,6 +18,18 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-28: Home in the mobile menu
+
+Commits: this one.
+
+- **What changed**.
+  - Home is the first link in the menu that opens on small screens.
+- **What an app does**.
+  - **Optional**, for an app with a customized `BottomBar.svelte`: after
+    `bin/framework update`, open the menu on a small screen and check
+    that Home comes first. If Home is missing, have the menu render
+    the full list of links from `AppNav.svelte`, including Home.
+
 ## 2026-11-27: pictures on a remote backend
 
 Commits: this one. `docs/design/backend-seam.md`, step 4.
