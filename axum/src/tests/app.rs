@@ -1,4 +1,4 @@
-//! The app's routes: posts, files, communities, the current user and community, and the sync.
+//! The app's routes: posts, comments, files, communities, the current user and community, and the sync.
 
 use super::*;
 
@@ -177,7 +177,7 @@ async fn communities_create_join_leave_and_a_post_in_one() {
         &router,
         Method::POST,
         "/api/sync/backfill",
-        Some(json!({ "community_id": community_id })),
+        Some(json!({ "grant": { "kind": "membership", "community_id": community_id } })),
     )
     .await;
     assert_eq!(status, StatusCode::OK);
@@ -185,7 +185,7 @@ async fn communities_create_join_leave_and_a_post_in_one() {
         &router,
         Method::POST,
         "/api/sync/backfill",
-        Some(json!({ "community_id": MISSING_ID })),
+        Some(json!({ "grant": { "kind": "membership", "community_id": MISSING_ID } })),
     )
     .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
@@ -413,6 +413,45 @@ async fn posts_delete() {
     let (status, _) = get(&router, &path).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     let (status, _) = send(&router, Method::DELETE, &path, None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn comments_create_list_update_and_delete() {
+    let (router, post) = test_router_with_a_post().await;
+    let post_id = post["post"]["id"].as_str().unwrap();
+    let comments_path = format!("/api/posts/{post_id}/comments");
+    let (status, created) = send(
+        &router,
+        Method::POST,
+        &comments_path,
+        Some(json!({ "body": "a comment" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(created["body"], json!("a comment"));
+
+    let (status, listed) = get(&router, &comments_path).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(listed[0]["comment"], created);
+    assert_eq!(listed[0]["owner"]["name"], json!("alice"));
+
+    let path = format!("/api/comments/{}", created["id"].as_str().unwrap());
+    let (status, updated) = send(
+        &router,
+        Method::PUT,
+        &path,
+        Some(json!({ "body": "edited" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(updated["version"], json!(2));
+
+    let (status, _) = send(&router, Method::DELETE, &path, None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, _) = get(&router, &path).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _) = get(&router, &format!("/api/posts/{MISSING_ID}/comments")).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 

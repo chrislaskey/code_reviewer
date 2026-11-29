@@ -12,6 +12,7 @@ use app_core::accounts::AccountError;
 use app_core::accounts::online::OnlineError;
 use app_core::accounts::preferences::PreferenceError;
 use app_core::app::avatars::AvatarError;
+use app_core::app::comments::CommentError;
 use app_core::app::communities::CommunityError;
 use app_core::app::current_community::CurrentCommunityError;
 use app_core::app::files::FileError;
@@ -81,6 +82,7 @@ macro_rules! from_message {
 
 from_message!(
     AccountError,
+    CommentError,
     ConflictError,
     CurrentCommunityError,
     DeviceAccountsError,

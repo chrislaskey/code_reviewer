@@ -776,6 +776,7 @@ mod tests {
     use crate::database::with_each_database;
     use crate::services::storage::Storage;
     use crate::services::web_server::InProcess;
+    use crate::sync::grants::Grant;
     use crate::sync::tests::user_with_token;
     use crate::sync::{self, BackfillRequest, PullRequest, SyncError};
 
@@ -1118,14 +1119,16 @@ mod tests {
                 &server,
                 &bob,
                 BackfillRequest {
-                    community_id: cooking,
+                    grant: Grant::Membership {
+                        community_id: cooking,
+                    },
                     after: None,
                     limit: None,
                 },
             )
             .await
             .expect_err("not his");
-            assert!(matches!(error, SyncError::NotAMember { .. }));
+            assert!(matches!(error, SyncError::GrantMissing { .. }));
             let error = files::content_url(&server, &bob, cookings.id, false)
                 .await
                 .expect_err("not his");

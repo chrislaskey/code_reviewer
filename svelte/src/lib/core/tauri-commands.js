@@ -580,6 +580,34 @@ export function postsDelete(id) {
   return invoke("posts_delete", { id });
 }
 
+// Comments are online: each call asks the server at once.
+
+/** @param {string} postId */
+export function commentsList(postId) {
+  return invoke("comments_list", { postId });
+}
+
+/**
+ * @param {string} postId
+ * @param {string} body
+ */
+export function commentsCreate(postId, body) {
+  return invoke("comments_create", { postId, body });
+}
+
+/**
+ * @param {string} id
+ * @param {string} body
+ */
+export function commentsUpdate(id, body) {
+  return invoke("comments_update", { id, body });
+}
+
+/** @param {string} id */
+export function commentsDelete(id) {
+  return invoke("comments_delete", { id });
+}
+
 /** One sync now: the report, or the error as the message. */
 export function syncRun() {
   return invoke("sync_run");

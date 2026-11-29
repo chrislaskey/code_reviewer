@@ -11,6 +11,7 @@ use crate::data::app_events::EventKind;
 use crate::data::app_users::User;
 use crate::deployment::Deployment;
 use crate::services::backend::{BackendError, RemoteBackend};
+use crate::sync::grants::Grant;
 use crate::sync::{
     BackfillRequest, Page, PullRequest, PushRequest, PushResponse, SyncError, bytes,
 };
@@ -54,9 +55,9 @@ pub(super) async fn backfill(
     user: &User,
     request: BackfillRequest,
 ) -> Result<Page, SyncError> {
-    let community_id = request.community_id;
+    let grant = request.grant;
     let request = with_actor(user, &request)?;
-    call(backend, "sync/backfill", &request, Some(community_id)).await
+    call(backend, "sync/backfill", &request, Some(grant)).await
 }
 
 /// The request with the user it is for, as `actor_id`.
@@ -73,19 +74,19 @@ async fn call<Answer: serde::de::DeserializeOwned>(
     backend: &RemoteBackend,
     operation: &str,
     request: &Value,
-    community_id: Option<Uuid>,
+    grant: Option<Grant>,
 ) -> Result<Answer, SyncError> {
     backend
         .call(operation, request)
         .await
-        .map_err(|error| sync_error(error, community_id))
+        .map_err(|error| sync_error(error, grant))
 }
 
 /// Sync's error for each code the protocol gives it.
-fn sync_error(error: BackendError, community_id: Option<Uuid>) -> SyncError {
-    match (error.code(), community_id) {
+fn sync_error(error: BackendError, grant: Option<Grant>) -> SyncError {
+    match (error.code(), grant) {
         (Some("invalid_continuation"), _) => SyncError::InvalidContinuation,
-        (Some("not_a_member"), Some(community_id)) => SyncError::NotAMember { community_id },
+        (Some("grant_missing"), Some(grant)) => SyncError::GrantMissing { grant },
         _ => SyncError::Backend(error),
     }
 }

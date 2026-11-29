@@ -161,9 +161,11 @@ defmodule Core.SyncTest do
     gardening = personal_community(alice)
     file_id = push_file(alice, gardening, "roses.txt")
 
-    assert {:error, :not_a_member} = Sync.backfill(bob, %{"community_id" => gardening})
+    grant = %{"kind" => "membership", "community_id" => gardening}
+    assert {:error, :grant_missing} = Sync.backfill(bob, %{"grant" => grant})
+    assert {:error, {:invalid, _}} = Sync.backfill(bob, %{"grant" => %{"kind" => "friendship"}})
     {:ok, _membership} = Memberships.create(bob, gardening)
-    {:ok, page} = Sync.backfill(bob, %{"community_id" => gardening})
+    {:ok, page} = Sync.backfill(bob, %{"grant" => grant})
     assert ids_of(page["rows"], "app_files") == [file_id]
     assert page["cursor"] == nil
 

@@ -112,7 +112,7 @@ msgstr ""
 msgid "Save picture"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:28
+#: src/posts/PostsShowPage.svelte:30
 #: src/posts/components/PostsForm.svelte:47
 msgid "Post"
 msgstr ""
@@ -120,29 +120,35 @@ msgstr ""
 #: src/files/FilesIndexPage.svelte:112
 #: src/files/FilesShowPage.svelte:66
 #: src/posts/PostsIndexPage.svelte:20
-#: src/posts/PostsShowPage.svelte:32
+#: src/posts/PostsShowPage.svelte:34
 #, javascript-format
 msgid "in ${ communityNames }"
 msgstr ""
 
 #: src/communities/CommunitiesShowPage.svelte:44
 #: src/files/FilesShowPage.svelte:90
-#: src/posts/PostsShowPage.svelte:35
+#: src/posts/PostsShowPage.svelte:37
 msgid "Edit"
 msgstr ""
 
 #: src/communities/CommunitiesShowPage.svelte:47
 #: src/files/FilesShowPage.svelte:92
-#: src/posts/PostsShowPage.svelte:37
+#: src/posts/PostsShowPage.svelte:39
+#: src/posts/components/PostsComments.svelte:56
 msgid "Delete"
 msgstr ""
 
+#: src/posts/PostsShowPage.svelte:40
+#: src/posts/components/PostsComments.svelte:48
+msgid "Comments"
+msgstr ""
+
 #: src/posts/PostsNewPage.svelte:47
-#: src/posts/PostsShowPage.svelte:39
+#: src/posts/PostsShowPage.svelte:43
 msgid "Back to posts"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:18
+#: src/posts/PostsShowPage.svelte:20
 msgid "Delete this post?"
 msgstr ""
 
@@ -185,6 +191,27 @@ msgstr ""
 #: src/files/components/FilesCommunitiesField.svelte:39
 #: src/posts/components/PostsForm.svelte:49
 msgid "In"
+msgstr ""
+
+#: src/posts/components/PostsComments.svelte:49
+msgid "Comments need a connection."
+msgstr ""
+
+#: src/posts/components/PostsComments.svelte:57
+msgid "No comments yet."
+msgstr ""
+
+#: src/posts/components/PostsComments.svelte:59
+#: src/posts/components/PostsComments.svelte:60
+msgid "Add a comment"
+msgstr ""
+
+#: src/posts/components/PostsComments.svelte:62
+msgid "Comment"
+msgstr ""
+
+#: src/posts/components/PostsComments.svelte:38
+msgid "Delete this comment?"
 msgstr ""
 
 #: src/lib/router.js:76
@@ -509,24 +536,24 @@ msgstr ""
 msgid "The upload could not reach the storage; try again"
 msgstr ""
 
-#: src/lib/core/http-api.js:555
+#: src/lib/core/http-api.js:584
 #, javascript-format
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:748
+#: src/lib/core/http-api.js:777
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:752
+#: src/lib/core/http-api.js:781
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:756
+#: src/lib/core/http-api.js:785
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
-#: src/lib/core/http-api.js:574
+#: src/lib/core/http-api.js:603
 msgid "Could not copy the image"
 msgstr ""
 

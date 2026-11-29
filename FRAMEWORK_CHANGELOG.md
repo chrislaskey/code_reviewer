@@ -18,6 +18,54 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-29: backfills keyed by grant
+
+Commits: this one. See "Audience and grants" in `docs/design/sync-modes.md`.
+
+- **What changed**.
+  - `sync::grants::Grant` names what lets a user see others' rows. A
+    membership is the only kind: `Grant::Membership { community_id }`.
+  - `app_sync_backfills` is keyed by `(grant_kind, grant_id)`, in its
+    baseline migration, in place of `community_id`.
+  - `POST /api/sync/backfill` and the backend's `sync/backfill` take
+    `{"grant": {"kind": "membership", "community_id"}}` in place of
+    `community_id`. A grant the user does not hold is
+    `SyncError::GrantMissing`, a 403, `grant_missing` from a remote
+    backend. It was `NotAMember`.
+- **What an app does**.
+  - **Required**: `bin/reset` the server's database and the devices',
+    since a baseline migration changed. With `core_elixir/`, also
+    `mix database.reset` there.
+  - **Required**, for an app with a remote backend of its own: take
+    the grant in `sync/backfill` and answer `403 grant_missing`, as
+    `core_elixir/lib/core/sync.ex` does.
+
+## 2026-11-29: comments, an online table
+
+Commits: this one. See "Build order", step 4, in `docs/design/sync-modes.md`.
+
+- **What changed**.
+  - Comments on posts, part of the posts example: `app_comments`, an
+    online table listed in `core/src/app/online_tables.rs`. No device
+    holds a comment. A device reads them from the server and sends
+    each write to it at once. A local user sees the "needs an account"
+    notice instead.
+  - `sync::online_reads::get` reads an online table on a device, from
+    the API path the browser reads.
+  - `WebServer` holds an `OnlineRequests`, with `push` and `get`. It
+    was an `OnlinePush`.
+  - `online_writes::send` answers the server's row or none, for an
+    event that removed its row.
+  - The purge removes the events of missing rows for online tables too.
+- **What an app does**.
+  - **Required**, for an app that deleted the posts example: delete the
+    comments with it. The files and lines to take out are under "How
+    an app deletes an example" in `docs/design/examples-delete.md`.
+  - **Required**, for an app that calls `online_writes::send`: it
+    answers an `Option<TableRow>` now.
+  - **Optional**: make a table of the app's online, as
+    `core/src/app/comments.rs` does, listed in `online_tables.rs`.
+
 ## 2026-11-29: sync modes and online writes
 
 Commits: this one. See `docs/design/sync-modes.md`.

@@ -31,6 +31,7 @@ use crate::sync::TableRow;
 use crate::sync::VersionRange;
 use crate::sync::event_table::{EventTable, Mode, Owner};
 use crate::sync::events::{self, Answer, AnswerStatus};
+use crate::sync::grants::Grant;
 use crate::sync::synced_table::{LocalCreate, SyncedTable, SyncedTableServer, TableError};
 use crate::sync::tables;
 
@@ -550,7 +551,7 @@ impl SyncedTable for Synced {
     }
 
     /// A live membership of the device's user that the device did not
-    /// have, or had left, records the community to backfill.
+    /// have, or had left, records its grant to backfill.
     async fn apply_server_row(
         &self,
         tx: &mut Transaction,
@@ -567,7 +568,10 @@ impl SyncedTable for Synced {
             });
         let written = apply_server_row(tx, &row.row).await?;
         if written && joined {
-            app_sync_backfills::create(&mut *tx, incoming.community_id).await?;
+            let grant = Grant::Membership {
+                community_id: incoming.community_id,
+            };
+            app_sync_backfills::create(&mut *tx, grant).await?;
         }
         Ok(written)
     }

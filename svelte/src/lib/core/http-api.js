@@ -443,6 +443,35 @@ export function postsDelete(id) {
 }
 
 /** @param {string} id */
+const commentPath = (id) => `/api/comments/${encodeURIComponent(id)}`;
+
+/** @param {string} postId */
+export function commentsList(postId) {
+  return send("GET", `${postPath(postId)}/comments`);
+}
+
+/**
+ * @param {string} postId
+ * @param {string} body
+ */
+export function commentsCreate(postId, body) {
+  return send("POST", `${postPath(postId)}/comments`, { body });
+}
+
+/**
+ * @param {string} id
+ * @param {string} body
+ */
+export function commentsUpdate(id, body) {
+  return send("PUT", commentPath(id), { body });
+}
+
+/** @param {string} id */
+export function commentsDelete(id) {
+  return send("DELETE", commentPath(id));
+}
+
+/** @param {string} id */
 const filePath = (id) => `/api/files/${encodeURIComponent(id)}`;
 
 /**

@@ -184,11 +184,12 @@ sqlx refuses a database with an applied migration that is missing.
    globs.
 2. Take its lines out of the seams:
    - `core/src/app.rs` and `core/src/data/mod.rs`: its modules.
-   - `core/src/app/synced_tables.rs`: its tables.
+   - `core/src/app/synced_tables.rs` and `online_tables.rs`: its
+     tables. Comments, in `online_tables.rs`, go with posts.
    - `axum/src/app.rs`, `axum/src/router.rs`: its module and routes.
    - `axum/src/api_error.rs`, `tauri/src/command_error.rs`: its errors.
    - `axum/src/tests/app.rs`, `axum/src/tests/router.rs`: its tests,
-     and `test_router_with_a_post` for posts.
+     and `test_router_with_a_post` for posts, with the comments test.
    - `tauri/src/app.rs`, `tauri/src/lib.rs`: its module and commands.
      For files also the `files` URI scheme, `quick_picker::register`,
      and the `clipboard`, `macos` and `quick_picker` modules.

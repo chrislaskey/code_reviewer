@@ -77,8 +77,8 @@ pub async fn run(deployment: &Deployment, now: DateTime<Utc>) -> Result<PurgeRep
 
     let mut tx = deployment.begin().await?;
     let mut events = 0;
-    for synced in tables::list() {
-        events += app_events::maintenance::delete_of_missing_rows(&mut tx, synced.table()).await?;
+    for table in tables::list_event_tables() {
+        events += app_events::maintenance::delete_of_missing_rows(&mut tx, table.table()).await?;
     }
     removed.insert("app_events".to_string(), events);
     let expired_tokens = accounts_tokens::delete_expired(&mut tx, now).await?;

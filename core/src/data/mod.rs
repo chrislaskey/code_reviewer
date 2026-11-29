@@ -21,6 +21,7 @@ pub mod accounts_stripe_events;
 pub mod accounts_subscriptions;
 pub mod accounts_tokens;
 pub mod accounts_users;
+pub mod app_comments;
 pub mod app_communities;
 pub mod app_events;
 pub mod app_files;

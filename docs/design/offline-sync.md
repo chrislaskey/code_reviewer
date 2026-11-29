@@ -334,11 +334,13 @@ takes them away. So, as in Phoenix:
   brought along for another row does not advance it.
 - **Joining is the device asking for everything in that community.** When
   a device applies a live membership of its own user that it did not
-  have, or had left, it records the community in `app_sync_backfills` and,
-  after the pull, asks `POST /api/sync/backfill` for every live post row
-  in the community, paged, with the same rows brought along, until the
-  last page, then forgets the community. A backfill cut short by the
-  network is asked for again on the next sync.
+  have, or had left, it records the membership's grant in
+  `app_sync_backfills` and, after the pull, asks `POST /api/sync/backfill`
+  for every live post row in the community, paged, with the same rows
+  brought along, until the last page, then forgets the grant. A backfill
+  cut short by the network is asked for again on the next sync. A
+  membership is the one kind of grant, see "Audience and grants" in
+  `sync-modes.md`.
 - **Leaving and removal are one local prune.** After the pull and the
   backfills, a device deletes every post it does not own that is in no
   community its user is a live member of, and the rows under them go
@@ -366,8 +368,8 @@ POST /api/sync/pull
       "resync": false}
 
 POST /api/sync/backfill
-  {"community_id": "...", "after": {...} | null, "limit": 200}
-  -> the same page, of the community's live post rows; 403 for a community the user is not in
+  {"grant": {"kind": "membership", "community_id": "..."}, "after": {...} | null, "limit": 200}
+  -> the same page, of the rows the grant grants: the community's live post rows; 403 for a grant the user does not hold
 ```
 
 A push applies the events in the order given, each in its own transaction.
@@ -427,7 +429,7 @@ As the user signed in, with the device's token:
 2. **Pull** pages from the stored cursor until `next` is empty, upserting
    each row unless it has a pending event, and storing `cursor` after each
    page. A page that says `resync` starts over, see below.
-3. **Backfill** each community in `app_sync_backfills`, page by page.
+3. **Backfill** each grant in `app_sync_backfills`, page by page.
 4. **Prune** the posts the user no longer sees.
 5. **Upload** the bytes of the files held back, then push their events.
    Last, so nothing else waits on bytes.

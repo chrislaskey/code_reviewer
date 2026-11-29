@@ -82,13 +82,21 @@ defmodule Core.Sync do
     end)
   end
 
-  @doc "Lists the live rows of a community the actor is in, with its own continuation."
+  @doc """
+  Lists the live rows a grant the actor holds grants, with its own
+  continuation. A membership, of a community, is the only kind.
+  """
   def backfill(actor_id, request) do
-    community_id = request["community_id"]
+    case request["grant"] do
+      %{"kind" => "membership", "community_id" => community_id} -> backfill_community(actor_id, community_id, request)
+      _ -> {:error, {:invalid, %{"grant" => ["is not a grant this backend has"]}}}
+    end
+  end
 
+  defp backfill_community(actor_id, community_id, request) do
     snapshot(fn ->
       if is_nil(AppUsersCommunities.get_live(actor_id, community_id)) do
-        {:error, :not_a_member}
+        {:error, :grant_missing}
       else
         feed = AppSyncVersions.get()
         scan = %{"community" => community_id}

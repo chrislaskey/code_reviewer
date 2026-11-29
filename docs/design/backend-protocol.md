@@ -32,7 +32,7 @@ them `501 not_implemented`.
 | --- | --- |
 | 400 | `invalid` (with `fields`), `invalid_continuation` |
 | 401 | `unauthorized` (a wrong service token), `unknown_token` |
-| 403 | `not_a_member` |
+| 403 | `not_a_member`, `grant_missing` |
 | 404 | `not_found` |
 | 409 | `exists`, `full` |
 | 410 | `account_deleted` |
@@ -450,10 +450,14 @@ The rows a user sees:
 
 Deleted rows go out like any other, as tombstones.
 
-**`sync/backfill`** (sample). The same `Page`, of the live rows of
-`app_files_communities` in one community, with their parents. The
-answer is `403 not_a_member` when the actor has no live membership of
-it. Its continuation is its own. It never carries a `cursor`.
+**`sync/backfill`** (sample). `{"actor_id", "grant", "after",
+"limit"}` → the same `Page`, of the live rows the grant grants, with
+their parents. A grant is `{"kind": "membership", "community_id"}`, the
+only kind, which grants the live rows of `app_files_communities` in the
+community. The answer is `403 grant_missing` when the actor does not
+hold the grant, a live membership of it, and `400 invalid` for a kind
+the backend does not have. Its continuation is its own. It never
+carries a `cursor`. See "Audience and grants" in `sync-modes.md`.
 
 ### Communities and memberships
 

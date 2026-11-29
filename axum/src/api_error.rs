@@ -20,6 +20,7 @@ use app_core::accounts::store_transactions::StoreTransactionError;
 use app_core::accounts::stripe_events::StripeEventError;
 use app_core::accounts::subscriptions::SubscriptionError;
 use app_core::app::avatars::AvatarError;
+use app_core::app::comments::CommentError;
 use app_core::app::communities::CommunityError;
 use app_core::app::current_community::CurrentCommunityError;
 use app_core::app::files::FileError;
@@ -110,6 +111,28 @@ impl From<PostError> for ApiError {
             PostError::Community(error) => return ApiError::from_post_community(error),
             PostError::Record(error) => return ApiError::from_record(error),
             PostError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<CommentError> for ApiError {
+    fn from(error: CommentError) -> Self {
+        let status = match &error {
+            CommentError::NotFound { .. } | CommentError::PostNotFound { .. } => {
+                StatusCode::NOT_FOUND
+            }
+            CommentError::NotOwner => StatusCode::FORBIDDEN,
+            CommentError::Conflict(_) => StatusCode::CONFLICT,
+            CommentError::Validation(_) | CommentError::Invalid(_) | CommentError::Rejected(_) => {
+                StatusCode::UNPROCESSABLE_ENTITY
+            }
+            CommentError::Record(error) => return ApiError::from_record(error),
+            // Online reads and writes are a device's; the server answers its own
+            CommentError::User(_)
+            | CommentError::OnlineRead(_)
+            | CommentError::OnlineWrite(_)
+            | CommentError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())
     }
@@ -449,7 +472,9 @@ impl From<SyncError> for ApiError {
             SyncError::Unauthorized => ApiError::new(StatusCode::UNAUTHORIZED, error.to_string()),
             SyncError::AccountDeleted => ApiError::account_deleted(),
             SyncError::Backend(error) => ApiError::from_backend(&error),
-            SyncError::NotAMember { .. } => ApiError::new(StatusCode::FORBIDDEN, error.to_string()),
+            SyncError::GrantMissing { .. } => {
+                ApiError::new(StatusCode::FORBIDDEN, error.to_string())
+            }
             SyncError::ProtocolVersion(_) => {
                 ApiError::new(StatusCode::UPGRADE_REQUIRED, error.to_string())
             }

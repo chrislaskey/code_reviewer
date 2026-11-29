@@ -1,4 +1,5 @@
-<!-- One post, at /posts/:id, with its Edit and Delete for its owner -->
+<!-- One post, at /posts/:id, with its Edit and Delete for its owner, and
+     its comments, which a local user has none of -->
 <script>
   import { t } from "ttag";
   import { dateTimeFormat } from "../lib/formats.js";
@@ -10,6 +11,8 @@
   import { navigateToUrl, pathParams } from "../lib/router.js";
   import { postsEditUrl, postsIndexUrl } from "../lib/routes.js";
   import { Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
+  import AccountsNeeded from "../lib/AccountsNeeded.svelte";
+  import PostsComments from "./components/PostsComments.svelte";
 
   const id = pathParams().id;
   const shown = loaded(() => postsGet(id), { reloadOnSync: true });
@@ -47,6 +50,12 @@
         <Button size="sm" href={postsEditUrl(post.id)}>{t`Edit`}</Button>
         <Button size="sm" variant="ghost" onclick={remove}>{t`Delete`}</Button>
       </div>
+    {/if}
+    {#if currentUser.value?.kind === "local"}
+      <Heading>{t`Comments`}</Heading>
+      <AccountsNeeded kind="local" />
+    {:else}
+      <PostsComments postId={post.id} />
     {/if}
   {/if}
 

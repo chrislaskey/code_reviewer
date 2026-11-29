@@ -1,9 +1,9 @@
 //! The web server, as a device reaches it: the `Transport` a sync and a
 //! sign-in go through, with the device's token. `Http` is the real one,
 //! behind the `sync-http` feature, for the apps; `InProcess` calls the
-//! server's own functions in this process, for tests. `WebServer` is a
-//! transport as the device's `Deployment` keeps it, for its online
-//! writes.
+//! server's own functions in this process, for tests. `WebServer` is what the
+//! device's `Deployment` keeps, for what it asks at once: its online
+//! writes and reads.
 
 use crate::accounts::{self, AccountError, Session};
 #[cfg(feature = "sync-http")]
@@ -24,9 +24,9 @@ use crate::sync::{self, BackfillRequest, Page, PullRequest, PushRequest, PushRes
 #[cfg(feature = "sync-http")]
 use crate::sync::{PROTOCOL_VERSION, PROTOCOL_VERSION_HEADER};
 use async_trait::async_trait;
+use serde::de::DeserializeOwned;
 #[cfg(feature = "sync-http")]
 use serde::{Deserialize, Serialize};
-#[cfg(feature = "sync-http")]
 use serde_json::Value;
 use std::fmt;
 use std::future::Future;
@@ -89,51 +89,67 @@ pub trait Transport {
     ) -> impl Future<Output = Result<(), SyncError>> + Send;
 }
 
-/// The push of a transport, as an online write sends its event at once,
-/// see `sync::online_writes`.
+/// What a device asks of the web server at once rather than syncing:
+/// an online write's event, see `sync::online_writes`, and an online
+/// table's read, see `sync::online_reads`.
 #[async_trait]
-pub trait OnlinePush: Send + Sync {
-    async fn push_online(
-        &self,
-        token: &str,
-        request: PushRequest,
-    ) -> Result<PushResponse, SyncError>;
+pub trait OnlineRequests: Send + Sync {
+    /// Pushes the events now, as a sync's push does.
+    async fn push(&self, token: &str, request: PushRequest) -> Result<PushResponse, SyncError>;
+
+    /// The JSON answer of a GET of the API's path, as the token's user.
+    async fn get(&self, token: &str, path: &str) -> Result<Value, SyncError>;
 }
 
+#[cfg(feature = "sync-http")]
 #[async_trait]
-impl<T: Transport + Send + Sync> OnlinePush for T {
-    async fn push_online(
-        &self,
-        token: &str,
-        request: PushRequest,
-    ) -> Result<PushResponse, SyncError> {
-        self.push(Some(token), request).await
+impl OnlineRequests for Http {
+    async fn push(&self, token: &str, request: PushRequest) -> Result<PushResponse, SyncError> {
+        Transport::push(self, Some(token), request).await
+    }
+
+    async fn get(&self, token: &str, path: &str) -> Result<Value, SyncError> {
+        self.json(reqwest::Method::GET, token, path, None).await
     }
 }
 
 /// A server deployment in this process, as a test's device reaches it.
+/// It has no routes, so it answers no read.
 #[async_trait]
-impl OnlinePush for Deployment {
-    async fn push_online(
-        &self,
-        token: &str,
-        request: PushRequest,
-    ) -> Result<PushResponse, SyncError> {
+impl OnlineRequests for Deployment {
+    async fn push(&self, token: &str, request: PushRequest) -> Result<PushResponse, SyncError> {
         InProcess { server: self }.push(Some(token), request).await
+    }
+
+    async fn get(&self, _token: &str, path: &str) -> Result<Value, SyncError> {
+        Err(SyncError::Transport(format!(
+            "a server in this process has no route {path}"
+        )))
     }
 }
 
-/// The web server a device's `Deployment` keeps, for its online writes.
+/// The web server a device's `Deployment` keeps, for what it asks at
+/// once.
 #[derive(Clone)]
-pub struct WebServer(Arc<dyn OnlinePush>);
+pub struct WebServer(Arc<dyn OnlineRequests>);
 
 impl WebServer {
-    pub fn new(push: impl OnlinePush + 'static) -> WebServer {
-        WebServer(Arc::new(push))
+    pub fn new(requests: impl OnlineRequests + 'static) -> WebServer {
+        WebServer(Arc::new(requests))
     }
 
     pub async fn push(&self, token: &str, request: PushRequest) -> Result<PushResponse, SyncError> {
-        self.0.push_online(token, request).await
+        self.0.push(token, request).await
+    }
+
+    /// The answer of a GET of the API's path, as the token's user.
+    pub async fn get<Answer: DeserializeOwned>(
+        &self,
+        token: &str,
+        path: &str,
+    ) -> Result<Answer, SyncError> {
+        let answer = self.0.get(token, path).await?;
+        serde_json::from_value(answer).map_err(|error| SyncError::Malformed(error.to_string()))
     }
 }
 
@@ -537,18 +553,12 @@ impl Http {
             return Err(protocol_version_error(response).await);
         }
         if status == reqwest::StatusCode::FORBIDDEN && path == "/api/sync/backfill" {
-            // This endpoint returns 403 when the caller is no longer a member.
-            let community_id = serde_json::to_value(request)
+            // This endpoint returns 403 when the caller no longer holds the grant.
+            let grant = serde_json::to_value(request)
                 .ok()
-                .and_then(|request| {
-                    request["community_id"]
-                        .as_str()
-                        .and_then(|id| uuid::Uuid::parse_str(id).ok())
-                })
-                .ok_or_else(|| {
-                    SyncError::Malformed("a backfill without a community id".to_string())
-                })?;
-            return Err(SyncError::NotAMember { community_id });
+                .and_then(|request| serde_json::from_value(request["grant"].clone()).ok())
+                .ok_or_else(|| SyncError::Malformed("a backfill without a grant".to_string()))?;
+            return Err(SyncError::GrantMissing { grant });
         }
         if !status.is_success() {
             let answer: Option<ErrorAnswer> = response.json().await.ok();

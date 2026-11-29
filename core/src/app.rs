@@ -2,6 +2,7 @@
 //! Their records are under `data`.
 
 pub mod avatars;
+pub mod comments;
 pub mod communities;
 pub mod current_community;
 pub mod features;

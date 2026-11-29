@@ -1,0 +1,742 @@
+//! Comments: some text on a post, by its user, seen by whoever sees the
+//! post. An online table, see `docs/design/sync-modes.md`: no device
+//! holds it, so a device reads comments from the server and sends each
+//! write to it at once, `sync::online_reads` and `sync::online_writes`.
+//! A local user has no server, so has no comments.
+//!
+//! Every write is an event, applied on the server by `apply_in`, which
+//! records it, as a pushed event of a synced table is. The user acting
+//! owns what they create, and may change or delete only what they own.
+//! A delete removes the row.
+
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use thiserror::Error;
+use uuid::Uuid;
+
+use crate::app::users::{self, UserError};
+use crate::data::app_comments::{self, AcceptedComment, Comment, CommentInvalid, TABLE};
+use crate::data::app_events::{self, Conflicts, Event, EventKind, Fields};
+use crate::data::app_posts;
+use crate::data::app_users::User;
+use crate::database::Transaction;
+use crate::deployment::{Deployment, Role, now};
+use crate::helpers::json;
+use crate::sync::event_table::{EventTable, Mode, Owner};
+use crate::sync::events::{self, Answer, AnswerStatus};
+use crate::sync::online_reads::{self, OnlineReadError};
+use crate::sync::online_writes::{self, OnlineWriteError};
+use crate::sync::synced_table::TableError;
+use crate::sync::{self, TableRow};
+
+/// The fields an event may set when it creates a comment.
+const CREATE_FIELDS: &[&str] = &["post_id", "body"];
+/// The fields an event may change on a comment. Setting `deleted_at`
+/// deletes it.
+const UPDATE_FIELDS: &[&str] = &["body", "deleted_at"];
+
+/// A comment as the pages show it: with who wrote it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CommentWithOwner {
+    pub comment: Comment,
+    pub owner: User,
+}
+
+#[derive(Debug, Error)]
+pub enum CommentError {
+    #[error("comment {id} not found")]
+    NotFound { id: Uuid },
+    #[error("post {id} not found")]
+    PostNotFound { id: Uuid },
+    #[error(transparent)]
+    Validation(#[from] CommentInvalid),
+    #[error("only the owner can change a comment")]
+    NotOwner,
+    #[error("{0}")]
+    Invalid(String),
+    #[error("the change was refused: {0}")]
+    Rejected(String),
+    /// Someone changed the comment first; the server kept their value.
+    #[error("Someone else changed this first, and their change was kept")]
+    Conflict(Conflicts),
+    #[error(transparent)]
+    User(#[from] UserError),
+    #[error(transparent)]
+    OnlineRead(#[from] OnlineReadError),
+    #[error(transparent)]
+    OnlineWrite(#[from] OnlineWriteError),
+    #[error(transparent)]
+    Record(#[from] crate::sync::events::RecordError),
+    #[error("database error: {0}")]
+    Database(#[from] sqlx::Error),
+}
+
+impl From<serde_json::Error> for CommentError {
+    fn from(error: serde_json::Error) -> CommentError {
+        CommentError::Invalid(error.to_string())
+    }
+}
+
+/// The comments on a post the user sees, oldest first, each with its
+/// owner.
+pub async fn list(
+    deployment: &Deployment,
+    user: &User,
+    post_id: Uuid,
+) -> Result<Vec<CommentWithOwner>, CommentError> {
+    if asks_the_server(deployment).await? {
+        let path = format!("/api/posts/{post_id}/comments");
+        return Ok(online_reads::get(deployment, &path).await?);
+    }
+    let mut tx = deployment.begin().await?;
+    if app_posts::get(&mut tx, user.id, post_id).await?.is_none() {
+        return Err(CommentError::PostNotFound { id: post_id });
+    }
+    let comments = app_comments::list_of_post(&mut tx, post_id).await?;
+    let listed = with_owners(&mut tx, comments).await?;
+    tx.commit().await?;
+    Ok(listed)
+}
+
+/// One comment the user sees, by its id, with its owner.
+pub async fn get(
+    deployment: &Deployment,
+    user: &User,
+    id: Uuid,
+) -> Result<CommentWithOwner, CommentError> {
+    if asks_the_server(deployment).await? {
+        let path = format!("/api/comments/{id}");
+        return Ok(online_reads::get(deployment, &path).await?);
+    }
+    let mut tx = deployment.begin().await?;
+    let comment = get_visible(&mut tx, user, id).await?;
+    let mut listed = with_owners(&mut tx, vec![comment]).await?;
+    tx.commit().await?;
+    listed.pop().ok_or(CommentError::NotFound { id })
+}
+
+/// Writes a new comment of the user's on a post they see.
+pub async fn create(
+    deployment: &Deployment,
+    user: &User,
+    post_id: Uuid,
+    body: &str,
+) -> Result<Comment, CommentError> {
+    let body = app_comments::checked_body(body)?;
+    let event = Event::create(
+        TABLE,
+        Uuid::now_v7(),
+        json::object_fields(json!({ "post_id": post_id, "body": body })),
+        now(),
+    );
+    written(deployment, user, event).await?.comment()
+}
+
+/// Writes a new body over the user's comment.
+pub async fn update(
+    deployment: &Deployment,
+    user: &User,
+    id: Uuid,
+    body: &str,
+) -> Result<Comment, CommentError> {
+    let body = app_comments::checked_body(body)?;
+    let comment = get_own(deployment, user, id).await?;
+    if comment.body == body {
+        return Ok(comment);
+    }
+    let event = Event::update(
+        TABLE,
+        id,
+        comment.version,
+        json::object_fields(json!({ "body": comment.body })),
+        json::object_fields(json!({ "body": body })),
+        now(),
+    );
+    written(deployment, user, event).await?.comment()
+}
+
+/// Deletes the user's comment, which removes its row.
+pub async fn delete(deployment: &Deployment, user: &User, id: Uuid) -> Result<(), CommentError> {
+    let comment = get_own(deployment, user, id).await?;
+    let event = Event::update(
+        TABLE,
+        id,
+        comment.version,
+        json::object_fields(json!({ "deleted_at": null })),
+        json::object_fields(json!({ "deleted_at": now() })),
+        now(),
+    );
+    written(deployment, user, event).await?.checked()
+}
+
+/// Whether this deployment asks the server for comments: a device does,
+/// but a local user's, which has no server.
+async fn asks_the_server(deployment: &Deployment) -> Result<bool, CommentError> {
+    if deployment.role == Role::Server {
+        return Ok(false);
+    }
+    if sync::status(deployment)
+        .await
+        .map_err(OnlineReadError::from)?
+        .local
+    {
+        return Err(UserError::LocalUser.into());
+    }
+    Ok(true)
+}
+
+/// The event written: sent to the server from a device, applied here on
+/// the server.
+async fn written(
+    deployment: &Deployment,
+    user: &User,
+    event: Event,
+) -> Result<Written, CommentError> {
+    if asks_the_server(deployment).await? {
+        let row = online_writes::send(deployment, user, event).await?;
+        let comment = row.map(|row| serde_json::from_value(row.row)).transpose()?;
+        return Ok(Written {
+            answer: None,
+            comment,
+        });
+    }
+    let mut tx = deployment.begin().await?;
+    let applied = apply_in(&mut tx, deployment.role, user, &event).await?;
+    tx.commit().await?;
+    Ok(Written {
+        answer: Some(applied.answer),
+        comment: applied.comment,
+    })
+}
+
+/// A write's outcome: the answer when it was applied here, as a sent
+/// one's refusal is already the error, and the comment as it now
+/// stands, none once deleted.
+struct Written {
+    answer: Option<Answer>,
+    comment: Option<Comment>,
+}
+
+impl Written {
+    /// The comment written, unless the answer refused it.
+    fn comment(self) -> Result<Comment, CommentError> {
+        self.checked()?;
+        self.comment
+            .ok_or_else(|| CommentError::Invalid("no comment in the answer".to_string()))
+    }
+
+    /// Nothing, unless the answer refused the write.
+    fn checked(&self) -> Result<(), CommentError> {
+        let Some(answer) = &self.answer else {
+            return Ok(());
+        };
+        match answer.status {
+            AnswerStatus::Applied => Ok(()),
+            AnswerStatus::Conflict => Err(CommentError::Conflict(answer.conflicts.clone())),
+            AnswerStatus::Rejected => Err(CommentError::Rejected(
+                answer
+                    .reason
+                    .clone()
+                    .unwrap_or_else(|| "rejected".to_string()),
+            )),
+        }
+    }
+}
+
+/// The comment, if the user owns it.
+async fn get_own(deployment: &Deployment, user: &User, id: Uuid) -> Result<Comment, CommentError> {
+    let shown = get(deployment, user, id).await?;
+    if shown.comment.user_id != user.id {
+        return Err(CommentError::NotOwner);
+    }
+    Ok(shown.comment)
+}
+
+/// The comment, if the user sees its post.
+async fn get_visible(tx: &mut Transaction, user: &User, id: Uuid) -> Result<Comment, CommentError> {
+    let Some(comment) = app_comments::get(tx, id).await? else {
+        return Err(CommentError::NotFound { id });
+    };
+    if app_posts::get(tx, user.id, comment.post_id)
+        .await?
+        .is_none()
+    {
+        return Err(CommentError::NotFound { id });
+    }
+    Ok(comment)
+}
+
+/// The comments with their owners, in the order given.
+async fn with_owners(
+    tx: &mut Transaction,
+    comments: Vec<Comment>,
+) -> Result<Vec<CommentWithOwner>, CommentError> {
+    let user_ids: Vec<Uuid> = comments.iter().map(|comment| comment.user_id).collect();
+    let owners = users::list_by_ids(tx, &user_ids).await?;
+    comments
+        .into_iter()
+        .map(|comment| {
+            let owner = owners
+                .iter()
+                .find(|owner| owner.id == comment.user_id)
+                .cloned()
+                .ok_or(CommentError::Invalid(format!(
+                    "comment {} has no owner",
+                    comment.id
+                )))?;
+            Ok(CommentWithOwner { comment, owner })
+        })
+        .collect()
+}
+
+/// The comment as it travels on the wire.
+pub fn table_row(comment: &Comment) -> Result<TableRow, CommentError> {
+    Ok(TableRow {
+        table: TABLE.to_string(),
+        row: serde_json::to_value(comment)?,
+    })
+}
+
+/// An event applied: the answer, and the comment as it now stands.
+struct Applied {
+    answer: Answer,
+    comment: Option<Comment>,
+}
+
+/// Applies the event in the transaction, on the server: checks the
+/// fields it changes, that the user sees the post and owns the comment,
+/// merges it into the row, writes or deletes the row, and records the
+/// answer. A device holds no comments, so applies none.
+async fn apply_in(
+    tx: &mut Transaction,
+    role: Role,
+    user: &User,
+    event: &Event,
+) -> Result<Applied, CommentError> {
+    if role == Role::Device {
+        return rejected(event, "online_only", None);
+    }
+    if let Some(recorded) = app_events::get(tx, event.id).await? {
+        let comment = app_comments::get(tx, event.row_id).await?;
+        let server = comment.as_ref().map(table_row).transpose()?;
+        return Ok(Applied {
+            answer: recorded.answer(server),
+            comment,
+        });
+    }
+    let allowed = match event.kind {
+        EventKind::Create => CREATE_FIELDS,
+        EventKind::Update => UPDATE_FIELDS,
+    };
+    if let Some(reason) = events::not_editable(&event.changes, allowed) {
+        let comment = app_comments::get(tx, event.row_id).await?;
+        return rejected(event, reason, comment);
+    }
+
+    let now = now();
+    match event.kind {
+        EventKind::Create => {
+            if let Some(existing) = app_comments::get(tx, event.row_id).await? {
+                return rejected(event, "exists", Some(existing));
+            }
+            let blank = Comment {
+                id: event.row_id,
+                post_id: Uuid::nil(),
+                user_id: user.id,
+                body: String::new(),
+                inserted_at: event.row_inserted_at(now),
+                updated_at: now,
+                version: 1,
+            };
+            let accepted = blank
+                .with_fields(&event.changes)
+                .and_then(|comment| Ok(AcceptedComment::new(comment)?));
+            let comment = match accepted {
+                Ok(comment) => comment,
+                Err(error) => return rejected(event, format!("invalid: {error}"), None),
+            };
+            let post_id = comment.row().post_id;
+            if app_posts::get(tx, user.id, post_id).await?.is_none() {
+                return rejected(event, "unknown_post", None);
+            }
+            let comment = app_comments::create(tx, comment).await?;
+            finish(tx, user, event, Conflicts::new(), Some(comment)).await
+        }
+        EventKind::Update => {
+            let Some(comment) = app_comments::get(tx, event.row_id).await? else {
+                return rejected(event, "unknown_comment", None);
+            };
+            if app_posts::get(tx, user.id, comment.post_id)
+                .await?
+                .is_none()
+            {
+                return rejected(event, "unknown_comment", None);
+            }
+            if comment.user_id != user.id {
+                return rejected(event, "not_owner", Some(comment));
+            }
+            let (changes, conflicts) = events::merge(
+                &comment.fields(UPDATE_FIELDS)?,
+                comment.version,
+                event.base_version,
+                &event.base,
+                &event.changes,
+            );
+            if changes
+                .get("deleted_at")
+                .is_some_and(|value| !value.is_null())
+            {
+                app_comments::delete(tx, comment.id).await?;
+                return finish(tx, user, event, conflicts, None).await;
+            }
+            let comment = if changes.is_empty() {
+                comment
+            } else {
+                let mut updated = match comment.with_fields(&changes) {
+                    Ok(updated) => updated,
+                    Err(error) => {
+                        return rejected(event, format!("invalid: {error}"), Some(comment));
+                    }
+                };
+                updated.updated_at = now;
+                updated.version += 1;
+                let updated = match AcceptedComment::new(updated) {
+                    Ok(updated) => updated,
+                    Err(error) => {
+                        return rejected(event, format!("invalid: {error}"), Some(comment));
+                    }
+                };
+                app_comments::update(tx, updated).await?
+            };
+            finish(tx, user, event, conflicts, Some(comment)).await
+        }
+    }
+}
+
+/// Answers an applied event and records it.
+async fn finish(
+    tx: &mut Transaction,
+    user: &User,
+    event: &Event,
+    conflicts: Conflicts,
+    comment: Option<Comment>,
+) -> Result<Applied, CommentError> {
+    let answer = match &comment {
+        Some(comment) => Answer::applied(event.id, comment.version, conflicts, table_row(comment)?),
+        None => Answer {
+            id: event.id,
+            status: AnswerStatus::Applied,
+            version: None,
+            conflicts,
+            reason: None,
+            server: None,
+        },
+    };
+    events::record(tx, user.id, event, &answer).await?;
+    Ok(Applied { answer, comment })
+}
+
+fn rejected(
+    event: &Event,
+    reason: impl Into<String>,
+    comment: Option<Comment>,
+) -> Result<Applied, CommentError> {
+    let server = comment.as_ref().map(table_row).transpose()?;
+    Ok(Applied {
+        answer: Answer::rejected(event.id, reason, server),
+        comment,
+    })
+}
+
+impl Comment {
+    /// The named fields as they travel on the wire.
+    fn fields(&self, names: &[&str]) -> Result<Fields, CommentError> {
+        let mut all = json::object_fields(serde_json::to_value(self)?);
+        all.retain(|name, _| names.contains(&name.as_str()));
+        Ok(all)
+    }
+
+    /// The comment with the fields written over it, not yet checked.
+    fn with_fields(&self, changes: &Fields) -> Result<Comment, CommentError> {
+        let mut all = json::object_fields(serde_json::to_value(self)?);
+        for (name, value) in changes {
+            all.insert(name.clone(), value.clone());
+        }
+        Ok(serde_json::from_value(Value::Object(all))?)
+    }
+}
+
+/// Comments as an online table, see `online_tables`.
+pub struct Online;
+
+#[async_trait]
+impl EventTable for Online {
+    fn table(&self) -> &'static str {
+        TABLE
+    }
+
+    fn mode(&self) -> Mode {
+        Mode::Online
+    }
+
+    fn owner(&self) -> Owner {
+        Owner::User { column: "user_id" }
+    }
+
+    async fn apply_in(
+        &self,
+        tx: &mut Transaction,
+        role: Role,
+        user: &User,
+        event: &Event,
+    ) -> Result<Answer, TableError> {
+        Ok(apply_in(tx, role, user, event).await?.answer)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app::{communities, local_users, memberships, posts, users::tests::device};
+    use crate::data::app_communities::Community;
+    use crate::data::app_posts::Post;
+    use crate::database::with_each_database;
+    use crate::services::web_server::{InProcess, OnlineRequests, WebServer};
+    use crate::sync::SyncError;
+    use crate::sync::tests::{device_of, user_with_token};
+
+    /// The server in this process with the comment routes a device reads,
+    /// as the web server answers them.
+    struct ServerWithCommentRoutes(Deployment);
+
+    #[async_trait]
+    impl OnlineRequests for ServerWithCommentRoutes {
+        async fn push(
+            &self,
+            token: &str,
+            request: sync::PushRequest,
+        ) -> Result<sync::PushResponse, SyncError> {
+            OnlineRequests::push(&self.0, token, request).await
+        }
+
+        async fn get(&self, token: &str, path: &str) -> Result<Value, SyncError> {
+            let server = &self.0;
+            let user = users::get_by_token(server, token)
+                .await
+                .map_err(|_| SyncError::Unauthorized)?;
+            let refused = |error: CommentError| SyncError::Refused(error.to_string());
+            let id = |part: &str| {
+                Uuid::parse_str(part).map_err(|error| SyncError::Malformed(error.to_string()))
+            };
+            let parts: Vec<&str> = path.trim_start_matches('/').split('/').collect();
+            let answer = match parts.as_slice() {
+                ["api", "posts", post_id, "comments"] => {
+                    serde_json::to_value(list(server, &user, id(post_id)?).await.map_err(refused)?)
+                }
+                ["api", "comments", comment_id] => serde_json::to_value(
+                    get(server, &user, id(comment_id)?).await.map_err(refused)?,
+                ),
+                _ => return Err(SyncError::Transport(format!("no route {path}"))),
+            };
+            answer.map_err(|error| SyncError::Malformed(error.to_string()))
+        }
+    }
+
+    /// A community with alice and bob in it, and a post of alice's in it.
+    async fn post_in_a_community(server: &Deployment, alice: &User, bob: &User) -> Post {
+        let community: Community = communities::create(server, alice, "Gardening")
+            .await
+            .expect("a community");
+        memberships::create(server, bob, community.id)
+            .await
+            .expect("joined");
+        posts::create(server, alice, "Roses", &[community.id])
+            .await
+            .expect("a post")
+    }
+
+    async fn events_recorded(server: &Deployment) -> i64 {
+        let mut tx = server.begin().await.expect("a transaction");
+        let count = app_events::count(&mut tx, app_events::EventStatus::Applied)
+            .await
+            .expect("counted");
+        tx.commit().await.expect("committed");
+        count
+    }
+
+    #[tokio::test]
+    async fn comments_are_written_by_their_owner_and_seen_with_the_post() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, _) = user_with_token(&server, "bob@example.com").await;
+            let (carol, _) = user_with_token(&server, "carol@example.com").await;
+            let post = post_in_a_community(&server, &alice, &bob).await;
+            let recorded = events_recorded(&server).await;
+
+            let comment = create(&server, &bob, post.id, "  Lovely  ")
+                .await
+                .expect("a comment");
+            assert_eq!(comment.body, "Lovely");
+            assert_eq!(comment.version, 1);
+            assert_eq!(events_recorded(&server).await, recorded + 1, "recorded");
+
+            let listed = list(&server, &alice, post.id).await.expect("listed");
+            assert_eq!(listed.len(), 1);
+            assert_eq!(listed[0].comment, comment);
+            assert_eq!(listed[0].owner.id, bob.id);
+
+            let error = list(&server, &carol, post.id)
+                .await
+                .expect_err("carol doesn't see the post");
+            assert!(matches!(error, CommentError::PostNotFound { .. }));
+            let error = create(&server, &carol, post.id, "Hi")
+                .await
+                .expect_err("carol doesn't see the post");
+            assert!(matches!(error, CommentError::Rejected(reason) if reason == "unknown_post"));
+            let error = update(&server, &alice, comment.id, "Mine now")
+                .await
+                .expect_err("bob's comment");
+            assert!(matches!(error, CommentError::NotOwner));
+            let error = create(&server, &bob, post.id, "   ")
+                .await
+                .expect_err("blank");
+            assert!(matches!(error, CommentError::Validation(_)));
+
+            let updated = update(&server, &bob, comment.id, "Very lovely")
+                .await
+                .expect("updated");
+            assert_eq!(updated.version, 2);
+
+            delete(&server, &bob, comment.id).await.expect("deleted");
+            assert!(
+                list(&server, &alice, post.id)
+                    .await
+                    .expect("listed")
+                    .is_empty()
+            );
+            let mut tx = server.begin().await.expect("a transaction");
+            assert!(
+                app_comments::get(&mut tx, comment.id)
+                    .await
+                    .expect("read")
+                    .is_none(),
+                "the row is gone"
+            );
+            tx.commit().await.expect("committed");
+            assert_eq!(events_recorded(&server).await, recorded + 3, "every write");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn comments_keep_the_first_of_two_changes_from_one_version() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, _) = user_with_token(&server, "bob@example.com").await;
+            let post = post_in_a_community(&server, &alice, &bob).await;
+            let comment = create(&server, &bob, post.id, "Lovely")
+                .await
+                .expect("a comment");
+            update(&server, &bob, comment.id, "Very lovely")
+                .await
+                .expect("updated");
+
+            let stale = Event::update(
+                TABLE,
+                comment.id,
+                comment.version,
+                json::object_fields(json!({ "body": "Lovely" })),
+                json::object_fields(json!({ "body": "Quite lovely" })),
+                now(),
+            );
+            let answer = Online
+                .apply_event(&server, &bob, &stale)
+                .await
+                .expect("answered");
+            assert_eq!(answer.status, AnswerStatus::Conflict);
+            let shown = get(&server, &bob, comment.id).await.expect("found");
+            assert_eq!(shown.comment.body, "Very lovely", "the first change kept");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn comments_on_a_device_are_read_and_written_on_the_server() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
+            let post = post_in_a_community(&server, &alice, &bob).await;
+            let b = device_of(&bob, &bob_token)
+                .await
+                .with_web_server(WebServer::new(ServerWithCommentRoutes(server.clone())));
+            sync::run(&b, &InProcess { server: &server })
+                .await
+                .expect("a sync");
+
+            let comment = create(&b, &bob, post.id, "Lovely")
+                .await
+                .expect("sent to the server");
+            let on_server = list(&server, &alice, post.id).await.expect("listed");
+            assert_eq!(on_server[0].comment, comment);
+            assert_eq!(list(&b, &bob, post.id).await.expect("listed"), on_server);
+            assert_eq!(
+                sync::status(&b).await.expect("the status").pending,
+                0,
+                "nothing queued"
+            );
+
+            update(&b, &bob, comment.id, "Very lovely")
+                .await
+                .expect("updated on the server");
+            delete(&b, &bob, comment.id)
+                .await
+                .expect("deleted on the server");
+            assert!(
+                list(&server, &alice, post.id)
+                    .await
+                    .expect("listed")
+                    .is_empty()
+            );
+
+            sync::set_offline(&b, true).await.expect("working offline");
+            let error = list(&b, &bob, post.id).await.expect_err("offline");
+            assert!(matches!(
+                error,
+                CommentError::OnlineRead(OnlineReadError::NotConnected)
+            ));
+            let error = create(&b, &bob, post.id, "Hi").await.expect_err("offline");
+            assert!(matches!(
+                error,
+                CommentError::OnlineWrite(OnlineWriteError::NotConnected)
+            ));
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn comments_need_an_account_on_a_local_users_device() {
+        let device = device().await;
+        let local = local_users::create(
+            &device,
+            Uuid::now_v7(),
+            &local_users::new_name(),
+            "Alice's Laptop",
+        )
+        .await
+        .expect("a local user");
+        let post = posts::create(&device, &local, "Roses", &[])
+            .await
+            .expect("a post");
+
+        let error = list(&device, &local, post.id).await.expect_err("no server");
+        assert!(matches!(error, CommentError::User(UserError::LocalUser)));
+        let error = create(&device, &local, post.id, "Hi")
+            .await
+            .expect_err("no server");
+        assert!(matches!(error, CommentError::User(UserError::LocalUser)));
+    }
+}

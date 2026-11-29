@@ -194,7 +194,9 @@ pub async fn update(
     );
     if !applies_here {
         tx.commit().await?;
-        let row = online_writes::send(deployment, user, event).await?;
+        let row = online_writes::send(deployment, user, event)
+            .await?
+            .ok_or_else(|| CommunityError::Malformed(format!("no row in the answer for {id}")))?;
         return Ok(serde_json::from_value(row.row)?);
     }
     let community = apply_in(&mut tx, deployment.role, user, &event)

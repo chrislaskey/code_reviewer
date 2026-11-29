@@ -23,6 +23,8 @@ pub mod event_table;
 pub mod events;
 #[cfg(feature = "remote-backend")]
 mod from_backend;
+pub mod grants;
+pub mod online_reads;
 pub mod online_writes;
 pub mod pending_changes;
 pub mod purge;
@@ -45,7 +47,7 @@ use serde_json::Value;
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::app::memberships::{self, MembershipError};
+use crate::app::memberships::MembershipError;
 use crate::app::users::{self, UserError};
 use crate::data::app_events::{self, Event, EventKind, EventStatus, StoredEvent};
 use crate::data::app_sync_state::Cursor;
@@ -56,6 +58,7 @@ use crate::deployment::{Deployment, Role, now};
 use crate::services::web_server::Transport;
 use bytes::BytesError;
 use events::{Answer, AnswerStatus};
+use grants::Grant;
 use purge::PurgeError;
 use synced_table::{SyncedTable, SyncedTableServer, TableError};
 
@@ -164,10 +167,11 @@ pub struct PullRequest {
     pub limit: Option<usize>,
 }
 
-/// Everything in one community, for a device that just joined it.
+/// Everything a grant grants, for a device whose user just gained it,
+/// such as a community just joined, see `grants`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct BackfillRequest {
-    pub community_id: Uuid,
+    pub grant: Grant,
     /// The `next` of the page before.
     #[serde(default)]
     pub after: Option<Continuation>,
@@ -214,9 +218,9 @@ pub enum SyncError {
     /// The token's account was deleted: a 410.
     #[error("This account was deleted")]
     AccountDeleted,
-    /// A backfill of a community the user is not in.
-    #[error("not a member of community {community_id}")]
-    NotAMember { community_id: Uuid },
+    /// A backfill of a grant the user does not hold.
+    #[error("the user does not hold {grant}")]
+    GrantMissing { grant: Grant },
     /// The server could not be reached, or answered with an error of
     /// its own: the message is for the person, the detail inside for
     /// the log.
@@ -369,7 +373,7 @@ pub async fn pull(
     Ok(page)
 }
 
-/// Lists live rows in a community the caller can currently access.
+/// Lists the live rows a grant the caller holds grants.
 pub async fn backfill(
     deployment: &Deployment,
     user: &User,
@@ -380,16 +384,15 @@ pub async fn backfill(
         return from_backend::backfill(backend, user, request).await;
     }
     let mut tx = deployment.database.begin_snapshot().await?;
-    if memberships::get_live_in(&mut tx, user.id, request.community_id)
-        .await?
-        .is_none()
-    {
-        return Err(SyncError::NotAMember {
-            community_id: request.community_id,
+    if !request.grant.is_held_in(&mut tx, user).await? {
+        return Err(SyncError::GrantMissing {
+            grant: request.grant,
         });
     }
     let feed = app_sync_versions::get(&mut tx).await?;
-    let scan = Scan::Community(request.community_id);
+    let scan = match request.grant {
+        Grant::Membership { community_id } => Scan::Community(community_id),
+    };
     let continuation = request.after.unwrap_or(Continuation {
         feed_id: feed.id,
         scan,
@@ -952,9 +955,10 @@ async fn reset(deployment: &Deployment, user: &User) -> Result<(), SyncError> {
     Ok(())
 }
 
-/// Asks for everything in each community the user has just joined,
-/// since the cursor cannot see rows that became visible without
-/// changing, and forgets the community once every page is in.
+/// Asks for everything each grant the user has just gained grants,
+/// such as a community joined, since the cursor cannot see rows that
+/// became visible without changing, and forgets the grant once every
+/// page is in.
 async fn backfill_pending<T: Transport>(
     deployment: &Deployment,
     transport: &T,
@@ -966,7 +970,7 @@ async fn backfill_pending<T: Transport>(
     let backfills = app_sync_backfills::list(&mut tx).await?;
     tx.commit().await?;
     for backfill in backfills {
-        let community_id = backfill.community_id;
+        let grant = backfill.grant;
         // A backfill cut short goes on from its last page
         let mut after = backfill.continuation;
         loop {
@@ -974,7 +978,7 @@ async fn backfill_pending<T: Transport>(
                 .backfill(
                     token,
                     BackfillRequest {
-                        community_id,
+                        grant,
                         after,
                         limit: Some(DEFAULT_LIMIT),
                     },
@@ -982,9 +986,9 @@ async fn backfill_pending<T: Transport>(
                 .await;
             let page = match result {
                 Ok(page) => page,
-                Err(SyncError::NotAMember { .. }) => {
+                Err(SyncError::GrantMissing { .. }) => {
                     let mut tx = deployment.begin().await?;
-                    app_sync_backfills::delete(&mut tx, community_id).await?;
+                    app_sync_backfills::delete(&mut tx, grant).await?;
                     tx.commit().await?;
                     // Apply any membership revocation that committed after the pull.
                     pull_pages(deployment, transport, token, user, report).await?;
@@ -993,11 +997,11 @@ async fn backfill_pending<T: Transport>(
                 Err(error) => return Err(error),
             };
             if page.resync {
-                // Keep this community queued and start it again after the
+                // Keep this grant queued and start it again after the
                 // next pull.
                 let mut tx = deployment.begin().await?;
-                app_sync_backfills::delete(&mut tx, community_id).await?;
-                app_sync_backfills::create(&mut tx, community_id).await?;
+                app_sync_backfills::delete(&mut tx, grant).await?;
+                app_sync_backfills::create(&mut tx, grant).await?;
                 tx.commit().await?;
                 break;
             }
@@ -1007,10 +1011,8 @@ async fn backfill_pending<T: Transport>(
             }
             report.backfilled += page.rows.len();
             match &page.next {
-                Some(next) => {
-                    app_sync_backfills::update_continuation(&mut tx, community_id, next).await?
-                }
-                None => app_sync_backfills::delete(&mut tx, community_id).await?,
+                Some(next) => app_sync_backfills::update_continuation(&mut tx, grant, next).await?,
+                None => app_sync_backfills::delete(&mut tx, grant).await?,
             }
             tx.commit().await?;
             match page.next {
@@ -1232,16 +1234,18 @@ pub(crate) mod tests {
                         .is_some(),
                     commit
                 );
-                let backfills: Vec<Uuid> = app_sync_backfills::list(&mut tx)
+                let backfills: Vec<Grant> = app_sync_backfills::list(&mut tx)
                     .await
                     .expect("backfills")
                     .into_iter()
-                    .map(|backfill| backfill.community_id)
+                    .map(|backfill| backfill.grant)
                     .collect();
                 assert_eq!(
                     backfills,
                     if commit {
-                        vec![community.id]
+                        vec![Grant::Membership {
+                            community_id: community.id,
+                        }]
                     } else {
                         Vec::new()
                     }

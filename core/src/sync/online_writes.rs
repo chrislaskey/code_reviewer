@@ -47,14 +47,14 @@ pub async fn applies_here(deployment: &Deployment) -> Result<bool, OnlineWriteEr
 }
 
 /// Sends the user's event to the web server now, and answers the
-/// server's row, written on the device when its table syncs. A
-/// conflict or a refusal is the error, with the server's row written
-/// all the same.
+/// server's row, written on the device when its table syncs, or none
+/// when the event removed it. A conflict or a refusal is the error,
+/// with the server's row written all the same.
 pub async fn send(
     deployment: &Deployment,
     user: &User,
     event: Event,
-) -> Result<TableRow, OnlineWriteError> {
+) -> Result<Option<TableRow>, OnlineWriteError> {
     if sync::status(deployment).await?.offline {
         return Err(OnlineWriteError::NotConnected);
     }
@@ -91,10 +91,7 @@ pub async fn send(
         tx.commit().await?;
     }
     match (answer.status, answer.server) {
-        (AnswerStatus::Applied, Some(server)) => Ok(server),
-        (AnswerStatus::Applied, None) => {
-            Err(SyncError::Malformed(format!("no row in the answer to event {id}")).into())
-        }
+        (AnswerStatus::Applied, server) => Ok(server),
         (AnswerStatus::Conflict, _) => Err(OnlineWriteError::Conflict(answer.conflicts)),
         (AnswerStatus::Rejected, _) => Err(OnlineWriteError::Rejected(
             answer.reason.unwrap_or_else(|| "rejected".to_string()),

@@ -155,7 +155,16 @@ a queued one, see `backend-protocol.md`.
 
 A synced resource is read from the device's database, as today. An
 online resource is read from the server, on every deployment. A
-device's read of one needs the network.
+device's read of one needs the network: `sync::online_reads::get` asks
+the web server at the API path the browser reads, such as
+`/api/posts/:id/comments`, with the device's token. The device's
+`WebServer` sends both, an online write's push and an online read's
+GET.
+
+A local user has no server, so no online resource. Their pages show
+that it needs an account, `AccountsNeeded`. A delete of an online row
+removes it, and the purge removes the events of missing rows for the
+online tables as for the synced ones.
 
 ## Audience and grants
 
@@ -166,7 +175,8 @@ community.
 Each kind of grant brings its own backfill and prune, as a membership
 does today. Gaining a grant backfills what it grants. Losing one
 prunes it. `app_sync_backfills` and `POST /api/sync/backfill` are
-keyed by the grant rather than by a community.
+keyed by the grant, `sync::grants::Grant`, rather than by a community:
+on the wire `{"kind": "membership", "community_id"}`.
 
 A new kind of grant is then a table and its backfill and prune, with
 no change to the sync. A friendship is the one in view: mutual, with a
@@ -218,7 +228,8 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
    `writableNow` and `readableNow`, and "Needs a connection" in
    `loaded()`. Every page's actions use them.
 4. **An online resource.** Comments, an online table that is not
-   synced, with its routes and pages. Whether the template keeps
-   comments as an example is decided then.
+   synced, with its routes and pages. Built as part of the posts
+   example, so an app that deletes posts deletes comments too.
 5. **Grants.** Backfill and prune keyed by the grant, with membership
-   the only kind.
+   the only kind. A new kind is a variant of `Grant`, with its scan in
+   `sync::backfill`, and what writes it to `app_sync_backfills`.

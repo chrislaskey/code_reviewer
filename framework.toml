@@ -203,14 +203,17 @@ seams = [
 examples = [
     "core/src/app/posts.rs",
     "core/src/app/posts_communities.rs",
+    "core/src/app/comments.rs",
     "core/src/app/files.rs",
     "core/src/app/files_communities.rs",
     "core/src/app/files/**",
     "core/src/data/app_posts/**",
     "core/src/data/app_posts_communities/**",
+    "core/src/data/app_comments/**",
     "core/src/data/app_files/**",
     "core/src/data/app_files_communities/**",
     "core/migrations/*/*_app_posts_create.sql",
+    "core/migrations/*/*_app_comments_create.sql",
     "core/migrations/*/*_app_files_create.sql",
     "core/migrations/*/*_app_files_content_add.sql",
 
@@ -219,10 +222,12 @@ examples = [
     "core_elixir/**",
 
     "axum/src/app/posts.rs",
+    "axum/src/app/comments.rs",
     "axum/src/app/files.rs",
     "axum/src/app/files/**",
 
     "tauri/src/app/posts.rs",
+    "tauri/src/app/comments.rs",
     "tauri/src/app/files.rs",
     "tauri/src/app/files/**",
     "tauri/src/quick_picker/**",

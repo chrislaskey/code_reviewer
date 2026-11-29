@@ -2,6 +2,7 @@
 //! module it calls, `app::posts` for `app_core::app::posts`.
 
 pub mod avatars;
+pub mod comments;
 pub mod communities;
 pub mod current_community;
 pub mod current_user;
