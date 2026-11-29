@@ -15,6 +15,7 @@ use chrono::{DateTime, SubsecRound, Utc};
 use crate::database::{Database, Transaction};
 #[cfg(feature = "object-storage")]
 use crate::services::storage::Storage;
+use crate::services::web_server::WebServer;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
@@ -55,6 +56,9 @@ pub struct Deployment {
     /// `docs/design/backend-seam.md`. The database is then `None`.
     #[cfg(feature = "remote-backend")]
     pub remote_backend: Option<crate::services::backend::RemoteBackend>,
+    /// The web server a device sends its online writes to, see
+    /// `sync::online_writes`; none on the server, or before a sign-in.
+    pub web_server: Option<WebServer>,
 }
 
 impl Deployment {
@@ -73,6 +77,7 @@ impl Deployment {
             app_store: None,
             #[cfg(feature = "remote-backend")]
             remote_backend: None,
+            web_server: None,
         }
     }
 
@@ -99,6 +104,13 @@ impl Deployment {
 
     pub fn with_file_store(self, file_store: FileStore) -> Deployment {
         Deployment { file_store, ..self }
+    }
+
+    pub fn with_web_server(self, web_server: WebServer) -> Deployment {
+        Deployment {
+            web_server: Some(web_server),
+            ..self
+        }
     }
 
     #[cfg(feature = "stripe")]

@@ -64,51 +64,51 @@ msgid "Copying…"
 msgstr ""
 
 #: src/lib/layouts/AccountMenu.svelte:67
-#: src/profile/ProfileEditPage.svelte:120
+#: src/profile/ProfileEditPage.svelte:112
 msgid "Profile"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:121
+#: src/profile/ProfileEditPage.svelte:113
 msgid "This account is only on this device."
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:122
+#: src/profile/ProfileEditPage.svelte:114
 msgid ""
 "Nothing is backed up: if the device is lost or reset, or the app is "
 "removed, what you made is gone. Sign up or log in to keep it safe and use "
 "it on your other devices."
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:52
+#: src/accounts/AccountsIndexPage.svelte:53
 #: src/lib/AccountsNeeded.svelte:16
-#: src/profile/ProfileEditPage.svelte:124
+#: src/profile/ProfileEditPage.svelte:116
 msgid "Sign up or log in"
 msgstr ""
 
-#: src/communities/components/CommunitiesForm.svelte:25
+#: src/communities/components/CommunitiesForm.svelte:26
 #: src/files/FilesEditPage.svelte:53
-#: src/profile/ProfileEditPage.svelte:129
+#: src/profile/ProfileEditPage.svelte:121
 msgid "Name"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:132
+#: src/profile/ProfileEditPage.svelte:124
 msgid "Save name"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:133
+#: src/profile/ProfileEditPage.svelte:125
 msgid "Language"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:137
+#: src/profile/ProfileEditPage.svelte:129
 #, javascript-format
 msgid "Follow the system (${ systemLanguage })"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:143
+#: src/profile/ProfileEditPage.svelte:135
 msgid "Picture"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:150
+#: src/profile/ProfileEditPage.svelte:142
 msgid "Save picture"
 msgstr ""
 
@@ -125,13 +125,13 @@ msgstr ""
 msgid "in ${ communityNames }"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:42
+#: src/communities/CommunitiesShowPage.svelte:44
 #: src/files/FilesShowPage.svelte:90
 #: src/posts/PostsShowPage.svelte:35
 msgid "Edit"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:44
+#: src/communities/CommunitiesShowPage.svelte:47
 #: src/files/FilesShowPage.svelte:92
 #: src/posts/PostsShowPage.svelte:37
 msgid "Delete"
@@ -168,7 +168,7 @@ msgstr ""
 msgid "Edit post"
 msgstr ""
 
-#: src/communities/CommunitiesEditPage.svelte:46
+#: src/communities/CommunitiesEditPage.svelte:49
 #: src/files/FilesEditPage.svelte:59
 #: src/posts/PostsEditPage.svelte:44
 msgid "Save"
@@ -288,7 +288,7 @@ msgstr ""
 msgid "Theme: ${ current }"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:40
+#: src/lib/layouts/BottomBar.svelte:39
 #: src/lib/layouts/ThemeMenu.svelte:28
 msgid "Theme"
 msgstr ""
@@ -391,29 +391,29 @@ msgstr ""
 msgid "Join / Manage Communities"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:32
+#: src/lib/layouts/BottomBar.svelte:31
 msgid "Close menu"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:34
-#: src/lib/layouts/BottomBar.svelte:56
+#: src/lib/layouts/BottomBar.svelte:33
+#: src/lib/layouts/BottomBar.svelte:55
 msgid "Menu"
 msgstr ""
 
 #: src/lib/layouts/AppNav.svelte:83
-#: src/lib/layouts/BottomBar.svelte:42
+#: src/lib/layouts/BottomBar.svelte:41
 msgid "Main"
 msgstr ""
 
 #: src/lib/layouts/AppHeader.svelte:19
 #: src/lib/layouts/AppHeader.svelte:20
-#: src/lib/layouts/BottomBar.svelte:49
+#: src/lib/layouts/BottomBar.svelte:48
 msgid "Back"
 msgstr ""
 
 #: src/lib/layouts/AppHeader.svelte:23
 #: src/lib/layouts/AppHeader.svelte:24
-#: src/lib/layouts/BottomBar.svelte:52
+#: src/lib/layouts/BottomBar.svelte:51
 msgid "Forward"
 msgstr ""
 
@@ -463,7 +463,7 @@ msgstr ""
 msgid "Guest"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:206
+#: src/accounts/AccountsIndexPage.svelte:223
 #: src/lib/layouts/AccountMenu.svelte:64
 msgid "On this device only"
 msgstr ""
@@ -480,8 +480,8 @@ msgstr ""
 msgid "Log out"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:52
-#: src/accounts/AccountsIndexPage.svelte:219
+#: src/accounts/AccountsIndexPage.svelte:53
+#: src/accounts/AccountsIndexPage.svelte:236
 #: src/accounts/AccountsSignInPage.svelte:89
 #: src/accounts/AccountsSignInPage.svelte:99
 #: src/accounts/components/AccountsSignInSteps.svelte:30
@@ -509,24 +509,24 @@ msgstr ""
 msgid "The upload could not reach the storage; try again"
 msgstr ""
 
-#: src/lib/core/http-api.js:551
+#: src/lib/core/http-api.js:555
 #, javascript-format
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:739
+#: src/lib/core/http-api.js:748
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:743
+#: src/lib/core/http-api.js:752
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:747
+#: src/lib/core/http-api.js:756
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
-#: src/lib/core/http-api.js:570
+#: src/lib/core/http-api.js:574
 msgid "Could not copy the image"
 msgstr ""
 
@@ -750,7 +750,7 @@ msgstr ""
 msgid "Create a copy"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:228
+#: src/accounts/AccountsIndexPage.svelte:245
 #: src/files/components/FilesNewRow.svelte:25
 msgid "Skip"
 msgstr ""
@@ -858,21 +858,25 @@ msgstr ""
 msgid "Back to Home"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:34
+#: src/communities/CommunitiesShowPage.svelte:35
 msgid "Community"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:36
+#: src/communities/CommunitiesShowPage.svelte:37
 #, javascript-format
 msgid "Created ${ createdOn }"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:37
+#: src/communities/CommunitiesShowPage.svelte:38
 msgid "you are a member"
 msgstr ""
 
+#: src/communities/CommunitiesShowPage.svelte:48
+msgid "Editing or deleting a community needs a connection."
+msgstr ""
+
 #: src/communities/CommunitiesNewPage.svelte:36
-#: src/communities/CommunitiesShowPage.svelte:49
+#: src/communities/CommunitiesShowPage.svelte:53
 msgid "Back to communities"
 msgstr ""
 
@@ -893,11 +897,15 @@ msgstr ""
 msgid "member"
 msgstr ""
 
-#: src/communities/CommunitiesEditPage.svelte:45
+#: src/communities/CommunitiesEditPage.svelte:47
 msgid "Edit community"
 msgstr ""
 
-#: src/communities/CommunitiesEditPage.svelte:50
+#: src/communities/CommunitiesEditPage.svelte:48
+msgid "Editing a community needs a connection."
+msgstr ""
+
+#: src/communities/CommunitiesEditPage.svelte:54
 msgid "Back to the community"
 msgstr ""
 
@@ -1050,40 +1058,40 @@ msgstr ""
 msgid "By continuing, you accept the ${ publicPagesLinks }."
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:203
+#: src/accounts/AccountsIndexPage.svelte:218
 msgid "Accounts on this device"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:205
+#: src/accounts/AccountsIndexPage.svelte:220
 msgid "No account yet."
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:212
+#: src/accounts/AccountsIndexPage.svelte:229
 #: src/accounts/subscriptions/subscription_status.js:8
 msgid "Active"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:215
+#: src/accounts/AccountsIndexPage.svelte:232
 #: src/accounts/products/AccountsProductsShowPage.svelte:99
 #: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:101
 #: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:111
 msgid "Switch"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:216
+#: src/accounts/AccountsIndexPage.svelte:233
 msgid "Logged out"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:222
+#: src/accounts/AccountsIndexPage.svelte:239
 #: src/accounts/components/AccountsRemoveDialog.svelte:51
 msgid "Remove from device"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:225
+#: src/accounts/AccountsIndexPage.svelte:242
 msgid "Add account"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:229
+#: src/accounts/AccountsIndexPage.svelte:246
 msgid "Use the app on this device only, with no account. You can sign up later."
 msgstr ""
 

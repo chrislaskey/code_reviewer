@@ -335,7 +335,7 @@ async fn local_user_in(tx: &mut Transaction) -> Result<Uuid, LocalUserError> {
 fn owner_columns() -> Vec<(&'static str, &'static str)> {
     tables::list()
         .iter()
-        .filter_map(|synced| Some((synced.table(), synced.owner_column()?)))
+        .filter_map(|synced| Some((synced.table(), synced.maker_column()?)))
         .collect()
 }
 

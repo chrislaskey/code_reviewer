@@ -19,9 +19,11 @@
 
 pub mod bytes;
 pub mod conflicts;
+pub mod event_table;
 pub mod events;
 #[cfg(feature = "remote-backend")]
 mod from_backend;
+pub mod online_writes;
 pub mod pending_changes;
 pub mod purge;
 pub mod synced_table;
@@ -257,11 +259,11 @@ pub async fn push(
     }
     let mut answers = Vec::with_capacity(request.events.len());
     for event in &request.events {
-        let answer = match tables::get(&event.table) {
-            Some(synced) => {
+        let answer = match tables::get_event_table(&event.table) {
+            Some(table) => {
                 let mut retries_left = 2;
                 loop {
-                    match synced.apply_event(deployment, user, event).await {
+                    match table.apply_event(deployment, user, event).await {
                         Err(error) if retries_left > 0 && database_rolled_back(error.as_ref()) => {
                             retries_left -= 1;
                         }
@@ -1040,7 +1042,11 @@ async fn prune(deployment: &Deployment, user: &User, report: &mut Report) -> Res
 /// event for it still pending; true when it was written. A live
 /// membership of the device's user that the device did not have, or
 /// had left, records the community to backfill.
-async fn apply_row(tx: &mut Transaction, user: &User, row: &TableRow) -> Result<bool, SyncError> {
+pub(crate) async fn apply_row(
+    tx: &mut Transaction,
+    user: &User,
+    row: &TableRow,
+) -> Result<bool, SyncError> {
     let synced = synced_table_of(&row.table)?;
     let id = row
         .id()
@@ -1068,7 +1074,6 @@ pub(crate) mod tests {
 
     use super::*;
     use crate::accounts::{self, Session};
-    use crate::app::communities::CommunityError;
     pub(crate) use crate::app::users::tests::device_of;
     use crate::app::{communities, memberships};
     use crate::data::{app_communities, app_users, app_users_communities};
@@ -2621,60 +2626,6 @@ pub(crate) mod tests {
     }
 
     #[tokio::test]
-    async fn sync_a_community_renamed_and_deleted_on_a_device_reaches_the_server() {
-        with_each_database(|database| async move {
-            let server = Deployment::new(database, Role::Server);
-            let (alice, alice_token) = user_with_token(&server, "alice@example.com").await;
-            let (bob, _) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
-            memberships::create(&server, &bob, gardening.id)
-                .await
-                .expect("joined");
-            let a = device_of(&alice, &alice_token).await;
-            sync(&a, &server).await;
-
-            let renamed = communities::update(&a, &alice, gardening.id, "Weeding")
-                .await
-                .expect("renamed offline");
-            assert_eq!(renamed.version, 1, "a device leaves the version");
-            sync(&a, &server).await;
-            let on_server = communities::get(&server, &bob, gardening.id)
-                .await
-                .expect("found");
-            assert_eq!(on_server.community.name, "Weeding");
-            assert_eq!(on_server.community.version, 2);
-
-            communities::delete(&a, &alice, gardening.id)
-                .await
-                .expect("deleted offline");
-            assert!(
-                memberships::list_mine(&a, &alice)
-                    .await
-                    .expect("memberships")
-                    .is_empty(),
-                "left at once on the device"
-            );
-            assert_eq!(pending(&a).await, 1, "one event, the rest copied down");
-            sync(&a, &server).await;
-            assert_eq!(pending(&a).await, 0);
-            let error = communities::get(&server, &bob, gardening.id)
-                .await
-                .expect_err("gone on the server");
-            assert!(matches!(error, CommunityError::NotFound { .. }));
-            assert!(
-                memberships::list_mine(&server, &bob)
-                    .await
-                    .expect("memberships")
-                    .is_empty(),
-                "bob's membership went with it"
-            );
-        })
-        .await;
-    }
-
-    #[tokio::test]
     async fn sync_joining_from_the_device_pushes_the_membership_and_backfills() {
         with_each_database(|database| async move {
             let server = Deployment::new(database, Role::Server);
@@ -3024,21 +2975,17 @@ pub(crate) mod tests {
             "Made on a"
         );
 
-        communities::update(&a, &alice, community.id, "A's name")
+        users::update(&a, &alice, "A's name")
             .await
             .expect("renamed on a");
-        communities::update(&b, &alice, community.id, "B's name")
+        users::update(&b, &alice, "B's name")
             .await
             .expect("renamed on b");
         run(&a, &server).await.expect("a sync");
         let report = run(&b, &server).await.expect("a sync");
         assert_eq!(report.conflicts, 1);
         assert_eq!(
-            communities::get(&b, &alice, community.id)
-                .await
-                .expect("the community on b")
-                .community
-                .name,
+            users::get(&b, alice.id).await.expect("alice on b").name,
             "A's name"
         );
         conflicts::delete(&b, conflicts::list(&b).await.expect("one")[0].id)

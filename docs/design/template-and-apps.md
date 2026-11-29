@@ -108,7 +108,11 @@ pub trait SyncedTable: Send + Sync {
 ```
 
 The signatures are a sketch. They take their final shape as each `match`
-is converted.
+is converted. As built, a table's name, mode and owner and its applying
+of an event are a trait of their own, `EventTable`, which `SyncedTable`
+extends; an online table, written through events but never synced,
+implements `EventTable` alone and is listed in
+`core/src/app/online_tables.rs`, see `sync-modes.md`.
 
 The registry is a single file the app owns, `core/src/app/synced_tables.rs`:
 

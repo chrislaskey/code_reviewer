@@ -8,14 +8,14 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::data::app_communities::Community;
-use crate::data::app_events::{Event, Fields};
+use crate::data::app_events::Fields;
 use crate::data::app_sync_state;
 use crate::data::app_users::User;
 use crate::data::app_users_communities::Membership;
 use crate::database::Transaction;
-use crate::deployment::{Deployment, Role};
+use crate::deployment::Role;
 use crate::sync::bytes::SyncedBytes;
-use crate::sync::events::Answer;
+use crate::sync::event_table::EventTable;
 use crate::sync::{TableRow, VersionRange};
 
 /// The error of a table's own module, as the machinery passes it on.
@@ -39,17 +39,15 @@ pub struct CurrentFields {
     pub fields: Fields,
 }
 
-/// One synced table. Every operation the machinery runs on each table
-/// is required, so a table the app adds cannot miss one; only what some
-/// tables do has a default.
+/// One synced table: its sync, beside the events it is written
+/// through, `EventTable`. Every operation the machinery runs on each
+/// table is required, so a table the app adds cannot miss one; only what
+/// some tables do has a default.
 #[async_trait]
-pub trait SyncedTable: Send + Sync {
-    /// The table's name, as in `app_events.table_name` and on the wire.
-    fn table(&self) -> &'static str;
-
+pub trait SyncedTable: EventTable {
     /// The column naming the user who made a row, which a local user's
     /// move gives to the account; none when the row has no maker.
-    fn owner_column(&self) -> Option<&'static str>;
+    fn maker_column(&self) -> Option<&'static str>;
 
     /// Foreign keys from this table to other synced rows, as (column, table).
     /// Resync and purge keep parents until their dependent rows can go.
@@ -61,30 +59,6 @@ pub trait SyncedTable: Send + Sync {
     /// the app's remote backend serves instead, see
     /// `docs/design/backend-seam.md`.
     fn server(&self) -> Option<&dyn SyncedTableServer>;
-
-    /// Applies an event of the user's in the caller's transaction and
-    /// answers it, recording it on the server or queueing it on a device.
-    async fn apply_in(
-        &self,
-        tx: &mut Transaction,
-        role: Role,
-        user: &User,
-        event: &Event,
-    ) -> Result<Answer, TableError>;
-
-    /// Applies an event in a transaction of its own: what the server
-    /// does with a pushed event.
-    async fn apply_event(
-        &self,
-        deployment: &Deployment,
-        user: &User,
-        event: &Event,
-    ) -> Result<Answer, TableError> {
-        let mut tx = deployment.begin().await?;
-        let answer = self.apply_in(&mut tx, deployment.role, user, event).await?;
-        tx.commit().await?;
-        Ok(answer)
-    }
 
     /// Writes the server's row over the device's, unless an event of the
     /// device's for it is still pending; true when it was written.

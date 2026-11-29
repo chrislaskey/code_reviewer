@@ -1,6 +1,7 @@
 //! The communities commands: `app_core::app::communities` as the pages call
-//! it, for the user signed in on this device. A write starts a sync. A
-//! form's error is `{error, errors}`, as the web's 422 body is.
+//! it, for the user signed in on this device. A write starts a sync; a
+//! rename or a delete is online, so syncs first what waits. A form's
+//! error is `{error, errors}`, as the web's 422 body is.
 
 use tauri::{AppHandle, State};
 use uuid::Uuid;
@@ -50,6 +51,7 @@ pub async fn communities_update(
     name: String,
 ) -> Result<Community, CommandError> {
     let (deployment, user) = signed_in(&device).await?;
+    sync::run_when_pending(&app, &deployment).await;
     let community = communities::update(&deployment, &user, id, &name).await?;
     sync::spawn(app);
     Ok(community)
@@ -62,6 +64,7 @@ pub async fn communities_delete(
     id: Uuid,
 ) -> Result<(), CommandError> {
     let (deployment, user) = signed_in(&device).await?;
+    sync::run_when_pending(&app, &deployment).await;
     communities::delete(&deployment, &user, id).await?;
     sync::spawn(app);
     Ok(())

@@ -189,9 +189,10 @@ impl From<CommunityError> for ApiError {
             CommunityError::Membership(error) => return ApiError::from_membership(error),
             CommunityError::Record(error) => return ApiError::from_record(error),
             CommunityError::Backend(error) => return ApiError::from_backend(error),
-            CommunityError::Table(_) | CommunityError::Database(_) => {
-                StatusCode::INTERNAL_SERVER_ERROR
-            }
+            // An online write is a device's; the server applies its own
+            CommunityError::OnlineWrite(_)
+            | CommunityError::Table(_)
+            | CommunityError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())
     }

@@ -5,9 +5,10 @@
 //! they do; every user sees every community, so a device can list them
 //! and join, but a trial user's, which nobody else sees or joins, see
 //! `trial_users`. Any live member renames or deletes one, `member` being the
-//! only role yet. A delete takes every membership in the community along,
-//! and every table's rows in it, all at the one moment, see
-//! `SyncedTable::delete_with_community`.
+//! only role yet. Nobody owns a community, so a device renames and
+//! deletes one online, see `sync::online_writes`. A delete takes every
+//! membership in the community along, and every table's rows in it, all
+//! at the one moment, see `SyncedTable::delete_with_community`.
 
 use crate::data::app_communities::{self, AcceptedCommunity, Community, TABLE};
 use crate::data::app_users_communities;
@@ -27,7 +28,9 @@ use crate::helpers::field_errors::FieldErrors;
 use crate::helpers::json;
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
+use crate::sync::event_table::{EventTable, Mode, Owner};
 use crate::sync::events::{self, Answer, AnswerStatus};
+use crate::sync::online_writes::{self, OnlineWriteError};
 use crate::sync::synced_table::{
     CurrentFields, LocalCreate, SyncedTable, SyncedTableServer, TableError,
 };
@@ -60,6 +63,8 @@ pub enum CommunityError {
     Membership(#[from] MembershipError),
     #[error(transparent)]
     Record(#[from] crate::sync::events::RecordError),
+    #[error(transparent)]
+    OnlineWrite(#[from] OnlineWriteError),
     /// A synced table's own module failed.
     #[error(transparent)]
     Table(#[from] TableError),
@@ -164,7 +169,8 @@ pub(crate) async fn create_in(
     Ok(community)
 }
 
-/// Writes a new name over a community the user is a member of.
+/// Writes a new name over a community the user is a member of: online
+/// on a device.
 pub async fn update(
     deployment: &Deployment,
     user: &User,
@@ -172,6 +178,7 @@ pub async fn update(
     name: &str,
 ) -> Result<Community, CommunityError> {
     let name = app_communities::checked_name(name)?;
+    let applies_here = online_writes::applies_here(deployment).await?;
     let mut tx = deployment.begin().await?;
     let community = get_as_member(&mut tx, user, id).await?;
     if community.name == name {
@@ -185,6 +192,11 @@ pub async fn update(
         json::object_fields(json!({ "name": name })),
         now(),
     );
+    if !applies_here {
+        tx.commit().await?;
+        let row = online_writes::send(deployment, user, event).await?;
+        return Ok(serde_json::from_value(row.row)?);
+    }
     let community = apply_in(&mut tx, deployment.role, user, &event)
         .await?
         .community()?;
@@ -193,8 +205,9 @@ pub async fn update(
 }
 
 /// Deletes a community the user is a member of: a soft delete, which
-/// takes every membership in it along.
+/// takes every membership in it along. Online on a device.
 pub async fn delete(deployment: &Deployment, user: &User, id: Uuid) -> Result<(), CommunityError> {
+    let applies_here = online_writes::applies_here(deployment).await?;
     let mut tx = deployment.begin().await?;
     let community = get_as_member(&mut tx, user, id).await?;
     let event = Event::update(
@@ -205,6 +218,11 @@ pub async fn delete(deployment: &Deployment, user: &User, id: Uuid) -> Result<()
         json::object_fields(json!({ "deleted_at": now() })),
         now(),
     );
+    if !applies_here {
+        tx.commit().await?;
+        online_writes::send(deployment, user, event).await?;
+        return Ok(());
+    }
     apply_in(&mut tx, deployment.role, user, &event)
         .await?
         .community()?;
@@ -487,17 +505,17 @@ impl Community {
 pub struct Synced;
 
 #[async_trait]
-impl SyncedTable for Synced {
+impl EventTable for Synced {
     fn table(&self) -> &'static str {
         TABLE
     }
 
-    fn server(&self) -> Option<&dyn SyncedTableServer> {
-        Some(self)
+    fn mode(&self) -> Mode {
+        Mode::Offline
     }
 
-    fn owner_column(&self) -> Option<&'static str> {
-        None
+    fn owner(&self) -> Owner {
+        Owner::Nobody
     }
 
     async fn apply_in(
@@ -508,6 +526,17 @@ impl SyncedTable for Synced {
         event: &Event,
     ) -> Result<Answer, TableError> {
         Ok(apply_in(tx, role, user, event).await?.answer)
+    }
+}
+
+#[async_trait]
+impl SyncedTable for Synced {
+    fn server(&self) -> Option<&dyn SyncedTableServer> {
+        Some(self)
+    }
+
+    fn maker_column(&self) -> Option<&'static str> {
+        None
     }
 
     async fn apply_server_row(

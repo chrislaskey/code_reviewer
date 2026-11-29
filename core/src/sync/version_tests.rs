@@ -7,6 +7,7 @@ use super::*;
 use crate::database::Database;
 use crate::deployment::Role;
 use crate::helpers::json::object_fields;
+use crate::sync::event_table::EventTable;
 
 #[tokio::test]
 async fn versions_commit_in_order_and_rollback_with_their_rows() {

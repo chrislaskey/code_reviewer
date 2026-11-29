@@ -99,6 +99,7 @@ export const membershipsDelete = core.membershipsDelete;
 export const syncRun = core.syncRun;
 export const syncStatus = core.syncStatus;
 export const syncSetOffline = core.syncSetOffline;
+export const syncModesList = core.syncModesList;
 export const onSynced = core.onSynced;
 export const conflictsList = core.conflictsList;
 export const conflictsReapply = core.conflictsReapply;

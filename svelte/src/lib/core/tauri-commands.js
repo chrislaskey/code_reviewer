@@ -599,7 +599,15 @@ export function syncStatus() {
 }
 
 /**
- * Calls back after every sync with `{report, error}`.
+ * Every table's mode and owner, `{table, mode, owner}`: what this device
+ * holds of it, and who may change its rows offline.
+ */
+export function syncModesList() {
+  return invoke("sync_modes_list");
+}
+
+/**
+ * Calls back after every sync with `{report, error, online}`.
  * @param {(outcome: unknown) => void} callback
  * @returns {() => void} stops listening
  */

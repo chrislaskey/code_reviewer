@@ -1,7 +1,9 @@
 //! The web server, as a device reaches it: the `Transport` a sync and a
 //! sign-in go through, with the device's token. `Http` is the real one,
 //! behind the `sync-http` feature, for the apps; `InProcess` calls the
-//! server's own functions in this process, for tests.
+//! server's own functions in this process, for tests. `WebServer` is a
+//! transport as the device's `Deployment` keeps it, for its online
+//! writes.
 
 use crate::accounts::{self, AccountError, Session};
 #[cfg(feature = "sync-http")]
@@ -21,12 +23,15 @@ use crate::sync::bytes::{Upload, UploadNew};
 use crate::sync::{self, BackfillRequest, Page, PullRequest, PushRequest, PushResponse, SyncError};
 #[cfg(feature = "sync-http")]
 use crate::sync::{PROTOCOL_VERSION, PROTOCOL_VERSION_HEADER};
+use async_trait::async_trait;
 #[cfg(feature = "sync-http")]
 use serde::{Deserialize, Serialize};
 #[cfg(feature = "sync-http")]
 use serde_json::Value;
+use std::fmt;
 use std::future::Future;
 use std::path::Path;
+use std::sync::Arc;
 use uuid::Uuid;
 
 /// The server, as a device reaches it, with the device's token.
@@ -82,6 +87,60 @@ pub trait Transport {
         id: Uuid,
         path: &Path,
     ) -> impl Future<Output = Result<(), SyncError>> + Send;
+}
+
+/// The push of a transport, as an online write sends its event at once,
+/// see `sync::online_writes`.
+#[async_trait]
+pub trait OnlinePush: Send + Sync {
+    async fn push_online(
+        &self,
+        token: &str,
+        request: PushRequest,
+    ) -> Result<PushResponse, SyncError>;
+}
+
+#[async_trait]
+impl<T: Transport + Send + Sync> OnlinePush for T {
+    async fn push_online(
+        &self,
+        token: &str,
+        request: PushRequest,
+    ) -> Result<PushResponse, SyncError> {
+        self.push(Some(token), request).await
+    }
+}
+
+/// A server deployment in this process, as a test's device reaches it.
+#[async_trait]
+impl OnlinePush for Deployment {
+    async fn push_online(
+        &self,
+        token: &str,
+        request: PushRequest,
+    ) -> Result<PushResponse, SyncError> {
+        InProcess { server: self }.push(Some(token), request).await
+    }
+}
+
+/// The web server a device's `Deployment` keeps, for its online writes.
+#[derive(Clone)]
+pub struct WebServer(Arc<dyn OnlinePush>);
+
+impl WebServer {
+    pub fn new(push: impl OnlinePush + 'static) -> WebServer {
+        WebServer(Arc::new(push))
+    }
+
+    pub async fn push(&self, token: &str, request: PushRequest) -> Result<PushResponse, SyncError> {
+        self.0.push_online(token, request).await
+    }
+}
+
+impl fmt::Debug for WebServer {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("WebServer")
+    }
 }
 
 /// The server in this process: its functions called directly, for tests,

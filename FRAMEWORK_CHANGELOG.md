@@ -18,6 +18,37 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-29: sync modes and online writes
+
+Commits: this one. See `docs/design/sync-modes.md`.
+
+- **What changed**.
+  - Every app table implements `EventTable` (`core/src/sync/event_table.rs`):
+    its `table`, `mode`, `owner` and `apply_in`. `SyncedTable` extends
+    it, so these methods moved out of each `impl SyncedTable`.
+  - `SyncedTable::owner_column` is now `maker_column`.
+  - A new seam, `core/src/app/online_tables.rs`, lists the tables written
+    through events but never synced. A push answers both lists.
+  - A device's `Deployment` carries its `web_server` once an account is
+    active. `sync::online_writes::send` sends an event to it at once,
+    and `applies_here` says when a write is applied locally instead.
+  - Renaming and deleting a community are online on a device.
+  - The pages have `currentConnection` (`svelte/src/lib/current_connection.svelte.js`),
+    `writableNow` and `readableNow` (`svelte/src/lib/sync_modes.svelte.js`),
+    and `loaded(load, { table })` with `needsConnection`. Each `synced`
+    event carries `online`.
+- **What an app does**.
+  - **Required**, for each synced table the app added: move `table` and
+    `apply_in` (and `apply_event`, if it overrides it) from its
+    `impl SyncedTable` into an `impl EventTable`, and declare `mode`
+    and `owner` there. Rename `owner_column` to `maker_column`.
+  - **Required**, for each write the app added to a row the user does
+    not own: on a device, send it with `online_writes::send` when
+    `applies_here` is false, and call `sync::run_when_pending` in its
+    Tauri command first, as `communities::update` does.
+  - **Optional**: disable a page's actions that cannot run now with
+    `writableNow(table, row)`, as `CommunitiesShowPage.svelte` does.
+
 ## 2026-11-28: bottom navigation at every width
 
 Commits: this one.

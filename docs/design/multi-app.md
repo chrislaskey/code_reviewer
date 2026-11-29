@@ -64,8 +64,11 @@ other app carries its name:
 ## Only `app_*` syncs
 
 The prefix says which app a table is, and that says whether it leaves
-the server: `app_*` tables sync to devices, every other table is the
-server's alone, but one.
+the server: `app_*` tables listed in `core/src/app/synced_tables.rs`
+sync to devices, every other table is the server's alone, but one. An
+`app_*` table in `core/src/app/online_tables.rs` is written through
+events like a synced one and never leaves the server, see
+`sync-modes.md`.
 
 - **`accounts_preferences` is the one exception**: a person's own
   choices, their language first, synced to their own devices only, so

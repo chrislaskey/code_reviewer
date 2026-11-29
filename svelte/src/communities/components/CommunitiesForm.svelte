@@ -11,11 +11,12 @@
    * @property {Record<string, string[]>} [errors] a FormError's, by field
    * @property {string} [error]
    * @property {boolean} [busy]
+   * @property {boolean} [disabled] when it cannot be sent now
    * @property {() => void} onsubmit
    */
 
   /** @type {Props} */
-  let { name = $bindable(""), submitText, errors = {}, error = "", busy = false, onsubmit } = $props();
+  let { name = $bindable(""), submitText, errors = {}, error = "", busy = false, disabled = false, onsubmit } = $props();
 
   /** @param {SubmitEvent} event */
   function submit(event) {
@@ -26,13 +27,13 @@
 
 <form onsubmit={submit} class="flex flex-col gap-3">
   <Label text={t`Name`}>
-    <Input bind:value={name} maxlength="80" disabled={busy} />
+    <Input bind:value={name} maxlength="80" disabled={busy || disabled} />
     <FieldErrors {errors} fields={["name"]} />
   </Label>
   {#if error && Object.keys(errors).length === 0}
     <ErrorMessage message={error} />
   {/if}
   <div>
-    <Button variant="primary" type="submit" disabled={busy}>{submitText}</Button>
+    <Button variant="primary" type="submit" disabled={busy || disabled}>{submitText}</Button>
   </div>
 </form>

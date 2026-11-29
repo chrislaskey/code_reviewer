@@ -69,6 +69,7 @@ use crate::services::web_server::Transport;
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
 use crate::sync::bytes::{self, BytesError, BytesRow, Readable, RowContent, SyncedBytes};
+use crate::sync::event_table::{EventTable, Mode, Owner};
 use crate::sync::events::{self, Answer, AnswerStatus};
 use crate::sync::synced_table::{
     CurrentFields, LocalCreate, SyncedTable, SyncedTableServer, TableError,
@@ -1064,21 +1065,17 @@ fn attachment_named(name: &str) -> String {
 pub struct Synced;
 
 #[async_trait]
-impl SyncedTable for Synced {
+impl EventTable for Synced {
     fn table(&self) -> &'static str {
         TABLE
     }
 
-    fn server(&self) -> Option<&dyn SyncedTableServer> {
-        Some(self)
+    fn mode(&self) -> Mode {
+        Mode::Offline
     }
 
-    fn bytes(&self) -> Option<&dyn SyncedBytes> {
-        Some(self)
-    }
-
-    fn owner_column(&self) -> Option<&'static str> {
-        Some("created_by_id")
+    fn owner(&self) -> Owner {
+        Owner::Communities
     }
 
     /// A reapplied change, whose file is already on the server.
@@ -1100,6 +1097,21 @@ impl SyncedTable for Synced {
         event: &Event,
     ) -> Result<Answer, TableError> {
         Ok(apply_event(deployment, user, event).await?)
+    }
+}
+
+#[async_trait]
+impl SyncedTable for Synced {
+    fn server(&self) -> Option<&dyn SyncedTableServer> {
+        Some(self)
+    }
+
+    fn bytes(&self) -> Option<&dyn SyncedBytes> {
+        Some(self)
+    }
+
+    fn maker_column(&self) -> Option<&'static str> {
+        Some("created_by_id")
     }
 
     async fn apply_server_row(

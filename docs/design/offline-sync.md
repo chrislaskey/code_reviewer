@@ -32,6 +32,10 @@ it takes, since `core/` runs on the server and on every device.
 - **Every function acts as a user**, who owns what they write and sees
   what is theirs or in a community of theirs. The server takes the user
   from the request's bearer token.
+- **What a device holds, and what it changes offline, is each table's
+  mode and owner.** A person changes offline only the rows they own;
+  anything else, such as renaming a community, is sent to the server at
+  once, see `sync-modes.md`.
 - **Inside a deployment, communities are the boundary.** A user joins
   communities; a post is in the communities its owner chose, zero or
   more, all equal; leaving takes the member's own posts along and
@@ -84,7 +88,7 @@ app's view of each person, their name and picture, one row per person,
 written by the server at sign-up and synced like any row, so a post can
 show who wrote it. Their email is their account's, `accounts_users`
 (`core/src/data/accounts_users/`), a row with the same id that never
-leaves the server: only `app_` tables sync, and `accounts_preferences`,
+leaves the server: only the `app_` tables in `synced_tables.rs` sync, and `accounts_preferences`,
 a person's own choices, see `multi-app.md` and `locales.md`.
 Credentials never leave the server either: `accounts_credentials` holds the
 password hash (`core/src/data/accounts_credentials/`) and `accounts_tokens` the API

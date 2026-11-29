@@ -4,7 +4,8 @@
 //! sync runs at a time: when the app starts, when it comes
 //! to the foreground, after every write, from the Sync now button, and
 //! every half minute. Each one ends with a `synced` event to the pages,
-//! carrying the report or the error. A sync that went through also asks
+//! carrying the report or the error, and whether the device is online:
+//! not working offline, and the server reached. A sync that went through also asks
 //! for the person's plan when the one kept is stale, see
 //! `app_core::accounts::online`.
 //! A device working offline, `sync_set_offline`, makes no request until
@@ -34,7 +35,9 @@ use tauri::{App, AppHandle, Emitter, Manager, State};
 use tokio::sync::{Mutex, MutexGuard};
 
 use app_core::accounts::online;
-use app_core::sync::{self, Report, Status, SyncError};
+use app_core::deployment::Deployment;
+use app_core::sync::event_table::TableMode;
+use app_core::sync::{self, Report, Status, SyncError, tables};
 
 use crate::command_error::CommandError;
 use crate::device_accounts::DeviceAccounts;
@@ -90,6 +93,19 @@ pub fn online_error(app: &AppHandle, error: online::OnlineError) -> CommandError
         spawn(app.clone());
     }
     error.into()
+}
+
+/// Syncs first when the device has changes waiting, so an online write
+/// finds the server holding the rows it is about, see
+/// `app_core::sync::online_writes`.
+pub async fn run_when_pending(app: &AppHandle, deployment: &Deployment) {
+    if sync::status(deployment)
+        .await
+        .is_ok_and(|status| status.pending > 0)
+    {
+        // Logged and reported to the pages by `run` itself
+        let _ = run(app).await;
+    }
 }
 
 /// Starts a sync in the background, unless one started so is still
@@ -174,6 +190,10 @@ async fn run_after_waiting(app: &AppHandle, spawned: bool) -> Result<Report, Str
     if result.as_ref().is_ok_and(Report::more_files_to_send) {
         spawn(app.clone());
     }
+    let online = match &result {
+        Ok(report) => !report.offline,
+        Err(error) => !matches!(error, SyncError::Transport(_)),
+    };
     let result = result.map_err(|error| error.to_string());
     match &result {
         Ok(report) => log::info!("synced: {report:?}"),
@@ -183,6 +203,7 @@ async fn run_after_waiting(app: &AppHandle, spawned: bool) -> Result<Report, Str
         "report": result.as_ref().ok(),
         "error": result.as_ref().err(),
         "account_deleted": account_deleted,
+        "online": online,
     });
     if let Err(error) = app.emit("synced", event) {
         log::warn!("could not report the sync: {error}");
@@ -216,7 +237,8 @@ pub async fn sync_run(app: AppHandle) -> Result<Report, CommandError> {
     Ok(run(&app).await?)
 }
 
-/// Works offline, or online again, which syncs at once.
+/// Works offline, or online again, then syncs, which makes no request
+/// offline and tells the pages either way.
 #[tauri::command]
 pub async fn sync_set_offline(
     app: AppHandle,
@@ -225,10 +247,15 @@ pub async fn sync_set_offline(
 ) -> Result<(), CommandError> {
     let deployment = device.active().await?;
     sync::set_offline(&deployment, offline).await?;
-    if !offline {
-        spawn(app);
-    }
+    spawn(app);
     Ok(())
+}
+
+/// Every table's mode and owner, for the pages to know what they can
+/// change and read offline.
+#[tauri::command]
+pub fn sync_modes_list() -> Vec<TableMode> {
+    tables::list_modes()
 }
 
 #[tauri::command]

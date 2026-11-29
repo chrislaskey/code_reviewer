@@ -111,6 +111,7 @@ pub fn run() {
             app::files::files_download,
             sync::sync_run,
             sync::sync_status,
+            sync::sync_modes_list,
             sync::sync_set_offline,
             sync::conflicts::conflicts_list,
             sync::conflicts::conflicts_reapply,

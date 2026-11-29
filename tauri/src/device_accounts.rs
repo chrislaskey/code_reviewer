@@ -41,7 +41,7 @@ use app_core::deployment::{Deployment, FileStore, Role, now};
 use app_core::device_settings;
 use app_core::servers::ServerError;
 use app_core::servers::settings::Communities;
-use app_core::services::web_server::{Http, Transport};
+use app_core::services::web_server::{Http, Transport, WebServer};
 use app_core::sync::{self, SyncError};
 
 use crate::command_error::CommandError;
@@ -676,6 +676,7 @@ impl DeviceAccounts {
     ) -> Result<(), DeviceAccountsError> {
         let server = self.server_of(server_id).await?;
         let transport = self.transport_for(&server)?;
+        let deployment = deployment.with_web_server(WebServer::new(transport.clone()));
         *self.active.write().await = Some(Active {
             id,
             server,

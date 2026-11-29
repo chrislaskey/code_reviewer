@@ -11,10 +11,15 @@
   import AppNav from "./AppNav.svelte";
   import FlashMessages from "./FlashMessages.svelte";
   import RemountPageOnNavigation from "./RemountPageOnNavigation.svelte";
+  import { currentConnectionFollow } from "../current_connection.svelte.js";
   import { currentUser, currentUserLoad } from "../current_user.svelte.js";
   import { currentPathname } from "../router.js";
+  import { syncModesLoad } from "../sync_modes.svelte.js";
 
   let { children } = $props();
+
+  currentConnectionFollow();
+  syncModesLoad();
 
   // Asked again on every page, so a sign-in or a sign-out shows here; a
   // failure keeps the last known user, and the page that needs someone says why.

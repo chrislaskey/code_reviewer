@@ -646,6 +646,11 @@ export function syncSetOffline(_offline) {
   return Promise.resolve(null);
 }
 
+/** Holding nothing, and always online, the web needs no modes. */
+export function syncModesList() {
+  return Promise.resolve([]);
+}
+
 /**
  * @param {(outcome: unknown) => void} _callback
  * @returns {() => void} stops listening

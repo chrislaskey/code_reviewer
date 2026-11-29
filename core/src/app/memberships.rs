@@ -29,6 +29,7 @@ use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
+use crate::sync::event_table::{EventTable, Mode, Owner};
 use crate::sync::events::{self, Answer, AnswerStatus};
 use crate::sync::synced_table::{LocalCreate, SyncedTable, SyncedTableServer, TableError};
 use crate::sync::tables;
@@ -507,24 +508,17 @@ pub(crate) fn id_field(fields: &Fields, name: &str) -> Option<Uuid> {
 pub struct Synced;
 
 #[async_trait]
-impl SyncedTable for Synced {
-    fn foreign_keys(&self) -> &'static [(&'static str, &'static str)] {
-        &[
-            ("user_id", "app_users"),
-            ("community_id", "app_communities"),
-        ]
-    }
-
+impl EventTable for Synced {
     fn table(&self) -> &'static str {
         TABLE
     }
 
-    fn server(&self) -> Option<&dyn SyncedTableServer> {
-        Some(self)
+    fn mode(&self) -> Mode {
+        Mode::Offline
     }
 
-    fn owner_column(&self) -> Option<&'static str> {
-        Some("user_id")
+    fn owner(&self) -> Owner {
+        Owner::User { column: "user_id" }
     }
 
     async fn apply_in(
@@ -535,6 +529,24 @@ impl SyncedTable for Synced {
         event: &Event,
     ) -> Result<Answer, TableError> {
         Ok(apply_in(tx, role, user, event).await?.answer)
+    }
+}
+
+#[async_trait]
+impl SyncedTable for Synced {
+    fn foreign_keys(&self) -> &'static [(&'static str, &'static str)] {
+        &[
+            ("user_id", "app_users"),
+            ("community_id", "app_communities"),
+        ]
+    }
+
+    fn server(&self) -> Option<&dyn SyncedTableServer> {
+        Some(self)
+    }
+
+    fn maker_column(&self) -> Option<&'static str> {
+        Some("user_id")
     }
 
     /// A live membership of the device's user that the device did not
