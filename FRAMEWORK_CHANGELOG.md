@@ -18,6 +18,25 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-28: bottom navigation at every width
+
+Commits: this one.
+
+- **What changed**.
+  - The shared header, navigation and page sizing styles live in
+    `svelte/src/lib/layouts/app_layout.css`.
+  - `svelte/src/lib/app_navigation.js` lets an app keep `responsive`
+    navigation or choose `bottom`. In `bottom`, the bar and menu stay
+    centered on wider screens. Pages keep their regular or wide limit.
+- **What an app does**.
+  - **Optional**: set `APP_NAVIGATION` to `"bottom"` to use the bottom
+    bar at every width. The default keeps the sidebar on wide screens.
+  - **Required**, if the app customized the moved layout rules in
+    `svelte/src/styles.css`: keep the shared stylesheet import in
+    `svelte/src/app.css` and keep only app-specific overrides in
+    `styles.css`. Remove any divergence for a layout override that
+    the new setting replaces.
+
 ## 2026-11-28: Home in the mobile menu
 
 Commits: this one.

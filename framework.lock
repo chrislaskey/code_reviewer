@@ -1,6 +1,6 @@
 # The SHA-256 of each framework file as the template ships it, see
 # framework.toml. Written by `cargo run -p framework_check -- lock`.
-80df02743f3fc5cd406d9fc1e9a05703fcc2eacaa48eceb7174d0b9b3fcc8c02  FRAMEWORK_CHANGELOG.md
+325a56a756121e033fdc387facbefa9f5ba5fd992813734703af5dba933cddb6  FRAMEWORK_CHANGELOG.md
 8519249972fe5e4ca952db7e02f2f9874dc98b3168d8d2c5a9972e3fa57d1df6  axum/src/accounts.rs
 dfdf353a942c730f3c0cea40c9e89a737bcf5fbf06960b91baab16578564a327  axum/src/accounts/app_store_notifications.rs
 4440725170bdb3eeda5a1257a241671c748cb8069a42809f37f289bacef91187  axum/src/accounts/checkouts.rs
@@ -310,7 +310,7 @@ fe0308eff78811b303d54de6731a66dbcabe150c672345ed873fb66468b57037  svelte/src/lib
 276900a2ac2c700c7007b13dee0cf4727e5fe45ad494dc7e3a1916a596553c2d  svelte/src/lib/layouts/AccountMenu.svelte
 e55f1f7fb1726bdcb502bb8136b05b641fc5152d0936d50b87c74728ed0791ec  svelte/src/lib/layouts/AccountsPaymentFailedBanner.svelte
 97744d7a2e1d1d525e03e6ec85d32f41e5f5c5b815bfb5bf6880f06dd94a5d40  svelte/src/lib/layouts/AppHeader.svelte
-a84177bba264caa4c85f769fea9bd9c77d5071f1c63a4be9a32e24f76420a517  svelte/src/lib/layouts/AppLayout.svelte
+2beaac1edca9348d6b2950245285455c009c0f2023a9c8eaf69ab099e18eba92  svelte/src/lib/layouts/AppLayout.svelte
 95b7be584755f9313bd5906c02ea49109fe97e5f815ecf923adf74ed7317fdec  svelte/src/lib/layouts/CurrentCommunityMenu.svelte
 5d2ddadaa22c2c4428753d046a5bb56c0abc7d228813fef3201d2a2953ede633  svelte/src/lib/layouts/FlashMessages.svelte
 56e3577cdad6dc9f9a362a793b574e3d12c856ce1b2d05b65104649413d58310  svelte/src/lib/layouts/HeaderMenu.svelte
@@ -318,6 +318,7 @@ a84177bba264caa4c85f769fea9bd9c77d5071f1c63a4be9a32e24f76420a517  svelte/src/lib
 4f08c8b08e66c8b8dca4fbbe8f51624ad4f0cdd33090c860f8f8ce8fccd26ae8  svelte/src/lib/layouts/SyncMenu.svelte
 7e95099adb1d175a997c3119ca2d533e6829905a37962245e9f67ebc3e8ab554  svelte/src/lib/layouts/ThemeChoices.svelte
 36e9efcfb85dd51a1d1a5e8c7bade2d639a7bc7c497d544c226c9fe657c37354  svelte/src/lib/layouts/ThemeMenu.svelte
+b850360e301f21c049d8f846813f63097d26a178212e8451f9247155fa647366  svelte/src/lib/layouts/app_layout.css
 89262029fac416a23fb6a32f5d89c971fcf07d71e88914f992d7e8143dde47b0  svelte/src/lib/layouts/folder_tab.js
 0bf2ad35dca13f0a464cc8df23e80f6ab28d3adccfc198dbec0418837fd0e5ab  svelte/src/lib/layouts/navigation_history.svelte.js
 634a8b8d58e7a87d460ef89d1bc47bd128ac042285f79a0e5675be3c2801b376  svelte/src/lib/layouts/themes.js

@@ -12,4 +12,5 @@
 /* The "lucide-#{ICON}" classes, for the icons heroicons lacks */
 @plugin "../vendor/lucide.js";
 
+@import "./lib/layouts/app_layout.css" layer(base);
 @import "./styles.css" layer(base);
