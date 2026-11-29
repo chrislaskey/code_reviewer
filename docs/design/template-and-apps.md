@@ -53,6 +53,20 @@ too), and a directory should say what its code does, not who owns it.
 
 ## Decisions
 
+### App navigation
+
+`svelte/src/lib/app_navigation.js` is the app's layout choice.
+`responsive` shows the bottom bar on small windows and the sidebar
+from 640 px. `bottom` shows the bottom bar at every width. On larger
+windows its buttons and menu stay centered, with room for each page
+to use its regular or wide size. App-specific links still belong in
+`AppNav.svelte`.
+
+The framework keeps header, sidebar, bottom bar, menu and page sizing
+in `svelte/src/lib/layouts/app_layout.css`. An app's own styles stay in
+`svelte/src/styles.css`. The layout keeps the native title bar space,
+drag region and mobile safe-area insets in both modes.
+
 ### Sync dispatches through a registry of synced tables
 
 The framework part of sync is the event queue, push, pull, cursors,

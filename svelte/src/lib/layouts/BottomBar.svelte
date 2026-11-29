@@ -1,6 +1,6 @@
 <!-- The app's navigation on small windows, where the gutter is hidden: a
      bar along the window's bottom edge with Home, Back, Forward and Menu.
-     Menu slides up a sheet with the other tabs, the sessions with their
+     Menu slides up a sheet with the navigation links, the sessions with their
      agents' status (SessionChoices) for someone signed in, and the theme
      choices; it closes on Menu, a tap above it, a choice and Escape. `links` and
      `current` are AppNav's; `current` marks the open tab in the sheet. -->
@@ -21,7 +21,6 @@
   let { links, current } = $props();
 
   let homeLink = $derived(links[0]);
-  let linksInMenu = $derived(links.slice(1));
   let showsSessions = $derived(links.some((link) => link.id === "sessions"));
   let sessions = $state(null);
 
@@ -44,18 +43,16 @@
   <button type="button" class="sheet-backdrop" aria-label={t`Close menu`} onclick={close} transition:fade={{ duration: 150 }}
   ></button>
   <div class="sheet" role="dialog" aria-label={t`Menu`} transition:fly={{ y: 40, duration: 200 }}>
-    {#if linksInMenu.length > 0}
-      <ul class="sheet-links">
-        {#each linksInMenu as link (link.id)}
-          <li>
-            <a href={link.href} target={link.target} class="sheet-link" class:current={current === link.id} onclick={close}>
-              <Icon name={link.icon} class="size-6" />
-              {link.label}
-            </a>
-          </li>
-        {/each}
-      </ul>
-    {/if}
+    <ul class="sheet-links">
+      {#each links as link (link.id)}
+        <li>
+          <a href={link.href} target={link.target} class="sheet-link" class:current={current === link.id} onclick={close}>
+            <Icon name={link.icon} class="size-6" />
+            {link.label}
+          </a>
+        </li>
+      {/each}
+    </ul>
     {#if showsSessions}
       {#if sessions?.length}
         <h2 class="sheet-heading">{t`Sessions`}</h2>

@@ -5,6 +5,7 @@
      plan's payment failed sees that banner above every page;
      a guest's notice is in the account menu instead, see AccountMenu. -->
 <script>
+  import { APP_NAVIGATION } from "../app_navigation.js";
   import AccountsPaymentFailedBanner from "./AccountsPaymentFailedBanner.svelte";
   import AppHeader from "./AppHeader.svelte";
   import AppNav from "./AppNav.svelte";
@@ -23,16 +24,18 @@
   });
 </script>
 
-<AppHeader />
-<AppNav />
-<div class="app-layout">
-  {#if currentUser.value?.payment_failed_subscription_id}
-    <div class="app-banner">
-      <AccountsPaymentFailedBanner subscriptionId={currentUser.value.payment_failed_subscription_id} />
-    </div>
-  {/if}
-  <FlashMessages />
-  <RemountPageOnNavigation>
-    {@render children()}
-  </RemountPageOnNavigation>
+<div class="app-shell" data-app-navigation={APP_NAVIGATION}>
+  <AppHeader />
+  <AppNav />
+  <div class="app-layout">
+    {#if currentUser.value?.payment_failed_subscription_id}
+      <div class="app-banner">
+        <AccountsPaymentFailedBanner subscriptionId={currentUser.value.payment_failed_subscription_id} />
+      </div>
+    {/if}
+    <FlashMessages />
+    <RemountPageOnNavigation>
+      {@render children()}
+    </RemountPageOnNavigation>
+  </div>
 </div>
