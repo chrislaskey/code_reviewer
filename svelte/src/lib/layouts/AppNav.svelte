@@ -53,7 +53,7 @@
           { id: "forum", label: t`Forum`, icon: "hero-chat-bubble-left-right", href: forumIndexUrl() },
         ]
       : []),
-    ...(currentUser.value?.is_staff
+    ...(currentUser.value?.permissions?.includes("ops:app:get")
       ? [{ id: "ops", label: t`Ops`, icon: "hero-wrench-screwdriver", href: opsHomeUrl(), target: "_self" }]
       : []),
   ]);

@@ -819,13 +819,13 @@ async fn sync_push_rejects_a_malformed_request() {
 }
 
 #[tokio::test]
-async fn current_user_get_shows_their_email_and_whether_they_are_staff() {
+async fn current_user_get_shows_their_email_and_their_user_roles_permissions() {
     let router = test_router().await;
     let (status, me) = get(&router, "/api/users/current").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(me["name"], json!("alice"));
     assert_eq!(me["email"], json!("alice@example.com"));
-    assert_eq!(me["is_staff"], json!(false));
+    assert_eq!(me["permissions"], json!([]), "no user roles");
 }
 
 #[tokio::test]

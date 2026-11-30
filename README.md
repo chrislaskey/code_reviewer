@@ -454,7 +454,7 @@ in `svelte/src/lib/pages.js`, the template's own in the router:
 | `/accounts/current/password/edit` | `accounts/current/password/AccountsCurrentPasswordEditPage.svelte`, their first password or a new one; asks the server, so online only in the apps |
 | `/support` | `support/SupportIndexPage.svelte`, the support app: a placeholder |
 | `/forum` | `forum/ForumIndexPage.svelte`, the forum app: a placeholder |
-| `/ops` | not the router's: the ops app, a build of its own (`svelte/dist-ops`) with `ops/OpsHomePage.svelte`, for staff and a 404 to anyone else: a placeholder. `cargo run -p app_web -- ops staff create <email>` makes an account staff |
+| `/ops` | not the router's: the ops app, a build of its own (`svelte/dist-ops`) with `ops/OpsHomePage.svelte`, for staff and a 404 to anyone else: a placeholder. `cargo run -p app_web -- accounts users roles create <email> ops_staff` makes an account staff |
 | `/accounts/sign-in` | `accounts/AccountsSignInPage.svelte`, where a signed-out visitor is sent on the web; with `?challenge=`, a device's sign-in, ending with the code to paste into the app |
 | `/posts` | `posts/PostsIndexPage.svelte` |
 | `/posts/new` | `posts/PostsNewPage.svelte` |
@@ -750,8 +750,8 @@ It runs one machine with the SQLite database on the `data` volume;
 backup, a volume snapshot say, run `fly ssh console -C "app_web sync feed
 renew"` before people sync again: the feed gets a new id and every
 device resyncs, since the restored database may give out again versions
-a device already saw. `fly ssh console -C "app_web ops staff
-create <email>"` makes an account staff. Settings that aren't secret are
+a device already saw. `fly ssh console -C "app_web accounts users
+roles create <email> ops_staff"` makes an account staff. Settings that aren't secret are
 in `fly.toml`'s `[env]`; secrets are set with `fly secrets set --stage`,
 which waits for the next deploy. A secret goes in before the setting that
 needs it, since the server won't start with one and not the other.

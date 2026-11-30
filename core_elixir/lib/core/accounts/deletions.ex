@@ -6,7 +6,7 @@ defmodule Core.Accounts.Deletions do
   `create/3`, which deletes everything of theirs: each community nobody
   else is in, as an event in their name, and their membership of every
   other, so every device that pulled a row sees it go; their
-  preferences; their user, named "Deleted user"; their staff row; and
+  preferences; their user, named "Deleted user"; their user roles; and
   their account, so a token of theirs is answered `account_deleted`. A
   trial needs no code, and goes outright. The backend answers the mail
   for Rust to send, and Rust deletes the pictures.
@@ -102,7 +102,7 @@ defmodule Core.Accounts.Deletions do
   # Everything of the user's but their files' links, which go with the
   # communities after the commit. The ids of the communities deleted.
   defp delete_in(user_id, now) do
-    # Automatic for now: step 7 of docs/design/permissions.md asks first
+    # Automatic for now: step 8 of docs/design/permissions.md asks first
     Memberships.promote_successors_in(user_id)
 
     communities =
@@ -122,7 +122,7 @@ defmodule Core.Accounts.Deletions do
 
     user_delete_in(user_id, now)
     AccountsPreferences.delete_of_user(user_id)
-    Repo.query!("DELETE FROM ops_staff WHERE user_id = $1", [Ecto.UUID.dump!(user_id)])
+    Repo.query!("DELETE FROM accounts_users_roles WHERE user_id = $1", [Ecto.UUID.dump!(user_id)])
     account = AccountsUsers.get(user_id)
     AccountsUsers.update(%{account | deleted_at: now, updated_at: now})
     communities

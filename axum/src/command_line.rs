@@ -3,8 +3,8 @@
 
 pub mod accounts_products;
 pub mod accounts_users;
+pub mod accounts_users_roles;
 pub mod jobs;
-pub mod ops_staff;
 pub mod sync_feed;
 
 use app_core::deployment::Deployment;
@@ -19,14 +19,16 @@ pub async fn run(
     let words: Vec<&str> = arguments.iter().map(String::as_str).collect();
     match words.as_slice() {
         ["jobs", rest @ ..] => jobs::run(deployment, rest).await,
-        ["ops", "staff", rest @ ..] => ops_staff::run(deployment, rest).await,
         ["accounts", "products", rest @ ..] => accounts_products::run(deployment, stripe, rest).await,
+        ["accounts", "users", "roles", rest @ ..] => {
+            accounts_users_roles::run(deployment, rest).await
+        }
         ["accounts", "users", rest @ ..] => accounts_users::run(deployment, rest).await,
         ["sync", "feed", rest @ ..] => sync_feed::run(deployment, rest).await,
         _ => Err(
-            "commands: jobs run, jobs run <name>, ops staff create <email>, ops staff delete <email>, \
-             accounts products sync, accounts users create <email>, \
+            "commands: jobs run, jobs run <name>, accounts products sync, accounts users create <email>, \
              accounts users password <email>, accounts users delete <email>, \
+             accounts users roles create <email> <role>, accounts users roles delete <email> <role>, \
              sync feed renew"
                 .to_string(),
         ),

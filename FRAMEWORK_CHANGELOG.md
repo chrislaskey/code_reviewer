@@ -18,6 +18,36 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-29: user roles replace staff
+
+Commits: this one. See "Roles" in `docs/design/permissions.md`, step 4.
+
+- **What changed**.
+  - `accounts_users_roles (user_id, role)` replaces `ops_staff`, in
+    its baseline migration: a person's roles on the server, outside any
+    community. `accounts::user_roles` reads and writes them, and
+    `core/permissions.toml` gains `[user_roles]`.
+  - Staff are the `ops_staff` role, which holds `ops:app:get`.
+    `ops::staff`, `data::ops_staff` and `StaffError` are gone.
+  - `permissions::Access` holds the user roles' permissions too:
+    `enabled_for_user(&access, permission)`, `of_user_roles` and
+    `list_for_user`.
+  - `GET /api/users/current` answers `permissions`, the user roles'
+    permissions, in place of `is_staff`; the nav shows Ops for
+    `ops:app:get`. `GET /api/ops/current-staff` answers
+    `{user_id, permissions}`.
+  - The command line is `app_web accounts users roles create <email>
+    <role>` and `delete <email> <role>`, in place of `ops staff`.
+- **What an app does**.
+  - **Required**: `bin/reset` the server's database and the devices',
+    since a baseline migration changed. With `core_elixir/`, also
+    `mix database.reset` there. Then give staff their role again with
+    the new command, on each deployment too.
+  - **Required**: read `currentUser.value.permissions` where the app's
+    pages read `is_staff`.
+  - **Optional**: add the app's own user roles to `[user_roles]`, such
+    as a support agent's, and check them with `enabled_for_user`.
+
 ## 2026-11-29: which rows a person may act on
 
 Commits: this one. See "Which rows a person may act on" in

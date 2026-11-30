@@ -11,7 +11,9 @@ defmodule Core.Permissions do
   @external_resource @file_path
   @roles @file_path |> File.read!() |> TomlElixir.decode!()
   @community_roles Map.new(@roles["community_roles"], fn {role, held} -> {role, MapSet.new(held)} end)
-  @known @community_roles |> Map.values() |> Enum.reduce(MapSet.new(), &MapSet.union/2)
+  @known (Map.values(@roles["community_roles"]) ++ Map.values(@roles["user_roles"]))
+         |> List.flatten()
+         |> MapSet.new()
 
   @doc "The permissions of the user's role in the community; none when they are not a live member."
   def in_community(user_id, community_id) do

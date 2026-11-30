@@ -104,7 +104,7 @@ One id, two tables, written together at sign-up:
   `accounts_users`. A device has the `accounts_` tables and leaves them
   empty.
 - A person is shown their own email by `GET /api/users/current`, which
-  adds it and `is_staff` to their user; a device adds it from its list
+  adds it and the permissions of their user roles to their user; a device adds it from its list
   of accounts, which a sign-in's answer fills.
 - The purge removes an unconfirmed sign-up's two rows after a day, and
   the account of any user it removes.
@@ -121,16 +121,17 @@ One id, two tables, written together at sign-up:
 
 ## Staff
 
-`ops_staff` has a row per account that may use `ops`
-(`core/src/ops/staff.rs`).
+Staff are the accounts whose user roles hold `ops:app:get`: the
+`ops_staff` role, a row of `accounts_users_roles`
+(`core/src/accounts/user_roles.rs`), see `permissions.md`.
 
 - To anyone who is not staff, signed in or not, every path of the ops
   app is a 404: the API under `/api/ops`, answered as an API path with
   no route is, and the pages and their files under `/ops`
   (`axum/src/ops.rs`). A 403 would say there is something there.
 - Someone becomes staff from the server's command line, never from a
-  page: `app_web ops staff create <email>`, and `ops staff delete
-  <email>`.
+  page: `app_web accounts users roles create <email> ops_staff`, and
+  `accounts users roles delete <email> ops_staff`.
 - In dev the Svelte dev server gives the ops page to anyone; its API is
   the web server's, so it shows nothing.
 

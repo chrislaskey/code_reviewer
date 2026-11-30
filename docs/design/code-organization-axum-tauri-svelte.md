@@ -54,8 +54,8 @@ axum/src/
   config.rs         host, port, proxy, trial cap; config/: database,
   config/           mailer, storage, stripe, app_store, server_url
   jobs.rs           the recurring jobs' loop
-  command_line.rs   `app_web <command>`; command_line/: jobs, ops_staff,
-  command_line/     accounts_products
+  command_line.rs   `app_web <command>`; command_line/: jobs,
+  command_line/     accounts_products, accounts_users, accounts_users_roles
   public_pages.rs   the public website's pages
   sync.rs, sync/    sync's routes: push, pull, backfill, and the bytes of synced rows
   app.rs, app/      the app's routes, one module per resource

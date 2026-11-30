@@ -19,6 +19,7 @@ use app_core::accounts::purchases::PurchaseError;
 use app_core::accounts::store_transactions::StoreTransactionError;
 use app_core::accounts::stripe_events::StripeEventError;
 use app_core::accounts::subscriptions::SubscriptionError;
+use app_core::accounts::user_roles::UserRoleError;
 use app_core::app::avatars::AvatarError;
 use app_core::app::comments::CommentError;
 use app_core::app::communities::CommunityError;
@@ -32,7 +33,6 @@ use app_core::app::users::UserError;
 use app_core::data::accounts_credentials::CredentialError;
 use app_core::data::accounts_users::AccountUserError;
 use app_core::helpers::field_errors::FieldErrors;
-use app_core::ops::staff::StaffError;
 use app_core::services::app_store::AppStoreError;
 use app_core::services::backend::BackendError;
 use app_core::services::stripe::StripeError;
@@ -586,13 +586,16 @@ impl From<ProductError> for ApiError {
     }
 }
 
-impl From<StaffError> for ApiError {
-    fn from(error: StaffError) -> Self {
-        let status = match error {
-            StaffError::NotStaff => StatusCode::NOT_FOUND,
-            StaffError::NoAccount { .. } => StatusCode::NOT_FOUND,
-            StaffError::AccountUser(error) => return error.into(),
-            StaffError::ServerOnly | StaffError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+impl From<UserRoleError> for ApiError {
+    fn from(error: UserRoleError) -> Self {
+        let status = match &error {
+            UserRoleError::NoAccount { .. } | UserRoleError::NotHeld { .. } => {
+                StatusCode::NOT_FOUND
+            }
+            UserRoleError::UnknownRole { .. } => StatusCode::UNPROCESSABLE_ENTITY,
+            UserRoleError::AccountUser(_)
+            | UserRoleError::ServerOnly
+            | UserRoleError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())
     }

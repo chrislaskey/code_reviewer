@@ -7,10 +7,11 @@ use serde::{Deserialize, Serialize};
 
 use app_core::accounts::plans::{self, Plan};
 use app_core::accounts::preferences::{self, Preferences};
+use app_core::accounts::user_roles;
 use app_core::app::users::{self, Kind};
 use app_core::data::app_users::User;
 use app_core::deployment::Deployment;
-use app_core::ops::staff::{self, StaffError};
+use app_core::permissions;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
@@ -18,8 +19,8 @@ use crate::api_error::ApiError;
 use crate::user_auth::CurrentUser;
 
 /// The request's user as their own pages show them: with their
-/// account's email, which nobody else is sent, whether they are staff,
-/// for the link to the ops app, whether they are a trial user, with
+/// account's email, which nobody else is sent, the permissions of their
+/// user roles, `ops:app:get` for the link to the ops app, whether they are a trial user, with
 /// when the trial ends, for the banner, their plan, with the
 /// subscription whose payment failed, for that banner, and their
 /// preferences, the language their pages are shown in.
@@ -28,7 +29,7 @@ pub struct CurrentUserShown {
     #[serde(flatten)]
     pub user: User,
     pub email: String,
-    pub is_staff: bool,
+    pub permissions: Vec<&'static str>,
     pub kind: Kind,
     pub trial_expires_at: Option<DateTime<Utc>>,
     pub plan: Option<Plan>,
@@ -61,11 +62,8 @@ pub async fn update(
 
 async fn shown(deployment: &Deployment, user: User) -> Result<CurrentUserShown, ApiError> {
     let account = app_core::accounts::users::get(deployment, user.id).await?;
-    let is_staff = match staff::get(deployment, &user).await {
-        Ok(_) => true,
-        Err(StaffError::NotStaff) => false,
-        Err(error) => return Err(error.into()),
-    };
+    let roles = user_roles::list(deployment, &user).await?;
+    let permissions = permissions::list_for_user(&permissions::of_user_roles(&roles));
     let kind = match account.trial_expires_at {
         Some(_) => Kind::Trial,
         None => Kind::Full,
@@ -76,7 +74,7 @@ async fn shown(deployment: &Deployment, user: User) -> Result<CurrentUserShown, 
     Ok(CurrentUserShown {
         user,
         email: account.email,
-        is_staff,
+        permissions,
         kind,
         trial_expires_at: account.trial_expires_at,
         plan,

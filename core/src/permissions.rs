@@ -13,6 +13,7 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::data::accounts_users_roles::{self, UserRole};
 use crate::data::app_users::User;
 use crate::data::app_users_communities::{self, Membership};
 use crate::database::Transaction;
@@ -23,6 +24,7 @@ use crate::deployment::Deployment;
 #[serde(deny_unknown_fields)]
 struct Roles {
     community_roles: BTreeMap<String, Vec<String>>,
+    user_roles: BTreeMap<String, Vec<String>>,
 }
 
 static ROLES: LazyLock<Roles> = LazyLock::new(|| {
@@ -31,13 +33,15 @@ static ROLES: LazyLock<Roles> = LazyLock::new(|| {
 });
 
 /// What a person holds: the permissions of their role in each community
-/// they are a live member of.
+/// they are a live member of, and of their user roles, which hold
+/// outside any community.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Access {
     communities: BTreeMap<Uuid, BTreeSet<&'static str>>,
+    user: BTreeSet<&'static str>,
 }
 
-/// The user's access, from their live memberships.
+/// The user's access, from their live memberships and their user roles.
 pub async fn of_user(deployment: &Deployment, user: &User) -> Result<Access, sqlx::Error> {
     let mut tx = deployment.begin().await?;
     let access = of_user_in(&mut tx, user).await?;
@@ -49,7 +53,25 @@ pub async fn of_user(deployment: &Deployment, user: &User) -> Result<Access, sql
 pub(crate) async fn of_user_in(tx: &mut Transaction, user: &User) -> Result<Access, sqlx::Error> {
     let memberships =
         app_users_communities::list(tx, app_users_communities::Filter::User(user.id)).await?;
-    Ok(of_memberships(&memberships))
+    let roles = accounts_users_roles::list_of_user(tx, user.id).await?;
+    Ok(Access {
+        user: of_user_roles(&roles).user,
+        ..of_memberships(&memberships)
+    })
+}
+
+/// The access the user roles give, outside any community.
+pub fn of_user_roles<'a>(roles: impl IntoIterator<Item = &'a UserRole>) -> Access {
+    let user = roles
+        .into_iter()
+        .filter_map(|held| ROLES.user_roles.get(&held.role))
+        .flatten()
+        .map(String::as_str)
+        .collect();
+    Access {
+        user,
+        ..Access::default()
+    }
 }
 
 /// The access the live memberships give, as rows that carry the user's
@@ -65,7 +87,10 @@ pub fn of_memberships<'a>(memberships: impl IntoIterator<Item = &'a Membership>)
             )
         })
         .collect();
-    Access { communities }
+    Access {
+        communities,
+        ..Access::default()
+    }
 }
 
 /// The permissions a community role holds; none for a role the file
@@ -90,6 +115,22 @@ pub fn enabled(access: &Access, community_id: Uuid, permission: &str) -> bool {
         .communities
         .get(&community_id)
         .is_some_and(|held| held.contains(permission))
+}
+
+/// Whether the access's user roles hold the permission, outside any
+/// community: `ops:app:get`, or a permission of every row, `:all`.
+pub fn enabled_for_user(access: &Access, permission: &str) -> bool {
+    debug_assert!(
+        known(permission),
+        "{permission} is in no role of core/permissions.toml"
+    );
+    access.user.contains(permission)
+}
+
+/// The permissions the access's user roles hold, as the current user's
+/// page shows them.
+pub fn list_for_user(access: &Access) -> Vec<&'static str> {
+    access.user.iter().copied().collect()
 }
 
 /// Whether the access holds the permission in any of the communities.
@@ -141,6 +182,11 @@ pub struct Shown<Row> {
     pub permitted_ids: PermittedIds,
 }
 
+/// Whether the user role is one the file lists.
+pub fn user_role_exists(role: &str) -> bool {
+    ROLES.user_roles.contains_key(role)
+}
+
 /// Whether the community role is one the file lists.
 pub fn community_role_exists(role: &str) -> bool {
     ROLES.community_roles.contains_key(role)
@@ -151,6 +197,7 @@ pub fn known(permission: &str) -> bool {
     ROLES
         .community_roles
         .values()
+        .chain(ROLES.user_roles.values())
         .flatten()
         .any(|held| held == permission)
 }
@@ -170,6 +217,8 @@ mod tests {
         assert!(held_by_community_role(ROLE_ADMIN).contains("app:communities:update"));
         assert!(!held_by_community_role(ROLE_MEMBER).contains("app:communities:update"));
         assert!(held_by_community_role("owner").is_empty());
+        assert!(user_role_exists("ops_staff"));
+        assert!(!user_role_exists(ROLE_ADMIN), "a community role");
     }
 
     #[test]
@@ -181,6 +230,7 @@ mod tests {
                 (gardening, held_by_community_role(ROLE_ADMIN)),
                 (cooking, held_by_community_role(ROLE_MEMBER)),
             ]),
+            ..Access::default()
         };
         let update = "app:communities:update";
         assert!(enabled(&access, gardening, update));

@@ -6,7 +6,7 @@
 //! (`SyncedTable::delete_of_user`), their memberships, and a community
 //! nobody else is in, each soft-deleted as an event in their name, so
 //! every device that pulled a row sees it go; their user, named "Deleted
-//! user"; their staff row; and their account, so sign-in finds it no
+//! user"; their user roles; and their account, so sign-in finds it no
 //! longer and a token of theirs is answered `410`. A table's rows that
 //! belong to a community rather than their maker go with the community,
 //! or stay. Then, outside the transaction, a Stripe plan
@@ -26,9 +26,9 @@ pub mod code;
 
 #[cfg(feature = "stripe")]
 use crate::data::accounts_subscriptions;
+use crate::data::accounts_users_roles;
 use crate::data::app_communities;
 use crate::data::app_users_communities;
-use crate::data::ops_staff;
 use thiserror::Error;
 use uuid::Uuid;
 
@@ -189,13 +189,13 @@ async fn delete_and_commit(
 
 /// Steps 1 to 5 of the design's "What the delete does": everything of
 /// the user's soft-deleted as events in their name, then the user, the
-/// staff row and the account.
+/// user roles and the account.
 async fn delete_in(tx: &mut Transaction, user: &User) -> Result<(), DeletionError> {
     let role = Role::Server;
     for table in tables::list().iter().rev() {
         table.delete_of_user(tx, role, user).await?;
     }
-    // Automatic for now: step 7 of docs/design/permissions.md asks first
+    // Automatic for now: step 8 of docs/design/permissions.md asks first
     memberships::promote_successors_in(tx, role, user).await?;
     for membership in
         app_users_communities::list(&mut *tx, app_users_communities::Filter::User(user.id)).await?
@@ -213,7 +213,7 @@ async fn delete_in(tx: &mut Transaction, user: &User) -> Result<(), DeletionErro
     }
     users::delete_in(tx, user.id).await?;
     preferences::delete_of_user_in(tx, user.id).await?;
-    ops_staff::delete(&mut *tx, user.id).await?;
+    accounts_users_roles::delete_of_user(&mut *tx, user.id).await?;
     accounts_users::delete(tx, user.id).await?;
     Ok(())
 }

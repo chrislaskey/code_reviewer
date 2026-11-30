@@ -48,7 +48,7 @@ The paired backend module inventory gives the following initial ownership map. R
 | Accounts identity | accounts_users, tokens, credentials | Account record contexts; preserve hashing, expiry, confirmation and two-row signup atomicity |
 | Commerce | accounts_products, accounts_prices, accounts_checkouts, accounts_subscriptions, accounts_purchases | Record contexts separate from catalog projections, payments and reconciliation |
 | Provider receipts | accounts_stripe_events, accounts_app_store_notifications; store_transactions orchestration | Preserve receipt uniqueness, retry behavior and provider identifiers; determine actual table ownership before extraction |
-| Operations | ops_staff | Staff record context; preserve access checks and CLI semantics |
+| Accounts | accounts_users_roles | User role record context, which replaced ops_staff; preserve access checks and CLI semantics |
 | Infrastructure | events, jobs, purges, sync_state, sync_backfills, device_settings | Separate record storage from processing; retain atomic claims, queue state transitions and cursor semantics |
 | Cross-resource SQL | local_users, trial_users, purge/deletions | Move ordinary access through owning contexts; enumerate justified bulk maintenance exceptions |
 

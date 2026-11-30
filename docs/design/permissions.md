@@ -122,25 +122,32 @@ There are two kinds of role, and both are mapped in one file:
   is its `admin`.
 - **User roles** belong to the person on the server, outside any
   community: ops staff, support agents and forum moderators. They live
-  in `accounts_users_roles (user_id, role)`. That table stays on the
-  server and never syncs. `ops_staff` becomes the `ops_staff` role.
+  in `accounts_users_roles (user_id, role)`, which `accounts::user_roles`
+  reads and writes. That table stays on the server and never syncs.
+  Staff are the `ops_staff` role, which holds `ops:app:get`. A role is
+  given from the command line: `app_web accounts users roles create
+  <email> ops_staff`.
 
 ```toml
 # Community roles: one per membership, app_users_communities.role
 [community_roles]
-member = ["app:posts:create", "app:posts:update", "app:posts:delete",
-          "app:comments:create", "app:comments:delete"]
-admin = ["app:posts:create", "app:posts:update", "app:posts:delete",
-         "app:posts:delete:community",
-         "app:comments:create", "app:comments:delete",
-         "app:comments:delete:community",
-         "app:communities:update",
-         "app:memberships:update:community"]
+member = ["app:comments:delete", "app:comments:update",
+          "app:memberships:delete",
+          "app:posts:delete", "app:posts:update"]
+admin = ["app:comments:delete", "app:comments:delete:community",
+         "app:comments:update",
+         "app:communities:delete", "app:communities:update",
+         "app:memberships:delete", "app:memberships:update",
+         "app:memberships:update:community",
+         "app:posts:delete", "app:posts:update"]
 
 # User roles: on the server, accounts_users_roles
 [user_roles]
-ops_staff = ["ops:users:list:all", "ops:users:update:all"]
+ops_staff = ["ops:app:get"]
 ```
+
+A check of a user role's permission names no community:
+`permissions::enabled_for_user(&access, "ops:app:get")`.
 
 The file is TOML because people edit it by hand: it can hold comments
 saying why a role holds a string, and it reads like `framework.toml`.
@@ -334,9 +341,6 @@ Leaving and account deletion follow the same rule:
 
 ## Open questions
 
-- **An admin's delete of another's post.** A post may be in several
-  communities. Does `app:posts:delete:community` delete it everywhere,
-  or take it out of the admin's community alone?
 - **Custom roles per community** are deferred. When needed, they
   would sit beside the built-in roles of the file.
 
@@ -356,7 +360,7 @@ Each step is small, and each mirrors the change in core_elixir.
    with `app:memberships:update` and `app:memberships:update:community`,
    at `PUT /api/memberships/{id}` and `memberships_update`; it has no
    page yet. The last admin can neither leave while others remain nor
-   step down. Add the typo test. Until step 7, an account deletion
+   step down. Add the typo test. Until step 8, an account deletion
    makes the oldest member an admin without asking.
 3. **Which rows a person may act on.** Built 2026-11-29. `Access`
    covers every community of the user's. Lists and gets of posts,
@@ -369,13 +373,19 @@ Each step is small, and each mirrors the change in core_elixir.
    members, `memberships::list_of_community`, where an admin makes
    someone an admin or a member.
    Not built: `currentCommunity.value.permissions`, until a page needs
-   it; and an admin's delete of another's post, see "Open questions".
-4. **User roles.** Add `accounts_users_roles`, which replaces
-   `ops_staff` (a migration). Add `currentUser.value.permissions`, and
-   ops checks `ops:` strings.
-5. **Feature flags.** Add `feature_flags` in server settings, the
+   it; and taking another's post down, step 5.
+4. **User roles.** Built 2026-11-29. Add `accounts_users_roles`, which
+   replaces `ops_staff` in the baseline migration, and
+   `accounts::user_roles`. `Access` holds the user roles' permissions,
+   `enabled_for_user`. `currentUser.value.permissions` replaces
+   `is_staff`, and ops lets in `ops:app:get`. The command line is
+   `accounts users roles create|delete <email> <role>`.
+5. **Taking another's post down.** A community admin takes it out of
+   their community, `app:posts_communities:delete:community`; staff
+   delete it everywhere, `app:posts:delete:all`. Not built.
+6. **Feature flags.** Add `feature_flags` in server settings, the
    evaluating function, and `currentFeatureFlags`.
-6. **Community settings.** Add `app_communities.settings` (a migration),
+7. **Community settings.** Add `app_communities.settings` (a migration),
    `CommunitySettings`, and `currentCommunity.value.settings`.
-7. **The last admin on account deletion**, automatic deletions
+8. **The last admin on account deletion**, automatic deletions
    included.

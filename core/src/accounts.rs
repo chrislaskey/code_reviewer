@@ -51,6 +51,7 @@ pub mod stripe_reconcile;
 #[cfg(feature = "stripe")]
 pub mod subscriptions;
 pub mod trial_users;
+pub mod user_roles;
 pub mod users;
 
 use serde::{Deserialize, Serialize};

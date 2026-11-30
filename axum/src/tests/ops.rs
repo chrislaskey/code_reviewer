@@ -37,14 +37,19 @@ async fn ops_is_a_404_to_anyone_who_is_not_staff() {
 #[tokio::test]
 async fn ops_answers_staff_with_its_api_its_pages_and_its_files() {
     let router = test_router().await;
-    let staff = app_core::ops::staff::create(&router.deployment, "alice@example.com")
-        .await
-        .expect("alice is staff");
+    let role = app_core::accounts::user_roles::create(
+        &router.deployment,
+        "alice@example.com",
+        "ops_staff",
+    )
+    .await
+    .expect("alice is staff");
     let (status, body) = get(&router, "/api/ops/current-staff").await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(body["user_id"], json!(staff.user_id));
+    assert_eq!(body["user_id"], json!(role.user_id));
+    assert_eq!(body["permissions"], json!(["ops:app:get"]));
     let (_, me) = get(&router, "/api/users/current").await;
-    assert_eq!(me["is_staff"], json!(true));
+    assert_eq!(me["permissions"], json!(["ops:app:get"]));
 
     let cookie = format!("token={}", router.token);
     for (path, answer) in [

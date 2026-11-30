@@ -261,13 +261,13 @@ pub mod billing {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::accounts::user_roles;
     use crate::app::users;
     use crate::data::accounts_credentials;
     use crate::data::accounts_tokens;
     use crate::database::with_each_database;
     use crate::deployment::Deployment;
     use crate::deployment::Role;
-    use crate::ops::staff;
 
     #[tokio::test]
     async fn accounts_users_signup_records_roll_back_together() {
@@ -321,7 +321,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn accounts_users_cleanup_cascades_credentials_tokens_and_staff_atomically() {
+    async fn accounts_users_cleanup_cascades_credentials_tokens_and_roles_atomically() {
         with_each_database(|database| async move {
             let deployment = Deployment::new(database, Role::Server);
             let id = Uuid::now_v7();
@@ -339,9 +339,9 @@ mod tests {
                 .await
                 .expect("token");
             tx.commit().await.expect("commit");
-            staff::create(&deployment, "alice@example.com")
+            user_roles::create(&deployment, "alice@example.com", "ops_staff")
                 .await
-                .expect("staff");
+                .expect("a role");
             let mut tx = deployment.begin().await.expect("transaction");
             delete_unconfirmed(&mut tx, id).await.expect("cleanup");
             assert!(
@@ -350,7 +350,13 @@ mod tests {
                     .expect("password")
             );
             drop(tx);
-            assert!(staff::get(&deployment, &profile).await.is_ok());
+            assert_eq!(
+                user_roles::list(&deployment, &profile)
+                    .await
+                    .expect("roles")
+                    .len(),
+                1
+            );
             let mut tx = deployment.begin().await.expect("transaction");
             assert!(
                 accounts_credentials::is_set(&mut tx, id)
@@ -390,10 +396,12 @@ mod tests {
                 .is_none()
             );
             tx.commit().await.expect("commit");
-            assert!(matches!(
-                staff::get(&deployment, &profile).await,
-                Err(crate::ops::staff::StaffError::NotStaff)
-            ));
+            assert!(
+                user_roles::list(&deployment, &profile)
+                    .await
+                    .expect("roles")
+                    .is_empty()
+            );
         })
         .await;
     }
