@@ -7,6 +7,8 @@
 //! `docs/design/multi-app.md`.
 
 pub mod current_staff;
+pub mod notifications;
+pub mod suspensions;
 
 use current_staff::CurrentStaff;
 
@@ -17,7 +19,7 @@ use axum::extract::{Request, State};
 use axum::http::{Method, StatusCode, Uri};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, post};
 use tower_http::services::{ServeDir, ServeFile};
 
 use app_core::accounts::user_roles;
@@ -33,6 +35,12 @@ use crate::user_auth::CurrentUser;
 pub fn api(state: AppState) -> Router<AppState> {
     Router::new()
         .route("/api/ops/current-staff", get(current_staff::get))
+        .route(
+            "/api/ops/suspensions",
+            get(suspensions::list).post(suspensions::create),
+        )
+        .route("/api/ops/suspensions/end", post(suspensions::end))
+        .route("/api/ops/notifications", get(notifications::list))
         .route_layer(middleware::from_fn_with_state(state, api_for_staff))
 }
 

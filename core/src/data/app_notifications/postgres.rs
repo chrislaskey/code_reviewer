@@ -85,12 +85,28 @@ pub async fn count_sent_since(
 pub async fn list_to_recipient(
     connection: &mut PgConnection,
     recipient: &str,
+    limit: i64,
 ) -> Result<Vec<Notification>, sqlx::Error> {
     let rows: Vec<NotificationRow> = sqlx::query_as(
         "SELECT id, kind, channel, recipient, actor_id, subject_id, outcome, inserted_at
-         FROM app_notifications WHERE recipient = $1 ORDER BY inserted_at DESC, id DESC",
+         FROM app_notifications WHERE recipient = $1 ORDER BY inserted_at DESC, id DESC LIMIT $2",
     )
     .bind(recipient)
+    .bind(limit)
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(Notification::from).collect())
+}
+
+pub async fn list_all(
+    connection: &mut PgConnection,
+    limit: i64,
+) -> Result<Vec<Notification>, sqlx::Error> {
+    let rows: Vec<NotificationRow> = sqlx::query_as(
+        "SELECT id, kind, channel, recipient, actor_id, subject_id, outcome, inserted_at
+         FROM app_notifications ORDER BY inserted_at DESC, id DESC LIMIT $1",
+    )
+    .bind(limit)
     .fetch_all(connection)
     .await?;
     Ok(rows.into_iter().map(Notification::from).collect())

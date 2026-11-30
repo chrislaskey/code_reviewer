@@ -1,6 +1,6 @@
 # Suspensions
 
-**Status: agreed in discussion 2026-11-30. Steps 1 and 2 built
+**Status: agreed in discussion 2026-11-30. All three steps built
 2026-11-30.**
 See "Build order".
 
@@ -102,10 +102,10 @@ frees the email, ends a Stripe plan.
 | Core | `accounts::user_content::{delete_in, revive_in}`; `accounts::suspensions::{create, end, list}`, each with an actor, none from the command line |
 | Data | `data::accounts_suspensions` |
 | Command line | `app_web accounts users suspend <email> <reason> [<notes>]`, `app_web accounts users unsuspend <email> [<notes>]`, `app_web accounts suspensions list [<email>]` |
-| API | `GET /api/ops/suspensions`, `POST /api/ops/suspensions`, `PUT /api/ops/suspensions/:id/end`; `GET /api/ops/notifications` |
+| API | `GET /api/ops/suspensions?email=`, `POST /api/ops/suspensions`, `POST /api/ops/suspensions/end`, each by email; `GET /api/ops/notifications?recipient=` |
 | Permissions | `ops:suspensions:list:all`, `ops:suspensions:create:all`, `ops:suspensions:update:all`, `ops:notifications:list:all` |
-| Pages | `OpsSuspensionsIndexPage`, `OpsSuspensionsNewPage`, `OpsNotificationsIndexPage` |
-| Remote backend | `accounts/suspensions/*`, answered 501 by the sample |
+| Pages | `/ops/suspensions`, `/ops/suspensions/new`, `/ops/notifications`: `OpsSuspensionsIndexPage`, `OpsSuspensionsNewPage`, `OpsNotificationsIndexPage` |
+| Remote backend | `accounts/suspensions/*` and `notifications/list`, answered 501 by the sample |
 
 ## Build order
 
@@ -116,7 +116,10 @@ frees the email, ends a Stripe plan.
 2. **Suspensions.** The table, `suspensions::create` and `end`, the
    sign-in refusal, and the command line. Built 2026-11-30.
 3. **Ops pages.** Suspensions listed, made and lifted, and the
-   notifications log, for staff.
+   notifications log, for staff. Built 2026-11-30. The ops app has no
+   client router: the server gives `ops.html` at every path under
+   `/ops`, `svelte/src/ops/main.js` mounts the path's page, and a link
+   loads its page whole.
 
 ## Left out
 

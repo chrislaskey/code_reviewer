@@ -21,6 +21,7 @@ use app_core::accounts::purchases::PurchaseError;
 use app_core::accounts::store_transactions::StoreTransactionError;
 use app_core::accounts::stripe_events::StripeEventError;
 use app_core::accounts::subscriptions::SubscriptionError;
+use app_core::accounts::suspensions::SuspensionError;
 use app_core::accounts::user_product_grants::UserProductGrantError;
 use app_core::accounts::user_roles::UserRoleError;
 use app_core::app::avatars::AvatarError;
@@ -39,6 +40,7 @@ use app_core::data::accounts_credentials::CredentialError;
 use app_core::data::accounts_users::AccountUserError;
 use app_core::entitlements::{self, NeedsEntitlement};
 use app_core::helpers::field_errors::FieldErrors;
+use app_core::notifications::NotificationListError;
 use app_core::services::app_store::AppStoreError;
 use app_core::services::backend::BackendError;
 use app_core::services::stripe::StripeError;
@@ -664,6 +666,37 @@ impl From<UserRoleError> for ApiError {
             | UserRoleError::ServerOnly
             | UserRoleError::Json(_)
             | UserRoleError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<SuspensionError> for ApiError {
+    fn from(error: SuspensionError) -> Self {
+        let status = match error {
+            SuspensionError::PermissionMissing => StatusCode::FORBIDDEN,
+            SuspensionError::NoAccount { .. } => StatusCode::NOT_FOUND,
+            SuspensionError::AlreadySuspended | SuspensionError::NotSuspended => {
+                StatusCode::CONFLICT
+            }
+            SuspensionError::Invalid(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            SuspensionError::AccountUser(error) => return error.into(),
+            SuspensionError::Backend(error) => return ApiError::from_backend(&error),
+            SuspensionError::ServerOnly
+            | SuspensionError::User(_)
+            | SuspensionError::UserContent(_)
+            | SuspensionError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<NotificationListError> for ApiError {
+    fn from(error: NotificationListError) -> Self {
+        let status = match error {
+            NotificationListError::PermissionMissing => StatusCode::FORBIDDEN,
+            NotificationListError::Backend(error) => return ApiError::from_backend(&error),
+            NotificationListError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())
     }

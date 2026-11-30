@@ -23,6 +23,9 @@ use crate::services::mailer::Mail;
 /// The channel of an email.
 pub const CHANNEL_EMAIL: &str = "email";
 
+/// The most rows `list` answers.
+pub const LIST_LIMIT: i64 = 200;
+
 /// How long the log keeps a row, see `jobs::NotificationsDelete`.
 pub const KEPT_FOR: Duration = Duration::days(90);
 
@@ -32,6 +35,18 @@ pub enum NotificationError {
     LimitReached(#[from] LimitReached),
     /// The remote backend failed, or answered what this error has no
     /// variant for.
+    #[cfg(feature = "remote-backend")]
+    #[error(transparent)]
+    Backend(#[from] crate::services::backend::BackendError),
+    #[error("database error: {0}")]
+    Database(#[from] sqlx::Error),
+}
+
+/// Why staff could not list the log.
+#[derive(Debug, Error)]
+pub enum NotificationListError {
+    #[error("Only staff can do this")]
+    PermissionMissing,
     #[cfg(feature = "remote-backend")]
     #[error(transparent)]
     Backend(#[from] crate::services::backend::BackendError),
@@ -116,6 +131,33 @@ pub async fn create_on_backend(
         .into()),
         Err(error) => Err(error.into()),
     }
+}
+
+/// The log, newest first, to the recipient or to everyone, at most
+/// `LIST_LIMIT`, for staff holding `ops:notifications:list:all`.
+pub async fn list(
+    deployment: &Deployment,
+    actor: &crate::data::app_users::User,
+    recipient: Option<&str>,
+) -> Result<Vec<Notification>, NotificationListError> {
+    #[cfg(feature = "remote-backend")]
+    if let Some(backend) = &deployment.remote_backend {
+        let request = serde_json::json!({ "actor_id": actor.id, "recipient": recipient });
+        return Ok(backend.call("notifications/list", &request).await?);
+    }
+    let mut tx = deployment.begin().await?;
+    let access = crate::permissions::of_user_in(&mut tx, actor).await?;
+    if !crate::permissions::enabled_for_user(&access, "ops:notifications:list:all") {
+        return Err(NotificationListError::PermissionMissing);
+    }
+    let recipient = recipient.map(|recipient| recipient.trim().to_lowercase());
+    let filter = match &recipient {
+        Some(recipient) => app_notifications::Filter::Recipient(recipient),
+        None => app_notifications::Filter::All,
+    };
+    let rows = app_notifications::list(&mut tx, filter, LIST_LIMIT).await?;
+    tx.commit().await?;
+    Ok(rows)
 }
 
 /// Deletes the log's rows older than `KEPT_FOR`; how many. The remote
@@ -219,9 +261,13 @@ mod tests {
 
     async fn logged_to(deployment: &Deployment, recipient: &str) -> Vec<Notification> {
         let mut tx = deployment.begin().await.expect("begin");
-        let rows = app_notifications::list_to_recipient(&mut tx, recipient)
-            .await
-            .expect("listed");
+        let rows = app_notifications::list(
+            &mut tx,
+            app_notifications::Filter::Recipient(recipient),
+            100,
+        )
+        .await
+        .expect("listed");
         tx.commit().await.expect("commit");
         rows
     }

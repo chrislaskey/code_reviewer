@@ -118,7 +118,8 @@ A new email:
 1. **Invites and join requests.** Built 2026-11-30.
 2. **Notifications.** The log, its limits, and every email through it.
    Built 2026-11-30.
-3. **To discuss:** suspending a user, and a staff page over the log.
+3. **Suspensions and a staff page over the log.** Built 2026-11-30,
+   see `suspensions.md`.
 4. **To discuss:** muting a kind, one-click unsubscribe, and a list of
    addresses never to mail; merging notifications to admins into one,
    for when join requests notify them.

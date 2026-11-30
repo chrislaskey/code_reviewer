@@ -214,6 +214,10 @@ mail.
 suspension is live, each sign-in step that finishes one answers `403
 account_suspended`. Not in the sample.
 
+**`notifications/list`**. `{"actor_id", "recipient": "…" | null} →
+[Notification]`: the log, newest first, as `notifications::list`, for
+staff holding `ops:notifications:list:all`. Not in the sample.
+
 **`notifications/create`** (sample).
 `{"kind": "sign_in_code", "channel": "email", "recipient": "…", "actor_id": "…" | null, "subject_id": "…" | null}
 → {"sent": true | false}`: logs a mail Rust is about to send, as

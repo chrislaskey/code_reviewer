@@ -689,10 +689,10 @@ mod tests {
             assert!(matches!(error, InviteError::LimitReached(_)), "{error:?}");
             assert_eq!(mailer.sent().len() as i64, per_email);
             let mut tx = deployment.begin().await.expect("begin");
-            let logged =
-                crate::data::app_notifications::list_to_recipient(&mut tx, "bob@example.com")
-                    .await
-                    .expect("the log");
+            let to_bob = crate::data::app_notifications::Filter::Recipient("bob@example.com");
+            let logged = crate::data::app_notifications::list(&mut tx, to_bob, 100)
+                .await
+                .expect("the log");
             tx.commit().await.expect("commit");
             assert_eq!(logged.len() as i64, per_email, "each mail logged");
             assert_eq!(logged[0].kind, mails::INVITE);

@@ -18,6 +18,26 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: ops pages for suspensions and the notifications log
+
+Commits: this one. See `docs/design/suspensions.md`, step 3.
+
+- **What changed**.
+  - The ops app has pages at `/ops/suspensions`,
+    `/ops/suspensions/new` and `/ops/notifications`, and their API
+    under `/api/ops`. `svelte/src/ops/main.js` mounts the page of the
+    path, from `svelte/src/ops/routes.js`; each page is framed by
+    `svelte/src/ops/layouts/OpsLayout.svelte`.
+  - `notifications::list`, for staff holding
+    `ops:notifications:list:all`, which `ops_staff` holds.
+- **What an app does**.
+  - **Required**, for an app that changed `ops_staff` in
+    `core/permissions.toml`: keep `ops:notifications:list:all` in it.
+  - **Required**, for an app with ops pages of its own: list them in
+    `PAGES` of `svelte/src/ops/main.js`.
+  - **Required**, for an app on a remote backend of its own: answer
+    `notifications/list`.
+
 ## 2026-11-30: suspensions
 
 Commits: this one. See `docs/design/suspensions.md`, step 2.

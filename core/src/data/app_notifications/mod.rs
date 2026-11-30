@@ -69,12 +69,25 @@ pub async fn count_sent_since(
     query!(tx, count_sent_since(counted, kinds, since))
 }
 
-/// The notifications to the recipient, newest first.
-pub async fn list_to_recipient(
+/// Which notifications a list holds.
+#[derive(Clone, Copy, Debug)]
+pub enum Filter<'a> {
+    /// Every one, newest first.
+    All,
+    /// Those to the address, newest first.
+    Recipient(&'a str),
+}
+
+/// The notifications, newest first, at most `limit`.
+pub async fn list(
     tx: &mut Transaction,
-    recipient: &str,
+    filter: Filter<'_>,
+    limit: i64,
 ) -> Result<Vec<Notification>, sqlx::Error> {
-    query!(tx, list_to_recipient(recipient))
+    match filter {
+        Filter::All => query!(tx, list_all(limit)),
+        Filter::Recipient(recipient) => query!(tx, list_to_recipient(recipient, limit)),
+    }
 }
 
 /// Inserts a new row.

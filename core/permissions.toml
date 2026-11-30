@@ -39,6 +39,7 @@ admin = [
 ops_staff = [
     "app:posts:delete:all",
     "ops:app:get",
+    "ops:notifications:list:all",
     "ops:suspensions:create:all",
     "ops:suspensions:list:all",
     "ops:suspensions:update:all",
