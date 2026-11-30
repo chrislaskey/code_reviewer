@@ -18,6 +18,7 @@ use crate::data::app_users_communities::{self, Membership, ROLE_ADMIN, ROLE_MEMB
 use crate::data::trial_users;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use thiserror::Error;
 use uuid::Uuid;
@@ -30,7 +31,7 @@ use crate::data::app_users::User;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
-use crate::permissions;
+use crate::permissions::{self, Access, PermittedIds};
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
 use crate::sync::event_table::{EventTable, Mode, Owner};
@@ -55,6 +56,8 @@ pub enum MembershipError {
     LastAdmin,
     #[error("the change was refused: {0}")]
     Rejected(String),
+    #[error(transparent)]
+    User(Box<crate::app::users::UserError>),
     #[error(transparent)]
     Record(#[from] crate::sync::events::RecordError),
     #[error(transparent)]
@@ -89,6 +92,12 @@ impl From<OnlineWriteError> for MembershipError {
     }
 }
 
+impl From<crate::app::users::UserError> for MembershipError {
+    fn from(error: crate::app::users::UserError) -> MembershipError {
+        MembershipError::User(Box::new(error))
+    }
+}
+
 impl From<serde_json::Error> for MembershipError {
     fn from(error: serde_json::Error) -> MembershipError {
         MembershipError::Invalid(error.to_string())
@@ -105,6 +114,73 @@ pub async fn list_mine(
         app_users_communities::list(&mut tx, app_users_communities::Filter::User(user.id)).await?;
     tx.commit().await?;
     Ok(memberships)
+}
+
+/// A membership as the members list shows it: with whose it is.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MembershipWithUser {
+    pub membership: Membership,
+    pub user: User,
+}
+
+/// The live members of a community the user is a member of, oldest
+/// first, each with their user.
+pub async fn list_of_community(
+    deployment: &Deployment,
+    user: &User,
+    community_id: Uuid,
+) -> Result<Vec<MembershipWithUser>, MembershipError> {
+    #[cfg(feature = "remote-backend")]
+    if let Some(backend) = &deployment.remote_backend {
+        let request = serde_json::json!({ "actor_id": user.id, "community_id": community_id });
+        return Ok(backend.call("memberships/list", &request).await?);
+    }
+    let mut tx = deployment.begin().await?;
+    if get_live_in(&mut tx, user.id, community_id).await?.is_none() {
+        return Err(MembershipError::NotFound { community_id });
+    }
+    let memberships = app_users_communities::list(
+        &mut tx,
+        app_users_communities::Filter::Community(community_id),
+    )
+    .await?;
+    let user_ids: Vec<Uuid> = memberships
+        .iter()
+        .map(|membership| membership.user_id)
+        .collect();
+    let users = users::list_by_ids(&mut tx, &user_ids).await?;
+    tx.commit().await?;
+    memberships
+        .into_iter()
+        .map(|membership| {
+            let user = users
+                .iter()
+                .find(|user| user.id == membership.user_id)
+                .cloned()
+                .ok_or_else(|| {
+                    MembershipError::Invalid(format!("membership {} has no user", membership.id))
+                })?;
+            Ok(MembershipWithUser { membership, user })
+        })
+        .collect()
+}
+
+/// The members the user may act on: `update`, giving another role, as
+/// `update` allows it. The user's own membership is among the rows, so
+/// their role is read from them.
+pub fn permitted_ids(user: &User, rows: &[MembershipWithUser]) -> PermittedIds {
+    let access = permissions::of_memberships(
+        rows.iter()
+            .map(|row| &row.membership)
+            .filter(|membership| membership.user_id == user.id),
+    );
+    let mut permitted = PermittedIds::default();
+    for row in rows {
+        if may_change_role(&access, user, &row.membership) {
+            permitted.insert("update", row.membership.id);
+        }
+    }
+    permitted
 }
 
 /// Joins the community, or rejoins it, reviving the membership left
@@ -562,6 +638,18 @@ async fn is_last_admin(
             .any(|member| member.id != membership.id && member.role == ROLE_ADMIN))
 }
 
+/// Whether the user may give the membership another role: their own
+/// takes `app:memberships:update`, another's
+/// `app:memberships:update:community`.
+fn may_change_role(access: &Access, user: &User, membership: &Membership) -> bool {
+    let permission = if membership.user_id == user.id {
+        "app:memberships:update"
+    } else {
+        "app:memberships:update:community"
+    };
+    permissions::enabled(access, membership.community_id, permission)
+}
+
 /// Why the user may not give the membership the role, if they may not:
 /// their own takes `app:memberships:update`, another's
 /// `app:memberships:update:community`, and the last admin stays one.
@@ -571,13 +659,8 @@ async fn role_change_refusal(
     membership: &Membership,
     new_role: &str,
 ) -> Result<Option<&'static str>, MembershipError> {
-    let access = permissions::in_community(tx, user, membership.community_id).await?;
-    let permission = if membership.user_id == user.id {
-        "app:memberships:update"
-    } else {
-        "app:memberships:update:community"
-    };
-    if !permissions::enabled(&access, permission) {
+    let access = permissions::of_user_in(tx, user).await?;
+    if !may_change_role(&access, user, membership) {
         return Ok(Some("permission_missing"));
     }
     if new_role != ROLE_ADMIN && is_last_admin(tx, membership).await? {
@@ -594,8 +677,8 @@ async fn leave_refusal(
     user: &User,
     membership: &Membership,
 ) -> Result<Option<&'static str>, MembershipError> {
-    let access = permissions::in_community(tx, user, membership.community_id).await?;
-    if !permissions::enabled(&access, "app:memberships:delete") {
+    let access = permissions::of_user_in(tx, user).await?;
+    if !permissions::enabled(&access, membership.community_id, "app:memberships:delete") {
         return Ok(Some("permission_missing"));
     }
     let members = app_users_communities::list(
@@ -954,6 +1037,50 @@ mod tests {
                 .await
                 .expect("rejoined");
             assert_eq!(rejoined.role, ROLE_ADMIN, "the first member again");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn memberships_list_of_community_shows_the_members_and_whose_role_an_admin_changes() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let alice = users::create(&deployment, "alice@example.com", "Alice")
+                .await
+                .expect("a user");
+            let bob = users::create(&deployment, "bob@example.com", "Bob")
+                .await
+                .expect("a user");
+            let carol = users::create(&deployment, "carol@example.com", "Carol")
+                .await
+                .expect("a user");
+            let gardening = communities::create(&deployment, &alice, "Gardening")
+                .await
+                .expect("a community");
+            let bobs = create(&deployment, &bob, gardening.id)
+                .await
+                .expect("joined");
+
+            let rows = list_of_community(&deployment, &alice, gardening.id)
+                .await
+                .expect("the members");
+            let names: Vec<&str> = rows.iter().map(|row| row.user.name.as_str()).collect();
+            assert_eq!(names, ["Alice", "Bob"], "oldest first");
+            let alices = rows[0].membership.id;
+            let permitted = permitted_ids(&alice, &rows);
+            assert!(permitted.contains("update", bobs.id));
+            assert!(permitted.contains("update", alices), "her own step down");
+            let permitted = permitted_ids(&bob, &rows);
+            assert!(
+                !permitted.contains("update", bobs.id),
+                "a member's role is no one's own choice"
+            );
+            assert!(!permitted.contains("update", alices));
+
+            let error = list_of_community(&deployment, &carol, gardening.id)
+                .await
+                .expect_err("carol is no member");
+            assert!(matches!(error, MembershipError::NotFound { .. }));
         })
         .await;
     }

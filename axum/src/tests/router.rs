@@ -42,9 +42,13 @@ async fn a_bearer_token_names_the_user_and_an_unknown_one_is_401() {
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(created["user_id"], body["user"]["id"]);
     let (_, bobs) = send_as(&router.router, Some(token), Method::GET, "/api/posts", None).await;
-    assert_eq!(bobs[0]["post"], created);
+    assert_eq!(bobs["rows"][0]["post"], created);
     let (_, alices) = get(&router, "/api/posts").await;
-    assert_eq!(alices, json!([post]), "alice does not see bob's post");
+    assert_eq!(
+        alices["rows"],
+        json!([post]),
+        "alice does not see bob's post"
+    );
 }
 
 #[tokio::test]

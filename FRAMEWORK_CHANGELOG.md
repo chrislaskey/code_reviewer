@@ -18,6 +18,39 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-29: which rows a person may act on
+
+Commits: this one. See "Which rows a person may act on" in
+`docs/design/permissions.md`, step 3.
+
+- **What changed**.
+  - `permissions::Access` holds the user's role in each of their
+    communities: `permissions::of_user`, then `enabled(&access,
+    community_id, permission)`, `enabled_in_any` and
+    `enabled_on_own_row`.
+  - The lists and gets of posts, comments and communities answer
+    `{rows, permitted_ids}` and `{row, permitted_ids}`, the ids the user
+    may `update` or `delete`, `permissions::Listed` and `Shown`. Each
+    resource's `permitted_ids` works them out from its rows. The pages
+    ask `permits(permitted_ids, action, id)` from
+    `svelte/src/lib/permitted_ids.js`, in place of an owner check.
+  - Posts check `app:posts:update` and `app:posts:delete`. Comments
+    check `app:comments:update` and `app:comments:delete`, and an admin
+    deletes another's with `app:comments:delete:community`.
+  - The community page lists its members, `memberships::list_of_community`
+    at `GET /api/communities/{id}/memberships` and `memberships_list`,
+    where an admin gives a member another role.
+- **What an app does**.
+  - **Required**: read `rows` and `row` from `postsList`, `postsGet`,
+    `communitiesList`, `communitiesGet` and `commentsList` in the app's
+    own pages.
+  - **Required**: an app's resource that answers these lists does the
+    same: a `permitted_ids` of its own, and `Listed` or `Shown` from
+    its route and command. Its pages use `permits` instead of comparing
+    `user_id`.
+  - **Optional**: give the app's resources permissions in
+    `core/permissions.toml`, checked in `apply_in` as posts do.
+
 ## 2026-11-29: permissions and community roles
 
 Commits: this one. See `docs/design/permissions.md`, step 2.
@@ -27,7 +60,7 @@ Commits: this one. See `docs/design/permissions.md`, step 2.
     it holds, `<app>:<resource>:<action>[:<qualifier>]`, with nothing
     implied. `permissions::enabled(&access, "app:communities:update")`
     checks one; `permissions::in_community` loads the user's `Access`.
-    core_elixir reads the same file, `Core.Permissions`, with the `toml`
+    core_elixir reads the same file, `Core.Permissions`, with the `toml_elixir`
     package.
   - A community's first live member, its creator, is its `admin`;
     everyone after is a `member`. A rejoin gets the role a join would.

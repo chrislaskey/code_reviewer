@@ -20,12 +20,12 @@
 
   <ErrorMessage message={posts.error} />
 
-  {#if posts.value?.length === 0}
+  {#if posts.value?.rows.length === 0}
     <Text tone="muted">{t`No posts yet.`}</Text>
   {/if}
 
   <ul class="flex flex-col gap-3">
-    {#each posts.value ?? [] as { post, owner, communities } (post.id)}
+    {#each posts.value?.rows ?? [] as { post, owner, communities } (post.id)}
       <Panel as="li">
         <Text tone="muted">
           {owner.name} · {dateTimeFormat(post.inserted_at)}

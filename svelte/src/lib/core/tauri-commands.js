@@ -537,12 +537,12 @@ export function filesContentUrl(id) {
   return convertFileSrc(id, "files");
 }
 
-/** Every community, each with the user's membership when they are in it. */
+/** Every community, each with the user's membership when they are in it: `{rows, permitted_ids}`. */
 export function communitiesList() {
   return invoke("communities_list");
 }
 
-/** One community, `{community, membership}`. @param {string} id */
+/** One community, `{row: {community, membership}, permitted_ids}`. @param {string} id */
 export function communitiesGet(id) {
   return invoke("communities_get", { id });
 }
@@ -573,6 +573,11 @@ export function membershipsCreate(communityId) {
 /** @param {string} communityId */
 export function membershipsDelete(communityId) {
   return invoke("memberships_delete", { communityId });
+}
+
+/** A community's members, `{rows, permitted_ids}`. @param {string} communityId */
+export function membershipsList(communityId) {
+  return invoke("memberships_list", { communityId });
 }
 
 /**

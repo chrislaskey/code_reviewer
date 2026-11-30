@@ -19,12 +19,12 @@
 
   <ErrorMessage message={error || communities.error} />
 
-  {#if communities.value?.length === 0}
+  {#if communities.value?.rows.length === 0}
     <Text tone="muted">{t`No communities yet.`}</Text>
   {/if}
 
   <ul class="flex flex-col gap-3">
-    {#each communities.value ?? [] as { community, membership } (community.id)}
+    {#each communities.value?.rows ?? [] as { community, membership } (community.id)}
       <Panel as="li" layout="row" class="justify-between gap-4">
         <span>
           <Link href={communitiesShowUrl(community.id)}>{community.name}</Link>

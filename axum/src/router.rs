@@ -99,6 +99,10 @@ fn app_api() -> Router<AppState> {
             "/api/communities/{community_id}/membership",
             post(memberships::create).delete(memberships::delete),
         )
+        .route(
+            "/api/communities/{community_id}/memberships",
+            get(memberships::list),
+        )
         .route("/api/memberships/{id}", put(memberships::update))
 }
 

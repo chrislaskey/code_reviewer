@@ -23,7 +23,7 @@
 
   async function load() {
     try {
-      mine = (await communitiesList()).filter(({ membership }) => membership !== null).map(({ community }) => community);
+      mine = (await communitiesList()).rows.filter(({ membership }) => membership !== null).map(({ community }) => community);
     } catch {
       // Shown by the write, if it matters
     }

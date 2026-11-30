@@ -47,7 +47,7 @@ A call site that needs all four reads like this:
 settings.forum
     && feature_flags::enabled(&settings.feature_flags, "app_comments_threads", user, community)
     && community.settings.comments
-    && permissions::enabled(&access, "app:comments:create")
+    && permissions::enabled(&access, community.id, "app:comments:create")
 ```
 
 ## Permission strings
@@ -88,8 +88,15 @@ A role that holds only `app:posts:update:community` could update other
 people's posts and not its own. That is odd, but it shows in the file,
 and the fix is one line.
 
-`permissions::scope(&access, "app:posts:update")` answers the union as
-data. A query can take that:
+A check names the community, since a role is one community's:
+`permissions::enabled(&access, community_id, permission)`. A row in
+several communities, such as a post, uses `enabled_in_any` for a
+qualified string. For a string of the person's own rows it uses
+`enabled_on_own_row`: one of the row's communities must allow it, and a
+row in none is the person's alone, which no role limits.
+
+Not built yet: `permissions::scope(&access, "app:posts:update")` answers
+the union as data. A query can take that:
 
 ```rust
 enum Scope { Own, Communities(Vec<Uuid>), Regions(Vec<Uuid>), All }
@@ -137,8 +144,8 @@ ops_staff = ["ops:users:list:all", "ops:users:update:all"]
 
 The file is TOML because people edit it by hand: it can hold comments
 saying why a role holds a string, and it reads like `framework.toml`.
-Rust reads it with the `toml` crate, and core_elixir with the `toml`
-package. An app adds its own
+Rust reads it with the `toml` crate, and core_elixir with the
+`toml_elixir` package, which reads TOML 1.0 and 1.1 as the crate does. An app adds its own
 roles and strings to this file, so the file is a seam.
 
 ## Where the checks run
@@ -159,9 +166,12 @@ with. A device built with an older file may offer something the server
 then refuses. That refusal is an ordinary rejected event. The server is
 always the one that decides.
 
-`Access` is what a check needs: the user, their role in the community,
-their user roles, and any qualifier lookups. It is loaded once per
-request or command, never once per row.
+`Access` is what a check needs: the permissions of the user's role in
+each community they are a live member of, and later their user roles
+and any qualifier lookups. It is loaded once per request or command,
+never once per row: `permissions::of_user`, from the user's live
+memberships, or `permissions::of_memberships`, from rows that carry
+the user's own membership.
 
 ### Reads
 
@@ -195,15 +205,16 @@ may act on, for each action:
 
 - **Rust works the ids out** from rows it is given and `Access`. That
   takes no database read per row. For an online table, the device's
-  core fetches the rows from the server and works the ids out itself,
-  from its synced membership. The server's routes for that table stay
-  plain lists.
+  core fetches the rows from the server, takes `rows` from its answer,
+  and works the ids out itself, from its synced memberships.
 - **Every case uses these lists**, the person's own rows included. A
   page has no "moderation mode" and no owner check: it shows Delete when
   the row's id is in `permitted_ids.delete`.
 - **Connection stays separate.** A permitted row the person does not own
   needs the network, so the page also asks `writableNow(table, row)`,
   as it does today.
+- **A page asks `permits(permitted_ids, action, id)`**, from
+  `svelte/src/lib/permitted_ids.js`.
 - **The cost is ids, not fields.** Only permitted ids are listed, and
   only for the actions the resource has.
 
@@ -213,14 +224,15 @@ Data and permissions stay separate until the last layer:
   nothing about the user.
 - **The app module** has two functions:
   - `posts::list` answers plain data, as today.
-  - `posts::permitted_ids(&access, &posts)` is a pure function over the
-    rows it is given. It reads nothing.
+  - `posts::permitted_ids(&access, user, &posts)` is a pure function
+    over the rows it is given. It reads nothing.
 
   A job, another core function or a future public API calls `list`
   alone.
 - **The axum route and the Tauri command** call both and answer the
   page with `{rows, permitted_ids}`. This is the only place the two are
-  combined. Core holds the shared type, so both answer the same shape.
+  combined. Core holds the shared types, `permissions::Listed` and
+  `permissions::Shown`, so both answer the same shape.
 - **A get** uses the same function with one row, `&[post]`, and answers
   `{row, permitted_ids}`.
 
@@ -322,6 +334,9 @@ Leaving and account deletion follow the same rule:
 
 ## Open questions
 
+- **An admin's delete of another's post.** A post may be in several
+  communities. Does `app:posts:delete:community` delete it everywhere,
+  or take it out of the admin's community alone?
 - **Custom roles per community** are deferred. When needed, they
   would sit beside the built-in roles of the file.
 
@@ -343,10 +358,18 @@ Each step is small, and each mirrors the change in core_elixir.
    page yet. The last admin can neither leave while others remain nor
    step down. Add the typo test. Until step 7, an account deletion
    makes the oldest member an admin without asking.
-3. **Which rows a person may act on.** Lists and gets answer
-   `{rows, permitted_ids}`. Pages use it in place of their owner checks.
-   Add `currentCommunity.value.permissions`. Posts and comments gain
-   `:community` deletes for admins.
+3. **Which rows a person may act on.** Built 2026-11-29. `Access`
+   covers every community of the user's. Lists and gets of posts,
+   comments, communities and members answer `{rows, permitted_ids}`;
+   the pages use `permits` in place of their owner checks. Posts check
+   `app:posts:update` and `app:posts:delete`, comments
+   `app:comments:update` and `app:comments:delete`, and an admin
+   deletes anyone's comment on a post in their community,
+   `app:comments:delete:community`. The community page lists its
+   members, `memberships::list_of_community`, where an admin makes
+   someone an admin or a member.
+   Not built: `currentCommunity.value.permissions`, until a page needs
+   it; and an admin's delete of another's post, see "Open questions".
 4. **User roles.** Add `accounts_users_roles`, which replaces
    `ops_staff` (a migration). Add `currentUser.value.permissions`, and
    ops checks `ops:` strings.

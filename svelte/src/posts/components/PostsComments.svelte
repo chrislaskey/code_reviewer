@@ -1,5 +1,5 @@
-<!-- A post's comments, on its page: each with who wrote it, Delete on
-     the person's own, and a field to add one. Comments are online, so in
+<!-- A post's comments, on its page: each with who wrote it, Delete where
+     the person may, and a field to add one. Comments are online, so in
      the app they need a connection, see docs/design/sync-modes.md. -->
 <script>
   import { t } from "ttag";
@@ -7,7 +7,7 @@
   import { commentsCreate, commentsDelete, commentsList } from "../../lib/core/index.js";
   import { loaded } from "../../lib/loaded.svelte.js";
   import { errorMessageOf } from "../../lib/error_message.js";
-  import { currentUser } from "../../lib/current_user.svelte.js";
+  import { permits } from "../../lib/permitted_ids.js";
   import { writableNow } from "../../lib/sync_modes.svelte.js";
   import { Button, ErrorMessage, Heading, Panel, Text, Textarea } from "../../lib/components/index.js";
 
@@ -55,11 +55,11 @@
     <Text tone="muted">{t`Comments need a connection.`}</Text>
   {:else}
     <ErrorMessage message={error || shown.error} />
-    {#each shown.value ?? [] as { comment, owner } (comment.id)}
+    {#each shown.value?.rows ?? [] as { comment, owner } (comment.id)}
       <Panel as="article">
         <Text tone="muted">{owner.name} · {dateTimeFormat(comment.inserted_at)}</Text>
         <Text class="whitespace-pre-wrap">{comment.body}</Text>
-        {#if comment.user_id === currentUser.value?.id}
+        {#if permits(shown.value?.permitted_ids, "delete", comment.id)}
           <div>
             <Button size="sm" variant="ghost" disabled={!writable} onclick={() => remove(comment.id)}>{t`Delete`}</Button>
           </div>

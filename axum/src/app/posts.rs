@@ -1,4 +1,6 @@
 //! The posts API: `app_core::app::posts` as JSON, for the request's user.
+//! A list or a get answers which posts the user may act on beside them,
+//! see `app_core::permissions`.
 
 use axum::Json;
 use axum::extract::{Path, State};
@@ -6,9 +8,10 @@ use axum::http::StatusCode;
 use serde::Deserialize;
 use uuid::Uuid;
 
-use app_core::app::posts::{self, PostWithOwnerAndCommunities};
+use app_core::app::posts::{self, PostError, PostWithOwnerAndCommunities};
 use app_core::data::app_posts::Post;
 use app_core::deployment::Deployment;
+use app_core::permissions::{self, Listed, Shown};
 
 use crate::api_error::ApiError;
 use crate::user_auth::CurrentUser;
@@ -25,16 +28,29 @@ pub struct PostFields {
 pub async fn list(
     State(deployment): State<Deployment>,
     CurrentUser(user): CurrentUser,
-) -> Result<Json<Vec<PostWithOwnerAndCommunities>>, ApiError> {
-    Ok(Json(posts::list(&deployment, &user).await?))
+) -> Result<Json<Listed<PostWithOwnerAndCommunities>>, ApiError> {
+    let rows = posts::list(&deployment, &user).await?;
+    let access = permissions::of_user(&deployment, &user)
+        .await
+        .map_err(PostError::from)?;
+    let permitted_ids = posts::permitted_ids(&access, &user, &rows);
+    Ok(Json(Listed {
+        rows,
+        permitted_ids,
+    }))
 }
 
 pub async fn get(
     State(deployment): State<Deployment>,
     CurrentUser(user): CurrentUser,
     Path(id): Path<Uuid>,
-) -> Result<Json<PostWithOwnerAndCommunities>, ApiError> {
-    Ok(Json(posts::get(&deployment, &user, id).await?))
+) -> Result<Json<Shown<PostWithOwnerAndCommunities>>, ApiError> {
+    let row = posts::get(&deployment, &user, id).await?;
+    let access = permissions::of_user(&deployment, &user)
+        .await
+        .map_err(PostError::from)?;
+    let permitted_ids = posts::permitted_ids(&access, &user, std::slice::from_ref(&row));
+    Ok(Json(Shown { row, permitted_ids }))
 }
 
 pub async fn create(

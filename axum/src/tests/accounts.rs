@@ -627,7 +627,7 @@ async fn trial_users_are_refused_past_their_writes_and_see_only_their_communitie
     )
     .await;
     assert_eq!(status, StatusCode::OK);
-    let names: Vec<&Value> = communities
+    let names: Vec<&Value> = communities["rows"]
         .as_array()
         .expect("a list")
         .iter()

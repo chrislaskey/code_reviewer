@@ -17,7 +17,7 @@
 
   async function load() {
     try {
-      const { post, communities } = await postsGet(id);
+      const { post, communities } = (await postsGet(id)).row;
       text = post.body;
       communityIds = communities.map((community) => community.id);
       loaded = true;

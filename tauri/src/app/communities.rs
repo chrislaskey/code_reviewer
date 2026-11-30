@@ -1,13 +1,16 @@
 //! The communities commands: `app_core::app::communities` as the pages call
 //! it, for the user signed in on this device. A write starts a sync; a
 //! rename or a delete is online, so syncs first what waits. A form's
-//! error is `{error, errors}`, as the web's 422 body is.
+//! error is `{error, errors}`, as the web's 422 body is. A list or a get
+//! answers which communities the user may act on beside them, see
+//! `app_core::permissions`.
 
 use tauri::{AppHandle, State};
 use uuid::Uuid;
 
 use app_core::app::communities::{self, CommunityAndMembership};
 use app_core::data::app_communities::Community;
+use app_core::permissions::{Listed, Shown};
 
 use crate::command_error::CommandError;
 use crate::device_accounts::DeviceAccounts;
@@ -17,18 +20,25 @@ use crate::user_auth::signed_in;
 #[tauri::command]
 pub async fn communities_list(
     device: State<'_, DeviceAccounts>,
-) -> Result<Vec<CommunityAndMembership>, CommandError> {
+) -> Result<Listed<CommunityAndMembership>, CommandError> {
     let (deployment, user) = signed_in(&device).await?;
-    Ok(communities::list(&deployment, &user).await?)
+    let rows = communities::list(&deployment, &user).await?;
+    let permitted_ids = communities::permitted_ids(&rows);
+    Ok(Listed {
+        rows,
+        permitted_ids,
+    })
 }
 
 #[tauri::command]
 pub async fn communities_get(
     device: State<'_, DeviceAccounts>,
     id: Uuid,
-) -> Result<CommunityAndMembership, CommandError> {
+) -> Result<Shown<CommunityAndMembership>, CommandError> {
     let (deployment, user) = signed_in(&device).await?;
-    Ok(communities::get(&deployment, &user, id).await?)
+    let row = communities::get(&deployment, &user, id).await?;
+    let permitted_ids = communities::permitted_ids(std::slice::from_ref(&row));
+    Ok(Shown { row, permitted_ids })
 }
 
 #[tauri::command]

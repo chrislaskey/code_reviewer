@@ -483,6 +483,11 @@ file community rows stay. It is `403 permission_missing` when the
 actor's role lacks `app:memberships:delete`, and `409 last_admin` for
 the last admin while others remain.
 
+**`memberships/list`**. `{"actor_id", "community_id"} →
+[{"membership": Membership, "user": User}]`: the live members of a
+community the actor is a member of, oldest first, else `404
+not_found`. Not in the sample.
+
 **`memberships/update`**. `{"actor_id", "id", "role"} → Membership`.
 Gives a live membership another role. The actor's own takes
 `app:memberships:update`, another's `app:memberships:update:community`,

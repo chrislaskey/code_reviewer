@@ -104,7 +104,7 @@ impl From<PostError> for ApiError {
     fn from(error: PostError) -> Self {
         let status = match &error {
             PostError::NotFound { .. } => StatusCode::NOT_FOUND,
-            PostError::NotOwner => StatusCode::FORBIDDEN,
+            PostError::NotOwner | PostError::PermissionMissing => StatusCode::FORBIDDEN,
             PostError::Validation(_) | PostError::Invalid(_) | PostError::Rejected(_) => {
                 StatusCode::UNPROCESSABLE_ENTITY
             }
@@ -122,7 +122,7 @@ impl From<CommentError> for ApiError {
             CommentError::NotFound { .. } | CommentError::PostNotFound { .. } => {
                 StatusCode::NOT_FOUND
             }
-            CommentError::NotOwner => StatusCode::FORBIDDEN,
+            CommentError::NotOwner | CommentError::PermissionMissing => StatusCode::FORBIDDEN,
             CommentError::Conflict(_) => StatusCode::CONFLICT,
             CommentError::Validation(_) | CommentError::Invalid(_) | CommentError::Rejected(_) => {
                 StatusCode::UNPROCESSABLE_ENTITY
@@ -234,6 +234,7 @@ impl ApiError {
             MembershipError::Backend(error) => return ApiError::from_backend(error),
             // An online write is a device's; the server applies its own
             MembershipError::OnlineWrite(_)
+            | MembershipError::User(_)
             | MembershipError::Table(_)
             | MembershipError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };

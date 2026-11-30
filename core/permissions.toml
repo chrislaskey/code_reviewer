@@ -10,12 +10,21 @@
 # community, its creator, is its `admin`.
 [community_roles]
 member = [
+    "app:comments:delete",
+    "app:comments:update",
     "app:memberships:delete",
+    "app:posts:delete",
+    "app:posts:update",
 ]
 admin = [
-    "app:communities:update",
+    "app:comments:delete",
+    "app:comments:delete:community",
+    "app:comments:update",
     "app:communities:delete",
+    "app:communities:update",
     "app:memberships:delete",
     "app:memberships:update",
     "app:memberships:update:community",
+    "app:posts:delete",
+    "app:posts:update",
 ]

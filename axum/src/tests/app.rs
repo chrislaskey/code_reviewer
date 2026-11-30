@@ -22,7 +22,12 @@ async fn posts_list_as_json() {
     let (router, post) = test_router_with_a_post().await;
     let (status, body) = get(&router, "/api/posts").await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(body, json!([post]));
+    let id = post["post"]["id"].clone();
+    assert_eq!(
+        body,
+        json!({ "rows": [post], "permitted_ids": { "update": [id], "delete": [id] } }),
+        "her own, which she may edit and delete"
+    );
     assert_eq!(post["owner"]["name"], json!("alice"));
     assert_eq!(
         post["owner"]["email"],
@@ -133,8 +138,15 @@ async fn communities_create_join_leave_and_a_post_in_one() {
 
     let (status, listed) = get(&router, "/api/communities").await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(listed[0]["community"], community);
-    assert_eq!(listed[0]["membership"]["role"], json!("admin"));
+    assert_eq!(listed["rows"][0]["community"], community);
+    assert_eq!(listed["rows"][0]["membership"]["role"], json!("admin"));
+    assert!(
+        listed["permitted_ids"]["update"]
+            .as_array()
+            .unwrap()
+            .contains(&community["id"]),
+        "its admin renames it"
+    );
 
     let (status, created) = send(
         &router,
@@ -149,19 +161,23 @@ async fn communities_create_join_leave_and_a_post_in_one() {
         &format!("/api/posts/{}", created["id"].as_str().unwrap()),
     )
     .await;
-    assert_eq!(shown["communities"][0]["name"], json!("Gardening"));
+    assert_eq!(shown["row"]["communities"][0]["name"], json!("Gardening"));
 
     let path = format!("/api/communities/{community_id}/membership");
     let (status, _) = send(&router, Method::DELETE, &path, None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (_, listed) = get(&router, "/api/communities").await;
-    assert_eq!(listed[0]["membership"], Value::Null);
+    assert_eq!(listed["rows"][0]["membership"], Value::Null);
     let (_, shown) = get(
         &router,
         &format!("/api/posts/{}", created["id"].as_str().unwrap()),
     )
     .await;
-    assert_eq!(shown["communities"], json!([]), "left with the member");
+    assert_eq!(
+        shown["row"]["communities"],
+        json!([]),
+        "left with the member"
+    );
 
     let (status, membership) = send(&router, Method::POST, &path, None).await;
     assert_eq!(status, StatusCode::CREATED);
@@ -171,7 +187,7 @@ async fn communities_create_join_leave_and_a_post_in_one() {
         &format!("/api/posts/{}", created["id"].as_str().unwrap()),
     )
     .await;
-    assert_eq!(shown["communities"][0]["name"], json!("Gardening"));
+    assert_eq!(shown["row"]["communities"][0]["name"], json!("Gardening"));
 
     let (status, _) = send(
         &router,
@@ -296,8 +312,12 @@ async fn communities_show_update_and_delete() {
 
     let (status, shown) = get(&router, &path).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(shown["community"], community);
-    assert_eq!(shown["membership"]["role"], json!("admin"));
+    assert_eq!(shown["row"]["community"], community);
+    assert_eq!(shown["row"]["membership"]["role"], json!("admin"));
+    assert_eq!(
+        shown["permitted_ids"],
+        json!({ "update": [community["id"]], "delete": [community["id"]] })
+    );
 
     let (status, updated) = send(
         &router,
@@ -317,8 +337,12 @@ async fn communities_show_update_and_delete() {
     let (status, _) = get(&router, &path).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     let (_, listed) = get(&router, "/api/communities").await;
-    assert_eq!(listed.as_array().unwrap().len(), 1, "her sign-up's is left");
-    assert_eq!(listed[0]["community"]["name"], json!("Personal"));
+    assert_eq!(
+        listed["rows"].as_array().unwrap().len(),
+        1,
+        "her sign-up's is left"
+    );
+    assert_eq!(listed["rows"][0]["community"]["name"], json!("Personal"));
     let (status, _) = get(&router, &format!("/api/communities/{MISSING_ID}")).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
@@ -340,7 +364,7 @@ async fn memberships_update_keeps_the_last_admin_and_refuses_an_unknown_role() {
     .await;
     let path = format!(
         "/api/memberships/{}",
-        shown["membership"]["id"].as_str().unwrap()
+        shown["row"]["membership"]["id"].as_str().unwrap()
     );
 
     let (status, body) = send(
@@ -383,7 +407,8 @@ async fn posts_get_as_json() {
     )
     .await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(body, post);
+    assert_eq!(body["row"], post);
+    assert_eq!(body["permitted_ids"]["delete"][0], post["post"]["id"]);
 }
 
 #[tokio::test]
@@ -418,7 +443,7 @@ async fn posts_create() {
     assert_eq!(created["body"], json!("a new post"));
 
     let (_, posts) = get(&router, "/api/posts").await;
-    assert_eq!(posts[0]["post"], created);
+    assert_eq!(posts["rows"][0]["post"], created);
 }
 
 #[tokio::test]
@@ -451,7 +476,7 @@ async fn posts_update() {
     assert_eq!(updated["inserted_at"], post["post"]["inserted_at"]);
 
     let (_, read) = get(&router, &path).await;
-    assert_eq!(read["post"], updated);
+    assert_eq!(read["row"]["post"], updated);
 }
 
 #[tokio::test]
@@ -484,8 +509,9 @@ async fn comments_create_list_update_and_delete() {
 
     let (status, listed) = get(&router, &comments_path).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(listed[0]["comment"], created);
-    assert_eq!(listed[0]["owner"]["name"], json!("alice"));
+    assert_eq!(listed["rows"][0]["comment"], created);
+    assert_eq!(listed["rows"][0]["owner"]["name"], json!("alice"));
+    assert_eq!(listed["permitted_ids"]["delete"][0], created["id"]);
 
     let path = format!("/api/comments/{}", created["id"].as_str().unwrap());
     let (status, updated) = send(
@@ -517,7 +543,7 @@ async fn files_upload_create_show_rename_and_delete() {
     assert_eq!(upload["uploaded"], json!(false));
     let id = upload["id"].as_str().expect("an id").to_string();
     let (_, communities) = get(&router, "/api/communities").await;
-    let community_id = communities[0]["community"]["id"].clone();
+    let community_id = communities["rows"][0]["community"]["id"].clone();
     let new = json!({
         "id": id,
         "name": "notes.txt",
@@ -635,7 +661,7 @@ async fn files_upload_create_show_rename_and_delete() {
 async fn files_create_with_content_answers_it_from_both_content_routes() {
     let router = test_router().await;
     let (_, communities) = get(&router, "/api/communities").await;
-    let community_id = communities[0]["community"]["id"].clone();
+    let community_id = communities["rows"][0]["community"]["id"].clone();
     let new = json!({
         "id": "01900000-0000-7000-8000-0000000000e1",
         "name": "smile",

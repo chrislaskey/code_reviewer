@@ -9,7 +9,7 @@ defmodule Core.Permissions do
 
   @file_path Path.expand("../../../core/permissions.toml", __DIR__)
   @external_resource @file_path
-  @roles @file_path |> File.read!() |> Toml.decode!()
+  @roles @file_path |> File.read!() |> TomlElixir.decode!()
   @community_roles Map.new(@roles["community_roles"], fn {role, held} -> {role, MapSet.new(held)} end)
   @known @community_roles |> Map.values() |> Enum.reduce(MapSet.new(), &MapSet.union/2)
 

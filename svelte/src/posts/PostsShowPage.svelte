@@ -1,5 +1,5 @@
-<!-- One post, at /posts/:id, with its Edit and Delete for its owner, and
-     its comments, which a local user has none of -->
+<!-- One post, at /posts/:id, with its Edit and Delete where the person
+     may, and its comments, which a local user has none of -->
 <script>
   import { t } from "ttag";
   import { dateTimeFormat } from "../lib/formats.js";
@@ -8,6 +8,7 @@
   import { currentServerHasSingleCommunity } from "../lib/current_server.svelte.js";
   import { errorMessageOf } from "../lib/error_message.js";
   import { currentUser } from "../lib/current_user.svelte.js";
+  import { permits } from "../lib/permitted_ids.js";
   import { navigateToUrl, pathParams } from "../lib/router.js";
   import { postsEditUrl, postsIndexUrl } from "../lib/routes.js";
   import { Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
@@ -34,7 +35,8 @@
 
   <ErrorMessage message={error || shown.error} />
   {#if shown.value}
-    {@const { post, owner, communities } = shown.value}
+    {@const { post, owner, communities } = shown.value.row}
+    {@const permittedIds = shown.value.permitted_ids}
     <Panel as="article">
       <Text tone="muted">
         {owner.name} · {dateTimeFormat(post.inserted_at)}
@@ -45,12 +47,14 @@
       </Text>
       <Text class="whitespace-pre-wrap">{post.body}</Text>
     </Panel>
-    {#if post.user_id === currentUser.value?.id}
-      <div class="flex gap-2">
+    <div class="flex gap-2">
+      {#if permits(permittedIds, "update", post.id)}
         <Button size="sm" href={postsEditUrl(post.id)}>{t`Edit`}</Button>
+      {/if}
+      {#if permits(permittedIds, "delete", post.id)}
         <Button size="sm" variant="ghost" onclick={remove}>{t`Delete`}</Button>
-      </div>
-    {/if}
+      {/if}
+    </div>
     {#if currentUser.value?.kind === "local"}
       <Heading>{t`Comments`}</Heading>
       <AccountsNeeded kind="local" />

@@ -90,6 +90,7 @@ pub fn run() {
             app::communities::communities_update,
             app::communities::communities_delete,
             app::memberships::memberships_create,
+            app::memberships::memberships_list,
             app::memberships::memberships_delete,
             app::memberships::memberships_update,
             public_pages::public_pages_open,

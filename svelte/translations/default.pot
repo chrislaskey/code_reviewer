@@ -112,7 +112,7 @@ msgstr ""
 msgid "Save picture"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:30
+#: src/posts/PostsShowPage.svelte:31
 #: src/posts/components/PostsForm.svelte:47
 msgid "Post"
 msgstr ""
@@ -120,35 +120,35 @@ msgstr ""
 #: src/files/FilesIndexPage.svelte:112
 #: src/files/FilesShowPage.svelte:66
 #: src/posts/PostsIndexPage.svelte:20
-#: src/posts/PostsShowPage.svelte:34
+#: src/posts/PostsShowPage.svelte:35
 #, javascript-format
 msgid "in ${ communityNames }"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:44
+#: src/communities/CommunitiesShowPage.svelte:46
 #: src/files/FilesShowPage.svelte:90
-#: src/posts/PostsShowPage.svelte:37
+#: src/posts/PostsShowPage.svelte:38
 msgid "Edit"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:47
+#: src/communities/CommunitiesShowPage.svelte:49
 #: src/files/FilesShowPage.svelte:92
-#: src/posts/PostsShowPage.svelte:39
+#: src/posts/PostsShowPage.svelte:40
 #: src/posts/components/PostsComments.svelte:56
 msgid "Delete"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:40
+#: src/posts/PostsShowPage.svelte:41
 #: src/posts/components/PostsComments.svelte:48
 msgid "Comments"
 msgstr ""
 
 #: src/posts/PostsNewPage.svelte:47
-#: src/posts/PostsShowPage.svelte:43
+#: src/posts/PostsShowPage.svelte:44
 msgid "Back to posts"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:20
+#: src/posts/PostsShowPage.svelte:21
 msgid "Delete this post?"
 msgstr ""
 
@@ -541,15 +541,15 @@ msgstr ""
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:777
+#: src/lib/core/http-api.js:790
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:781
+#: src/lib/core/http-api.js:794
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:785
+#: src/lib/core/http-api.js:798
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
@@ -885,25 +885,25 @@ msgstr ""
 msgid "Back to Home"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:35
+#: src/communities/CommunitiesShowPage.svelte:37
 msgid "Community"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:37
+#: src/communities/CommunitiesShowPage.svelte:39
 #, javascript-format
 msgid "Created ${ createdOn }"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:38
+#: src/communities/CommunitiesShowPage.svelte:40
 msgid "you are a member"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:48
+#: src/communities/CommunitiesShowPage.svelte:50
 msgid "Editing or deleting a community needs a connection."
 msgstr ""
 
 #: src/communities/CommunitiesNewPage.svelte:36
-#: src/communities/CommunitiesShowPage.svelte:53
+#: src/communities/CommunitiesShowPage.svelte:56
 msgid "Back to communities"
 msgstr ""
 
@@ -942,6 +942,30 @@ msgstr ""
 
 #: src/communities/components/CommunitiesMembershipButton.svelte:37
 msgid "Join"
+msgstr ""
+
+#: src/communities/components/CommunitiesMembers.svelte:34
+msgid "Members"
+msgstr ""
+
+#: src/communities/components/CommunitiesMembers.svelte:38
+msgid "Admin"
+msgstr ""
+
+#: src/communities/components/CommunitiesMembers.svelte:38
+msgid "Member"
+msgstr ""
+
+#: src/communities/components/CommunitiesMembers.svelte:41
+msgid "Make member"
+msgstr ""
+
+#: src/communities/components/CommunitiesMembers.svelte:41
+msgid "Make admin"
+msgstr ""
+
+#: src/communities/components/CommunitiesMembers.svelte:42
+msgid "Changing a role needs a connection."
 msgstr ""
 
 #: src/communities/components/CommunitiesDeleteDialog.svelte:25

@@ -1,5 +1,6 @@
 //! The communities API: `app_core::app::communities` as JSON, for the
-//! request's user.
+//! request's user. A list or a get answers which communities the user
+//! may act on beside them, see `app_core::permissions`.
 
 use axum::Json;
 use axum::extract::{Path, State};
@@ -10,6 +11,7 @@ use uuid::Uuid;
 use app_core::app::communities::{self, CommunityAndMembership};
 use app_core::data::app_communities::Community;
 use app_core::deployment::Deployment;
+use app_core::permissions::{Listed, Shown};
 
 use crate::api_error::ApiError;
 use crate::user_auth::CurrentUser;
@@ -23,16 +25,23 @@ pub struct CommunityFields {
 pub async fn list(
     State(deployment): State<Deployment>,
     CurrentUser(user): CurrentUser,
-) -> Result<Json<Vec<CommunityAndMembership>>, ApiError> {
-    Ok(Json(communities::list(&deployment, &user).await?))
+) -> Result<Json<Listed<CommunityAndMembership>>, ApiError> {
+    let rows = communities::list(&deployment, &user).await?;
+    let permitted_ids = communities::permitted_ids(&rows);
+    Ok(Json(Listed {
+        rows,
+        permitted_ids,
+    }))
 }
 
 pub async fn get(
     State(deployment): State<Deployment>,
     CurrentUser(user): CurrentUser,
     Path(id): Path<Uuid>,
-) -> Result<Json<CommunityAndMembership>, ApiError> {
-    Ok(Json(communities::get(&deployment, &user, id).await?))
+) -> Result<Json<Shown<CommunityAndMembership>>, ApiError> {
+    let row = communities::get(&deployment, &user, id).await?;
+    let permitted_ids = communities::permitted_ids(std::slice::from_ref(&row));
+    Ok(Json(Shown { row, permitted_ids }))
 }
 
 pub async fn create(

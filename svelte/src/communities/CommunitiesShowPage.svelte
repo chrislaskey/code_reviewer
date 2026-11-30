@@ -1,15 +1,18 @@
-<!-- One community, at /communities/:id, to join or leave, and for a
-     member to edit or delete, which needs a connection in the app -->
+<!-- One community, at /communities/:id, to join or leave, its members,
+     and for an admin to edit or delete, which needs a connection in the
+     app -->
 <script>
   import { t } from "ttag";
   import { dateFormat } from "../lib/formats.js";
   import { communitiesDelete, communitiesGet } from "../lib/core/index.js";
   import { loaded } from "../lib/loaded.svelte.js";
   import { errorMessageOf } from "../lib/error_message.js";
+  import { permits } from "../lib/permitted_ids.js";
   import { navigateToUrl, pathParams } from "../lib/router.js";
   import { communitiesEditUrl, communitiesIndexUrl } from "../lib/routes.js";
   import { writableNow } from "../lib/sync_modes.svelte.js";
   import CommunitiesDeleteDialog from "./components/CommunitiesDeleteDialog.svelte";
+  import CommunitiesMembers from "./components/CommunitiesMembers.svelte";
   import CommunitiesMembershipButton from "./components/CommunitiesMembershipButton.svelte";
   import { Button, ErrorMessage, Heading, Link, Page, Text } from "../lib/components/index.js";
 
@@ -35,11 +38,13 @@
 </script>
 
 <Page>
-  <Heading level={1}>{shown.value?.community.name ?? t`Community`}</Heading>
+  <Heading level={1}>{shown.value?.row.community.name ?? t`Community`}</Heading>
 
   <ErrorMessage message={error || shown.error} />
   {#if shown.value}
-    {@const { community, membership } = shown.value}
+    {@const { community, membership } = shown.value.row}
+    {@const editable = permits(shown.value.permitted_ids, "update", community.id)}
+    {@const deletable = permits(shown.value.permitted_ids, "delete", community.id)}
     {@const createdOn = dateFormat(community.inserted_at)}
     {@const changeable = writableNow("app_communities", community)}
     <Text tone="muted">
@@ -55,13 +60,18 @@
         onchange={shown.reload}
         onerror={(problem) => (error = problem)}
       />
-      {#if membership}
+      {#if editable}
         <Button size="sm" href={changeable ? communitiesEditUrl(id) : undefined} disabled={!changeable}>{t`Edit`}</Button>
+      {/if}
+      {#if deletable}
         <Button size="sm" variant="ghost" onclick={() => (deleting = true)} disabled={!changeable}>{t`Delete`}</Button>
       {/if}
     </div>
-    {#if membership && !changeable}
+    {#if (editable || deletable) && !changeable}
       <Text tone="muted">{t`Editing or deleting a community needs a connection.`}</Text>
+    {/if}
+    {#if membership}
+      <CommunitiesMembers communityId={id} />
     {/if}
     <CommunitiesDeleteDialog
       community={deleting ? community : null}

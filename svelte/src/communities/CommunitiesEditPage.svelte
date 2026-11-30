@@ -22,7 +22,7 @@
 
   async function load() {
     try {
-      community = (await communitiesGet(id)).community;
+      community = (await communitiesGet(id)).row.community;
       name = community?.name ?? "";
     } catch (problem) {
       error = errorMessageOf(problem);

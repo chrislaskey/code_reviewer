@@ -27,6 +27,7 @@ use crate::data::app_users::User;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
+use crate::permissions::{self, Access, PermittedIds};
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
 use crate::sync::event_table::{EventTable, Mode, Owner};
@@ -56,6 +57,8 @@ pub enum PostError {
     Validation(#[from] PostInvalid),
     #[error("only the owner can change a post")]
     NotOwner,
+    #[error("Your role in the post's communities does not allow this")]
+    PermissionMissing,
     #[error("{0}")]
     Invalid(String),
     #[error("the change was refused: {0}")]
@@ -248,6 +251,41 @@ pub(crate) async fn get_in(tx: &mut Transaction, id: Uuid) -> Result<Option<Post
     Ok(app_posts::replication::get(tx, id).await?)
 }
 
+/// The posts the user may act on: `update` and `delete` of their own, as
+/// their roles in each post's communities allow.
+pub fn permitted_ids(
+    access: &Access,
+    user: &User,
+    rows: &[PostWithOwnerAndCommunities],
+) -> PermittedIds {
+    let mut permitted = PermittedIds::default();
+    for row in rows.iter().filter(|row| row.post.user_id == user.id) {
+        let community_ids: Vec<Uuid> = row
+            .communities
+            .iter()
+            .map(|community| community.id)
+            .collect();
+        for (action, permission) in [
+            ("update", "app:posts:update"),
+            ("delete", "app:posts:delete"),
+        ] {
+            if permissions::enabled_on_own_row(access, &community_ids, permission) {
+                permitted.insert(action, row.post.id);
+            }
+        }
+    }
+    permitted
+}
+
+/// The live communities the post is in.
+async fn community_ids_of(tx: &mut Transaction, post_id: Uuid) -> Result<Vec<Uuid>, PostError> {
+    Ok(posts_communities::list_live_of_posts(tx, &[post_id])
+        .await?
+        .into_iter()
+        .map(|row| row.community_id)
+        .collect())
+}
+
 /// The live post, if the user sees it.
 async fn get_live(tx: &mut Transaction, user: &User, id: Uuid) -> Result<Post, PostError> {
     match app_posts::get(tx, user.id, id).await? {
@@ -274,9 +312,12 @@ pub(crate) struct Applied {
 impl Applied {
     fn post(self) -> Result<Post, PostError> {
         match (self.answer.status, self.post) {
-            (AnswerStatus::Rejected, _) => Err(PostError::Rejected(
-                self.answer.reason.unwrap_or_else(|| "rejected".to_string()),
-            )),
+            (AnswerStatus::Rejected, _) => {
+                match self.answer.reason.unwrap_or_else(|| "rejected".to_string()) {
+                    reason if reason == "permission_missing" => Err(PostError::PermissionMissing),
+                    reason => Err(PostError::Rejected(reason)),
+                }
+            }
             (_, Some(post)) => Ok(post),
             (_, None) => Err(PostError::NotFound { id: self.answer.id }),
         }
@@ -353,6 +394,16 @@ pub(crate) async fn apply_in(
             };
             if post.user_id != user.id {
                 return rejected(event, "not_owner", Some(post));
+            }
+            let permission = if event.changes.contains_key("deleted_at") {
+                "app:posts:delete"
+            } else {
+                "app:posts:update"
+            };
+            let access = permissions::of_user_in(tx, user).await?;
+            let community_ids = community_ids_of(tx, post.id).await?;
+            if !permissions::enabled_on_own_row(&access, &community_ids, permission) {
+                return rejected(event, "permission_missing", Some(post));
             }
             let (changes, conflicts) = events::merge(
                 &post.fields(UPDATE_FIELDS)?,

@@ -36,18 +36,20 @@ Inside the Tauri app each is a command of the same name
 
 | Call | Request |
 | --- | --- |
-| `postsList()` | `GET /api/posts`, each post with its owner and communities |
-| `postsGet(id)` | `GET /api/posts/:id` |
+| `postsList()` | `GET /api/posts`, `{rows, permitted_ids}`: each post with its owner and communities, and the ids the user may `update` or `delete` |
+| `postsGet(id)` | `GET /api/posts/:id`, `{row, permitted_ids}` |
 | `postsCreate(body, communityIds)` | `POST /api/posts` with `{"body": "...", "community_ids": [...]}`, 201 |
 | `postsUpdate(id, body, communityIds)` | `PUT /api/posts/:id` with the same |
 | `postsDelete(id)` | `DELETE /api/posts/:id`, 204 |
-| `communitiesList()` | `GET /api/communities`, each with the user's membership or null |
-| `communitiesGet(id)` | `GET /api/communities/:id`, with the user's membership or null |
-| `communitiesCreate(name)` | `POST /api/communities` with `{"name": "..."}`, 201, the maker a member |
-| `communitiesUpdate(id, name)` | `PUT /api/communities/:id` with the same; a member only, else 403 |
-| `communitiesDelete(id)` | `DELETE /api/communities/:id`, 204; a member only, and every membership goes with it |
+| `communitiesList()` | `GET /api/communities`, `{rows, permitted_ids}`: each with the user's membership or null |
+| `communitiesGet(id)` | `GET /api/communities/:id`, `{row, permitted_ids}`, with the user's membership or null |
+| `communitiesCreate(name)` | `POST /api/communities` with `{"name": "..."}`, 201, the maker its admin |
+| `communitiesUpdate(id, name)` | `PUT /api/communities/:id` with the same; an admin only, else 403 |
+| `communitiesDelete(id)` | `DELETE /api/communities/:id`, 204; an admin only, and every membership goes with it |
 | `membershipsCreate(communityId)` | `POST /api/communities/:id/membership`, 201 |
-| `membershipsDelete(communityId)` | `DELETE /api/communities/:id/membership`, 204 |
+| `membershipsDelete(communityId)` | `DELETE /api/communities/:id/membership`, 204; 409 for the last admin while others remain |
+| `membershipsList(communityId)` | `GET /api/communities/:id/memberships`, `{rows, permitted_ids}`: each member with their user, and whose role the user may change |
+| `membershipsUpdate(id, role)` | `PUT /api/memberships/:id` with `{"role": "admin"}`; an admin only, else 403; 409 for the last admin |
 | `filesList({name, content_types, offset, limit})`, `filesGet(id)` | `GET /api/files?name=...&content_types=image/png,image/jpeg&offset=...&limit=...`, a page of the files whose names contain `name`, of those content types (any for none), newest first, up to 500, with `total`, how many match; `GET /api/files/:id`. Each file with how it is shown and where it stands |
 | `filesSha256(file)`, `filesDuplicatesList(sha256s)` | the picked file's SHA-256, worked out in the page; `POST /api/files/duplicates` with `{"sha256s": [...]}`, up to 500, the files the user sees with any of them; a read, but a POST, since 500 checksums do not fit a URL |
 | `filesCreate(file, name, communityIds, onProgress?, sha256?)`, `filesCreateAtOnce` | `POST /api/files/uploads` for where to PUT the bytes, the PUT to the bucket, then `POST /api/files`, 201; in the app one command, the bytes kept on the device and sent by the next sync. A page creates `filesCreateAtOnce` files at a time, 3 on the web and 1 in the app |

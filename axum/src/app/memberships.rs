@@ -7,12 +7,27 @@ use axum::http::StatusCode;
 use serde::Deserialize;
 use uuid::Uuid;
 
-use app_core::app::memberships;
+use app_core::app::memberships::{self, MembershipWithUser};
 use app_core::data::app_users_communities::Membership;
 use app_core::deployment::Deployment;
+use app_core::permissions::Listed;
 
 use crate::api_error::ApiError;
 use crate::user_auth::CurrentUser;
+
+/// The community's members, and whose role the user may change.
+pub async fn list(
+    State(deployment): State<Deployment>,
+    CurrentUser(user): CurrentUser,
+    Path(community_id): Path<Uuid>,
+) -> Result<Json<Listed<MembershipWithUser>>, ApiError> {
+    let rows = memberships::list_of_community(&deployment, &user, community_id).await?;
+    let permitted_ids = memberships::permitted_ids(&user, &rows);
+    Ok(Json(Listed {
+        rows,
+        permitted_ids,
+    }))
+}
 
 pub async fn create(
     State(deployment): State<Deployment>,

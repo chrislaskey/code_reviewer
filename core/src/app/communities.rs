@@ -26,7 +26,7 @@ use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::field_errors::FieldErrors;
 use crate::helpers::json;
-use crate::permissions;
+use crate::permissions::{self, PermittedIds};
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
 use crate::sync::event_table::{EventTable, Mode, Owner};
@@ -128,6 +128,24 @@ pub async fn list(
             community,
         })
         .collect())
+}
+
+/// The communities the user may act on: `update`, a rename, and
+/// `delete`, as their role in each allows. Each row carries the user's
+/// own membership, so their role is read from the rows.
+pub fn permitted_ids(rows: &[CommunityAndMembership]) -> PermittedIds {
+    let access = permissions::of_memberships(rows.iter().filter_map(|row| row.membership.as_ref()));
+    let mut permitted = PermittedIds::default();
+    for row in rows {
+        let id = row.community.id;
+        if permissions::enabled(&access, id, "app:communities:update") {
+            permitted.insert("update", id);
+        }
+        if permissions::enabled(&access, id, "app:communities:delete") {
+            permitted.insert("delete", id);
+        }
+    }
+    permitted
 }
 
 /// One community by its id, unless deleted, with the user's membership
@@ -427,8 +445,8 @@ pub(crate) async fn apply_in(
             } else {
                 "app:communities:update"
             };
-            let access = permissions::in_community(tx, user, community.id).await?;
-            if !permissions::enabled(&access, permission) {
+            let access = permissions::of_user_in(tx, user).await?;
+            if !permissions::enabled(&access, community.id, permission) {
                 return rejected(event, "permission_missing", Some(community));
             }
             let (changes, conflicts) = events::merge(

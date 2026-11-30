@@ -618,7 +618,7 @@ export function filesDownload(id) {
   return Promise.resolve(null);
 }
 
-/** Every community, each with the user's membership when they are in it. */
+/** Every community, each with the user's membership when they are in it: `{rows, permitted_ids}`. */
 export function communitiesList() {
   return send("GET", "/api/communities");
 }
@@ -626,7 +626,7 @@ export function communitiesList() {
 /** @param {string} id */
 const communityPath = (id) => `/api/communities/${encodeURIComponent(id)}`;
 
-/** One community, `{community, membership}`. @param {string} id */
+/** One community, `{row: {community, membership}, permitted_ids}`. @param {string} id */
 export function communitiesGet(id) {
   return send("GET", communityPath(id));
 }
@@ -657,6 +657,11 @@ export function membershipsCreate(communityId) {
 /** @param {string} communityId */
 export function membershipsDelete(communityId) {
   return send("DELETE", `${communityPath(communityId)}/membership`);
+}
+
+/** A community's members, `{rows, permitted_ids}`. @param {string} communityId */
+export function membershipsList(communityId) {
+  return send("GET", `${communityPath(communityId)}/memberships`);
 }
 
 /**

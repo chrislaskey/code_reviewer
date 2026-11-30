@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::app::posts::PostWithOwnerAndCommunities;
 use crate::app::users::{self, UserError};
 use crate::data::app_comments::{self, AcceptedComment, Comment, CommentInvalid, TABLE};
 use crate::data::app_events::{self, Conflicts, Event, EventKind, Fields};
@@ -23,6 +24,7 @@ use crate::data::app_users::User;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
+use crate::permissions::{self, Access, Listed, PermittedIds, Shown};
 use crate::sync::event_table::{EventTable, Mode, Owner};
 use crate::sync::events::{self, Answer, AnswerStatus};
 use crate::sync::online_reads::{self, OnlineReadError};
@@ -53,6 +55,8 @@ pub enum CommentError {
     Validation(#[from] CommentInvalid),
     #[error("only the owner can change a comment")]
     NotOwner,
+    #[error("Your role in the post's communities does not allow this")]
+    PermissionMissing,
     #[error("{0}")]
     Invalid(String),
     #[error("the change was refused: {0}")]
@@ -65,11 +69,29 @@ pub enum CommentError {
     #[error(transparent)]
     OnlineRead(#[from] OnlineReadError),
     #[error(transparent)]
-    OnlineWrite(#[from] OnlineWriteError),
+    OnlineWrite(OnlineWriteError),
     #[error(transparent)]
     Record(#[from] crate::sync::events::RecordError),
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
+}
+
+/// A refusal by its reason, as the server answers it.
+fn refused(reason: String) -> CommentError {
+    match reason.as_str() {
+        "not_owner" => CommentError::NotOwner,
+        "permission_missing" => CommentError::PermissionMissing,
+        _ => CommentError::Rejected(reason),
+    }
+}
+
+impl From<OnlineWriteError> for CommentError {
+    fn from(error: OnlineWriteError) -> CommentError {
+        match error {
+            OnlineWriteError::Rejected(reason) => refused(reason),
+            error => CommentError::OnlineWrite(error),
+        }
+    }
 }
 
 impl From<serde_json::Error> for CommentError {
@@ -87,7 +109,8 @@ pub async fn list(
 ) -> Result<Vec<CommentWithOwner>, CommentError> {
     if asks_the_server(deployment).await? {
         let path = format!("/api/posts/{post_id}/comments");
-        return Ok(online_reads::get(deployment, &path).await?);
+        let listed: Listed<CommentWithOwner> = online_reads::get(deployment, &path).await?;
+        return Ok(listed.rows);
     }
     let mut tx = deployment.begin().await?;
     if app_posts::get(&mut tx, user.id, post_id).await?.is_none() {
@@ -107,7 +130,8 @@ pub async fn get(
 ) -> Result<CommentWithOwner, CommentError> {
     if asks_the_server(deployment).await? {
         let path = format!("/api/comments/{id}");
-        return Ok(online_reads::get(deployment, &path).await?);
+        let shown: Shown<CommentWithOwner> = online_reads::get(deployment, &path).await?;
+        return Ok(shown.row);
     }
     let mut tx = deployment.begin().await?;
     let comment = get_visible(&mut tx, user, id).await?;
@@ -156,9 +180,10 @@ pub async fn update(
     written(deployment, user, event).await?.comment()
 }
 
-/// Deletes the user's comment, which removes its row.
+/// Deletes a comment, which removes its row: the user's own, or as their
+/// role in the post's communities allows, see `permitted_ids`.
 pub async fn delete(deployment: &Deployment, user: &User, id: Uuid) -> Result<(), CommentError> {
-    let comment = get_own(deployment, user, id).await?;
+    let comment = get(deployment, user, id).await?.comment;
     let event = Event::update(
         TABLE,
         id,
@@ -234,7 +259,7 @@ impl Written {
         match answer.status {
             AnswerStatus::Applied => Ok(()),
             AnswerStatus::Conflict => Err(CommentError::Conflict(answer.conflicts.clone())),
-            AnswerStatus::Rejected => Err(CommentError::Rejected(
+            AnswerStatus::Rejected => Err(refused(
                 answer
                     .reason
                     .clone()
@@ -242,6 +267,58 @@ impl Written {
             )),
         }
     }
+}
+
+/// The comments the user may act on: `update` and `delete` of their own,
+/// and `delete` of another's, each as their roles in the post's
+/// communities allow.
+pub fn permitted_ids(
+    access: &Access,
+    user: &User,
+    post: &PostWithOwnerAndCommunities,
+    rows: &[CommentWithOwner],
+) -> PermittedIds {
+    let community_ids: Vec<Uuid> = post
+        .communities
+        .iter()
+        .map(|community| community.id)
+        .collect();
+    let mut permitted = PermittedIds::default();
+    for row in rows {
+        let id = row.comment.id;
+        if row.comment.user_id == user.id {
+            for (action, permission) in [
+                ("update", "app:comments:update"),
+                ("delete", "app:comments:delete"),
+            ] {
+                if permissions::enabled_on_own_row(access, &community_ids, permission) {
+                    permitted.insert(action, id);
+                }
+            }
+        } else if permissions::enabled_in_any(
+            access,
+            &community_ids,
+            "app:comments:delete:community",
+        ) {
+            permitted.insert("delete", id);
+        }
+    }
+    permitted
+}
+
+/// The live communities of the post.
+async fn post_community_ids(
+    tx: &mut Transaction,
+    post_id: Uuid,
+) -> Result<Vec<Uuid>, CommentError> {
+    Ok(
+        crate::app::posts_communities::list_live_of_posts(tx, &[post_id])
+            .await
+            .map_err(|error| CommentError::Invalid(error.to_string()))?
+            .into_iter()
+            .map(|row| row.community_id)
+            .collect(),
+    )
 }
 
 /// The comment, if the user owns it.
@@ -373,8 +450,31 @@ async fn apply_in(
             {
                 return rejected(event, "unknown_comment", None);
             }
+            let deleting = event
+                .changes
+                .get("deleted_at")
+                .is_some_and(|value| !value.is_null());
+            let access = permissions::of_user_in(tx, user).await?;
+            let community_ids = post_community_ids(tx, comment.post_id).await?;
             if comment.user_id != user.id {
-                return rejected(event, "not_owner", Some(comment));
+                let permitted = deleting
+                    && permissions::enabled_in_any(
+                        &access,
+                        &community_ids,
+                        "app:comments:delete:community",
+                    );
+                if !permitted {
+                    return rejected(event, "not_owner", Some(comment));
+                }
+            } else {
+                let permission = if deleting {
+                    "app:comments:delete"
+                } else {
+                    "app:comments:update"
+                };
+                if !permissions::enabled_on_own_row(&access, &community_ids, permission) {
+                    return rejected(event, "permission_missing", Some(comment));
+                }
             }
             let (changes, conflicts) = events::merge(
                 &comment.fields(UPDATE_FIELDS)?,
@@ -531,12 +631,16 @@ mod tests {
             };
             let parts: Vec<&str> = path.trim_start_matches('/').split('/').collect();
             let answer = match parts.as_slice() {
-                ["api", "posts", post_id, "comments"] => {
-                    serde_json::to_value(list(server, &user, id(post_id)?).await.map_err(refused)?)
-                }
-                ["api", "comments", comment_id] => serde_json::to_value(
-                    get(server, &user, id(comment_id)?).await.map_err(refused)?,
-                ),
+                // Answered as the web server's routes are, beside which the
+                // device works its own permitted ids out
+                ["api", "posts", post_id, "comments"] => serde_json::to_value(Listed {
+                    rows: list(server, &user, id(post_id)?).await.map_err(refused)?,
+                    permitted_ids: PermittedIds::default(),
+                }),
+                ["api", "comments", comment_id] => serde_json::to_value(Shown {
+                    row: get(server, &user, id(comment_id)?).await.map_err(refused)?,
+                    permitted_ids: PermittedIds::default(),
+                }),
                 _ => return Err(SyncError::Transport(format!("no route {path}"))),
             };
             answer.map_err(|error| SyncError::Malformed(error.to_string()))
@@ -626,6 +730,52 @@ mod tests {
             );
             tx.commit().await.expect("committed");
             assert_eq!(events_recorded(&server).await, recorded + 3, "every write");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn comments_of_others_are_deleted_by_an_admin_of_the_posts_community_alone() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, _) = user_with_token(&server, "bob@example.com").await;
+            let post = post_in_a_community(&server, &alice, &bob).await;
+            let alices = create(&server, &alice, post.id, "Thanks")
+                .await
+                .expect("a comment");
+            let bobs = create(&server, &bob, post.id, "Lovely")
+                .await
+                .expect("a comment");
+            let shown = posts::get(&server, &alice, post.id)
+                .await
+                .expect("the post");
+            let rows = list(&server, &alice, post.id).await.expect("listed");
+
+            let access = permissions::of_user(&server, &bob).await.expect("access");
+            let permitted = permitted_ids(&access, &bob, &shown, &rows);
+            assert!(permitted.contains("delete", bobs.id));
+            assert!(permitted.contains("update", bobs.id));
+            assert!(!permitted.contains("delete", alices.id), "bob is a member");
+            let error = delete(&server, &bob, alices.id)
+                .await
+                .expect_err("not bob's");
+            assert!(matches!(error, CommentError::NotOwner));
+
+            let access = permissions::of_user(&server, &alice).await.expect("access");
+            let permitted = permitted_ids(&access, &alice, &shown, &rows);
+            assert!(permitted.contains("delete", bobs.id), "alice is the admin");
+            assert!(
+                !permitted.contains("update", bobs.id),
+                "but writes no one's words"
+            );
+            delete(&server, &alice, bobs.id)
+                .await
+                .expect("deleted by the admin");
+            let error = update(&server, &alice, bobs.id, "Edited")
+                .await
+                .expect_err("gone");
+            assert!(matches!(error, CommentError::NotFound { .. }));
         })
         .await;
     }

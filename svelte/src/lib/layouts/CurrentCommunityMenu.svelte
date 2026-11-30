@@ -36,7 +36,7 @@
     dialog?.showModal();
     if (!matchMedia("(pointer: coarse)").matches) filterInput?.focus();
     try {
-      mine = (await communitiesList()).filter(({ membership }) => membership !== null).map(({ community }) => community);
+      mine = (await communitiesList()).rows.filter(({ membership }) => membership !== null).map(({ community }) => community);
     } catch (problem) {
       error = errorMessageOf(problem);
     }
