@@ -467,7 +467,7 @@ in `svelte/src/lib/pages.js`, the template's own in the router:
 | `/files/new` | `files/FilesNewPage.svelte`, one file or up to 5,000 picked or dropped, each named, duplicates decided, created together |
 | `/files/:id` | `files/FilesShowPage.svelte`, the file shown in place when it is an image, plain text or a PDF, with Download, Rename and Delete |
 | `/files/:id/edit` | `files/FilesEditPage.svelte`, renaming |
-| `/communities` | `communities/CommunitiesIndexPage.svelte`, to create, join and leave |
+| `/communities` | `communities/CommunitiesIndexPage.svelte`, to create, join and leave; the current one first, then all or only the person's own |
 | `/conflicts` | `conflicts/ConflictsIndexPage.svelte`, inside the apps: the changes waiting to reach the server and those it did not keep |
 | `/accounts` | `accounts/AccountsIndexPage.svelte`, inside the apps: the accounts on the device, to switch, add and remove |
 

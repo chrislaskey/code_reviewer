@@ -399,7 +399,7 @@ msgstr "Cerrar"
 msgid "No community"
 msgstr "Sin comunidad"
 
-#: src/communities/CommunitiesIndexPage.svelte:13
+#: src/communities/CommunitiesIndexPage.svelte:24
 #: src/lib/layouts/AppNav.svelte:41
 #: src/lib/layouts/CurrentCommunityMenu.svelte:63
 msgid "Communities"
@@ -410,6 +410,7 @@ msgstr "Comunidades"
 msgid "Filter communities"
 msgstr "Filtrar comunidades"
 
+#: src/communities/CommunitiesIndexPage.svelte:33
 #: src/lib/layouts/CurrentCommunityMenu.svelte:74
 msgid "You are not in a community yet."
 msgstr "Todavía no estás en ninguna comunidad."
@@ -921,7 +922,7 @@ msgstr "Editar o eliminar una comunidad necesita conexión."
 msgid "Back to communities"
 msgstr "Volver a las comunidades"
 
-#: src/communities/CommunitiesIndexPage.svelte:15
+#: src/communities/CommunitiesIndexPage.svelte:26
 #: src/communities/CommunitiesNewPage.svelte:32
 msgid "New community"
 msgstr "Nueva comunidad"
@@ -930,11 +931,19 @@ msgstr "Nueva comunidad"
 msgid "Create"
 msgstr "Crear"
 
-#: src/communities/CommunitiesIndexPage.svelte:17
+#: src/communities/CommunitiesIndexPage.svelte:15
+msgid "All"
+msgstr "Todas"
+
+#: src/communities/CommunitiesIndexPage.svelte:16
+msgid "My communities"
+msgstr "Mis comunidades"
+
+#: src/communities/CommunitiesIndexPage.svelte:28
 msgid "No communities yet."
 msgstr "Todavía no hay comunidades."
 
-#: src/communities/CommunitiesIndexPage.svelte:20
+#: src/communities/CommunitiesIndexPage.svelte:36
 msgid "member"
 msgstr "miembro"
 
@@ -1000,6 +1009,10 @@ msgstr "Conservar"
 #: src/communities/components/CommunitiesDeleteDialog.svelte:32
 msgid "Delete community"
 msgstr "Eliminar comunidad"
+
+#: src/communities/components/CommunitiesCurrentRow.svelte:9
+msgid "Your current community"
+msgstr "Tu comunidad actual"
 
 #: src/accounts/stores.js:13
 msgid "the App Store"

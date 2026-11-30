@@ -1,14 +1,27 @@
-<!-- Every community, at /communities, each to show, join or leave -->
+<!-- Every community, at /communities, each to show, join or leave: the
+     current one first as a row to its page, then all of them or only the
+     person's own -->
 <script>
   import { t } from "ttag";
   import { communitiesList } from "../lib/core/index.js";
   import { loaded } from "../lib/loaded.svelte.js";
   import { communitiesNewUrl, communitiesShowUrl } from "../lib/routes.js";
+  import CommunitiesCurrentRow from "./components/CommunitiesCurrentRow.svelte";
   import CommunitiesMembershipButton from "./components/CommunitiesMembershipButton.svelte";
   import { Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
 
   const communities = loaded(communitiesList, { reloadOnSync: true });
   let error = $state("");
+  let onlyMine = $state(false);
+
+  const FILTER_CHOICES = [
+    { onlyMine: false, label: t`All` },
+    { onlyMine: true, label: t`My communities` },
+  ];
+
+  let rows = $derived(
+    (communities.value?.rows ?? []).filter(({ membership }) => !onlyMine || membership),
+  );
 </script>
 
 <Page>
@@ -17,18 +30,37 @@
     <Button variant="primary" size="sm" href={communitiesNewUrl()}>{t`New community`}</Button>
   </div>
 
+  <CommunitiesCurrentRow />
+
   <ErrorMessage message={error || communities.error} />
 
   {#if communities.value?.rows.length === 0}
     <Text tone="muted">{t`No communities yet.`}</Text>
+  {:else if communities.value}
+    <div class="join">
+      {#each FILTER_CHOICES as choice (choice.onlyMine)}
+        <Button
+          size="sm"
+          variant={onlyMine === choice.onlyMine ? "primary" : "default"}
+          class="join-item"
+          aria-pressed={onlyMine === choice.onlyMine}
+          onclick={() => (onlyMine = choice.onlyMine)}
+        >
+          {choice.label}
+        </Button>
+      {/each}
+    </div>
+    {#if rows.length === 0}
+      <Text tone="muted">{t`You are not in a community yet.`}</Text>
+    {/if}
   {/if}
 
   <ul class="flex flex-col gap-3">
-    {#each communities.value?.rows ?? [] as { community, membership } (community.id)}
+    {#each rows as { community, membership } (community.id)}
       <Panel as="li" layout="row" class="justify-between gap-4">
         <span>
           <Link href={communitiesShowUrl(community.id)}>{community.name}</Link>
-          {#if membership}
+          {#if membership && !onlyMine}
             <Text as="span" tone="muted">· {t`member`}</Text>
           {/if}
         </span>

@@ -42,3 +42,12 @@ owner chose, visibility, backfill and prune, see
   has no use for them still runs through one. A setting that makes
   sign-up join every user to one shared community, and hides the
   community pages, would let such an app ignore them.
+- **Searching communities by name.** The index shows the current
+  community first, then All or My communities, with no search box. The
+  only search built is the files index's (`docs/design/files-browsing.md`):
+  one paged query in Rust, so the browser never filters. The header's
+  community menu filters the person's own communities in the page
+  instead. A search for every resource's index needs one pattern first:
+  which indexes page, where the query runs, and how a filter such as
+  "mine" joins it. Until then, My communities filters the loaded rows by
+  their membership.

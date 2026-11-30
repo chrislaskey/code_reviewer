@@ -405,7 +405,7 @@ msgstr ""
 msgid "No community"
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:13
+#: src/communities/CommunitiesIndexPage.svelte:24
 #: src/lib/layouts/AppNav.svelte:41
 #: src/lib/layouts/CurrentCommunityMenu.svelte:63
 msgid "Communities"
@@ -416,6 +416,7 @@ msgstr ""
 msgid "Filter communities"
 msgstr ""
 
+#: src/communities/CommunitiesIndexPage.svelte:33
 #: src/lib/layouts/CurrentCommunityMenu.svelte:74
 msgid "You are not in a community yet."
 msgstr ""
@@ -917,7 +918,7 @@ msgstr ""
 msgid "Back to communities"
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:15
+#: src/communities/CommunitiesIndexPage.svelte:26
 #: src/communities/CommunitiesNewPage.svelte:32
 msgid "New community"
 msgstr ""
@@ -926,11 +927,19 @@ msgstr ""
 msgid "Create"
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:17
+#: src/communities/CommunitiesIndexPage.svelte:15
+msgid "All"
+msgstr ""
+
+#: src/communities/CommunitiesIndexPage.svelte:16
+msgid "My communities"
+msgstr ""
+
+#: src/communities/CommunitiesIndexPage.svelte:28
 msgid "No communities yet."
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:20
+#: src/communities/CommunitiesIndexPage.svelte:36
 msgid "member"
 msgstr ""
 
@@ -994,6 +1003,10 @@ msgstr ""
 
 #: src/communities/components/CommunitiesDeleteDialog.svelte:32
 msgid "Delete community"
+msgstr ""
+
+#: src/communities/components/CommunitiesCurrentRow.svelte:9
+msgid "Your current community"
 msgstr ""
 
 #: src/accounts/stores.js:13
