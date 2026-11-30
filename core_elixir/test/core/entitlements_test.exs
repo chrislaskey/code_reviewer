@@ -33,6 +33,9 @@ defmodule Core.EntitlementsTest do
 
   test "the file's grants are read, and a string it does not list raises" do
     assert Entitlements.of_grants("full", []) == %{features: MapSet.new(), limits: %{}}
-    assert_raise ArgumentError, fn -> Entitlements.enabled?(Entitlements.of_grants("full", []), "example:posts:scheduled") end
+
+    assert_raise ArgumentError, fn ->
+      Entitlements.enabled?(Entitlements.of_grants("full", []), "example:posts:scheduled")
+    end
   end
 end

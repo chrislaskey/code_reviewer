@@ -20,12 +20,13 @@ defmodule Core.Data.AppCommunities do
 
   @doc "The row as the wire carries it."
   def to_wire(community),
-    do: Map.merge(SyncedRow.wire(community), %{
-      "name" => community.name,
-      "settings" => community.settings,
-      "visibility" => community.visibility,
-      "join_policy" => community.join_policy
-    })
+    do:
+      Map.merge(SyncedRow.wire(community), %{
+        "name" => community.name,
+        "settings" => community.settings,
+        "visibility" => community.visibility,
+        "join_policy" => community.join_policy
+      })
 
   @doc "Gets a row by id, deleted or not."
   def get(id), do: Repo.get(__MODULE__, id)

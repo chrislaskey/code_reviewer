@@ -93,9 +93,14 @@ defmodule Core.App.Communities do
     name = String.trim(name)
 
     cond do
-      name == "" -> {:error, {:invalid, %{"name" => ["is blank"]}}}
-      String.length(name) > @max_name_length -> {:error, {:invalid, %{"name" => ["has #{@max_name_length} characters at most"]}}}
-      true -> {:ok, name}
+      name == "" ->
+        {:error, {:invalid, %{"name" => ["is blank"]}}}
+
+      String.length(name) > @max_name_length ->
+        {:error, {:invalid, %{"name" => ["has #{@max_name_length} characters at most"]}}}
+
+      true ->
+        {:ok, name}
     end
   end
 
