@@ -18,6 +18,30 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: entitlements on the pages, and refusals that name them
+
+Commits: this one. See `docs/design/entitlements.md`, step 3.
+
+- **What changed**.
+  - `GET /api/users/current` and `current_user_get` answer
+    `entitlements`, `{features, limits}`, which pages read as
+    `currentUser.value.entitlements`. In the app, `AppLayout` asks for
+    the current user again after each sync.
+  - `entitlements::NeedsEntitlement`, `check_enabled` and
+    `check_under_limit`. The API answers the refusal as 403 with
+    `"code": "needs_entitlement"` and `"entitlement"`. `CommandError`
+    carries `code` and `entitlement` too, and both front ends put them
+    on the thrown Error. `entitlementNeededOf(problem)` reads them.
+- **What an app does**.
+  - **Required**, for an app with its own `CurrentUserShown` in
+    `axum/src/app/current_user.rs` or `tauri/src/app/current_user.rs`:
+    add `entitlements`, `entitlements::of_user(deployment, &user,
+    kind)`.
+  - Optional: gate a feature with `entitlements::check_enabled` or a
+    limit with `check_under_limit`, wrap `NeedsEntitlement` in the
+    resource's error, and convert it with `ApiError::from` and
+    `CommandError::from`.
+
 ## 2026-11-30: what a person bought, synced to their devices
 
 Commits: this one. See `docs/design/entitlements.md`, step 2.

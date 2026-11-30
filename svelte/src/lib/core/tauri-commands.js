@@ -47,13 +47,15 @@ async function invoke(command, args, options) {
 }
 
 /**
- * A command's `{error, errors}` as an Error; anything else as it is.
+ * A command's `{error, errors, code, entitlement}` as an Error; anything
+ * else as it is.
  * @param {unknown} problem
  */
 function errorOf(problem) {
   if (problem && typeof problem === "object" && "error" in problem) {
-    const { error, errors } = /** @type {{error: string, errors?: Record<string, string[]>}} */ (problem);
-    return errors ? new FormError(error, errors) : new Error(error);
+    const { error, errors, code, entitlement } =
+      /** @type {{error: string, errors?: Record<string, string[]>, code?: string, entitlement?: string}} */ (problem);
+    return errors ? new FormError(error, errors) : Object.assign(new Error(error), { code, entitlement });
   }
   return problem;
 }

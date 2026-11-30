@@ -1,6 +1,6 @@
 # Entitlements
 
-**Status: agreed in discussion 2026-11-30. Steps 1 and 2 built 2026-11-30.**
+**Status: agreed in discussion 2026-11-30. Steps 1 to 3 built 2026-11-30.**
 See "Build order".
 
 What a person may do because of what they bought. This builds on
@@ -164,12 +164,26 @@ A local user has no account and no rows: the device answers their
 entitlements from the file alone, `of_grants(Kind::Local, &[])`. A
 remote backend sells nothing yet, so its users hold their kind's grant.
 
-## Pages
+## Pages and refusals
 
-Step 3. `currentUser.value.entitlements` holds the features and the
-limits. A refusal for a missing entitlement is its own error, which
-names the entitlement, so a page shows the action with a link to the
-products in place of hiding it.
+Built in step 3.
+
+- **`currentUser.value.entitlements`** is `{features, limits}`, from
+  `GET /api/users/current` and `current_user_get`. A page checks
+  `currentUser.value.entitlements.features.includes("app:posts:scheduled")`
+  or reads `limits["app:communities:max"]`. In the app, the current user
+  is asked again after each sync, so a grant the server changed shows at
+  once.
+- **A refusal names what it wants.** `entitlements::check_enabled` and
+  `check_under_limit` answer `NeedsEntitlement { entitlement }`. A
+  resource's error wraps it, and the API answers it as 403 with
+  `"code": "needs_entitlement"` and `"entitlement"`, as the commands do.
+  A page reads it with `entitlementNeededOf(problem)`, from
+  `svelte/src/lib/error_message.js`. It then shows a link to the
+  products in place of hiding the action.
+- **A refused event** answers `Answer::rejected(event.id,
+  entitlements::NEEDS_ENTITLEMENT, server_row)`, checked in `apply_in`
+  on the server at arrival.
 
 ## Later
 
@@ -203,6 +217,9 @@ Each step is small, and each mirrors the change in core_elixir.
    the account and by the purge; `accounts::user_product_grants` with
    `recompute_in`, called by each write of a subscription or a purchase;
    `entitlements::of_user`; `Grant::from_key`.
-3. **Pages and refusals.** `currentUser.value.entitlements` and the
-   refusal that names an entitlement, as an error of the API and of the
-   commands.
+3. **Pages and refusals.** Built 2026-11-30.
+   `currentUser.value.entitlements`, asked again after each sync in the
+   app; `NeedsEntitlement`, `check_enabled` and `check_under_limit`; the
+   API's and the commands' `code` and `entitlement`;
+   `entitlementNeededOf`. No page uses them yet: the first gated feature
+   does.

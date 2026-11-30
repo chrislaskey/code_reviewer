@@ -1,7 +1,9 @@
 //! An error as the API answers it: a status and `{"error": "..."}`, from
 //! the error of whichever core module the handler called; a form's
 //! fields that were wrong also as `"errors": {"field": ["message"]}`;
-//! a token of a deleted account as 410 with `"code": "account_deleted"`.
+//! a token of a deleted account as 410 with `"code": "account_deleted"`;
+//! a refusal for want of an entitlement as 403 with `"code":
+//! "needs_entitlement"` and `"entitlement"`, the feature or the limit.
 
 use axum::Json;
 use axum::http::StatusCode;
@@ -19,6 +21,7 @@ use app_core::accounts::purchases::PurchaseError;
 use app_core::accounts::store_transactions::StoreTransactionError;
 use app_core::accounts::stripe_events::StripeEventError;
 use app_core::accounts::subscriptions::SubscriptionError;
+use app_core::accounts::user_product_grants::UserProductGrantError;
 use app_core::accounts::user_roles::UserRoleError;
 use app_core::app::avatars::AvatarError;
 use app_core::app::comments::CommentError;
@@ -34,6 +37,7 @@ use app_core::app::posts_communities::PostCommunityError;
 use app_core::app::users::UserError;
 use app_core::data::accounts_credentials::CredentialError;
 use app_core::data::accounts_users::AccountUserError;
+use app_core::entitlements::{self, NeedsEntitlement};
 use app_core::helpers::field_errors::FieldErrors;
 use app_core::services::app_store::AppStoreError;
 use app_core::services::backend::BackendError;
@@ -49,6 +53,8 @@ pub struct ApiError {
     field_errors: Option<FieldErrors>,
     /// A word the apps act on, beside the message for the person.
     code: Option<&'static str>,
+    /// The feature or the limit a `needs_entitlement` refusal wants.
+    entitlement: Option<&'static str>,
 }
 
 impl ApiError {
@@ -58,6 +64,7 @@ impl ApiError {
             message: message.into(),
             field_errors: None,
             code: None,
+            entitlement: None,
         }
     }
 
@@ -83,6 +90,7 @@ impl ApiError {
                 message: message.clone(),
                 field_errors: fields.clone(),
                 code: None,
+                entitlement: None,
             },
             BackendError::Unreachable(_) | BackendError::Malformed(_) => {
                 tracing::warn!("backend: {error}");
@@ -98,6 +106,7 @@ impl ApiError {
             message: "Some fields need another look".to_string(),
             field_errors: Some(field_errors),
             code: None,
+            entitlement: None,
         }
     }
 }
@@ -650,6 +659,22 @@ impl From<UserRoleError> for ApiError {
     }
 }
 
+impl From<NeedsEntitlement> for ApiError {
+    fn from(error: NeedsEntitlement) -> Self {
+        ApiError {
+            code: Some(entitlements::NEEDS_ENTITLEMENT),
+            entitlement: Some(error.entitlement),
+            ..ApiError::new(StatusCode::FORBIDDEN, error.to_string())
+        }
+    }
+}
+
+impl From<UserProductGrantError> for ApiError {
+    fn from(error: UserProductGrantError) -> Self {
+        ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, error.to_string())
+    }
+}
+
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         if self.status.is_server_error() {
@@ -662,6 +687,29 @@ impl IntoResponse for ApiError {
         if let Some(code) = self.code {
             body["code"] = json!(code);
         }
+        if let Some(entitlement) = self.entitlement {
+            body["entitlement"] = json!(entitlement);
+        }
         (self.status, Json(body)).into_response()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn api_error_a_needs_entitlement_names_it() {
+        let response = ApiError::from(NeedsEntitlement {
+            entitlement: "example:communities:max",
+        })
+        .into_response();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("the body");
+        let body: serde_json::Value = serde_json::from_slice(&bytes).expect("JSON");
+        assert_eq!(body["code"], json!("needs_entitlement"));
+        assert_eq!(body["entitlement"], json!("example:communities:max"));
     }
 }

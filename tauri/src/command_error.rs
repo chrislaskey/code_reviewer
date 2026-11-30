@@ -1,6 +1,7 @@
 //! A command's error as the pages receive it: `{error}`, and with
-//! `errors` when a form's fields were wrong, the web's 422 body, so a
-//! page shows the same messages on either. Every error a command meets
+//! `errors` when a form's fields were wrong, the web's 422 body, or with
+//! `code` and `entitlement` for a refusal for want of an entitlement, so
+//! a page shows the same messages on either. Every error a command meets
 //! converts into it, so a command uses `?`, as the web's handlers do
 //! with `ApiError`.
 
@@ -11,6 +12,7 @@ use serde::Serialize;
 use app_core::accounts::AccountError;
 use app_core::accounts::online::OnlineError;
 use app_core::accounts::preferences::PreferenceError;
+use app_core::accounts::user_product_grants::UserProductGrantError;
 use app_core::accounts::user_roles::UserRoleError;
 use app_core::app::avatars::AvatarError;
 use app_core::app::comments::CommentError;
@@ -25,6 +27,7 @@ use app_core::app::memberships::MembershipError;
 use app_core::app::posts::PostError;
 use app_core::app::posts_communities::PostCommunityError;
 use app_core::app::users::UserError;
+use app_core::entitlements::{self, NeedsEntitlement};
 use app_core::helpers::field_errors::FieldErrors;
 use app_core::sync::SyncError;
 use app_core::sync::conflicts::ConflictError;
@@ -38,6 +41,11 @@ pub struct CommandError {
     error: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     errors: Option<FieldErrors>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    code: Option<&'static str>,
+    /// The feature or the limit a `needs_entitlement` refusal wants.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    entitlement: Option<&'static str>,
 }
 
 impl CommandError {
@@ -46,6 +54,8 @@ impl CommandError {
         CommandError {
             error: "Some fields need another look".to_string(),
             errors: Some(errors),
+            code: None,
+            entitlement: None,
         }
     }
 }
@@ -61,6 +71,8 @@ impl From<String> for CommandError {
         CommandError {
             error,
             errors: None,
+            code: None,
+            entitlement: None,
         }
     }
 }
@@ -102,10 +114,21 @@ from_message!(
     PreferenceError,
     SyncError,
     UserError,
+    UserProductGrantError,
     UserRoleError,
     tauri::Error,
     tokio::task::JoinError,
 );
+
+impl From<NeedsEntitlement> for CommandError {
+    fn from(error: NeedsEntitlement) -> CommandError {
+        CommandError {
+            code: Some(entitlements::NEEDS_ENTITLEMENT),
+            entitlement: Some(error.entitlement),
+            ..CommandError::from(error.to_string())
+        }
+    }
+}
 
 impl From<AvatarError> for CommandError {
     fn from(error: AvatarError) -> CommandError {

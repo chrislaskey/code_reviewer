@@ -10,7 +10,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
 use chrono::{DateTime, Utc};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 use crate::accounts::product_grants::Grant;
 use crate::accounts::user_product_grants::{self, UserProductGrantError};
@@ -40,11 +41,24 @@ static GRANTS: LazyLock<Grants> = LazyLock::new(|| {
 });
 
 /// What a person holds: every feature of their grants, and for each
-/// limit the highest of their grants.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+/// limit the highest of their grants. The pages read it as
+/// `{features: [...], limits: {...}}`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Entitlements {
     features: BTreeSet<&'static str>,
     limits: BTreeMap<&'static str, u64>,
+}
+
+/// The word the API, the commands and a rejected event carry for a
+/// `NeedsEntitlement`.
+pub const NEEDS_ENTITLEMENT: &str = "needs_entitlement";
+
+/// A refusal for want of an entitlement. It names the feature or the
+/// limit, so a page offers what gives it in place of hiding the action.
+#[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
+#[error("This needs a plan or a product that gives it")]
+pub struct NeedsEntitlement {
+    pub entitlement: &'static str,
 }
 
 /// The entitlements of a user of the kind holding the products' grants.
@@ -93,6 +107,33 @@ pub fn limit(entitlements: &Entitlements, limit: &str) -> u64 {
         "{limit} is in no grant of core/entitlements.toml"
     );
     entitlements.limits.get(limit).copied().unwrap_or(0)
+}
+
+/// `enabled`, or the refusal that names the feature.
+pub fn check_enabled(
+    entitlements: &Entitlements,
+    feature: &'static str,
+) -> Result<(), NeedsEntitlement> {
+    refused_unless(enabled(entitlements, feature), feature)
+}
+
+/// Whether one more fits under the limit, with `count` held now, or the
+/// refusal that names the limit. What is held over a limit stays: only
+/// one more is refused.
+pub fn check_under_limit(
+    entitlements: &Entitlements,
+    limit_name: &'static str,
+    count: u64,
+) -> Result<(), NeedsEntitlement> {
+    refused_unless(count < limit(entitlements, limit_name), limit_name)
+}
+
+fn refused_unless(allowed: bool, entitlement: &'static str) -> Result<(), NeedsEntitlement> {
+    if allowed {
+        Ok(())
+    } else {
+        Err(NeedsEntitlement { entitlement })
+    }
 }
 
 /// Whether any grant of the file gives the feature or the limit.
@@ -258,6 +299,18 @@ mod tests {
         );
         assert_eq!(both.features.len(), 2, "a feature two grants give is one");
         assert_eq!(both.limits.get("example:communities:max"), Some(&50));
+    }
+
+    #[test]
+    fn entitlements_the_pages_read_features_and_limits() {
+        let held = held_by_grants(parsed(EXAMPLE), Kind::Full, &[Grant::License]);
+        assert_eq!(
+            serde_json::to_value(&held).expect("serialized"),
+            serde_json::json!({
+                "features": ["example:posts:scheduled"],
+                "limits": { "example:communities:max": 3 },
+            })
+        );
     }
 
     #[test]

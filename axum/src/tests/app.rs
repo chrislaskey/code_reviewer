@@ -870,13 +870,18 @@ async fn sync_push_rejects_a_malformed_request() {
 }
 
 #[tokio::test]
-async fn current_user_get_shows_their_email_and_their_user_roles_permissions() {
+async fn current_user_get_shows_their_email_permissions_and_entitlements() {
     let router = test_router().await;
     let (status, me) = get(&router, "/api/users/current").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(me["name"], json!("alice"));
     assert_eq!(me["email"], json!("alice@example.com"));
     assert_eq!(me["permissions"], json!([]), "no user roles");
+    assert_eq!(
+        me["entitlements"],
+        json!({ "features": [], "limits": {} }),
+        "the template's grants give nothing"
+    );
 }
 
 #[tokio::test]

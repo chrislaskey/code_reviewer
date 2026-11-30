@@ -11,6 +11,7 @@ use app_core::accounts::user_roles;
 use app_core::app::users::{self, Kind};
 use app_core::data::app_users::User;
 use app_core::deployment::Deployment;
+use app_core::entitlements::{self, Entitlements};
 use app_core::permissions;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
@@ -22,8 +23,9 @@ use crate::user_auth::CurrentUser;
 /// account's email, which nobody else is sent, the permissions of their
 /// user roles, `ops:app:get` for the link to the ops app, whether they are a trial user, with
 /// when the trial ends, for the banner, their plan, with the
-/// subscription whose payment failed, for that banner, and their
-/// preferences, the language their pages are shown in.
+/// subscription whose payment failed, for that banner, their
+/// preferences, the language their pages are shown in, and what they may
+/// do because of what they bought.
 #[derive(Serialize)]
 pub struct CurrentUserShown {
     #[serde(flatten)]
@@ -35,6 +37,7 @@ pub struct CurrentUserShown {
     pub plan: Option<Plan>,
     pub payment_failed_subscription_id: Option<Uuid>,
     pub preferences: Preferences,
+    pub entitlements: Entitlements,
 }
 
 /// `GET /api/users/current`: the user the request is from.
@@ -71,6 +74,7 @@ async fn shown(deployment: &Deployment, user: User) -> Result<CurrentUserShown, 
     let plan = plans::current(deployment, &user).await?;
     let payment_failed_subscription_id = plans::payment_failed(deployment, &user).await?;
     let preferences = preferences::get(deployment, &user).await?;
+    let entitlements = entitlements::of_user(deployment, &user, kind).await?;
     Ok(CurrentUserShown {
         user,
         email: account.email,
@@ -80,5 +84,6 @@ async fn shown(deployment: &Deployment, user: User) -> Result<CurrentUserShown, 
         plan,
         payment_failed_subscription_id,
         preferences,
+        entitlements,
     })
 }

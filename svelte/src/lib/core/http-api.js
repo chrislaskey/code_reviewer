@@ -1,7 +1,7 @@
 // app_core over the web server's JSON API (../../../../axum/src/). An
 // error answer, `{"error": "..."}`, is thrown with its message and its
 // `status`, as a FormError with the fields' messages when it has
-// `"errors"`. An answer that is not JSON is thrown too, naming the
+// `"errors"`, and with its `code` and `entitlement` when it has them. An answer that is not JSON is thrown too, naming the
 // request, so a server without the route never passes for one with it.
 import { t } from "ttag";
 import { FormError } from "./form_error.js";
@@ -36,9 +36,9 @@ async function errorOf(response) {
 /** @param {Response} response */
 async function errorWithMessageOf(response) {
   try {
-    const { error, errors } = await response.json();
+    const { error, errors, code, entitlement } = await response.json();
     if (errors) return new FormError(error, errors);
-    if (typeof error === "string") return new Error(error);
+    if (typeof error === "string") return Object.assign(new Error(error), { code, entitlement });
   } catch {
     // Not the API's JSON: fall back to the status
   }
