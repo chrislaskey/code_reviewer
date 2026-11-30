@@ -129,6 +129,36 @@ pub async fn is_being_approved_for(
     Ok(approving)
 }
 
+pub async fn count_of_user_since(
+    connection: &mut SqliteConnection,
+    user_id: Uuid,
+    since: DateTime<Utc>,
+) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT COUNT(*) FROM app_join_requests WHERE user_id = $1 AND inserted_at > $2",
+    )
+    .bind(user_id.hyphenated())
+    .bind(since)
+    .fetch_one(connection)
+    .await
+}
+
+pub async fn count_of_user_and_community_since(
+    connection: &mut SqliteConnection,
+    user_id: Uuid,
+    community_id: Uuid,
+    since: DateTime<Utc>,
+) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT COUNT(*) FROM app_join_requests WHERE user_id = $1 AND community_id = $2 AND inserted_at > $3",
+    )
+    .bind(user_id.hyphenated())
+    .bind(community_id.hyphenated())
+    .bind(since)
+    .fetch_one(connection)
+    .await
+}
+
 pub async fn insert(
     connection: &mut SqliteConnection,
     request: &JoinRequest,

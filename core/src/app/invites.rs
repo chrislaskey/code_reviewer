@@ -18,6 +18,7 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::accounts::preferences;
+use crate::app::limits::{INVITES_PER_EMAIL, INVITES_PER_INVITER};
 use crate::app::memberships::{self, MembershipError};
 use crate::app::users::{self, UserError};
 use crate::data::accounts_users::{self, AccountUserError};
@@ -28,6 +29,7 @@ use crate::data::app_users_communities::Membership;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::{random, sha256};
+use crate::limits::LimitReached;
 use crate::permissions;
 use crate::services::mailer::{MailError, Mailer, mails};
 
@@ -63,6 +65,8 @@ pub enum InviteError {
     #[error("That email is a member already")]
     AlreadyAMember,
     #[error(transparent)]
+    LimitReached(#[from] LimitReached),
+    #[error(transparent)]
     Account(#[from] AccountUserError),
     #[error(transparent)]
     Membership(#[from] MembershipError),
@@ -85,7 +89,8 @@ pub enum InviteError {
 /// Invites the email to the community, as one of its admins, and mails
 /// it the link with the code, in the language its account chose, else
 /// the request's. An earlier invite of the email to the community stops
-/// working.
+/// working. Each invite counts against `app::limits`, the inviter's and
+/// the email's.
 pub async fn create(
     deployment: &Deployment,
     mailer: &Mailer,
@@ -121,8 +126,15 @@ pub async fn create(
     {
         return Err(InviteError::AlreadyAMember);
     }
-    let code = random::hex(16);
     let now = now();
+    let sent =
+        app_invites::count_created_by_since(&mut tx, user.id, INVITES_PER_INVITER.since(now))
+            .await?;
+    INVITES_PER_INVITER.check(sent, Some(user.id))?;
+    let received =
+        app_invites::count_to_email_since(&mut tx, &email, INVITES_PER_EMAIL.since(now)).await?;
+    INVITES_PER_EMAIL.check(received, Some(user.id))?;
+    let code = random::hex(16);
     let invite = Invite {
         id: Uuid::now_v7(),
         community_id,
@@ -637,6 +649,43 @@ mod tests {
                 .expect_err("replaced");
             assert!(matches!(error, InviteError::NotFound));
             assert_eq!(list(&deployment, &carol).await.expect("listed").len(), 1);
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn invites_create_refuses_past_the_limits_of_the_email_and_the_inviter() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let mailer = Mailer::memory();
+            let alice = user(&deployment, "alice@example.com").await;
+            let hidden =
+                communities::create(&deployment, &alice, &CommunityNew::private_invite("Hidden"))
+                    .await
+                    .expect("a community");
+
+            for _ in 0..INVITES_PER_EMAIL.max {
+                invite(&deployment, &mailer, &alice, hidden.id, "bob@example.com")
+                    .await
+                    .expect("within the email's limit");
+            }
+            let error = invite(&deployment, &mailer, &alice, hidden.id, "Bob@Example.com")
+                .await
+                .expect_err("past the email's limit");
+            assert!(matches!(error, InviteError::LimitReached(_)), "{error:?}");
+            assert_eq!(mailer.sent().len() as i64, INVITES_PER_EMAIL.max);
+
+            for index in INVITES_PER_EMAIL.max..INVITES_PER_INVITER.max {
+                let email = format!("person{index}@example.com");
+                invite(&deployment, &mailer, &alice, hidden.id, &email)
+                    .await
+                    .expect("within the inviter's limit");
+            }
+            let error = invite(&deployment, &mailer, &alice, hidden.id, "carol@example.com")
+                .await
+                .expect_err("past the inviter's limit");
+            assert!(matches!(error, InviteError::LimitReached(_)), "{error:?}");
+            assert!(mailer.last_sent_to("carol@example.com").is_none());
         })
         .await;
     }

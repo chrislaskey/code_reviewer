@@ -96,6 +96,24 @@ pub async fn is_being_accepted_by(
     query!(tx, is_being_accepted_by(user_id, community_id))
 }
 
+/// How many invites the user sent since the time.
+pub async fn count_created_by_since(
+    tx: &mut Transaction,
+    user_id: Uuid,
+    since: DateTime<Utc>,
+) -> Result<i64, sqlx::Error> {
+    query!(tx, count_created_by_since(user_id, since))
+}
+
+/// How many invites the email was sent since the time, by anyone.
+pub async fn count_to_email_since(
+    tx: &mut Transaction,
+    email: &str,
+    since: DateTime<Utc>,
+) -> Result<i64, sqlx::Error> {
+    query!(tx, count_to_email_since(email, since))
+}
+
 /// Inserts a new row, expiring the earlier invites of the email to the
 /// community not yet answered, whose codes then stop working.
 pub(crate) async fn create(

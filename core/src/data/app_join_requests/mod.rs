@@ -84,6 +84,28 @@ pub async fn is_being_approved_for(
     query!(tx, is_being_approved_for(user_id, community_id))
 }
 
+/// How many requests the user made since the time, to any community.
+pub async fn count_of_user_since(
+    tx: &mut Transaction,
+    user_id: Uuid,
+    since: DateTime<Utc>,
+) -> Result<i64, sqlx::Error> {
+    query!(tx, count_of_user_since(user_id, since))
+}
+
+/// How many requests the user made to the community since the time.
+pub async fn count_of_user_and_community_since(
+    tx: &mut Transaction,
+    user_id: Uuid,
+    community_id: Uuid,
+    since: DateTime<Utc>,
+) -> Result<i64, sqlx::Error> {
+    query!(
+        tx,
+        count_of_user_and_community_since(user_id, community_id, since)
+    )
+}
+
 /// Inserts a new row.
 pub(crate) async fn create(tx: &mut Transaction, request: &JoinRequest) -> Result<(), sqlx::Error> {
     query!(tx, insert(request))

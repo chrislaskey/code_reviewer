@@ -1024,6 +1024,35 @@ async fn invites_create_mails_a_link_whose_code_joins_a_private_community() {
 }
 
 #[tokio::test]
+async fn invites_create_past_a_limit_is_429() {
+    let router = test_router().await;
+    let (_, community) = send(
+        &router,
+        Method::POST,
+        "/api/communities",
+        Some(json!({ "name": "Hidden", "visibility": "private", "join_policy": "invite" })),
+    )
+    .await;
+    let path = format!(
+        "/api/communities/{}/invites",
+        community["id"].as_str().unwrap()
+    );
+    let body = json!({ "email": "bob@example.com" });
+    for _ in 0..app_core::app::limits::INVITES_PER_EMAIL.max {
+        let (status, _) = send(&router, Method::POST, &path, Some(body.clone())).await;
+        assert_eq!(status, StatusCode::CREATED);
+    }
+    let (status, refused) = send(&router, Method::POST, &path, Some(body)).await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{refused}");
+    assert!(
+        refused["error"]
+            .as_str()
+            .unwrap()
+            .contains("Try again later")
+    );
+}
+
+#[tokio::test]
 async fn join_requests_create_and_approve_make_a_member() {
     let router = test_router().await;
     let (status, community) = send(

@@ -103,6 +103,32 @@ pub async fn is_being_accepted_by(
     Ok(accepting)
 }
 
+pub async fn count_created_by_since(
+    connection: &mut SqliteConnection,
+    user_id: Uuid,
+    since: DateTime<Utc>,
+) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT COUNT(*) FROM app_invites WHERE created_by_id = $1 AND inserted_at > $2",
+    )
+    .bind(user_id.hyphenated())
+    .bind(since)
+    .fetch_one(connection)
+    .await
+}
+
+pub async fn count_to_email_since(
+    connection: &mut SqliteConnection,
+    email: &str,
+    since: DateTime<Utc>,
+) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar("SELECT COUNT(*) FROM app_invites WHERE email = $1 AND inserted_at > $2")
+        .bind(email)
+        .bind(since)
+        .fetch_one(connection)
+        .await
+}
+
 pub async fn insert(connection: &mut SqliteConnection, invite: &Invite) -> Result<(), sqlx::Error> {
     sqlx::query(
         "INSERT INTO app_invites (id, community_id, email, code_hash, created_by_id, accepted_by_id, expires_at, accepted_at, declined_at, inserted_at, updated_at)

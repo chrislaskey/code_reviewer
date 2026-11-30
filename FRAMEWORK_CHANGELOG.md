@@ -18,6 +18,26 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: limits on invites and join requests
+
+Commits: this one. See `docs/design/limits.md`.
+
+- **What changed**.
+  - `core/src/limits.rs`: `Limit`, a name, a maximum and a window,
+    checked against a count of the rows an action keeps, and
+    `LimitReached`.
+  - `core/src/app/limits.rs`, a seam: the app's limits. Invites per
+    inviter and per email, and join requests per person and per
+    community, each a day. A new invite or request past one is refused,
+    429 in the API.
+  - A migration inserts an index on `app_invites (created_by_id)`.
+  - The backend protocol has `429 limit_reached` for `invites/create`
+    and `join_requests/create`.
+- **What an app does**.
+  - Optional: tune the limits in `core/src/app/limits.rs`.
+  - Optional: limit an action of the app's own, as "Adding a limit" in
+    `docs/design/limits.md` says.
+
 ## 2026-11-30: a device's grace after a plan's end
 
 Commits: this one. See `docs/design/entitlements.md`.

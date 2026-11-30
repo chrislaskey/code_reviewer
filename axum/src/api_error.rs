@@ -321,6 +321,7 @@ impl From<InviteError> for ApiError {
             InviteError::NotFound | InviteError::CommunityNotFound { .. } => StatusCode::NOT_FOUND,
             InviteError::PermissionMissing => StatusCode::FORBIDDEN,
             InviteError::AlreadyAMember => StatusCode::CONFLICT,
+            InviteError::LimitReached(_) => StatusCode::TOO_MANY_REQUESTS,
             InviteError::Account(error) => return error.into(),
             InviteError::Membership(error) => return error.into(),
             InviteError::Backend(error) => return ApiError::from_backend(&error),
@@ -344,6 +345,7 @@ impl From<JoinRequestError> for ApiError {
                 StatusCode::FORBIDDEN
             }
             JoinRequestError::AlreadyAMember => StatusCode::CONFLICT,
+            JoinRequestError::LimitReached(_) => StatusCode::TOO_MANY_REQUESTS,
             JoinRequestError::Membership(error) => return error.into(),
             JoinRequestError::Backend(error) => return ApiError::from_backend(&error),
             // A device asks the server; the server answers its own

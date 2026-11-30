@@ -57,6 +57,10 @@ also what their device holds.
 - **Every invite is kept**, with who sent it, who accepted it, and when
   it was accepted or declined, so a list of those sent can be built.
 - **Only admins invite**, `app:invites:create:community`.
+- **Invites and join requests are limited**, so nobody floods an
+  email or a community's admins: a day's invites per inviter and per
+  email, and a day's requests per person and per community, cancelled
+  ones included. See `limits.md`.
 - **A join request is kept on the server too**, as an invite is.
   Approving one makes a membership for someone else, which no device
   event can do, so the server makes it, as accepting an invite does.

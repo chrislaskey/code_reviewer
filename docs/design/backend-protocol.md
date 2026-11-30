@@ -37,6 +37,7 @@ them `501 not_implemented`.
 | 409 | `exists`, `full`, `last_admin` |
 | 410 | `account_deleted` |
 | 422 | `sign_in_expired`, `wrong_code`, `unknown_device_code` |
+| 429 | `limit_reached` (a limit of `app::limits`, see `limits.md`) |
 | 501 | `not_implemented` |
 
 ## Shared shapes
@@ -504,12 +505,16 @@ the last admin while others remain.
 **`invites/create`**, **`invites/list`**, **`invites/get_by_code`**,
 **`invites/accept_by_code`**, **`invites/accept`**, **`invites/decline`**.
 As `app::invites` does, see
-`docs/design/communities-visibility-and-joining.md`. Not in the sample.
+`docs/design/communities-visibility-and-joining.md`. A new invite past
+`INVITES_PER_INVITER` or `INVITES_PER_EMAIL` is `429 limit_reached`.
+Not in the sample.
 
 **`join_requests/create`**, **`join_requests/list`**,
 **`join_requests/cancel`**, **`join_requests/list_of_community`**,
 **`join_requests/approve`**, **`join_requests/decline`**. As
-`app::join_requests` does. Not in the sample.
+`app::join_requests` does. A new request past
+`JOIN_REQUESTS_PER_USER_AND_COMMUNITY` or `JOIN_REQUESTS_PER_USER` is
+`429 limit_reached`. Not in the sample.
 
 **`memberships/list`**. `{"actor_id", "community_id"} →
 [{"membership": Membership, "user": User}]`: the live members of a

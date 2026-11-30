@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::app::limits::{JOIN_REQUESTS_PER_USER, JOIN_REQUESTS_PER_USER_AND_COMMUNITY};
 use crate::app::memberships::{self, MembershipError};
 use crate::app::users::{self, UserError};
 use crate::data::app_communities::{self, JOIN_POLICY_REQUEST};
@@ -22,6 +23,7 @@ use crate::data::app_users_communities::Membership;
 use crate::data::trial_users;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
+use crate::limits::LimitReached;
 use crate::permissions;
 
 /// A request as an admin sees it: with who asked.
@@ -45,6 +47,8 @@ pub enum JoinRequestError {
     #[error("Only an admin of the community can do this")]
     PermissionMissing,
     #[error(transparent)]
+    LimitReached(#[from] LimitReached),
+    #[error(transparent)]
     Membership(#[from] MembershipError),
     #[error(transparent)]
     User(#[from] UserError),
@@ -61,7 +65,8 @@ pub enum JoinRequestError {
 }
 
 /// Asks to join the community, one the user sees whose join policy is
-/// `request`. Asking again answers the request already waiting.
+/// `request`. Asking again answers the request already waiting. A new
+/// request counts against `app::limits`, cancelled ones included.
 pub async fn create(
     deployment: &Deployment,
     user: &User,
@@ -95,6 +100,18 @@ pub async fn create(
         return Ok(waiting);
     }
     let now = now();
+    let to_community = app_join_requests::count_of_user_and_community_since(
+        &mut tx,
+        user.id,
+        community_id,
+        JOIN_REQUESTS_PER_USER_AND_COMMUNITY.since(now),
+    )
+    .await?;
+    JOIN_REQUESTS_PER_USER_AND_COMMUNITY.check(to_community, Some(user.id))?;
+    let to_any =
+        app_join_requests::count_of_user_since(&mut tx, user.id, JOIN_REQUESTS_PER_USER.since(now))
+            .await?;
+    JOIN_REQUESTS_PER_USER.check(to_any, Some(user.id))?;
     let request = JoinRequest {
         id: Uuid::now_v7(),
         community_id,
@@ -523,6 +540,48 @@ mod tests {
                 .await
                 .expect_err("private");
             assert!(matches!(error, JoinRequestError::CommunityNotFound { .. }));
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn join_requests_create_refuses_past_the_limits_of_the_community_and_the_user() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let alice = user(&deployment, "alice@example.com").await;
+            let bob = user(&deployment, "bob@example.com").await;
+            let community = asking(&deployment, &alice).await;
+
+            for _ in 0..JOIN_REQUESTS_PER_USER_AND_COMMUNITY.max {
+                let asked = create(&deployment, &bob, community.id)
+                    .await
+                    .expect("within the community's limit");
+                cancel(&deployment, &bob, asked.id)
+                    .await
+                    .expect("cancelled");
+            }
+            let error = create(&deployment, &bob, community.id)
+                .await
+                .expect_err("past the community's limit");
+            assert!(
+                matches!(error, JoinRequestError::LimitReached(_)),
+                "{error:?}"
+            );
+
+            for _ in JOIN_REQUESTS_PER_USER_AND_COMMUNITY.max..JOIN_REQUESTS_PER_USER.max {
+                let other = asking(&deployment, &alice).await;
+                create(&deployment, &bob, other.id)
+                    .await
+                    .expect("within the user's limit");
+            }
+            let last = asking(&deployment, &alice).await;
+            let error = create(&deployment, &bob, last.id)
+                .await
+                .expect_err("past the user's limit");
+            assert!(
+                matches!(error, JoinRequestError::LimitReached(_)),
+                "{error:?}"
+            );
         })
         .await;
     }
