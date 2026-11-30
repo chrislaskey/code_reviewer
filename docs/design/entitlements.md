@@ -187,21 +187,57 @@ Built in step 3.
   entitlements::NEEDS_ENTITLEMENT, server_row)`, checked in `apply_in`
   on the server at arrival.
 
+## Communities
+
+Entitlements belong to people. A community has none of its own yet.
+Until an app needs more, a feature a community gets because someone
+paid checks the person acting:
+
+```rust
+// An admin who holds the feature turns on a custom theme
+entitlements::check_enabled(&entitlements, "app:communities:themes")?;
+permissions::enabled(&access, community.id, "app:communities:update");
+community.settings.custom_theme = true;
+```
+
+The choice stays in the community's settings. When the admin's plan
+ends, the theme stays and they cannot change it again: over a limit,
+nothing new.
+
+This stops working when the check runs on someone else's action. For
+example, "this community may have 100 members" is checked when a member
+who paid nothing joins. Then the community needs entitlements of its
+own, and two questions need answers:
+
+1. **Whose purchase counts.** Derived, such as any admin with a plan, or
+   assigned, such as a person putting their plan or a boost on the
+   community. This is a product decision, and each app makes it
+   differently.
+2. **How members' devices learn of it.** Grants sync to their own
+   user's devices alone, so a member's device never sees the payer's.
+   The answer is a field of the community's row, beside `settings`,
+   that only the server writes, so an admin cannot turn on what nobody
+   paid for. The server rewrites it when a payer's grants change or the
+   admins change. Grants are written in `accounts`, which never calls
+   `app`, so `accounts` calls a seam the app implements.
+
+The first app that needs it decides the first question. The template
+then gets the field and the seam of the second.
+
 ## Later
 
 Not planned yet. Each waits for an app that needs it:
 
 - **Credits**, a balance that goes down. A ledger with online writes,
   not an entitlement.
-- **Entitlements of a community** or another resource, given by a
-  user's purchase. Either derived, such as a community whose admin has a
-  plan, or assigned, such as a boost a person puts on a community. They
-  would be a field of the row the server writes, beside the settings the
-  admins write, so an admin cannot turn on what nobody paid for. A
-  webhook in `accounts` would have to change an `app_` row. That calls
-  for a seam the app implements, since `accounts` never calls `app`.
-- **Warning before an end.** The device knows `ends_at` and could say,
-  before it, that changes made offline after it will not sync.
+- **Entitlements of a community** or another resource, see
+  Communities.
+- **A link to buy** what a refusal names, as a component the pages
+  share, once apps have shown what it needs.
+- **A user's kind on the server**, for the other apps that call
+  `entitlements::of_user`. Today the web and the app work it out.
+- **Warning before an end** is each app's own. The device knows
+  `ends_at`.
 
 ## Build order
 
