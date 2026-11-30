@@ -31,6 +31,7 @@ pub mod app_files_communities;
 pub mod app_invites;
 pub mod app_jobs;
 pub mod app_join_requests;
+pub mod app_notifications;
 pub mod app_posts;
 pub mod app_posts_communities;
 pub mod app_purges;

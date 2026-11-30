@@ -14,6 +14,8 @@ use thiserror::Error;
 /// One email, text only.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Mail {
+    /// Which of `mails` it is, such as `mails::INVITE`.
+    pub kind: &'static str,
     pub to: String,
     pub subject: String,
     pub text: String,
@@ -174,6 +176,7 @@ mod tests {
     async fn mailer_memory_keeps_what_was_sent_and_log_keeps_nothing() {
         let mailer = Mailer::memory();
         let mail = Mail {
+            kind: mails::SIGN_IN_CODE,
             to: "alice@example.com".to_string(),
             subject: "Hello".to_string(),
             text: "Hi".to_string(),
@@ -185,6 +188,7 @@ mod tests {
 
         let log = Mailer::Log;
         log.send(Mail {
+            kind: mails::SIGN_IN_CODE,
             to: "bob@example.com".to_string(),
             subject: "Hello".to_string(),
             text: "Hi".to_string(),

@@ -138,17 +138,6 @@ defmodule Core.Accounts do
     end
   end
 
-  @doc """
-  The address a pending sign-in's code went to, as `accounts::resend_code_to`
-  answers it, for Rust's limit on how often an address is mailed.
-  """
-  def resend_code_to(pending) do
-    case AccountsTokens.get_valid(pending || "", AccountsTokens.context_sign_in_code()) do
-      nil -> {:error, :wrong_code}
-      row -> {:ok, %{"email" => row.sent_to || AccountsUsers.get(row.user_id).email}}
-    end
-  end
-
   @doc "A new code for a pending sign-in, and ten minutes again, as `accounts::resend_code` does: the mail to send."
   def resend_code(pending, locale) do
     case AccountsTokens.get_valid(pending || "", AccountsTokens.context_sign_in_code()) do

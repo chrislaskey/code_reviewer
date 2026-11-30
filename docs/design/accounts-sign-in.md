@@ -791,10 +791,12 @@ session from there instead.
 
 `axum/src/rate_limits.rs`, in the server's state beside the deployment
 and the mailer: `RateLimits` holding keyed limiters from `governor`,
-`emails` keyed by the lowercased address and `resends` keyed by the
+`passwords` keyed by the lowercased address and `resends` keyed by the
 pending token's hash, each a `Quota`, checked with `check_key` by the
 accounts handlers before they call core; a refusal is 429 "Too many
-attempts; try again in a few minutes". The buckets live in memory and
+attempts; try again in a few minutes". How many codes an address is
+mailed is not here: every email goes through `notifications`, whose
+limits count a log in the database, see `limits.md`. The buckets live in memory and
 are forgotten on a restart, which is fine for these; a task once an
 hour calls `retain_recent`, so the map does not grow with every
 address ever tried. The per-IP limit is `tower_governor`'s layer on
@@ -808,8 +810,8 @@ only way in, since the header is otherwise a lie anyone can send. That
 switch is a variable, `TRUST_PROXY_HEADERS`, off by default. "Try it
 now" has a bucket of its own per client IP, ten an hour, checked in
 its handler, see `accounts-local-and-trial-users.md`. Core knows nothing of
-any of it; the same `RateLimits` can later take a key for anything the
-server wants to meter, sync pushes per token or posts per user.
+any of it. A limit on an action that reaches other people belongs in
+core instead, see `limits.md`.
 
 ## The app
 

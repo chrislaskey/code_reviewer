@@ -9,6 +9,7 @@ defmodule CoreWeb.Router do
     FilesCommunitiesController,
     FilesController,
     MembershipsController,
+    NotificationsController,
     NotImplementedController,
     PasswordController,
     SyncController,
@@ -32,7 +33,6 @@ defmodule CoreWeb.Router do
     post "/accounts/users/get", AccountsController, :users_get
     post "/accounts/sign_in", AccountsController, :sign_in
     post "/accounts/sign_in_with_code", AccountsController, :sign_in_with_code
-    post "/accounts/resend_code_to", AccountsController, :resend_code_to
     post "/accounts/resend_code", AccountsController, :resend_code
     post "/accounts/sign_in_confirm", AccountsController, :sign_in_confirm
     post "/accounts/sign_in_confirm_for_device", AccountsController, :sign_in_confirm_for_device
@@ -49,6 +49,8 @@ defmodule CoreWeb.Router do
     post "/accounts/deletions/preview", DeletionsController, :preview
     post "/accounts/preferences/get", PreferencesController, :get
     post "/accounts/preferences/update", PreferencesController, :update
+
+    post "/notifications/create", NotificationsController, :create
 
     post "/trial_users/count", TrialUsersController, :count
     post "/trial_users/create", TrialUsersController, :create

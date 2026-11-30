@@ -18,6 +18,39 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: every email through notifications, and one file of limits
+
+Commits: this one. See `docs/design/limits.md`.
+
+- **What changed**.
+  - `core/limits.toml`, a seam, holds every limit: `[actions.*]` and
+    `[[notifications]]`. It replaces `core/src/app/limits.rs`, and an
+    action reads its limit with `limits::action("<name>")`.
+  - `core/src/notifications.rs`: every email is written to a new log,
+    `app_notifications`, inserted by a migration, and checked against
+    the notifications' limits before it is sent. Past one it is refused,
+    429, or suppressed. `Mail` has a `kind`, one of the constants of
+    `mails`.
+  - The in-memory limit on emails per address, `check_email` in
+    `axum/src/rate_limits.rs`, is gone: `codes_per_address` replaces it.
+    So is `accounts::resend_code_to`, and the protocol's
+    `accounts/resend_code_to`.
+  - A daily job, `notifications_delete`, deletes the log's rows past 90
+    days.
+  - The backend protocol has `notifications/create`, which Rust asks
+    before it sends each email.
+- **What an app does**.
+  - **Required**, for an app with limits of its own in
+    `core/src/app/limits.rs`: move them to `[actions.*]` in
+    `core/limits.toml`, and read each with `limits::action`.
+  - **Required**, for an app that sends email of its own: give each of
+    its `Mail`s a `kind`, and send it through
+    `notifications::create_in`, as "Adding a limit" in
+    `docs/design/limits.md` says.
+  - **Required**, for an app on a remote backend of its own: answer
+    `notifications/create`, and drop `accounts/resend_code_to`.
+  - Optional: tune the limits in `core/limits.toml`.
+
 ## 2026-11-30: limits on invites and join requests
 
 Commits: this one. See `docs/design/limits.md`.

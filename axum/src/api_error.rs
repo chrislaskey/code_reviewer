@@ -446,6 +446,7 @@ impl From<AccountError> for ApiError {
             AccountError::NotATrial => StatusCode::UNPROCESSABLE_ENTITY,
             AccountError::NoAccount { .. } => StatusCode::NOT_FOUND,
             AccountError::TrialsFull => StatusCode::SERVICE_UNAVAILABLE,
+            AccountError::LimitReached(_) => StatusCode::TOO_MANY_REQUESTS,
             AccountError::Credential(
                 CredentialError::PasswordTooShort | CredentialError::PasswordTooLong,
             ) => StatusCode::UNPROCESSABLE_ENTITY,
@@ -473,6 +474,7 @@ impl From<DeletionError> for ApiError {
             }
             DeletionError::Mail(_) => StatusCode::SERVICE_UNAVAILABLE,
             DeletionError::LastAdmin => StatusCode::CONFLICT,
+            DeletionError::LimitReached(_) => StatusCode::TOO_MANY_REQUESTS,
             DeletionError::Backend(error) => return ApiError::from_backend(&error),
             DeletionError::NoAccount { .. } => StatusCode::NOT_FOUND,
             DeletionError::ServerOnly

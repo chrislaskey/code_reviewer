@@ -1038,7 +1038,7 @@ async fn invites_create_past_a_limit_is_429() {
         community["id"].as_str().unwrap()
     );
     let body = json!({ "email": "bob@example.com" });
-    for _ in 0..app_core::app::limits::INVITES_PER_EMAIL.max {
+    for _ in 0..app_core::limits::action("invites_per_email").max {
         let (status, _) = send(&router, Method::POST, &path, Some(body.clone())).await;
         assert_eq!(status, StatusCode::CREATED);
     }

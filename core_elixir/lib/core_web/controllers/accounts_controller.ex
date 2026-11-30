@@ -20,10 +20,6 @@ defmodule CoreWeb.AccountsController do
     with {:ok, matched} <- Accounts.sign_in_with_code(params["pending"], params["code"]), do: json(conn, matched)
   end
 
-  def resend_code_to(conn, params) do
-    with {:ok, sent_to} <- Accounts.resend_code_to(params["pending"]), do: json(conn, sent_to)
-  end
-
   def resend_code(conn, params) do
     with {:ok, sent} <- Accounts.resend_code(params["pending"], params["locale"] || "en"), do: json(conn, sent)
   end

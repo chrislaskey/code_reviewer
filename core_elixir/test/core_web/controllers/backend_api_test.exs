@@ -12,6 +12,17 @@ defmodule CoreWeb.BackendApiTest do
     |> post(path, Jason.encode!(body))
   end
 
+  test "backend_logs_a_notification_and_refuses_one_past_its_limit_with_429" do
+    body = %{"kind" => "sign_in_code", "channel" => "email", "recipient" => "dana@example.com"}
+    max = Enum.find(Core.Limits.notifications(), &(&1["name"] == "codes_per_address"))["max"]
+
+    for _ <- 1..max do
+      assert %{"sent" => true} = json_response(call("/backend/notifications/create", body), 200)
+    end
+
+    assert %{"error" => %{"code" => "limit_reached"}} = json_response(call("/backend/notifications/create", body), 429)
+  end
+
   test "backend_refuses_a_wrong_service_token" do
     conn = call("/backend/users/get_by_token", %{"token" => "x"}, "wrong")
     assert %{"error" => %{"code" => "unauthorized"}} = json_response(conn, 401)
@@ -47,8 +58,6 @@ defmodule CoreWeb.BackendApiTest do
     conn = call("/backend/accounts/sign_in", %{"email" => "bob@example.com", "sign_up_enabled" => true})
     %{"pending" => pending, "mail" => %{"code" => first}} = json_response(conn, 200)
 
-    conn = call("/backend/accounts/resend_code_to", %{"pending" => pending})
-    assert %{"email" => "bob@example.com"} = json_response(conn, 200)
     conn = call("/backend/accounts/resend_code", %{"pending" => pending, "locale" => "es"})
     %{"mail" => %{"code" => code, "locale" => "es", "to" => "bob@example.com"}} = json_response(conn, 200)
 

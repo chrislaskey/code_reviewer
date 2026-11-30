@@ -8,9 +8,19 @@ use crate::app::identity::APP_NAME;
 use crate::helpers::translations::t;
 use crate::services::mailer::Mail;
 
+/// Each mail's kind, which `notifications` logs and counts, and the
+/// backend protocol names.
+pub const SIGN_IN_CODE: &str = "sign_in_code";
+pub const NO_ACCOUNT: &str = "no_account";
+pub const DELETE_CODE: &str = "delete_code";
+pub const ACCOUNT_DELETED: &str = "account_deleted";
+pub const PASSWORD_CHANGED: &str = "password_changed";
+pub const INVITE: &str = "invite";
+
 /// The code a sign-in is finished with.
 pub fn sign_in_code(locale: &str, to: &str, code: &str) -> Mail {
     Mail {
+        kind: SIGN_IN_CODE,
         to: to.to_string(),
         subject: t!(locale, "Your {app} code", app = APP_NAME),
         text: t!(
@@ -27,6 +37,7 @@ pub fn sign_in_code(locale: &str, to: &str, code: &str) -> Mail {
 /// `accounts::sign_in`.
 pub fn no_account(locale: &str, to: &str) -> Mail {
     Mail {
+        kind: NO_ACCOUNT,
         to: to.to_string(),
         subject: t!(locale, "No {app} account for this email", app = APP_NAME),
         text: t!(
@@ -44,6 +55,7 @@ pub fn no_account(locale: &str, to: &str) -> Mail {
 /// `accounts::deletions::code::create`.
 pub fn delete_code(locale: &str, to: &str, code: &str) -> Mail {
     Mail {
+        kind: DELETE_CODE,
         to: to.to_string(),
         subject: t!(
             locale,
@@ -64,6 +76,7 @@ pub fn delete_code(locale: &str, to: &str, code: &str) -> Mail {
 /// To the address an account had, once it was deleted.
 pub fn account_deleted(locale: &str, to: &str) -> Mail {
     Mail {
+        kind: ACCOUNT_DELETED,
         to: to.to_string(),
         subject: t!(locale, "Your {app} account was deleted", app = APP_NAME),
         text: t!(
@@ -81,6 +94,7 @@ pub fn account_deleted(locale: &str, to: &str) -> Mail {
 /// `accounts::password::update`.
 pub fn password_changed(locale: &str, to: &str) -> Mail {
     Mail {
+        kind: PASSWORD_CHANGED,
         to: to.to_string(),
         subject: t!(locale, "Your password was changed"),
         text: t!(
@@ -97,6 +111,7 @@ pub fn password_changed(locale: &str, to: &str) -> Mail {
 /// `app::invites::create`.
 pub fn invite(locale: &str, to: &str, inviter: &str, community: &str, link: &str) -> Mail {
     Mail {
+        kind: INVITE,
         to: to.to_string(),
         subject: t!(
             locale,

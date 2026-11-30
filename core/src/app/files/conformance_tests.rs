@@ -496,10 +496,6 @@ async fn conformance_a_resent_code_replaces_the_first(server: Deployment) {
     let alice = signed_up(&server).await;
     let mailer = Mailer::memory();
     let (pending, first) = sign_in_started(&server, &mailer, &alice.email).await;
-    let sent_to = accounts::resend_code_to(&server, &pending)
-        .await
-        .expect("the address");
-    assert_eq!(sent_to, alice.email);
     accounts::resend_code(&server, &mailer, &pending, "en")
         .await
         .expect("resent");

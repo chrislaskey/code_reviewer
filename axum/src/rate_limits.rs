@@ -1,11 +1,11 @@
 //! Rate limits on the accounts routes, with `governor`, each a bucket per
 //! key in this process's memory, see "Rate limits" in
-//! `docs/design/accounts-sign-in.md`: the emails sent per address, so
-//! nobody has the server mail an address over and over; the password
-//! tries per address, so nobody guesses one, while the emailed code
-//! stays a way in; the new codes per pending sign-in; the trial users
-//! made per client IP; and, as a
-//! layer on the routes, the requests per client IP. The buckets are
+//! `docs/design/accounts-sign-in.md`: the password tries per address, so
+//! nobody guesses one, while the emailed code stays a way in; the new
+//! codes per pending sign-in; the trial users made per client IP; and,
+//! as a layer on the routes, the requests per client IP. How often an
+//! address is mailed is `app_core::notifications`' limit, kept in the
+//! database, see `docs/design/limits.md`. The buckets are
 //! forgotten on a restart, which is fine for these; `forget_old` keeps
 //! the maps from growing with every address ever tried. Behind a
 //! reverse proxy the client IP is the last entry of the
@@ -37,8 +37,6 @@ use tower_governor::key_extractor::KeyExtractor;
 use crate::api_error::ApiError;
 use crate::state::AppState;
 
-/// Emails an address is sent in an hour, codes and the rest.
-pub const EMAILS_PER_HOUR_PER_ADDRESS: u32 = 5;
 /// Password tries an address gets in `PASSWORD_TRIES_MINUTES`.
 pub const PASSWORD_TRIES_PER_ADDRESS: u32 = 5;
 /// The minutes the password tries of an address come back over.
@@ -64,7 +62,6 @@ pub struct RateLimits {
 }
 
 struct Limiters {
-    emails: DefaultKeyedRateLimiter<String>,
     passwords: DefaultKeyedRateLimiter<String>,
     resends: DefaultKeyedRateLimiter<String>,
     trial_users: DefaultKeyedRateLimiter<IpAddr>,
@@ -74,7 +71,6 @@ impl RateLimits {
     pub fn new() -> RateLimits {
         RateLimits {
             limiters: Arc::new(Limiters {
-                emails: RateLimiter::keyed(Quota::per_hour(nonzero(EMAILS_PER_HOUR_PER_ADDRESS))),
                 passwords: RateLimiter::keyed(password_quota()),
                 resends: RateLimiter::keyed(Quota::per_minute(nonzero(
                     RESENDS_PER_MINUTE_PER_SIGN_IN,
@@ -84,15 +80,6 @@ impl RateLimits {
                 ))),
             }),
         }
-    }
-
-    /// One more email to the address, or 429.
-    pub fn check_email(&self, email: &str) -> Result<(), ApiError> {
-        let key = email.trim().to_lowercase();
-        self.limiters
-            .emails
-            .check_key(&key)
-            .map_err(|_| ApiError::new(StatusCode::TOO_MANY_REQUESTS, TOO_MANY))
     }
 
     /// One more password try for the address, or 429, which points to
@@ -128,7 +115,6 @@ impl RateLimits {
 
     /// Drops the buckets that are full again, for a task once an hour.
     pub fn forget_old(&self) {
-        self.limiters.emails.retain_recent();
         self.limiters.passwords.retain_recent();
         self.limiters.resends.retain_recent();
         self.limiters.trial_users.retain_recent();
@@ -253,21 +239,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn rate_limits_count_emails_and_passwords_per_address_resends_per_sign_in_and_trial_users_per_client()
-     {
+    fn rate_limits_count_passwords_per_address_resends_per_sign_in_and_trial_users_per_client() {
         let limits = RateLimits::new();
-        for _ in 0..EMAILS_PER_HOUR_PER_ADDRESS {
-            limits
-                .check_email(" Alice@Example.com ")
-                .expect("within the hour's five");
-        }
-        assert!(
-            limits.check_email("alice@example.com").is_err(),
-            "the same address"
-        );
-        limits
-            .check_email("bob@example.com")
-            .expect("another address");
         for _ in 0..PASSWORD_TRIES_PER_ADDRESS {
             limits
                 .check_password(" Alice@Example.com ", true)

@@ -11,6 +11,7 @@ use crate::accounts::preferences;
 use crate::data::app_users::User;
 use crate::data::{accounts_credentials, accounts_users};
 use crate::deployment::{Deployment, Role};
+use crate::notifications::{self, Cause};
 use crate::services::mailer::{Mailer, mails};
 
 /// Whether the signed-in user has a password.
@@ -74,10 +75,12 @@ pub async fn update(
         .ok_or(AccountError::SignInExpired)?;
     accounts_credentials::set(&mut tx, user.id, &update.password).await?;
     let locale = preferences::mail_locale_in(&mut tx, Some(user.id), requested).await?;
+    let mail = mails::password_changed(locale, &account.email);
+    let mail = notifications::create_in(&mut tx, mail, Cause::actor(user.id)).await?;
     tx.commit().await?;
-    mailer
-        .send(mails::password_changed(locale, &account.email))
-        .await?;
+    if let Some(mail) = mail {
+        mailer.send(mail).await?;
+    }
     Ok(())
 }
 

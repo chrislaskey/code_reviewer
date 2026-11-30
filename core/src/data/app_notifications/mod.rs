@@ -1,0 +1,94 @@
+//! Notification records: the `Notification` schema and the reads and
+//! writes of `app_notifications`, the log of every notification the
+//! server sends, see `notifications`. Only the server holds it. Callers
+//! own and commit the transaction.
+
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::database::Transaction;
+
+pub const TABLE: &str = "app_notifications";
+
+/// The notification went out.
+pub const OUTCOME_SENT: &str = "sent";
+/// A limit held the notification back; the action that sent it went on.
+pub const OUTCOME_SUPPRESSED: &str = "suppressed";
+
+/// One notification the server sent, or held back.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Notification {
+    pub id: Uuid,
+    /// Which one, such as `mails::INVITE`.
+    pub kind: String,
+    /// How it went: `notifications::CHANNEL_EMAIL`.
+    pub channel: String,
+    /// Who it went to: the address, lowercased.
+    pub recipient: String,
+    /// The person who caused it; none when nobody was signed in.
+    pub actor_id: Option<Uuid>,
+    /// What it is about, such as the community of an invite.
+    pub subject_id: Option<Uuid>,
+    /// `OUTCOME_SENT` or `OUTCOME_SUPPRESSED`.
+    pub outcome: String,
+    pub inserted_at: DateTime<Utc>,
+}
+
+/// Whose notifications a count is of.
+#[derive(Clone, Copy, Debug)]
+pub enum Counted<'a> {
+    Recipient(&'a str),
+    Actor(Uuid),
+    Server,
+}
+
+#[cfg(feature = "postgres")]
+mod postgres;
+mod sqlite;
+
+macro_rules! query {
+    ($tx:expr, $function:ident($($argument:expr),* $(,)?)) => {
+        match $tx {
+            Transaction::Sqlite(tx) => sqlite::$function(&mut **tx, $($argument),*).await,
+            #[cfg(feature = "postgres")]
+            Transaction::Postgres(tx) => postgres::$function(&mut **tx, $($argument),*).await,
+        }
+    };
+}
+
+/// How many notifications of the kinds were sent since the time, to the
+/// recipient, by the actor or by the server; of every kind when `kinds`
+/// is empty. Those suppressed are not counted.
+pub async fn count_sent_since(
+    tx: &mut Transaction,
+    counted: Counted<'_>,
+    kinds: &[String],
+    since: DateTime<Utc>,
+) -> Result<i64, sqlx::Error> {
+    query!(tx, count_sent_since(counted, kinds, since))
+}
+
+/// The notifications to the recipient, newest first.
+pub async fn list_to_recipient(
+    tx: &mut Transaction,
+    recipient: &str,
+) -> Result<Vec<Notification>, sqlx::Error> {
+    query!(tx, list_to_recipient(recipient))
+}
+
+/// Inserts a new row.
+pub(crate) async fn create(
+    tx: &mut Transaction,
+    notification: &Notification,
+) -> Result<(), sqlx::Error> {
+    query!(tx, insert(notification))
+}
+
+/// Deletes the rows inserted before the time; how many.
+pub(crate) async fn delete_inserted_before(
+    tx: &mut Transaction,
+    before: DateTime<Utc>,
+) -> Result<u64, sqlx::Error> {
+    query!(tx, delete_inserted_before(before))
+}

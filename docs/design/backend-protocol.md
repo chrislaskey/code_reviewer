@@ -37,7 +37,7 @@ them `501 not_implemented`.
 | 409 | `exists`, `full`, `last_admin` |
 | 410 | `account_deleted` |
 | 422 | `sign_in_expired`, `wrong_code`, `unknown_device_code` |
-| 429 | `limit_reached` (a limit of `app::limits`, see `limits.md`) |
+| 429 | `limit_reached` (a limit of `core/limits.toml`, see `limits.md`) |
 | 501 | `not_implemented` |
 
 ## Shared shapes
@@ -143,7 +143,7 @@ current user's page: its email and whether it is a trial.
 - `pending` identifies the sign-in for `sign_in_with_code`.
 - An unknown address without sign-up gets the `no_account` mail.
 - Rust sends the mail after the answer. The backend never sends mail
-  itself.
+  itself. Before it sends one, Rust asks `notifications/create`.
 
 **`accounts/sign_in_with_code`** (sample). Takes the code that was
 mailed, as `accounts::sign_in_with_code` does.
@@ -201,16 +201,22 @@ token.
   only matches the code and the challenge together. A wrong, used or
   expired code is `unknown_device_code`.
 
-**`accounts/resend_code_to`** (sample). `{"pending"} → {"email"}`: the
-address a pending sign-in's code went to, for Rust's limit on how often
-one address is mailed. An unknown or expired `pending` is `wrong_code`.
-
 **`accounts/resend_code`** (sample). `{"pending", "locale"} → {"mail": Mail}`:
 a new code for the pending sign-in, which starts its ten minutes and
 its five attempts again. The old code no longer matches. Rust sends the
 mail.
 
 **`accounts/sign_out`** (sample). `{"token": "…"} → {}`. Forgets the token.
+
+**`notifications/create`** (sample).
+`{"kind": "sign_in_code", "channel": "email", "recipient": "…", "actor_id": "…" | null, "subject_id": "…" | null}
+→ {"sent": true | false}`: logs a mail Rust is about to send, as
+`notifications::create` does, see `limits.md`. The backend writes it to
+`app_notifications` and checks the `[[notifications]]` limits of
+`core/limits.toml`, which count that table. `"sent": false` is a mail a
+limit suppressed: it is logged, and Rust does not send it. A limit that
+refuses is `429 limit_reached`, and Rust refuses the action. The backend
+also deletes the rows older than 90 days, daily.
 
 **`trial_users/count`** (sample). `{} → {"count": 3}`: how many trial
 users there are, for the cap.
@@ -506,14 +512,14 @@ the last admin while others remain.
 **`invites/accept_by_code`**, **`invites/accept`**, **`invites/decline`**.
 As `app::invites` does, see
 `docs/design/communities-visibility-and-joining.md`. A new invite past
-`INVITES_PER_INVITER` or `INVITES_PER_EMAIL` is `429 limit_reached`.
+`invites_per_inviter` or `invites_per_email` is `429 limit_reached`.
 Not in the sample.
 
 **`join_requests/create`**, **`join_requests/list`**,
 **`join_requests/cancel`**, **`join_requests/list_of_community`**,
 **`join_requests/approve`**, **`join_requests/decline`**. As
 `app::join_requests` does. A new request past
-`JOIN_REQUESTS_PER_USER_AND_COMMUNITY` or `JOIN_REQUESTS_PER_USER` is
+`join_requests_per_user_and_community` or `join_requests_per_user` is
 `429 limit_reached`. Not in the sample.
 
 **`memberships/list`**. `{"actor_id", "community_id"} →

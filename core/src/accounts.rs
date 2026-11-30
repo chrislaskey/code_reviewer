@@ -69,6 +69,8 @@ use crate::data::device_settings::{self, DeviceSettingsError, SIGNED_IN};
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::random;
+use crate::limits::LimitReached;
+use crate::notifications::{self, Cause, NotificationError};
 use crate::services::mailer::mails;
 use crate::services::mailer::{MailError, Mailer};
 use crate::services::web_server::Transport;
@@ -157,6 +159,8 @@ pub enum AccountError {
     #[error("Could not send the email; try again")]
     Mail(#[from] MailError),
     #[error(transparent)]
+    LimitReached(#[from] LimitReached),
+    #[error(transparent)]
     Sync(#[from] SyncError),
     #[error(transparent)]
     DeviceSettings(#[from] DeviceSettingsError),
@@ -167,6 +171,17 @@ pub enum AccountError {
     Backend(#[from] crate::services::backend::BackendError),
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
+}
+
+impl From<NotificationError> for AccountError {
+    fn from(error: NotificationError) -> AccountError {
+        match error {
+            NotificationError::LimitReached(error) => error.into(),
+            #[cfg(feature = "remote-backend")]
+            NotificationError::Backend(error) => error.into(),
+            NotificationError::Database(error) => error.into(),
+        }
+    }
 }
 
 /// What a code that matched ends in.
@@ -235,6 +250,10 @@ pub async fn sign_in(
             (Some(mails::no_account(locale, &email)), random::hex(32))
         }
     };
+    let mail = match mail {
+        Some(mail) => notifications::create_in(&mut tx, mail, Cause::default()).await?,
+        None => None,
+    };
     tx.commit().await?;
     if let Some(mail) = mail {
         mailer.send(mail).await?;
@@ -291,6 +310,10 @@ pub async fn sign_in_from_trial(
             (Some(mails::sign_in_code(locale, &email, &code)), pending)
         }
     };
+    let mail = match mail {
+        Some(mail) => notifications::create_in(&mut tx, mail, Cause::actor(trial.id)).await?,
+        None => None,
+    };
     tx.commit().await?;
     if let Some(mail) = mail {
         mailer.send(mail).await?;
@@ -301,7 +324,8 @@ pub async fn sign_in_from_trial(
 /// Mails the pending sign-in a new code, on the server, its ten minutes
 /// starting over and its wrong attempts forgotten; the old code is no
 /// longer good. For the "Send a new code" button; how often is the web
-/// server's limit, see `docs/design/accounts-sign-in.md`. The mail is in
+/// server's limit, see `docs/design/accounts-sign-in.md`, and the codes
+/// an address is sent, `notifications`'. The mail is in
 /// the account's language, else `requested`, the request's.
 pub async fn resend_code(
     deployment: &Deployment,
@@ -328,39 +352,14 @@ pub async fn resend_code(
     let account = live_account_in(&mut tx, row.user_id).await?;
     let code = accounts_tokens::reset_code(&mut tx, row.id).await?;
     let locale = preferences::mail_locale_in(&mut tx, Some(row.user_id), requested).await?;
-    tx.commit().await?;
     let sent_to = row.sent_to.unwrap_or(account.email);
-    mailer
-        .send(mails::sign_in_code(locale, &sent_to, &code))
-        .await?;
-    Ok(())
-}
-
-/// The address `resend_code` would mail, for the server to count the
-/// email against before sending; the same refusal as `resend_code`.
-pub async fn resend_code_to(
-    deployment: &Deployment,
-    pending: &str,
-) -> Result<String, AccountError> {
-    if deployment.role != Role::Server {
-        return Err(AccountError::ServerOnly);
-    }
-    #[cfg(feature = "remote-backend")]
-    if let Some(backend) = &deployment.remote_backend {
-        return from_backend::resend_code_to(backend, pending).await;
-    }
-    let mut tx = deployment.begin().await?;
-    let row = accounts_tokens::get_valid(
-        &mut tx,
-        &accounts_tokens::hash(pending),
-        Context::SignInCode,
-        now(),
-    )
-    .await?
-    .ok_or(AccountError::CodeDoesNotMatch)?;
-    let account = live_account_in(&mut tx, row.user_id).await?;
+    let mail = mails::sign_in_code(locale, &sent_to, &code);
+    let mail = notifications::create_in(&mut tx, mail, Cause::default()).await?;
     tx.commit().await?;
-    Ok(row.sent_to.unwrap_or(account.email))
+    if let Some(mail) = mail {
+        mailer.send(mail).await?;
+    }
+    Ok(())
 }
 
 /// Takes the code that was emailed for the pending sign-in, on the
@@ -807,7 +806,7 @@ mod from_backend {
             .await
             .map_err(account_error)?;
         if let Some(mail) = sent.mail {
-            mailer.send(mail_of(mail)?).await?;
+            send_logged(backend, mailer, mail, Cause::default()).await?;
         }
         Ok(CodeSent {
             pending: sent.pending,
@@ -827,7 +826,7 @@ mod from_backend {
             .await
             .map_err(account_error)?;
         if let Some(mail) = sent.mail {
-            mailer.send(mail_of(mail)?).await?;
+            send_logged(backend, mailer, mail, Cause::actor(trial.id)).await?;
         }
         Ok(CodeSent {
             pending: sent.pending,
@@ -846,22 +845,6 @@ mod from_backend {
             .map_err(account_error)
     }
 
-    /// The address the pending sign-in's code went to.
-    pub(super) async fn resend_code_to(
-        backend: &RemoteBackend,
-        pending: &str,
-    ) -> Result<String, AccountError> {
-        #[derive(Deserialize)]
-        struct SentTo {
-            email: String,
-        }
-        let sent_to: SentTo = backend
-            .call("accounts/resend_code_to", &json!({ "pending": pending }))
-            .await
-            .map_err(account_error)?;
-        Ok(sent_to.email)
-    }
-
     pub(super) async fn resend_code(
         backend: &RemoteBackend,
         mailer: &Mailer,
@@ -877,8 +860,7 @@ mod from_backend {
             .call("accounts/resend_code", &request)
             .await
             .map_err(account_error)?;
-        mailer.send(mail_of(resent.mail)?).await?;
-        Ok(())
+        send_logged(backend, mailer, resent.mail, Cause::default()).await
     }
 
     /// The last step records the terms the person accepted: the version
@@ -984,8 +966,7 @@ mod from_backend {
             .call("accounts/password/update", &request)
             .await
             .map_err(account_error)?;
-        mailer.send(mail_of(updated.mail)?).await?;
-        Ok(())
+        send_logged(backend, mailer, updated.mail, Cause::actor(user.id)).await
     }
 
     pub(super) async fn sign_out(backend: &RemoteBackend, token: &str) -> Result<(), AccountError> {
@@ -996,13 +977,28 @@ mod from_backend {
         Ok(())
     }
 
+    /// Logs the mail on the backend, see `notifications`, and sends it
+    /// unless a limit held it back.
+    async fn send_logged(
+        backend: &RemoteBackend,
+        mailer: &Mailer,
+        mail: MailToSend,
+        cause: Cause,
+    ) -> Result<(), AccountError> {
+        if let Some(mail) = notifications::create_on_backend(backend, mail_of(mail)?, cause).await?
+        {
+            mailer.send(mail).await?;
+        }
+        Ok(())
+    }
+
     /// The mail in the language the backend chose, if core has it.
     fn mail_of(mail: MailToSend) -> Result<Mail, AccountError> {
         let locale = preferences::supported_locale(&mail.locale);
         match (mail.kind.as_str(), mail.code) {
-            ("sign_in_code", Some(code)) => Ok(mails::sign_in_code(locale, &mail.to, &code)),
-            ("no_account", _) => Ok(mails::no_account(locale, &mail.to)),
-            ("password_changed", _) => Ok(mails::password_changed(locale, &mail.to)),
+            (mails::SIGN_IN_CODE, Some(code)) => Ok(mails::sign_in_code(locale, &mail.to, &code)),
+            (mails::NO_ACCOUNT, _) => Ok(mails::no_account(locale, &mail.to)),
+            (mails::PASSWORD_CHANGED, _) => Ok(mails::password_changed(locale, &mail.to)),
             (kind, _) => Err(BackendError::Malformed(format!("a mail of kind {kind}")).into()),
         }
     }
@@ -1579,12 +1575,6 @@ pub(crate) mod tests {
             .expect("a new code sent");
             let second = code_sent_to(&mailer, "alice@example.com");
             assert_eq!(mailer.sent().len(), 2);
-            assert_eq!(
-                resend_code_to(&server, &sent.pending)
-                    .await
-                    .expect("the address"),
-                "alice@example.com"
-            );
             if first != second {
                 assert!(
                     matches!(

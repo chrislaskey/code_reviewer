@@ -143,14 +143,12 @@ pub(crate) async fn purchasing_enabled(
 pub async fn sign_in(
     State(deployment): State<Deployment>,
     State(mailer): State<Mailer>,
-    State(limits): State<RateLimits>,
     State(settings): State<Arc<SettingsDocument>>,
     jar: CookieJar,
     RequestLocale(requested): RequestLocale,
     Json(sign_in): Json<SignIn>,
 ) -> Result<(StatusCode, Json<CodeSent>), ApiError> {
     sign_in_code_enabled(&settings)?;
-    limits.check_email(&sign_in.email)?;
     let sign_up_is_enabled = sign_up_enabled(&settings).is_ok();
     let trial = if sign_up_is_enabled {
         trial_user_of(&deployment, &jar).await?
@@ -201,8 +199,6 @@ pub async fn code_resend(
 ) -> Result<StatusCode, ApiError> {
     sign_in_code_enabled(&settings)?;
     limits.check_resend(&resend.pending)?;
-    let email = accounts::resend_code_to(&deployment, &resend.pending).await?;
-    limits.check_email(&email)?;
     accounts::resend_code(&deployment, &mailer, &resend.pending, requested).await?;
     Ok(StatusCode::ACCEPTED)
 }

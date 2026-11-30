@@ -17,6 +17,7 @@ order `jobs::list` gives. Today they are the server's:
 |---|---|---|
 | `purge` | `purge::run` | first, so the bytes of the rows it removes go the same day |
 | `trial_users_delete` | `trial_users::delete_expired`, hourly, the others daily | after the purge |
+| `notifications_delete` | `notifications::delete_old`, the log's rows past `KEPT_FOR` | after the purge |
 | `avatars_delete_unreferenced` | `avatars::delete_unreferenced` | after the purge |
 | `files_delete_unreferenced` | `bytes::delete_unreferenced` | after the purge |
 

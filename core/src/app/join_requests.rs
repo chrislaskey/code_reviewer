@@ -13,7 +13,6 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::app::limits::{JOIN_REQUESTS_PER_USER, JOIN_REQUESTS_PER_USER_AND_COMMUNITY};
 use crate::app::memberships::{self, MembershipError};
 use crate::app::users::{self, UserError};
 use crate::data::app_communities::{self, JOIN_POLICY_REQUEST};
@@ -23,7 +22,7 @@ use crate::data::app_users_communities::Membership;
 use crate::data::trial_users;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
-use crate::limits::LimitReached;
+use crate::limits::{self, LimitReached};
 use crate::permissions;
 
 /// A request as an admin sees it: with who asked.
@@ -66,7 +65,7 @@ pub enum JoinRequestError {
 
 /// Asks to join the community, one the user sees whose join policy is
 /// `request`. Asking again answers the request already waiting. A new
-/// request counts against `app::limits`, cancelled ones included.
+/// request counts against `core/limits.toml`, cancelled ones included.
 pub async fn create(
     deployment: &Deployment,
     user: &User,
@@ -100,18 +99,19 @@ pub async fn create(
         return Ok(waiting);
     }
     let now = now();
+    let per_community = limits::action("join_requests_per_user_and_community");
     let to_community = app_join_requests::count_of_user_and_community_since(
         &mut tx,
         user.id,
         community_id,
-        JOIN_REQUESTS_PER_USER_AND_COMMUNITY.since(now),
+        per_community.since(now),
     )
     .await?;
-    JOIN_REQUESTS_PER_USER_AND_COMMUNITY.check(to_community, Some(user.id))?;
+    per_community.check(to_community, Some(user.id))?;
+    let per_user = limits::action("join_requests_per_user");
     let to_any =
-        app_join_requests::count_of_user_since(&mut tx, user.id, JOIN_REQUESTS_PER_USER.since(now))
-            .await?;
-    JOIN_REQUESTS_PER_USER.check(to_any, Some(user.id))?;
+        app_join_requests::count_of_user_since(&mut tx, user.id, per_user.since(now)).await?;
+    per_user.check(to_any, Some(user.id))?;
     let request = JoinRequest {
         id: Uuid::now_v7(),
         community_id,
@@ -552,7 +552,9 @@ mod tests {
             let bob = user(&deployment, "bob@example.com").await;
             let community = asking(&deployment, &alice).await;
 
-            for _ in 0..JOIN_REQUESTS_PER_USER_AND_COMMUNITY.max {
+            let per_community = limits::action("join_requests_per_user_and_community").max;
+            let per_user = limits::action("join_requests_per_user").max;
+            for _ in 0..per_community {
                 let asked = create(&deployment, &bob, community.id)
                     .await
                     .expect("within the community's limit");
@@ -568,7 +570,7 @@ mod tests {
                 "{error:?}"
             );
 
-            for _ in JOIN_REQUESTS_PER_USER_AND_COMMUNITY.max..JOIN_REQUESTS_PER_USER.max {
+            for _ in per_community..per_user {
                 let other = asking(&deployment, &alice).await;
                 create(&deployment, &bob, other.id)
                     .await

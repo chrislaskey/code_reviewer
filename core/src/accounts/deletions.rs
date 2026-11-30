@@ -52,6 +52,8 @@ use crate::data::app_events::{Event, Fields};
 use crate::data::app_users::User;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
+use crate::limits::LimitReached;
+use crate::notifications::{self, Cause, NotificationError};
 use crate::services::mailer::mails;
 use crate::services::mailer::{MailError, Mailer};
 use crate::sync::events::{Answer, AnswerStatus};
@@ -85,6 +87,8 @@ pub enum DeletionError {
     Community(#[from] CommunityError),
     #[error("Could not send the email; try again")]
     Mail(#[from] MailError),
+    #[error(transparent)]
+    LimitReached(#[from] LimitReached),
     /// The remote backend failed, or answered what this error has no
     /// variant for.
     #[cfg(feature = "remote-backend")]
@@ -92,6 +96,17 @@ pub enum DeletionError {
     Backend(#[from] crate::services::backend::BackendError),
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
+}
+
+impl From<NotificationError> for DeletionError {
+    fn from(error: NotificationError) -> DeletionError {
+        match error {
+            NotificationError::LimitReached(error) => error.into(),
+            #[cfg(feature = "remote-backend")]
+            NotificationError::Backend(error) => error.into(),
+            NotificationError::Database(error) => error.into(),
+        }
+    }
 }
 
 impl From<AccountError> for DeletionError {
@@ -195,11 +210,22 @@ pub async fn create(
         return Err(error);
     }
     delete_and_commit(deployment, tx, user).await?;
-    if let Err(error) = mailer
-        .send(mails::account_deleted(locale, &account.email))
-        .await
-    {
+    let mail = mails::account_deleted(locale, &account.email);
+    if let Err(error) = send_deleted(deployment, mailer, mail, user).await {
         tracing::warn!("could not mail {} that it was deleted: {error}", user.id);
+    }
+    Ok(())
+}
+
+/// Logs and sends the mail that the account was deleted, once it is.
+async fn send_deleted(
+    deployment: &Deployment,
+    mailer: &Mailer,
+    mail: crate::services::mailer::Mail,
+    user: &User,
+) -> Result<(), DeletionError> {
+    if let Some(mail) = notifications::create(deployment, mail, Cause::actor(user.id)).await? {
+        mailer.send(mail).await?;
     }
     Ok(())
 }
@@ -393,7 +419,12 @@ pub(super) mod from_backend {
             .await
             .map_err(|error| deletion_error(error, user))?;
         if let Some(mail) = answered.mail {
-            mailer.send(mail_of(mail)?).await?;
+            let cause = Cause::actor(user.id);
+            if let Some(mail) =
+                notifications::create_on_backend(backend, mail_of(mail)?, cause).await?
+            {
+                mailer.send(mail).await?;
+            }
         }
         Ok(())
     }
@@ -418,7 +449,7 @@ pub(super) mod from_backend {
         bucket_empty(deployment, user.id).await;
         #[cfg(not(feature = "object-storage"))]
         let _ = deployment;
-        if let Err(error) = mailer.send(mail_of(mail)?).await {
+        if let Err(error) = super::send_deleted(deployment, mailer, mail_of(mail)?, user).await {
             tracing::warn!("could not mail {} that it was deleted: {error}", user.id);
         }
         Ok(())
@@ -428,8 +459,8 @@ pub(super) mod from_backend {
     fn mail_of(mail: MailToSend) -> Result<Mail, DeletionError> {
         let locale = preferences::supported_locale(&mail.locale);
         match (mail.kind.as_str(), mail.code) {
-            ("delete_code", Some(code)) => Ok(mails::delete_code(locale, &mail.to, &code)),
-            ("account_deleted", _) => Ok(mails::account_deleted(locale, &mail.to)),
+            (mails::DELETE_CODE, Some(code)) => Ok(mails::delete_code(locale, &mail.to, &code)),
+            (mails::ACCOUNT_DELETED, _) => Ok(mails::account_deleted(locale, &mail.to)),
             (kind, _) => Err(BackendError::Malformed(format!("a mail of kind {kind}")).into()),
         }
     }

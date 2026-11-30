@@ -18,7 +18,6 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::accounts::preferences;
-use crate::app::limits::{INVITES_PER_EMAIL, INVITES_PER_INVITER};
 use crate::app::memberships::{self, MembershipError};
 use crate::app::users::{self, UserError};
 use crate::data::accounts_users::{self, AccountUserError};
@@ -29,7 +28,8 @@ use crate::data::app_users_communities::Membership;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::{random, sha256};
-use crate::limits::LimitReached;
+use crate::limits::{self, LimitReached};
+use crate::notifications::{self, Cause, NotificationError};
 use crate::permissions;
 use crate::services::mailer::{MailError, Mailer, mails};
 
@@ -86,11 +86,23 @@ pub enum InviteError {
     Database(#[from] sqlx::Error),
 }
 
+impl From<NotificationError> for InviteError {
+    fn from(error: NotificationError) -> InviteError {
+        match error {
+            NotificationError::LimitReached(error) => error.into(),
+            #[cfg(feature = "remote-backend")]
+            NotificationError::Backend(error) => error.into(),
+            NotificationError::Database(error) => error.into(),
+        }
+    }
+}
+
 /// Invites the email to the community, as one of its admins, and mails
 /// it the link with the code, in the language its account chose, else
 /// the request's. An earlier invite of the email to the community stops
-/// working. Each invite counts against `app::limits`, the inviter's and
-/// the email's.
+/// working. Each invite counts against `core/limits.toml`, the inviter's and
+/// the email's, and its mail against the notifications' limits, which
+/// may hold it back, see `notifications`.
 pub async fn create(
     deployment: &Deployment,
     mailer: &Mailer,
@@ -127,13 +139,13 @@ pub async fn create(
         return Err(InviteError::AlreadyAMember);
     }
     let now = now();
+    let per_inviter = limits::action("invites_per_inviter");
     let sent =
-        app_invites::count_created_by_since(&mut tx, user.id, INVITES_PER_INVITER.since(now))
-            .await?;
-    INVITES_PER_INVITER.check(sent, Some(user.id))?;
-    let received =
-        app_invites::count_to_email_since(&mut tx, &email, INVITES_PER_EMAIL.since(now)).await?;
-    INVITES_PER_EMAIL.check(received, Some(user.id))?;
+        app_invites::count_created_by_since(&mut tx, user.id, per_inviter.since(now)).await?;
+    per_inviter.check(sent, Some(user.id))?;
+    let per_email = limits::action("invites_per_email");
+    let received = app_invites::count_to_email_since(&mut tx, &email, per_email.since(now)).await?;
+    per_email.check(received, Some(user.id))?;
     let code = random::hex(16);
     let invite = Invite {
         id: Uuid::now_v7(),
@@ -155,20 +167,20 @@ pub async fn create(
         requested_locale,
     )
     .await?;
-    tx.commit().await?;
     // The email fills in the sign-in a signed-out visitor is sent to
     let email_query: String =
         url::form_urlencoded::byte_serialize(invite.email.as_bytes()).collect();
     let link = format!("{server_url}{PAGE_PATH}{code}?email={email_query}");
-    mailer
-        .send(mails::invite(
-            locale,
-            &invite.email,
-            &user.name,
-            &community.name,
-            &link,
-        ))
-        .await?;
+    let mail = mails::invite(locale, &invite.email, &user.name, &community.name, &link);
+    let cause = Cause {
+        actor_id: Some(user.id),
+        subject_id: Some(community_id),
+    };
+    let mail = notifications::create_in(&mut tx, mail, cause).await?;
+    tx.commit().await?;
+    if let Some(mail) = mail {
+        mailer.send(mail).await?;
+    }
     Ok(invite)
 }
 
@@ -664,7 +676,9 @@ mod tests {
                     .await
                     .expect("a community");
 
-            for _ in 0..INVITES_PER_EMAIL.max {
+            let per_email = limits::action("invites_per_email").max;
+            let per_inviter = limits::action("invites_per_inviter").max;
+            for _ in 0..per_email {
                 invite(&deployment, &mailer, &alice, hidden.id, "bob@example.com")
                     .await
                     .expect("within the email's limit");
@@ -673,9 +687,19 @@ mod tests {
                 .await
                 .expect_err("past the email's limit");
             assert!(matches!(error, InviteError::LimitReached(_)), "{error:?}");
-            assert_eq!(mailer.sent().len() as i64, INVITES_PER_EMAIL.max);
+            assert_eq!(mailer.sent().len() as i64, per_email);
+            let mut tx = deployment.begin().await.expect("begin");
+            let logged =
+                crate::data::app_notifications::list_to_recipient(&mut tx, "bob@example.com")
+                    .await
+                    .expect("the log");
+            tx.commit().await.expect("commit");
+            assert_eq!(logged.len() as i64, per_email, "each mail logged");
+            assert_eq!(logged[0].kind, mails::INVITE);
+            assert_eq!(logged[0].actor_id, Some(alice.id));
+            assert_eq!(logged[0].subject_id, Some(hidden.id));
 
-            for index in INVITES_PER_EMAIL.max..INVITES_PER_INVITER.max {
+            for index in per_email..per_inviter {
                 let email = format!("person{index}@example.com");
                 invite(&deployment, &mailer, &alice, hidden.id, &email)
                     .await

@@ -113,6 +113,35 @@ impl RecurringJob for TrialUsersDelete {
     }
 }
 
+/// `notifications::delete_old`: the log's rows past
+/// `notifications::KEPT_FOR`.
+#[derive(Debug)]
+pub struct NotificationsDelete;
+
+#[async_trait]
+impl RecurringJob for NotificationsDelete {
+    fn name(&self) -> &'static str {
+        "notifications_delete"
+    }
+
+    fn role(&self) -> Role {
+        Role::Server
+    }
+
+    fn interval(&self) -> Duration {
+        Duration::days(1)
+    }
+
+    async fn perform(
+        &self,
+        deployment: &Deployment,
+        now: DateTime<Utc>,
+    ) -> Result<Value, JobError> {
+        let rows = crate::notifications::delete_old(deployment, now).await?;
+        Ok(serde_json::json!({ "rows": rows }))
+    }
+}
+
 /// `avatars::delete_unreferenced`, on a server with a bucket for them.
 #[derive(Debug)]
 pub struct AvatarsDeleteUnreferenced;
@@ -336,9 +365,10 @@ impl RecurringJob for AppStoreReconcile {
 }
 
 /// The template's jobs, in the order `run_due` runs them.
-const TEMPLATE: [&dyn RecurringJob; 6] = [
+const TEMPLATE: [&dyn RecurringJob; 7] = [
     &Purge,
     &TrialUsersDelete,
+    &NotificationsDelete,
     &AvatarsDeleteUnreferenced,
     &FilesDeleteUnreferenced,
     &StripeReconcile,
@@ -376,6 +406,8 @@ pub enum JobError {
     Purge(#[from] PurgeError),
     #[error(transparent)]
     TrialUser(#[from] crate::accounts::trial_users::TrialUserError),
+    #[error(transparent)]
+    Notification(#[from] crate::notifications::NotificationError),
     #[error(transparent)]
     Avatar(#[from] AvatarError),
     #[error(transparent)]
@@ -586,7 +618,7 @@ mod tests {
             let runs = run_due(&deployment, now).await.expect("the jobs");
             assert_eq!(
                 jobs_of(&runs),
-                ["purge", "trial_users_delete"],
+                ["purge", "trial_users_delete", "notifications_delete"],
                 "no buckets, no sweeps"
             );
             assert!(runs[0].result.is_ok());
@@ -615,7 +647,10 @@ mod tests {
 
             let a_day_later = now + Duration::days(1);
             let runs = run_due(&deployment, a_day_later).await.expect("the jobs");
-            assert_eq!(jobs_of(&runs), ["purge", "trial_users_delete"]);
+            assert_eq!(
+                jobs_of(&runs),
+                ["purge", "trial_users_delete", "notifications_delete"]
+            );
         })
         .await;
     }

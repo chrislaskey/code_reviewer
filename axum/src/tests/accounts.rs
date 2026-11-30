@@ -663,15 +663,21 @@ async fn trial_users_are_refused_past_their_writes_and_see_only_their_communitie
 #[tokio::test]
 async fn accounts_routes_are_rate_limited_per_address_per_sign_in_and_per_client() {
     let router = test_router().await;
-    let alice = json!({ "email": "alice@example.com" });
+    // An address the router has not mailed yet
+    let carol = json!({ "email": "carol@example.com" });
     let mut pending = Value::Null;
-    for _ in 0..rate_limits::EMAILS_PER_HOUR_PER_ADDRESS {
+    let codes_per_address = app_core::limits::notifications()
+        .iter()
+        .find(|limit| limit.name == "codes_per_address")
+        .expect("the limit")
+        .max;
+    for _ in 0..codes_per_address {
         let (status, body) = send_as(
             &router.router,
             None,
             Method::POST,
             "/api/accounts/sign-in",
-            Some(alice.clone()),
+            Some(carol.clone()),
         )
         .await;
         assert_eq!(status, StatusCode::ACCEPTED);
@@ -682,17 +688,17 @@ async fn accounts_routes_are_rate_limited_per_address_per_sign_in_and_per_client
         None,
         Method::POST,
         "/api/accounts/sign-in",
-        Some(alice),
+        Some(carol),
     )
     .await;
     assert_eq!(
         status,
         StatusCode::TOO_MANY_REQUESTS,
-        "the sixth email in an hour"
+        "the sixth code in an hour"
     );
     assert_eq!(
         body,
-        json!({ "error": "Too many attempts; try again in a few minutes" })
+        json!({ "error": "This was done too many times recently. Try again later." })
     );
 
     let resend = json!({ "pending": pending });
@@ -707,7 +713,7 @@ async fn accounts_routes_are_rate_limited_per_address_per_sign_in_and_per_client
     assert_eq!(
         status,
         StatusCode::TOO_MANY_REQUESTS,
-        "counted as an email to alice too"
+        "counted as a code to carol too"
     );
     let router = test_router().await;
     let (_, body) = send_as(

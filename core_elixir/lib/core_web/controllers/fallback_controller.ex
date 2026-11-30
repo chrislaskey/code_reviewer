@@ -15,6 +15,7 @@ defmodule CoreWeb.FallbackController do
 
   def call(conn, {:error, :join_not_open}),
     do: error(conn, 403, "join_not_open", "This community takes new members by invite or request")
+
   def call(conn, {:error, :not_found}), do: error(conn, 404, "not_found", "not found")
   def call(conn, {:error, :exists}), do: error(conn, 409, "exists", "it exists already")
   def call(conn, {:error, :full}), do: error(conn, 503, "full", "Trials are full right now; sign up instead")
@@ -26,6 +27,9 @@ defmodule CoreWeb.FallbackController do
 
   def call(conn, {:error, :trial_writes_full}),
     do: error(conn, 403, "trial_writes_full", "This trial has reached its limit. Sign up to keep going.")
+
+  def call(conn, {:error, :limit_reached}),
+    do: error(conn, 429, "limit_reached", "This was done too many times recently. Try again later.")
 
   def call(conn, {:error, :sign_in_expired}), do: error(conn, 422, "sign_in_expired", "the sign-in expired")
 

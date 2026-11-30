@@ -39,6 +39,7 @@ pub mod feature_flags;
 pub mod helpers;
 pub mod jobs;
 pub mod limits;
+pub mod notifications;
 pub mod ops;
 pub mod permissions;
 pub mod server_tasks;
