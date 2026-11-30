@@ -121,12 +121,12 @@ msgstr "Publicación"
 msgid "in ${ communityNames }"
 msgstr "en ${ communityNames }"
 
-#: src/communities/CommunitiesShowPage.svelte:47
+#: src/communities/CommunitiesShowPage.svelte:48
 #: src/files/FilesShowPage.svelte:90 src/posts/PostsShowPage.svelte:51
 msgid "Edit"
 msgstr "Editar"
 
-#: src/communities/CommunitiesShowPage.svelte:50
+#: src/communities/CommunitiesShowPage.svelte:51
 #: src/files/FilesShowPage.svelte:92 src/posts/PostsShowPage.svelte:53
 #: src/posts/components/PostsComments.svelte:56
 msgid "Delete"
@@ -214,12 +214,12 @@ msgstr "Comentar"
 msgid "Delete this comment?"
 msgstr "¿Eliminar este comentario?"
 
-#: src/lib/router.js:76
+#: src/lib/router.js:77
 #, javascript-format
 msgid "Could not check who is signed in: ${ reason }"
 msgstr "No se pudo comprobar quién inició sesión: ${ reason }"
 
-#: src/lib/router.js:97
+#: src/lib/router.js:98
 #, javascript-format
 msgid "This page could not load: ${ reason }"
 msgstr "Esta página no se pudo cargar: ${ reason }"
@@ -399,7 +399,7 @@ msgstr "Cerrar"
 msgid "No community"
 msgstr "Sin comunidad"
 
-#: src/communities/CommunitiesIndexPage.svelte:24
+#: src/communities/CommunitiesIndexPage.svelte:25
 #: src/lib/layouts/AppNav.svelte:41
 #: src/lib/layouts/CurrentCommunityMenu.svelte:63
 msgid "Communities"
@@ -410,7 +410,7 @@ msgstr "Comunidades"
 msgid "Filter communities"
 msgstr "Filtrar comunidades"
 
-#: src/communities/CommunitiesIndexPage.svelte:33
+#: src/communities/CommunitiesIndexPage.svelte:35
 #: src/lib/layouts/CurrentCommunityMenu.svelte:74
 msgid "You are not in a community yet."
 msgstr "Todavía no estás en ninguna comunidad."
@@ -541,15 +541,15 @@ msgstr "La subida no pudo llegar al almacenamiento; inténtalo de nuevo"
 msgid "Could not read the image (${ response.status })"
 msgstr "No se pudo leer la imagen (${ response.status })"
 
-#: src/lib/core/http-api.js:826
+#: src/lib/core/http-api.js:861
 msgid "On the web, plans and products are bought through Stripe"
 msgstr "En la web, los planes y productos se compran a través de Stripe"
 
-#: src/lib/core/http-api.js:830
+#: src/lib/core/http-api.js:865
 msgid "Restoring purchases is in the iPhone app"
 msgstr "Restaurar compras está en la app de iPhone"
 
-#: src/lib/core/http-api.js:834
+#: src/lib/core/http-api.js:869
 msgid "A plan from a phone's store is managed on the phone"
 msgstr "Un plan de la tienda de un teléfono se administra en el teléfono"
 
@@ -574,6 +574,27 @@ msgstr "Código"
 #, javascript-format
 msgid "${ label }, digit ${ position } of ${ length }"
 msgstr "${ label }, dígito ${ position } de ${ length }"
+
+#: src/invites/InvitesShowPage.svelte:34
+msgid "Invite"
+msgstr "Invitación"
+
+#: src/invites/InvitesShowPage.svelte:37
+#, javascript-format
+msgid "${ inviter } invited you to join ${ community }."
+msgstr "${ inviter } te invitó a unirte a ${ community }."
+
+#: src/communities/components/CommunitiesInvites.svelte:49
+#: src/communities/components/CommunitiesMembershipButton.svelte:38
+#: src/invites/InvitesShowPage.svelte:40
+msgid "Join"
+msgstr "Unirse"
+
+#: src/communities/CommunitiesNewPage.svelte:38
+#: src/communities/CommunitiesShowPage.svelte:59
+#: src/invites/InvitesShowPage.svelte:42
+msgid "Back to communities"
+msgstr "Volver a las comunidades"
 
 #: src/home/HomePage.svelte:7
 msgid "posts"
@@ -900,34 +921,29 @@ msgstr "Descartarlo"
 msgid "Back to Home"
 msgstr "Volver a Inicio"
 
-#: src/communities/CommunitiesShowPage.svelte:37
+#: src/communities/CommunitiesShowPage.svelte:38
 msgid "Community"
 msgstr "Comunidad"
 
-#: src/communities/CommunitiesShowPage.svelte:39
+#: src/communities/CommunitiesShowPage.svelte:40
 #, javascript-format
 msgid "Private · created ${ createdOn }"
 msgstr "Privada · creada el ${ createdOn }"
 
-#: src/communities/CommunitiesShowPage.svelte:39
+#: src/communities/CommunitiesShowPage.svelte:40
 #, javascript-format
 msgid "Created ${ createdOn }"
 msgstr "Creada el ${ createdOn }"
 
-#: src/communities/CommunitiesShowPage.svelte:40
+#: src/communities/CommunitiesShowPage.svelte:41
 msgid "you are a member"
 msgstr "eres miembro"
 
-#: src/communities/CommunitiesShowPage.svelte:51
+#: src/communities/CommunitiesShowPage.svelte:52
 msgid "Editing or deleting a community needs a connection."
 msgstr "Editar o eliminar una comunidad necesita conexión."
 
-#: src/communities/CommunitiesNewPage.svelte:38
-#: src/communities/CommunitiesShowPage.svelte:57
-msgid "Back to communities"
-msgstr "Volver a las comunidades"
-
-#: src/communities/CommunitiesIndexPage.svelte:26
+#: src/communities/CommunitiesIndexPage.svelte:27
 #: src/communities/CommunitiesNewPage.svelte:34
 msgid "New community"
 msgstr "Nueva comunidad"
@@ -936,23 +952,23 @@ msgstr "Nueva comunidad"
 msgid "Create"
 msgstr "Crear"
 
-#: src/communities/CommunitiesIndexPage.svelte:15
+#: src/communities/CommunitiesIndexPage.svelte:16
 msgid "All"
 msgstr "Todas"
 
-#: src/communities/CommunitiesIndexPage.svelte:16
+#: src/communities/CommunitiesIndexPage.svelte:17
 msgid "My communities"
 msgstr "Mis comunidades"
 
-#: src/communities/CommunitiesIndexPage.svelte:28
+#: src/communities/CommunitiesIndexPage.svelte:30
 msgid "No communities yet."
 msgstr "Todavía no hay comunidades."
 
-#: src/communities/CommunitiesIndexPage.svelte:36
+#: src/communities/CommunitiesIndexPage.svelte:38
 msgid "Private"
 msgstr "Privada"
 
-#: src/communities/CommunitiesIndexPage.svelte:37
+#: src/communities/CommunitiesIndexPage.svelte:39
 msgid "member"
 msgstr "miembro"
 
@@ -971,10 +987,6 @@ msgstr "Volver a la comunidad"
 #: src/communities/components/CommunitiesMembershipButton.svelte:38
 msgid "Leave"
 msgstr "Salir"
-
-#: src/communities/components/CommunitiesMembershipButton.svelte:38
-msgid "Join"
-msgstr "Unirse"
 
 #: src/communities/components/CommunitiesMembers.svelte:34
 msgid "Members"
@@ -999,6 +1011,39 @@ msgstr "Hacer administrador"
 #: src/communities/components/CommunitiesMembers.svelte:42
 msgid "Changing a role needs a connection."
 msgstr "Cambiar un rol necesita conexión."
+
+#: src/communities/components/CommunitiesInvites.svelte:43
+msgid "Invites"
+msgstr "Invitaciones"
+
+#: src/communities/components/CommunitiesInvites.svelte:46
+#, javascript-format
+msgid "Invited by ${ inviter }"
+msgstr "Invitación de ${ inviter }"
+
+#: src/communities/components/CommunitiesInvites.svelte:52
+msgid "Decline"
+msgstr "Rechazar"
+
+#: src/communities/components/CommunitiesInviteForm.svelte:33
+msgid "Invite someone"
+msgstr "Invitar a alguien"
+
+#: src/accounts/AccountsSignInPage.svelte:95
+#: src/accounts/AccountsSignInPage.svelte:106
+#: src/accounts/AccountsSignInPage.svelte:107
+#: src/communities/components/CommunitiesInviteForm.svelte:35
+msgid "Email"
+msgstr "Correo electrónico"
+
+#: src/communities/components/CommunitiesInviteForm.svelte:38
+msgid "Send invite"
+msgstr "Enviar invitación"
+
+#: src/communities/components/CommunitiesInviteForm.svelte:40
+#, javascript-format
+msgid "Invite sent to ${ sentTo }. The link works for seven days."
+msgstr "Invitación enviada a ${ sentTo }. El enlace funciona durante siete días."
 
 #: src/communities/components/CommunitiesForm.svelte:32
 msgid "Public: anyone can find and join it"
@@ -1116,12 +1161,6 @@ msgstr "Iniciando sesión para la app de tu dispositivo."
 #: src/accounts/products/AccountsProductsIndexPage.svelte:43
 msgid "or"
 msgstr "o"
-
-#: src/accounts/AccountsSignInPage.svelte:95
-#: src/accounts/AccountsSignInPage.svelte:106
-#: src/accounts/AccountsSignInPage.svelte:107
-msgid "Email"
-msgstr "Correo electrónico"
 
 #: src/accounts/AccountsSignInPage.svelte:96
 #: src/accounts/current/AccountsCurrentShowPage.svelte:32

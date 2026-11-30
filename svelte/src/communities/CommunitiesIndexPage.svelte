@@ -1,12 +1,13 @@
 <!-- Every community, at /communities, each to show, join or leave: the
-     current one first as a row to its page, then all of them or only the
-     person's own -->
+     invites to the person first, then the current one as a row to its
+     page, then all of them or only the person's own -->
 <script>
   import { t } from "ttag";
   import { communitiesList } from "../lib/core/index.js";
   import { loaded } from "../lib/loaded.svelte.js";
   import { communitiesNewUrl, communitiesShowUrl } from "../lib/routes.js";
   import CommunitiesCurrentRow from "./components/CommunitiesCurrentRow.svelte";
+  import CommunitiesInvites from "./components/CommunitiesInvites.svelte";
   import CommunitiesMembershipButton from "./components/CommunitiesMembershipButton.svelte";
   import { Badge, Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
 
@@ -29,6 +30,8 @@
     <Heading level={1}>{t`Communities`}</Heading>
     <Button variant="primary" size="sm" href={communitiesNewUrl()}>{t`New community`}</Button>
   </div>
+
+  <CommunitiesInvites onjoin={communities.reload} />
 
   <CommunitiesCurrentRow />
 

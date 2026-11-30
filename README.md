@@ -43,12 +43,16 @@ Inside the Tauri app each is a command of the same name
 | `postsDelete(id)` | `DELETE /api/posts/:id`, 204 |
 | `communitiesList()` | `GET /api/communities`, `{rows, permitted_ids}`: each with the user's membership or null |
 | `communitiesGet(id)` | `GET /api/communities/:id`, `{row, permitted_ids}`, with the user's membership or null |
-| `communitiesCreate(name)` | `POST /api/communities` with `{"name": "..."}`, 201, the maker its admin |
+| `communitiesCreate({name, visibility, join_policy})` | `POST /api/communities` with the same, 201, the maker its admin; public and open unless chosen |
 | `communitiesUpdate(id, name)` | `PUT /api/communities/:id` with the same; an admin only, else 403 |
 | `communitiesSettingsUpdate(id, settings)` | `PUT /api/communities/:id/settings` with the settings whole, the keys of `core/src/app/community_settings.rs`; an admin only, else 403; an unknown key 422 |
 | `communitiesDelete(id)` | `DELETE /api/communities/:id`, 204; an admin only, and every membership goes with it |
 | `membershipsCreate(communityId)` | `POST /api/communities/:id/membership`, 201 |
 | `membershipsDelete(communityId)` | `DELETE /api/communities/:id/membership`, 204; 409 for the last admin while others remain |
+| `invitesCreate(communityId, email)` | `POST /api/communities/:id/invites` with `{email}`, 201; an admin only, else 403; mails the email a link to `/invites/:code` |
+| `invitesList()` | `GET /api/invites`: the invites to the user's email, each `{invite, community, created_by}` |
+| `invitesAccept(id)`, `invitesDecline(id)` | `POST /api/invites/:id/accept`, the membership; `DELETE /api/invites/:id`, 204 |
+| `invitesGetByCode(code)`, `invitesAcceptByCode(code)` | `GET /api/invites/codes/:code`; `POST /api/invites/codes/:code/accept`, the membership |
 | `membershipsList(communityId)` | `GET /api/communities/:id/memberships`, `{rows, permitted_ids}`: each member with their user, and whose role the user may change |
 | `membershipsUpdate(id, role)` | `PUT /api/memberships/:id` with `{"role": "admin"}`; an admin only, else 403; 409 for the last admin |
 | `filesList({name, content_types, offset, limit})`, `filesGet(id)` | `GET /api/files?name=...&content_types=image/png,image/jpeg&offset=...&limit=...`, a page of the files whose names contain `name`, of those content types (any for none), newest first, up to 500, with `total`, how many match; `GET /api/files/:id`. Each file with how it is shown and where it stands |
@@ -470,6 +474,7 @@ in `svelte/src/lib/pages.js`, the template's own in the router:
 | `/files/:id` | `files/FilesShowPage.svelte`, the file shown in place when it is an image, plain text or a PDF, with Download, Rename and Delete |
 | `/files/:id/edit` | `files/FilesEditPage.svelte`, renaming |
 | `/communities` | `communities/CommunitiesIndexPage.svelte`, to create, join and leave; the current one first, then all or only the person's own |
+| `/invites/:code` | `invites/InvitesShowPage.svelte`, the link an invite mails: who invited the person to which community, to join it |
 | `/conflicts` | `conflicts/ConflictsIndexPage.svelte`, inside the apps: the changes waiting to reach the server and those it did not keep |
 | `/accounts` | `accounts/AccountsIndexPage.svelte`, inside the apps: the accounts on the device, to switch, add and remove |
 

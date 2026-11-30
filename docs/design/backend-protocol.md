@@ -498,6 +498,11 @@ file community rows stay. It is `403 permission_missing` when the
 actor's role lacks `app:memberships:delete`, and `409 last_admin` for
 the last admin while others remain.
 
+**`invites/create`**, **`invites/list`**, **`invites/get_by_code`**,
+**`invites/accept_by_code`**, **`invites/accept`**, **`invites/decline`**.
+As `app::invites` does, see
+`docs/design/communities-visibility-and-joining.md`. Not in the sample.
+
 **`memberships/list`**. `{"actor_id", "community_id"} →
 [{"membership": Membership, "user": User}]`: the live members of a
 community the actor is a member of, oldest first, else `404
@@ -509,7 +514,7 @@ Gives a live membership another role. The actor's own takes
 else `403 permission_missing`. The last admin stays one: `409
 last_admin`. A role the file lacks is `400 invalid`. Not in the sample.
 
-Specified, not in the sample: `communities/create`, `update`, `delete`,
+Specified, not in the sample: `communities/update`, `delete`,
 and the community rules for posts.
 
 ### Files

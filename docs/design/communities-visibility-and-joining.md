@@ -46,6 +46,17 @@ also what their device holds.
   and joins. A person whose email has invites waiting sees them on the
   communities index, however they signed up. Nothing makes them answer
   first.
+- **Only the server holds invites.** An invite carries a secret, its
+  code, kept as its hash, and is mailed, as a sign-in code is. A device
+  asks the server's API for them, as it does to delete an account. What
+  an invite grants, the membership, is an event as every membership is.
+- **An invite's link works for anyone signed in** who follows it, for
+  seven days. Inviting the same email again sends a new code, and the
+  old one stops working. The invites listed on the communities index
+  are those to the person's account email.
+- **Every invite is kept**, with who sent it, who accepted it, and when
+  it was accepted or declined, so a list of those sent can be built.
+- **Only admins invite**, `app:invites:create:community`.
 - **Visibility can change** after the community is created. Going
   private removes the community from the devices of those who are not
   members.
@@ -60,10 +71,11 @@ also what their device holds.
    and is pruned from a device that left it. A person's starting
    community is private. The backend protocol gains
    `communities/create`.
-2. **Invites.** An admin invites an email. The code is emailed, and
-   expires. Following it signs up or signs in, then joins. Invites
-   waiting for the person's email are shown on the communities index,
-   to accept or decline. Joining a private community backfills its row.
+2. **Invites.** An admin invites an email from the community's page.
+   The link is emailed, and expires. Following it signed out leads to
+   sign-in with the email filled in; signed in, to join. Invites waiting
+   for the person's email are shown on the communities index, to accept
+   or decline.
 3. **Join requests.** Public and request on the form. A person asks to
    join, and an admin sees the requests, then approves or declines them.
 4. **Changing visibility and join policy** on the edit form. A

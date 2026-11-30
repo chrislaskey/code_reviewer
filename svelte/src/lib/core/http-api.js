@@ -676,6 +676,41 @@ export function communitiesDelete(id) {
   return send("DELETE", communityPath(id));
 }
 
+/**
+ * Invites the email to the community, an admin's; the server mails it
+ * the link.
+ * @param {string} communityId
+ * @param {string} email
+ */
+export function invitesCreate(communityId, email) {
+  return send("POST", `${communityPath(communityId)}/invites`, { email });
+}
+
+/** The invites to the person's email, each `{invite, community, created_by}`. */
+export function invitesList() {
+  return send("GET", "/api/invites");
+}
+
+/** @param {string} code a link's */
+export function invitesGetByCode(code) {
+  return send("GET", `/api/invites/codes/${encodeURIComponent(code)}`);
+}
+
+/** Joins the community of the invite a link's code is for. @param {string} code */
+export function invitesAcceptByCode(code) {
+  return send("POST", `/api/invites/codes/${encodeURIComponent(code)}/accept`);
+}
+
+/** Joins the invite's community. @param {string} id */
+export function invitesAccept(id) {
+  return send("POST", `/api/invites/${encodeURIComponent(id)}/accept`);
+}
+
+/** @param {string} id */
+export function invitesDecline(id) {
+  return send("DELETE", `/api/invites/${encodeURIComponent(id)}`);
+}
+
 /** @param {string} communityId */
 export function membershipsCreate(communityId) {
   return send("POST", `${communityPath(communityId)}/membership`);

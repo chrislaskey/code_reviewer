@@ -9,6 +9,7 @@ pub mod current_community;
 pub mod files;
 pub mod files_communities;
 pub mod identity;
+pub mod invites;
 pub mod jobs;
 pub mod last_visited_page;
 pub mod local_users;

@@ -22,6 +22,7 @@ admin = [
     "app:comments:update",
     "app:communities:delete",
     "app:communities:update",
+    "app:invites:create:community",
     "app:memberships:delete",
     "app:memberships:update",
     "app:memberships:update:community",

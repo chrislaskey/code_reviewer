@@ -93,6 +93,32 @@ pub fn password_changed(locale: &str, to: &str) -> Mail {
     }
 }
 
+/// An invite to a community, with the link that accepts it, see
+/// `app::invites::create`.
+pub fn invite(locale: &str, to: &str, inviter: &str, community: &str, link: &str) -> Mail {
+    Mail {
+        to: to.to_string(),
+        subject: t!(
+            locale,
+            "{inviter} invited you to {community} on {app}",
+            inviter = inviter,
+            community = community,
+            app = APP_NAME,
+        ),
+        text: t!(
+            locale,
+            "{inviter} invited you to join {community} on {app}. To accept, \
+             open this link, then log in or sign up with this email:\n\n{link}\n\n\
+             The link works for seven days. If you do not want to join, ignore \
+             this email.",
+            inviter = inviter,
+            community = community,
+            app = APP_NAME,
+            link = link,
+        ),
+    }
+}
+
 /// The six-digit code an email carries, for a test reading it back.
 pub fn code_in(mail: &Mail) -> Option<String> {
     let digits: Vec<char> = mail.text.chars().collect();

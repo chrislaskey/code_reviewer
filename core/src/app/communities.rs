@@ -175,8 +175,8 @@ pub async fn list(
         .collect())
 }
 
-/// The communities the user may act on: `update`, a rename, and
-/// `delete`, as their role in each allows. Each row carries the user's
+/// The communities the user may act on: `update`, a rename, `delete`,
+/// and `invite`, an email to join, as their role in each allows. Each row carries the user's
 /// own membership, so their role is read from the rows.
 pub fn permitted_ids(rows: &[CommunityAndMembership]) -> PermittedIds {
     let access = permissions::of_memberships(rows.iter().filter_map(|row| row.membership.as_ref()));
@@ -188,6 +188,9 @@ pub fn permitted_ids(rows: &[CommunityAndMembership]) -> PermittedIds {
         }
         if permissions::enabled(&access, id, "app:communities:delete") {
             permitted.insert("delete", id);
+        }
+        if permissions::enabled(&access, id, "app:invites:create:community") {
+            permitted.insert("invite", id);
         }
     }
     permitted

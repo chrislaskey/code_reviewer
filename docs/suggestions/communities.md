@@ -24,6 +24,13 @@ owner chose, visibility, backfill and prune, see
 - **Undoing a community's delete.** A delete takes every membership
   along at one moment, so reviving them would mirror a rejoin; nothing
   revives a community today.
+- **Invites, what was left out.** An admin sees no list of the
+  invites sent, though `app_invites` keeps each, with who sent and
+  accepted it and when, so none is cancelled but by sending another.
+  Old invites stay in `app_invites` until a purge removes them. Following
+  an invite's link signed out leads to sign-in, then Home, not back to
+  the invite: the invite is on the communities index when the email
+  matches. The nav shows no count of invites waiting.
 - **Unlisted communities.** A third visibility, `unlisted`: public to
   anyone with its link, but kept out of search. See
   `docs/design/communities-visibility-and-joining.md`.

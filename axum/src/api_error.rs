@@ -26,6 +26,7 @@ use app_core::app::communities::CommunityError;
 use app_core::app::current_community::CurrentCommunityError;
 use app_core::app::files::FileError;
 use app_core::app::files_communities::FileCommunityError;
+use app_core::app::invites::InviteError;
 use app_core::app::memberships::MembershipError;
 use app_core::app::posts::PostError;
 use app_core::app::posts_communities::PostCommunityError;
@@ -299,6 +300,25 @@ impl From<PreferenceError> for ApiError {
             PreferenceError::Json(_) | PreferenceError::Database(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<InviteError> for ApiError {
+    fn from(error: InviteError) -> Self {
+        let status = match error {
+            InviteError::NotFound | InviteError::CommunityNotFound { .. } => StatusCode::NOT_FOUND,
+            InviteError::PermissionMissing => StatusCode::FORBIDDEN,
+            InviteError::AlreadyAMember => StatusCode::CONFLICT,
+            InviteError::Account(error) => return error.into(),
+            InviteError::Membership(error) => return error.into(),
+            InviteError::Backend(error) => return ApiError::from_backend(&error),
+            // A device asks the server; the server answers its own
+            InviteError::User(_)
+            | InviteError::Mail(_)
+            | InviteError::Server(_)
+            | InviteError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())
     }

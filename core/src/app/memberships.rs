@@ -14,6 +14,7 @@
 //! comes back whatever the device wrote.
 
 use crate::data::app_communities;
+use crate::data::app_invites;
 use crate::data::app_users_communities::{self, Membership, ROLE_ADMIN, ROLE_MEMBER, TABLE};
 use crate::data::trial_users;
 use async_trait::async_trait;
@@ -520,13 +521,13 @@ async fn apply_in(
             {
                 Some(existing) if existing.deleted_at.is_none() => existing,
                 Some(left) => {
-                    if !may_join(tx, &community).await? {
+                    if !may_join(tx, user, &community).await? {
                         return rejected(event, "join_not_open", Some(left));
                     }
                     revive(tx, role, left).await?
                 }
                 None => {
-                    if !may_join(tx, &community).await? {
+                    if !may_join(tx, user, &community).await? {
                         return rejected(event, "join_not_open", None);
                     }
                     if let Some(existing) = get_in(tx, event.row_id).await? {
@@ -593,7 +594,7 @@ async fn apply_in(
                             Some(community) if community.deleted_at.is_none() => community,
                             _ => return rejected(event, "unknown_community", Some(membership)),
                         };
-                        if !may_join(tx, &community).await? {
+                        if !may_join(tx, user, &community).await? {
                             return rejected(event, "join_not_open", Some(membership));
                         }
                         revive(tx, role, membership).await?
@@ -625,12 +626,18 @@ async fn apply_in(
     })
 }
 
-/// Whether someone joins the community by asking: an open one, or any
-/// with no live member yet, whose first member creates it. Others take
-/// a request or an invite, see
-/// `docs/design/communities-visibility-and-joining.md`.
-async fn may_join(tx: &mut Transaction, community: &Community) -> Result<bool, MembershipError> {
-    if community.join_policy == app_communities::JOIN_POLICY_OPEN {
+/// Whether the user joins the community now: an open one, one with no
+/// live member yet, whose first member creates it, or one whose invite
+/// they are accepting, see `invites::accept`. Others take a request or
+/// an invite, see `docs/design/communities-visibility-and-joining.md`.
+async fn may_join(
+    tx: &mut Transaction,
+    user: &User,
+    community: &Community,
+) -> Result<bool, MembershipError> {
+    if community.join_policy == app_communities::JOIN_POLICY_OPEN
+        || app_invites::is_being_accepted_by(&mut *tx, user.id, community.id).await?
+    {
         return Ok(true);
     }
     let members = app_users_communities::list(

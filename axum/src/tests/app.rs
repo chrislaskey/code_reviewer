@@ -316,7 +316,11 @@ async fn communities_show_update_and_delete() {
     assert_eq!(shown["row"]["membership"]["role"], json!("admin"));
     assert_eq!(
         shown["permitted_ids"],
-        json!({ "update": [community["id"]], "delete": [community["id"]] })
+        json!({
+            "update": [community["id"]],
+            "delete": [community["id"]],
+            "invite": [community["id"]],
+        })
     );
 
     let (status, updated) = send(
@@ -934,4 +938,80 @@ async fn files_uploads_are_refused_to_a_trial_user() {
         StatusCode::UNPROCESSABLE_ENTITY,
         "no files on a trial"
     );
+}
+
+#[tokio::test]
+async fn invites_create_mails_a_link_whose_code_joins_a_private_community() {
+    let router = test_router().await;
+    let (status, community) = send(
+        &router,
+        Method::POST,
+        "/api/communities",
+        Some(json!({ "name": "Hidden", "visibility": "private", "join_policy": "invite" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let community_id = community["id"].as_str().unwrap();
+    let bob = signed_up(&router.deployment, &router.mailer, "bob@example.com").await;
+    let (status, invite) = send(
+        &router,
+        Method::POST,
+        &format!("/api/communities/{community_id}/invites"),
+        Some(json!({ "email": "bob@example.com" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{invite}");
+    assert!(
+        invite.get("code_hash").is_none(),
+        "the hash stays on the server"
+    );
+
+    let mail = router
+        .mailer
+        .last_sent_to("bob@example.com")
+        .expect("mailed");
+    let start = mail.text.find("/invites/").expect("a link") + "/invites/".len();
+    let code: String = mail.text[start..]
+        .chars()
+        .take_while(char::is_ascii_hexdigit)
+        .collect();
+    let (status, listed) = send_as(
+        &router.router,
+        Some(&bob.token),
+        Method::GET,
+        "/api/invites",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(listed[0]["community"]["name"], json!("Hidden"));
+    let (status, shown) = send_as(
+        &router.router,
+        Some(&bob.token),
+        Method::GET,
+        &format!("/api/invites/codes/{code}"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(shown["created_by"]["name"], json!("alice"));
+    let (status, membership) = send_as(
+        &router.router,
+        Some(&bob.token),
+        Method::POST,
+        &format!("/api/invites/codes/{code}/accept"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{membership}");
+    assert_eq!(membership["community_id"], json!(community_id));
+    let (_, listed) = send_as(
+        &router.router,
+        Some(&bob.token),
+        Method::GET,
+        "/api/invites",
+        None,
+    )
+    .await;
+    assert_eq!(listed, json!([]));
 }

@@ -22,8 +22,8 @@ use crate::accounts::{
 };
 use crate::api_error::ApiError;
 use crate::app::{
-    avatars, comments, communities, current_community, current_user, files, memberships, posts,
-    posts_communities,
+    avatars, comments, communities, current_community, current_user, files, invites, memberships,
+    posts, posts_communities,
 };
 use crate::state::AppState;
 use crate::sync;
@@ -117,6 +117,18 @@ fn app_api() -> Router<AppState> {
             get(memberships::list),
         )
         .route("/api/memberships/{id}", put(memberships::update))
+        .route(
+            "/api/communities/{community_id}/invites",
+            post(invites::create),
+        )
+        .route("/api/invites", get(invites::list))
+        .route("/api/invites/{id}", delete(invites::decline))
+        .route("/api/invites/{id}/accept", post(invites::accept))
+        .route("/api/invites/codes/{code}", get(invites::get_by_code))
+        .route(
+            "/api/invites/codes/{code}/accept",
+            post(invites::accept_by_code),
+        )
 }
 
 /// The sync API, `sync`, for the devices: every route requires the

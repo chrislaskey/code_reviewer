@@ -7,6 +7,7 @@ pub mod communities;
 pub mod current_community;
 pub mod current_user;
 pub mod files;
+pub mod invites;
 pub mod memberships;
 pub mod posts;
 pub mod posts_communities;

@@ -125,13 +125,13 @@ msgstr ""
 msgid "in ${ communityNames }"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:47
+#: src/communities/CommunitiesShowPage.svelte:48
 #: src/files/FilesShowPage.svelte:90
 #: src/posts/PostsShowPage.svelte:51
 msgid "Edit"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:50
+#: src/communities/CommunitiesShowPage.svelte:51
 #: src/files/FilesShowPage.svelte:92
 #: src/posts/PostsShowPage.svelte:53
 #: src/posts/components/PostsComments.svelte:56
@@ -224,12 +224,12 @@ msgstr ""
 msgid "Delete this comment?"
 msgstr ""
 
-#: src/lib/router.js:76
+#: src/lib/router.js:77
 #, javascript-format
 msgid "Could not check who is signed in: ${ reason }"
 msgstr ""
 
-#: src/lib/router.js:97
+#: src/lib/router.js:98
 #, javascript-format
 msgid "This page could not load: ${ reason }"
 msgstr ""
@@ -405,7 +405,7 @@ msgstr ""
 msgid "No community"
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:24
+#: src/communities/CommunitiesIndexPage.svelte:25
 #: src/lib/layouts/AppNav.svelte:41
 #: src/lib/layouts/CurrentCommunityMenu.svelte:63
 msgid "Communities"
@@ -416,7 +416,7 @@ msgstr ""
 msgid "Filter communities"
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:33
+#: src/communities/CommunitiesIndexPage.svelte:35
 #: src/lib/layouts/CurrentCommunityMenu.svelte:74
 msgid "You are not in a community yet."
 msgstr ""
@@ -552,15 +552,15 @@ msgstr ""
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:826
+#: src/lib/core/http-api.js:861
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:830
+#: src/lib/core/http-api.js:865
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:834
+#: src/lib/core/http-api.js:869
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
@@ -584,6 +584,27 @@ msgstr ""
 #: src/lib/components/CodeInput.svelte:31
 #, javascript-format
 msgid "${ label }, digit ${ position } of ${ length }"
+msgstr ""
+
+#: src/invites/InvitesShowPage.svelte:34
+msgid "Invite"
+msgstr ""
+
+#: src/invites/InvitesShowPage.svelte:37
+#, javascript-format
+msgid "${ inviter } invited you to join ${ community }."
+msgstr ""
+
+#: src/communities/components/CommunitiesInvites.svelte:49
+#: src/communities/components/CommunitiesMembershipButton.svelte:38
+#: src/invites/InvitesShowPage.svelte:40
+msgid "Join"
+msgstr ""
+
+#: src/communities/CommunitiesNewPage.svelte:38
+#: src/communities/CommunitiesShowPage.svelte:59
+#: src/invites/InvitesShowPage.svelte:42
+msgid "Back to communities"
 msgstr ""
 
 #: src/home/HomePage.svelte:7
@@ -896,34 +917,29 @@ msgstr ""
 msgid "Back to Home"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:37
+#: src/communities/CommunitiesShowPage.svelte:38
 msgid "Community"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:39
+#: src/communities/CommunitiesShowPage.svelte:40
 #, javascript-format
 msgid "Private · created ${ createdOn }"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:39
+#: src/communities/CommunitiesShowPage.svelte:40
 #, javascript-format
 msgid "Created ${ createdOn }"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:40
+#: src/communities/CommunitiesShowPage.svelte:41
 msgid "you are a member"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:51
+#: src/communities/CommunitiesShowPage.svelte:52
 msgid "Editing or deleting a community needs a connection."
 msgstr ""
 
-#: src/communities/CommunitiesNewPage.svelte:38
-#: src/communities/CommunitiesShowPage.svelte:57
-msgid "Back to communities"
-msgstr ""
-
-#: src/communities/CommunitiesIndexPage.svelte:26
+#: src/communities/CommunitiesIndexPage.svelte:27
 #: src/communities/CommunitiesNewPage.svelte:34
 msgid "New community"
 msgstr ""
@@ -932,23 +948,23 @@ msgstr ""
 msgid "Create"
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:15
+#: src/communities/CommunitiesIndexPage.svelte:16
 msgid "All"
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:16
+#: src/communities/CommunitiesIndexPage.svelte:17
 msgid "My communities"
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:28
+#: src/communities/CommunitiesIndexPage.svelte:30
 msgid "No communities yet."
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:36
+#: src/communities/CommunitiesIndexPage.svelte:38
 msgid "Private"
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:37
+#: src/communities/CommunitiesIndexPage.svelte:39
 msgid "member"
 msgstr ""
 
@@ -966,10 +982,6 @@ msgstr ""
 
 #: src/communities/components/CommunitiesMembershipButton.svelte:38
 msgid "Leave"
-msgstr ""
-
-#: src/communities/components/CommunitiesMembershipButton.svelte:38
-msgid "Join"
 msgstr ""
 
 #: src/communities/components/CommunitiesMembers.svelte:34
@@ -994,6 +1006,39 @@ msgstr ""
 
 #: src/communities/components/CommunitiesMembers.svelte:42
 msgid "Changing a role needs a connection."
+msgstr ""
+
+#: src/communities/components/CommunitiesInvites.svelte:43
+msgid "Invites"
+msgstr ""
+
+#: src/communities/components/CommunitiesInvites.svelte:46
+#, javascript-format
+msgid "Invited by ${ inviter }"
+msgstr ""
+
+#: src/communities/components/CommunitiesInvites.svelte:52
+msgid "Decline"
+msgstr ""
+
+#: src/communities/components/CommunitiesInviteForm.svelte:33
+msgid "Invite someone"
+msgstr ""
+
+#: src/accounts/AccountsSignInPage.svelte:95
+#: src/accounts/AccountsSignInPage.svelte:106
+#: src/accounts/AccountsSignInPage.svelte:107
+#: src/communities/components/CommunitiesInviteForm.svelte:35
+msgid "Email"
+msgstr ""
+
+#: src/communities/components/CommunitiesInviteForm.svelte:38
+msgid "Send invite"
+msgstr ""
+
+#: src/communities/components/CommunitiesInviteForm.svelte:40
+#, javascript-format
+msgid "Invite sent to ${ sentTo }. The link works for seven days."
 msgstr ""
 
 #: src/communities/components/CommunitiesForm.svelte:32
@@ -1106,12 +1151,6 @@ msgstr ""
 #: src/accounts/AccountsSignInPage.svelte:93
 #: src/accounts/products/AccountsProductsIndexPage.svelte:43
 msgid "or"
-msgstr ""
-
-#: src/accounts/AccountsSignInPage.svelte:95
-#: src/accounts/AccountsSignInPage.svelte:106
-#: src/accounts/AccountsSignInPage.svelte:107
-msgid "Email"
 msgstr ""
 
 #: src/accounts/AccountsSignInPage.svelte:96

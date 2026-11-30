@@ -583,6 +583,41 @@ export function communitiesDelete(id) {
   return invoke("communities_delete", { id });
 }
 
+/**
+ * Invites the email to the community, an admin's; the server mails it
+ * the link.
+ * @param {string} communityId
+ * @param {string} email
+ */
+export function invitesCreate(communityId, email) {
+  return invoke("invites_create", { communityId, new: { email } });
+}
+
+/** The invites to the person's email, each `{invite, community, created_by}`. */
+export function invitesList() {
+  return invoke("invites_list");
+}
+
+/** @param {string} code a link's */
+export function invitesGetByCode(code) {
+  return invoke("invites_get_by_code", { code });
+}
+
+/** Joins the community of the invite a link's code is for. @param {string} code */
+export function invitesAcceptByCode(code) {
+  return invoke("invites_accept_by_code", { code });
+}
+
+/** Joins the invite's community. @param {string} id */
+export function invitesAccept(id) {
+  return invoke("invites_accept", { id });
+}
+
+/** @param {string} id */
+export function invitesDecline(id) {
+  return invoke("invites_decline", { id });
+}
+
 /** @param {string} communityId */
 export function membershipsCreate(communityId) {
   return invoke("memberships_create", { communityId });

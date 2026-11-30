@@ -1,6 +1,6 @@
 <!-- One community, at /communities/:id, to join or leave, its members,
-     and for an admin to edit or delete, which needs a connection in the
-     app -->
+     and for an admin to invite someone, edit or delete, which needs a
+     connection in the app -->
 <script>
   import { t } from "ttag";
   import { dateFormat } from "../lib/formats.js";
@@ -12,6 +12,7 @@
   import { communitiesEditUrl, communitiesIndexUrl } from "../lib/routes.js";
   import { writableNow } from "../lib/sync_modes.svelte.js";
   import CommunitiesDeleteDialog from "./components/CommunitiesDeleteDialog.svelte";
+  import CommunitiesInviteForm from "./components/CommunitiesInviteForm.svelte";
   import CommunitiesMembers from "./components/CommunitiesMembers.svelte";
   import CommunitiesMembershipButton from "./components/CommunitiesMembershipButton.svelte";
   import { Button, ErrorMessage, Heading, Link, Page, Text } from "../lib/components/index.js";
@@ -70,6 +71,9 @@
     </div>
     {#if (editable || deletable) && !changeable}
       <Text tone="muted">{t`Editing or deleting a community needs a connection.`}</Text>
+    {/if}
+    {#if permits(shown.value.permitted_ids, "invite", community.id)}
+      <CommunitiesInviteForm communityId={id} />
     {/if}
     {#if membership}
       <CommunitiesMembers communityId={id} />

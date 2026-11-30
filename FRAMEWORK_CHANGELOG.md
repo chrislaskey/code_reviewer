@@ -18,6 +18,33 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: invites to communities
+
+Commits: this one. See `docs/design/communities-visibility-and-joining.md`,
+step 2.
+
+- **What changed**.
+  - `app_invites`, a new migration: an email an admin invited to a
+    community, with the code mailed to it kept as its hash, who sent
+    it, and who accepted it and when, or when it was declined. Only the
+    server holds it, and keeps every invite. `app::invites` creates, lists, accepts and
+    declines invites; a device asks the server's API through
+    `invites::on_device`.
+  - An admin's role holds `app:invites:create:community`, and a
+    community's `permitted_ids` answer `invite`. The community page
+    has an invite form for admins. The communities index lists the
+    invites to the person's email. `/invites/:code` is the page the
+    mailed link opens.
+  - Accepting an invite joins any community, whatever its join policy.
+  - The backend protocol specifies `invites/*`; the Elixir sample does
+    not answer them.
+- **What an app does**.
+  - **Required**, with its own `core/permissions.toml`: give the
+    community roles that may invite `app:invites:create:community`.
+  - **Required**, with a remote backend of the app's own: answer
+    `invites/*` to use invites, see `docs/design/backend-protocol.md`.
+  - **Optional**: `bin/reset` is not needed; the migration is new.
+
 ## 2026-11-30: public and private communities
 
 Commits: this one. See `docs/design/communities-visibility-and-joining.md`,
