@@ -1,0 +1,145 @@
+//! The `accounts_suspensions` table, the counterpart of `sqlite`.
+
+use chrono::{DateTime, Utc};
+use sqlx::{FromRow, PgConnection};
+use uuid::Uuid;
+
+use super::Suspension;
+
+#[derive(FromRow)]
+struct SuspensionRow {
+    id: Uuid,
+    user_id: Uuid,
+    email: String,
+    reason: String,
+    notes: Option<String>,
+    source: String,
+    created_by_id: Option<Uuid>,
+    ended_at: Option<DateTime<Utc>>,
+    ended_by_id: Option<Uuid>,
+    end_notes: Option<String>,
+    inserted_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
+}
+
+impl From<SuspensionRow> for Suspension {
+    fn from(row: SuspensionRow) -> Suspension {
+        Suspension {
+            id: row.id,
+            user_id: row.user_id,
+            email: row.email,
+            reason: row.reason,
+            notes: row.notes,
+            source: row.source,
+            created_by_id: row.created_by_id,
+            ended_at: row.ended_at,
+            ended_by_id: row.ended_by_id,
+            end_notes: row.end_notes,
+            inserted_at: row.inserted_at,
+            updated_at: row.updated_at,
+        }
+    }
+}
+
+macro_rules! select {
+    ($($rest:expr),+ $(,)?) => {
+        concat!(
+            "SELECT id, user_id, email, reason, notes, source, created_by_id, ended_at, ended_by_id, end_notes, inserted_at, updated_at FROM accounts_suspensions ",
+            $($rest),+
+        )
+    };
+}
+
+pub async fn list_all(
+    connection: &mut PgConnection,
+    limit: i64,
+) -> Result<Vec<Suspension>, sqlx::Error> {
+    let rows: Vec<SuspensionRow> =
+        sqlx::query_as(select!("ORDER BY inserted_at DESC, id DESC LIMIT $1"))
+            .bind(limit)
+            .fetch_all(connection)
+            .await?;
+    Ok(rows.into_iter().map(Suspension::from).collect())
+}
+
+pub async fn list_of_email(
+    connection: &mut PgConnection,
+    email: &str,
+    limit: i64,
+) -> Result<Vec<Suspension>, sqlx::Error> {
+    let rows: Vec<SuspensionRow> = sqlx::query_as(select!(
+        "WHERE email = $1 ORDER BY inserted_at DESC, id DESC LIMIT $2"
+    ))
+    .bind(email)
+    .bind(limit)
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(Suspension::from).collect())
+}
+
+pub async fn get(
+    connection: &mut PgConnection,
+    id: Uuid,
+) -> Result<Option<Suspension>, sqlx::Error> {
+    let row: Option<SuspensionRow> = sqlx::query_as(select!("WHERE id = $1"))
+        .bind(id)
+        .fetch_optional(connection)
+        .await?;
+    Ok(row.map(Suspension::from))
+}
+
+pub async fn get_live_of_user(
+    connection: &mut PgConnection,
+    user_id: Uuid,
+) -> Result<Option<Suspension>, sqlx::Error> {
+    let row: Option<SuspensionRow> = sqlx::query_as(select!(
+        "WHERE user_id = $1 AND ended_at IS NULL ORDER BY inserted_at DESC LIMIT 1"
+    ))
+    .bind(user_id)
+    .fetch_optional(connection)
+    .await?;
+    Ok(row.map(Suspension::from))
+}
+
+pub async fn insert(
+    connection: &mut PgConnection,
+    suspension: &Suspension,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO accounts_suspensions (id, user_id, email, reason, notes, source, created_by_id, ended_at, ended_by_id, end_notes, inserted_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+    )
+    .bind(suspension.id)
+    .bind(suspension.user_id)
+    .bind(&suspension.email)
+    .bind(&suspension.reason)
+    .bind(&suspension.notes)
+    .bind(&suspension.source)
+    .bind(suspension.created_by_id)
+    .bind(suspension.ended_at)
+    .bind(suspension.ended_by_id)
+    .bind(&suspension.end_notes)
+    .bind(suspension.inserted_at)
+    .bind(suspension.updated_at)
+    .execute(connection)
+    .await?;
+    Ok(())
+}
+
+pub async fn update_ended(
+    connection: &mut PgConnection,
+    suspension: &Suspension,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE accounts_suspensions SET ended_at = $2, ended_by_id = $3, end_notes = $4, updated_at = $5
+         WHERE id = $1",
+    )
+    .bind(suspension.id)
+    .bind(suspension.ended_at)
+    .bind(suspension.ended_by_id)
+    .bind(&suspension.end_notes)
+    .bind(suspension.updated_at)
+    .execute(connection)
+    .await?;
+    Ok(())
+}

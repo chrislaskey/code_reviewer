@@ -1,0 +1,437 @@
+//! Suspensions: staff take a person who abuses the app out of every
+//! community at once, with a record of why, and can undo it, see
+//! `docs/design/suspensions.md`. Suspending soft-deletes the person's
+//! content at the suspension's moment, `user_content::delete_in`, ends
+//! their invites and join requests, and signs them out everywhere; the
+//! account stays, so its email stays taken, and signing in refuses it,
+//! see `accounts::finish_in`. Ending a suspension revives the content
+//! deleted at that moment, `user_content::revive_in`; the 90-day purge
+//! removes it before then. Each suspension is a row of its own, kept
+//! after it ends, so a person's history shows.
+//!
+//! Staff act from the ops pages, holding `ops:suspensions:*:all`, or
+//! from the server's command line, with no actor.
+
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+use uuid::Uuid;
+
+use crate::accounts::user_content::{self, UserContentError};
+use crate::app::users::{self, UserError};
+use crate::data::accounts_suspensions::{
+    self, AcceptedSuspension, SOURCE_STAFF, Suspension, SuspensionInvalid,
+};
+use crate::data::accounts_tokens::{self, Context};
+use crate::data::accounts_users::{self, AccountUser, AccountUserError};
+use crate::data::app_invites;
+use crate::data::app_join_requests;
+use crate::data::app_users::User;
+use crate::database::Transaction;
+use crate::deployment::{Deployment, Role, now};
+use crate::permissions;
+
+/// The most suspensions a list answers.
+pub const LIST_LIMIT: i64 = 200;
+
+/// A suspension to make: whose, and why.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SuspensionNew {
+    pub email: String,
+    /// One of `accounts_suspensions::REASONS`.
+    pub reason: String,
+    #[serde(default)]
+    pub notes: Option<String>,
+}
+
+/// A suspension to end: whose, and why.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SuspensionEnd {
+    pub email: String,
+    #[serde(default)]
+    pub notes: Option<String>,
+}
+
+#[derive(Debug, Error)]
+pub enum SuspensionError {
+    #[error("only the server suspends accounts")]
+    ServerOnly,
+    #[error("Only staff can do this")]
+    PermissionMissing,
+    #[error("No account has the email {email}")]
+    NoAccount { email: String },
+    #[error("This account is suspended already")]
+    AlreadySuspended,
+    #[error("This account is not suspended")]
+    NotSuspended,
+    #[error(transparent)]
+    Invalid(#[from] SuspensionInvalid),
+    #[error(transparent)]
+    AccountUser(#[from] AccountUserError),
+    #[error(transparent)]
+    User(#[from] UserError),
+    #[error(transparent)]
+    UserContent(#[from] UserContentError),
+    /// The remote backend failed, or answered what this error has no
+    /// variant for.
+    #[cfg(feature = "remote-backend")]
+    #[error(transparent)]
+    Backend(#[from] crate::services::backend::BackendError),
+    #[error("database error: {0}")]
+    Database(#[from] sqlx::Error),
+}
+
+/// Suspends the account with the email, as the actor, staff, or from the
+/// command line with none: everything of theirs leaves every community at
+/// this moment, their invites expire, their join requests are cancelled,
+/// and they are signed out everywhere.
+pub async fn create(
+    deployment: &Deployment,
+    actor: Option<&User>,
+    new: &SuspensionNew,
+) -> Result<Suspension, SuspensionError> {
+    if deployment.role != Role::Server {
+        return Err(SuspensionError::ServerOnly);
+    }
+    #[cfg(feature = "remote-backend")]
+    if let Some(backend) = &deployment.remote_backend {
+        let request = serde_json::json!({
+            "actor_id": actor.map(|actor| actor.id),
+            "email": new.email,
+            "reason": new.reason,
+            "notes": new.notes,
+        });
+        return Ok(backend
+            .call("accounts/suspensions/create", &request)
+            .await?);
+    }
+    let mut tx = deployment.begin().await?;
+    crate::data::app_sync_versions::lock(&mut tx).await?;
+    permitted_in(&mut tx, actor, "ops:suspensions:create:all").await?;
+    let (account, user) = account_and_user_in(&mut tx, &new.email).await?;
+    if accounts_suspensions::get_live_of_user(&mut tx, user.id)
+        .await?
+        .is_some()
+    {
+        return Err(SuspensionError::AlreadySuspended);
+    }
+    let at = now();
+    let suspension = AcceptedSuspension::new(Suspension {
+        id: Uuid::now_v7(),
+        user_id: user.id,
+        email: account.email,
+        reason: new.reason.trim().to_string(),
+        notes: new.notes.clone(),
+        source: SOURCE_STAFF.to_string(),
+        created_by_id: actor.map(|actor| actor.id),
+        ended_at: None,
+        ended_by_id: None,
+        end_notes: None,
+        inserted_at: at,
+        updated_at: at,
+    })?;
+    let suspension = accounts_suspensions::create(&mut tx, suspension).await?;
+    user_content::delete_in(&mut tx, &user, at).await?;
+    app_invites::expire_pending_created_by(&mut tx, user.id, at).await?;
+    for request in app_join_requests::list_waiting_of_user(&mut tx, user.id).await? {
+        app_join_requests::update_cancelled(&mut tx, request.id, at).await?;
+    }
+    for context in [
+        Context::Api,
+        Context::Session,
+        Context::SignInCode,
+        Context::SignInConfirm,
+        Context::DeviceCode,
+        Context::DeleteCode,
+    ] {
+        accounts_tokens::delete_of_user(&mut tx, user.id, context).await?;
+    }
+    tx.commit().await?;
+    tracing::warn!(
+        user_id = %user.id,
+        reason = suspension.reason,
+        "account suspended"
+    );
+    Ok(suspension)
+}
+
+/// Ends the live suspension of the account with the email, as the actor,
+/// or from the command line with none: what was deleted with it comes
+/// back, unless the purge removed it. Invites and join requests do not.
+pub async fn end(
+    deployment: &Deployment,
+    actor: Option<&User>,
+    end: &SuspensionEnd,
+) -> Result<Suspension, SuspensionError> {
+    if deployment.role != Role::Server {
+        return Err(SuspensionError::ServerOnly);
+    }
+    #[cfg(feature = "remote-backend")]
+    if let Some(backend) = &deployment.remote_backend {
+        let request = serde_json::json!({
+            "actor_id": actor.map(|actor| actor.id),
+            "email": end.email,
+            "notes": end.notes,
+        });
+        return Ok(backend.call("accounts/suspensions/end", &request).await?);
+    }
+    let mut tx = deployment.begin().await?;
+    crate::data::app_sync_versions::lock(&mut tx).await?;
+    permitted_in(&mut tx, actor, "ops:suspensions:update:all").await?;
+    let (_account, user) = account_and_user_in(&mut tx, &end.email).await?;
+    let Some(live) = accounts_suspensions::get_live_of_user(&mut tx, user.id).await? else {
+        return Err(SuspensionError::NotSuspended);
+    };
+    let at = now();
+    let ended = AcceptedSuspension::new(Suspension {
+        ended_at: Some(at),
+        ended_by_id: actor.map(|actor| actor.id),
+        end_notes: end.notes.clone(),
+        updated_at: at,
+        ..live
+    })?;
+    let ended = accounts_suspensions::update_ended(&mut tx, ended).await?;
+    user_content::revive_in(&mut tx, &user, ended.inserted_at).await?;
+    tx.commit().await?;
+    tracing::warn!(user_id = %user.id, "suspension ended");
+    Ok(ended)
+}
+
+/// The suspensions, newest first, of the email or of everyone, live and
+/// ended, at most `LIST_LIMIT`.
+pub async fn list(
+    deployment: &Deployment,
+    actor: Option<&User>,
+    email: Option<&str>,
+) -> Result<Vec<Suspension>, SuspensionError> {
+    if deployment.role != Role::Server {
+        return Err(SuspensionError::ServerOnly);
+    }
+    #[cfg(feature = "remote-backend")]
+    if let Some(backend) = &deployment.remote_backend {
+        let request = serde_json::json!({
+            "actor_id": actor.map(|actor| actor.id),
+            "email": email,
+        });
+        return Ok(backend.call("accounts/suspensions/list", &request).await?);
+    }
+    let mut tx = deployment.begin().await?;
+    permitted_in(&mut tx, actor, "ops:suspensions:list:all").await?;
+    let email = email.map(accounts_users::checked_email).transpose()?;
+    let filter = match &email {
+        Some(email) => accounts_suspensions::Filter::Email(email),
+        None => accounts_suspensions::Filter::All,
+    };
+    let suspensions = accounts_suspensions::list(&mut tx, filter, LIST_LIMIT).await?;
+    tx.commit().await?;
+    Ok(suspensions)
+}
+
+/// The user's live suspension, if any, in the caller's transaction.
+pub(crate) async fn get_live_in(
+    tx: &mut Transaction,
+    user_id: Uuid,
+) -> Result<Option<Suspension>, sqlx::Error> {
+    accounts_suspensions::get_live_of_user(tx, user_id).await
+}
+
+/// Lets the actor through when they hold the permission; the command
+/// line, with no actor, always.
+async fn permitted_in(
+    tx: &mut Transaction,
+    actor: Option<&User>,
+    permission: &str,
+) -> Result<(), SuspensionError> {
+    let Some(actor) = actor else {
+        return Ok(());
+    };
+    let access = permissions::of_user_in(tx, actor).await?;
+    if permissions::enabled_for_user(&access, permission) {
+        Ok(())
+    } else {
+        Err(SuspensionError::PermissionMissing)
+    }
+}
+
+/// The live account with the email, and its user.
+async fn account_and_user_in(
+    tx: &mut Transaction,
+    email: &str,
+) -> Result<(AccountUser, User), SuspensionError> {
+    let email = accounts_users::checked_email(email)?;
+    let no_account = || SuspensionError::NoAccount {
+        email: email.clone(),
+    };
+    let account = accounts_users::get_by_email(tx, &email)
+        .await?
+        .ok_or_else(no_account)?;
+    let user = users::get_in(tx, account.id)
+        .await?
+        .ok_or_else(no_account)?;
+    Ok((account, user))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::accounts::{self, AccountError};
+    use crate::app::communities::{self, CommunityNew};
+    use crate::app::{join_requests, memberships};
+    use crate::data::app_communities::JOIN_POLICY_REQUEST;
+    use crate::database::with_each_database;
+
+    const PASSWORD: &str = crate::accounts::tests::PASSWORD;
+
+    async fn signed_up(server: &Deployment, email: &str) -> User {
+        let account = accounts::users::create(server, email, PASSWORD)
+            .await
+            .expect("an account");
+        let mut tx = server.begin().await.expect("begin");
+        let user = users::get_in(&mut tx, account.id)
+            .await
+            .expect("read")
+            .expect("its user");
+        tx.commit().await.expect("commit");
+        user
+    }
+
+    fn new(email: &str) -> SuspensionNew {
+        SuspensionNew {
+            email: email.to_string(),
+            reason: "flooding".to_string(),
+            notes: Some(" invites, again and again ".to_string()),
+        }
+    }
+
+    fn end_of(email: &str) -> SuspensionEnd {
+        SuspensionEnd {
+            email: email.to_string(),
+            notes: Some("a mistake".to_string()),
+        }
+    }
+
+    #[tokio::test]
+    async fn suspensions_take_a_person_out_and_end_brings_them_back() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let alice = signed_up(&server, "alice@example.com").await;
+            let bob = signed_up(&server, "bob@example.com").await;
+            let shared = communities::create(&server, &bob, &CommunityNew::public_open("Shared"))
+                .await
+                .expect("shared");
+            memberships::create(&server, &alice, shared.id)
+                .await
+                .expect("joined");
+            let asking = CommunityNew {
+                join_policy: JOIN_POLICY_REQUEST.to_string(),
+                ..CommunityNew::public_open("Asking")
+            };
+            let asking = communities::create(&server, &bob, &asking)
+                .await
+                .expect("asking");
+            let request = join_requests::create(&server, &alice, asking.id)
+                .await
+                .expect("asked");
+            let session = accounts::sign_in_with_password(&server, "alice@example.com", PASSWORD)
+                .await
+                .expect("signed in");
+            let before = memberships::list_mine(&server, &alice)
+                .await
+                .expect("listed");
+            assert_eq!(before.len(), 2, "her own community and shared");
+
+            let suspension = create(&server, None, &new("Alice@Example.com"))
+                .await
+                .expect("suspended");
+            assert_eq!(suspension.email, "alice@example.com");
+            assert_eq!(
+                suspension.notes.as_deref(),
+                Some("invites, again and again")
+            );
+            let mine = memberships::list_mine(&server, &alice)
+                .await
+                .expect("listed");
+            assert!(mine.is_empty(), "out of every community");
+            assert!(
+                users::get_by_token(&server, &session.token).await.is_err(),
+                "signed out everywhere"
+            );
+            let mut tx = server.begin().await.expect("begin");
+            let request = app_join_requests::get(&mut tx, request.id)
+                .await
+                .expect("read")
+                .expect("kept");
+            tx.commit().await.expect("commit");
+            assert!(request.cancelled_at.is_some(), "the request is cancelled");
+            let error = accounts::sign_in_with_password(&server, "alice@example.com", PASSWORD)
+                .await
+                .expect_err("refused");
+            assert!(matches!(error, AccountError::Suspended));
+            let error = create(&server, None, &new("alice@example.com"))
+                .await
+                .expect_err("once");
+            assert!(matches!(error, SuspensionError::AlreadySuspended));
+
+            let ended = end(&server, None, &end_of("alice@example.com"))
+                .await
+                .expect("ended");
+            assert!(ended.ended_at.is_some());
+            assert_eq!(ended.end_notes.as_deref(), Some("a mistake"));
+            let mine = memberships::list_mine(&server, &alice)
+                .await
+                .expect("listed");
+            let roles = |memberships: &[crate::data::app_users_communities::Membership]| {
+                memberships
+                    .iter()
+                    .map(|membership| (membership.community_id, membership.role.clone()))
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(roles(&mine), roles(&before), "back in both, as she was");
+            accounts::sign_in_with_password(&server, "alice@example.com", PASSWORD)
+                .await
+                .expect("signs in again");
+            let error = end(&server, None, &end_of("alice@example.com"))
+                .await
+                .expect_err("nothing live");
+            assert!(matches!(error, SuspensionError::NotSuspended));
+            let history = list(&server, None, Some("alice@example.com"))
+                .await
+                .expect("listed");
+            assert_eq!(history.len(), 1);
+            assert_eq!(list(&server, None, None).await.expect("listed").len(), 1);
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn suspensions_need_staff_and_a_known_reason() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let alice = signed_up(&server, "alice@example.com").await;
+            signed_up(&server, "bob@example.com").await;
+            let error = create(&server, Some(&alice), &new("bob@example.com"))
+                .await
+                .expect_err("not staff");
+            assert!(matches!(error, SuspensionError::PermissionMissing));
+            crate::accounts::user_roles::create(&server, "alice@example.com", "ops_staff")
+                .await
+                .expect("staff");
+            let unknown = SuspensionNew {
+                reason: "boredom".to_string(),
+                ..new("bob@example.com")
+            };
+            let error = create(&server, Some(&alice), &unknown)
+                .await
+                .expect_err("no such reason");
+            assert!(matches!(error, SuspensionError::Invalid(_)));
+            let suspension = create(&server, Some(&alice), &new("bob@example.com"))
+                .await
+                .expect("suspended by staff");
+            assert_eq!(suspension.created_by_id, Some(alice.id));
+            let error = create(&server, None, &new("nobody@example.com"))
+                .await
+                .expect_err("no account");
+            assert!(matches!(error, SuspensionError::NoAccount { .. }));
+        })
+        .await;
+    }
+}

@@ -49,7 +49,13 @@ async fn ops_answers_staff_with_its_api_its_pages_and_its_files() {
     assert_eq!(body["user_id"], json!(role.user_id));
     assert_eq!(
         body["permissions"],
-        json!(["app:posts:delete:all", "ops:app:get"])
+        json!([
+            "app:posts:delete:all",
+            "ops:app:get",
+            "ops:suspensions:create:all",
+            "ops:suspensions:list:all",
+            "ops:suspensions:update:all"
+        ])
     );
     let (_, me) = get(&router, "/api/users/current").await;
     assert_eq!(me["permissions"], body["permissions"]);

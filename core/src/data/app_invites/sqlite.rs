@@ -209,3 +209,20 @@ pub async fn update_declined(
         .await?;
     Ok(())
 }
+
+pub async fn expire_pending_created_by(
+    connection: &mut SqliteConnection,
+    user_id: Uuid,
+    now: DateTime<Utc>,
+) -> Result<u64, sqlx::Error> {
+    let done = sqlx::query(
+        "UPDATE app_invites SET expires_at = $2, updated_at = $2
+         WHERE created_by_id = $1 AND expires_at > $2
+           AND accepted_at IS NULL AND declined_at IS NULL",
+    )
+    .bind(user_id.hyphenated())
+    .bind(now)
+    .execute(connection)
+    .await?;
+    Ok(done.rows_affected())
+}

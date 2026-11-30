@@ -51,6 +51,7 @@ pub mod stripe_events;
 pub mod stripe_reconcile;
 #[cfg(feature = "stripe")]
 pub mod subscriptions;
+pub mod suspensions;
 pub mod trial_users;
 pub mod user_content;
 pub mod user_product_grants;
@@ -147,6 +148,8 @@ pub enum AccountError {
     NotATrial,
     #[error("Trials are full right now; sign up instead")]
     TrialsFull,
+    #[error("This account is suspended")]
+    Suspended,
     #[error("no account has the email {email}")]
     NoAccount { email: String },
     #[error(transparent)]
@@ -1024,6 +1027,10 @@ async fn finish_in(
     user: &User,
     finish: Finish<'_>,
 ) -> Result<String, AccountError> {
+    // Refused only once they proved who they are, so it tells nobody else
+    if suspensions::get_live_in(tx, user.id).await?.is_some() {
+        return Err(AccountError::Suspended);
+    }
     Ok(match finish {
         Finish::Session => accounts_tokens::create(tx, user.id, Context::Session).await?,
         Finish::Device { challenge } => {

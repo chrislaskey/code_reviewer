@@ -19,6 +19,7 @@ pub mod accounts_purchases;
 pub mod accounts_stripe_events;
 #[cfg(feature = "stripe")]
 pub mod accounts_subscriptions;
+pub mod accounts_suspensions;
 pub mod accounts_tokens;
 pub mod accounts_users;
 pub mod accounts_users_product_grants;

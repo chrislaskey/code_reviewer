@@ -199,6 +199,32 @@ async fn accounts_sign_in_of_a_new_email_the_code_and_the_last_step_then_sign_ou
 }
 
 #[tokio::test]
+async fn accounts_a_suspended_account_is_refused_with_its_code() {
+    let router = test_router().await;
+    app_core::accounts::users::create(&router.deployment, "dana@example.com", PASSWORD)
+        .await
+        .expect("an account");
+    let new = app_core::accounts::suspensions::SuspensionNew {
+        email: "dana@example.com".to_string(),
+        reason: "spam".to_string(),
+        notes: None,
+    };
+    app_core::accounts::suspensions::create(&router.deployment, None, &new)
+        .await
+        .expect("suspended");
+    let (status, body) = send_as(
+        &router.router,
+        None,
+        Method::POST,
+        "/api/accounts/sign-in/password",
+        Some(json!({ "email": "dana@example.com", "password": PASSWORD })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(body["code"], json!("account_suspended"));
+}
+
+#[tokio::test]
 async fn accounts_password_tries_are_limited_per_address_and_the_code_still_works() {
     let router = test_router().await;
     for _ in 0..rate_limits::PASSWORD_TRIES_PER_ADDRESS {

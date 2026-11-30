@@ -133,6 +133,16 @@ pub(crate) async fn create(
     Ok(invite)
 }
 
+/// Expires the invites the user sent not yet answered, whose codes
+/// then stop working; how many.
+pub(crate) async fn expire_pending_created_by(
+    tx: &mut Transaction,
+    user_id: Uuid,
+    now: DateTime<Utc>,
+) -> Result<u64, sqlx::Error> {
+    query!(tx, expire_pending_created_by(user_id, now))
+}
+
 /// Marks the invite as being accepted by the user.
 pub(crate) async fn update_accepted_by(
     tx: &mut Transaction,

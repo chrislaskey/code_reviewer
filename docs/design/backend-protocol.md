@@ -32,7 +32,7 @@ them `501 not_implemented`.
 | --- | --- |
 | 400 | `invalid` (with `fields`), `invalid_continuation` |
 | 401 | `unauthorized` (a wrong service token), `unknown_token` |
-| 403 | `not_a_member`, `grant_missing`, `permission_missing` |
+| 403 | `not_a_member`, `grant_missing`, `permission_missing`, `account_suspended` |
 | 404 | `not_found` |
 | 409 | `exists`, `full`, `last_admin` |
 | 410 | `account_deleted` |
@@ -207,6 +207,12 @@ its five attempts again. The old code no longer matches. Rust sends the
 mail.
 
 **`accounts/sign_out`** (sample). `{"token": "…"} → {}`. Forgets the token.
+
+**`accounts/suspensions/create`**, **`accounts/suspensions/end`**,
+**`accounts/suspensions/list`**. As `accounts::suspensions` does, see
+`suspensions.md`, with `"actor_id"` null from the command line. While a
+suspension is live, each sign-in step that finishes one answers `403
+account_suspended`. Not in the sample.
 
 **`notifications/create`** (sample).
 `{"kind": "sign_in_code", "channel": "email", "recipient": "…", "actor_id": "…" | null, "subject_id": "…" | null}

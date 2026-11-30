@@ -1,6 +1,7 @@
 # Suspensions
 
-**Status: agreed in discussion 2026-11-30. Step 1 built 2026-11-30.**
+**Status: agreed in discussion 2026-11-30. Steps 1 and 2 built
+2026-11-30.**
 See "Build order".
 
 Staff suspend a person who abuses the app, such as one flooding others
@@ -98,9 +99,9 @@ frees the email, ends a Stripe plan.
 
 | Layer | Names |
 | --- | --- |
-| Core | `accounts::user_content::{delete_in, revive_in}`; `accounts::suspensions::{create, end, list, get_live}` |
+| Core | `accounts::user_content::{delete_in, revive_in}`; `accounts::suspensions::{create, end, list}`, each with an actor, none from the command line |
 | Data | `data::accounts_suspensions` |
-| Command line | `app_web accounts users suspend <email> --reason <reason> [--notes <text>]`, `app_web accounts users unsuspend <email> [--notes <text>]`, `app_web accounts suspensions list [<email>]` |
+| Command line | `app_web accounts users suspend <email> <reason> [<notes>]`, `app_web accounts users unsuspend <email> [<notes>]`, `app_web accounts suspensions list [<email>]` |
 | API | `GET /api/ops/suspensions`, `POST /api/ops/suspensions`, `PUT /api/ops/suspensions/:id/end`; `GET /api/ops/notifications` |
 | Permissions | `ops:suspensions:list:all`, `ops:suspensions:create:all`, `ops:suspensions:update:all`, `ops:notifications:list:all` |
 | Pages | `OpsSuspensionsIndexPage`, `OpsSuspensionsNewPage`, `OpsNotificationsIndexPage` |
@@ -113,7 +114,7 @@ frees the email, ends a Stripe plan.
    account delete through it. Fixes the comments a deleted account
    left behind. Built 2026-11-30.
 2. **Suspensions.** The table, `suspensions::create` and `end`, the
-   sign-in refusal, and the command line.
+   sign-in refusal, and the command line. Built 2026-11-30.
 3. **Ops pages.** Suspensions listed, made and lifted, and the
    notifications log, for staff.
 

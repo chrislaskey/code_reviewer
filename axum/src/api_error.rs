@@ -447,6 +447,12 @@ impl From<AccountError> for ApiError {
             AccountError::NoAccount { .. } => StatusCode::NOT_FOUND,
             AccountError::TrialsFull => StatusCode::SERVICE_UNAVAILABLE,
             AccountError::LimitReached(_) => StatusCode::TOO_MANY_REQUESTS,
+            AccountError::Suspended => {
+                return ApiError {
+                    code: Some("account_suspended"),
+                    ..ApiError::new(StatusCode::FORBIDDEN, error.to_string())
+                };
+            }
             AccountError::Credential(
                 CredentialError::PasswordTooShort | CredentialError::PasswordTooLong,
             ) => StatusCode::UNPROCESSABLE_ENTITY,

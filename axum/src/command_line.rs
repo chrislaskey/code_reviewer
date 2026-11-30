@@ -2,6 +2,7 @@
 //! server, one module per command.
 
 pub mod accounts_products;
+pub mod accounts_suspensions;
 pub mod accounts_users;
 pub mod accounts_users_roles;
 pub mod jobs;
@@ -20,6 +21,7 @@ pub async fn run(
     match words.as_slice() {
         ["jobs", rest @ ..] => jobs::run(deployment, rest).await,
         ["accounts", "products", rest @ ..] => accounts_products::run(deployment, stripe, rest).await,
+        ["accounts", "suspensions", rest @ ..] => accounts_suspensions::run(deployment, rest).await,
         ["accounts", "users", "roles", rest @ ..] => {
             accounts_users_roles::run(deployment, rest).await
         }
@@ -28,6 +30,8 @@ pub async fn run(
         _ => Err(
             "commands: jobs run, jobs run <name>, accounts products sync, accounts users create <email>, \
              accounts users password <email>, accounts users delete <email>, \
+             accounts users suspend <email> <reason> [<notes>], accounts users unsuspend <email> [<notes>], \
+             accounts suspensions list [<email>], \
              accounts users roles create <email> <role>, accounts users roles delete <email> <role>, \
              sync feed renew"
                 .to_string(),

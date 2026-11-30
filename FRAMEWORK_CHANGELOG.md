@@ -18,6 +18,32 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: suspensions
+
+Commits: this one. See `docs/design/suspensions.md`, step 2.
+
+- **What changed**.
+  - A migration inserts `accounts_suspensions`: one row per suspension,
+    with its reason, notes, who made it and who ended it.
+  - `accounts::suspensions::create`, `end` and `list`. Suspending
+    soft-deletes the person's content through `user_content`, expires
+    their invites, cancels their join requests and deletes their
+    tokens. Ending it revives the content.
+  - Signing in refuses a suspended account once it proved who it is:
+    403 with `"code": "account_suspended"`.
+  - `ops_staff` holds `ops:suspensions:create:all`, `list:all` and
+    `update:all`.
+  - The command line: `accounts users suspend <email> <reason>
+    [<notes>]`, `accounts users unsuspend <email> [<notes>]` and
+    `accounts suspensions list [<email>]`.
+- **What an app does**.
+  - **Required**, for an app that changed `ops_staff` in
+    `core/permissions.toml`: keep the three new permissions in it.
+  - **Required**, for an app on a remote backend of its own: answer
+    `accounts/suspensions/*`, and refuse a suspended account's sign-in.
+  - Optional: a table of the app's whose rows a person owns implements
+    `delete_of_user` and `revive_of_user`, so a suspension takes them.
+
 ## 2026-11-30: one soft delete of a person's content
 
 Commits: this one. See `docs/design/suspensions.md`, step 1.
