@@ -14,7 +14,7 @@ use thiserror::Error;
 use url::Url;
 
 use crate::app::identity::APP_IDENTIFIER;
-use crate::servers::settings::ServerSettings;
+use crate::app::server_settings::ServerSettings;
 use crate::sync::PROTOCOL_VERSION;
 
 /// The name no server may have: `/api/servers/current` is the server

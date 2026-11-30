@@ -17,7 +17,7 @@ use std::net::{IpAddr, Ipv4Addr};
 use std::path::PathBuf;
 
 use app_core::app::identity::APP_NAME;
-use app_core::servers::settings::ServerSettings;
+use app_core::app::server_settings::ServerSettings;
 use app_core::servers::{ListedServers, ServerDescription, ServerName};
 
 const DEFAULT_HOST: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
@@ -123,7 +123,7 @@ pub fn server_description(settings: &ServerSettings) -> Result<ServerDescription
 
 /// What this server offers, see `app_core::servers::settings`:
 /// `SERVER_SETTINGS`, a JSON document of known keys,
-/// `{"features": {"accounts_sign_up": false}}`; the defaults when
+/// `{"accounts_sign_up": false}`; the defaults when
 /// unset. An unknown key or a wrong type stops the server at start.
 pub fn server_settings() -> Result<ServerSettings, String> {
     let json = env::var("SERVER_SETTINGS").unwrap_or_default();

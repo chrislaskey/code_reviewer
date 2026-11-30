@@ -6,7 +6,7 @@
      takes its place. A visitor sees Home only; staff on the web see Ops,
      another entry, which the router leaves to the browser (`target`).
      The open tab is the one whose path the page's starts with. An app
-     whose required feature is disabled (APP_PAGES_REQUIRED_FEATURES) has
+     whose required setting is false (APP_PAGES_REQUIRED_SETTINGS) has
      no tab, nor has Communities on a server with a single community. -->
 <script>
   import { t } from "ttag";
@@ -26,7 +26,7 @@
   } from "../routes.js";
   import { currentUser } from "../current_user.svelte.js";
   import { currentServer, currentServerHasSingleCommunity, currentServerLoad } from "../current_server.svelte.js";
-  import { APP_PAGES_REQUIRED_FEATURES } from "../pages.js";
+  import { APP_PAGES_REQUIRED_SETTINGS } from "../pages.js";
 
   /** @typedef {{ id: string, label: string, icon: string, href: string, target?: string }} Link */
 
@@ -36,9 +36,9 @@
   /** @param {Link} link */
   function linkEnabled({ id, href }) {
     if (id === "communities") return !currentServerHasSingleCommunity();
-    const feature = APP_PAGES_REQUIRED_FEATURES[href];
-    const features = /** @type {Record<string, boolean> | undefined} */ (currentServer.value?.settings.features);
-    return !feature || (features?.[feature] ?? true);
+    const setting = APP_PAGES_REQUIRED_SETTINGS[href];
+    const settings = /** @type {Record<string, unknown> | undefined} */ (currentServer.value?.settings);
+    return !setting || (settings?.[setting] ?? true);
   }
 
   /** @type {Link[]} */

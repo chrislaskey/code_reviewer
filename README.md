@@ -194,7 +194,7 @@ curl -H "Authorization: Bearer <token>" localhost:4000/api/posts
 ```
 
 A server only known people reach can sign in by password alone:
-`SERVER_SETTINGS='{"features": {"accounts_sign_up": false, "accounts_sign_in_code": false}}'`,
+`SERVER_SETTINGS='{"accounts_sign_up": false, "accounts_sign_in_code": false}'`,
 each account made on the server with `cargo run -p app_web -- accounts
 users create <email>`, which asks for its password, given a new one
 with `accounts users password <email>` and deleted with `accounts users
@@ -203,7 +203,7 @@ delete <email>`; see `docs/design/accounts-sign-in.md`.
 none (`.env.example`). A server that sells nothing adds
 `"accounts_purchasing": false`, and one without support or a forum
 `"support": false` or `"forum": false`, and one whose people never see
-communities `"communities": "single"` beside `"features"`, see
+communities `"communities": "single"`, see
 `docs/design/multi-server.md`.
 
 What was left out, changing the email and the rest of the Phoenix flow, is

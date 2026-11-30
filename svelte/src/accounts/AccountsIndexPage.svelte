@@ -62,7 +62,7 @@
   let error = $state("");
   currentServerLoad().catch(() => {});
   /** Whether the server takes new sign-ups, as its settings say. */
-  let signUpEnabled = $derived(currentServer.value?.settings.features.accounts_sign_up ?? true);
+  let signUpEnabled = $derived(currentServer.value?.settings.accounts_sign_up ?? true);
   let signUpOrSignIn = $derived(signUpEnabled ? t`Sign up or log in` : t`Log in`);
 
   async function load() {

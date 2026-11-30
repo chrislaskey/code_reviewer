@@ -440,10 +440,7 @@ async fn accounts_trial_makes_a_user_whose_cookie_lasts_two_days_and_who_signs_u
 async fn accounts_sign_in_makes_no_account_and_trials_are_refused_when_the_settings_turn_sign_ups_off()
  {
     let closed = ServerSettings {
-        features: app_core::app::features::Features {
-            accounts_sign_up: false,
-            ..app_core::app::features::Features::default()
-        },
+        accounts_sign_up: false,
         ..ServerSettings::default()
     };
     let router = test_router_with(TrialUsersMax(2), false, closed).await;
@@ -476,11 +473,8 @@ async fn accounts_sign_in_makes_no_account_and_trials_are_refused_when_the_setti
 async fn accounts_sign_in_codes_are_refused_and_a_password_signs_in_when_the_settings_turn_codes_off()
  {
     let password_only = ServerSettings {
-        features: app_core::app::features::Features {
-            accounts_sign_up: false,
-            accounts_sign_in_code: false,
-            ..app_core::app::features::Features::default()
-        },
+        accounts_sign_up: false,
+        accounts_sign_in_code: false,
         ..ServerSettings::default()
     };
     let router = test_router_with(TrialUsersMax(2), false, password_only).await;
@@ -1044,10 +1038,7 @@ async fn stripe_webhooks_create_is_not_found_without_a_secret() {
 #[tokio::test]
 async fn accounts_purchasing_routes_are_refused_when_the_settings_turn_purchasing_off() {
     let selling_nothing = ServerSettings {
-        features: app_core::app::features::Features {
-            accounts_purchasing: false,
-            ..app_core::app::features::Features::default()
-        },
+        accounts_purchasing: false,
         ..ServerSettings::default()
     };
     let router = test_router_with(TrialUsersMax(2), false, selling_nothing).await;

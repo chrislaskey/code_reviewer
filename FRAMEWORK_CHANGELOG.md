@@ -18,6 +18,31 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-29: server settings flattened
+
+Commits: this one. See "Server settings" in `docs/design/permissions.md`
+and `docs/design/multi-server.md`.
+
+- **What changed**.
+  - `ServerSettings` is the seam `core/src/app/server_settings.rs`,
+    with every key at the top level: `{"accounts_sign_up": false}`, not
+    `{"features": {"accounts_sign_up": false}}`. `Communities` moved
+    there too.
+  - `core/src/app/features.rs` and `Features` are gone.
+    `servers::settings` keeps the reading, the version and
+    `SettingsDocument`.
+  - The pages read `currentServer.value.settings.accounts_sign_up`.
+    `APP_PAGES_REQUIRED_FEATURES` is `APP_PAGES_REQUIRED_SETTINGS`.
+- **What an app does**.
+  - **Required**: move the app's own keys from `Features` into
+    `ServerSettings` and its `Default`, and delete
+    `core/src/app/features.rs`. Read them as `settings.key`, in Rust and
+    in the pages.
+  - **Required**: rewrite `SERVER_SETTINGS` wherever it is set, in
+    `.env` and in each deployment's secrets, with the keys of
+    `features` at the top level. The server refuses to start with a
+    `features` key.
+
 ## 2026-11-29: backfills keyed by grant
 
 Commits: this one. See "Audience and grants" in `docs/design/sync-modes.md`.

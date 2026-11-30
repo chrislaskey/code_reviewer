@@ -226,8 +226,10 @@ Data and permissions stay separate until the last layer:
 
 ## Server settings
 
-`Features` becomes part of `ServerSettings` itself. Its keys move to the
-top level, next to `communities`, and `app::features` goes away:
+Built 2026-11-29. `ServerSettings` is the seam
+`core/src/app/server_settings.rs`, with every key at the top level.
+`app::features` is gone, and `servers::settings` keeps the reading and
+the version:
 
 ```json
 { "accounts_sign_up": false, "forum": true, "communities": "single" }
@@ -327,7 +329,8 @@ Leaving and account deletion follow the same rule:
 
 Each step is small, and each mirrors the change in core_elixir.
 
-1. **Server settings.** Flatten `features` into `ServerSettings` and
+1. **Server settings.** Built 2026-11-29. Flatten `features` into
+   `ServerSettings`, which moves to the seam `app::server_settings`, and
    remove `app::features`. No schema change.
 2. **Permissions and community roles.** Add `core/permissions.toml`,
    the `permissions` module and `Access`. The creator of a community

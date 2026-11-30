@@ -17,7 +17,8 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 use app_core::accounts::Session;
-use app_core::servers::settings::{ServerSettings, SettingsDocument};
+use app_core::app::server_settings::ServerSettings;
+use app_core::servers::settings::SettingsDocument;
 use app_core::services::storage::Storage;
 
 use app_core::deployment::Deployment;

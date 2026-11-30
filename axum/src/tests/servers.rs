@@ -31,10 +31,7 @@ async fn servers_current_get_describes_the_server_to_anyone() {
 #[tokio::test]
 async fn servers_settings_get_answers_the_settings_with_their_version_to_anyone() {
     let closed = ServerSettings {
-        features: app_core::app::features::Features {
-            accounts_sign_up: false,
-            ..app_core::app::features::Features::default()
-        },
+        accounts_sign_up: false,
         ..ServerSettings::default()
     };
     let router = test_router_with(TrialUsersMax(2), false, closed.clone()).await;
@@ -49,13 +46,11 @@ async fn servers_settings_get_answers_the_settings_with_their_version_to_anyone(
         json!({
             "settings_version": closed.version(),
             "settings": {
-                "features": {
-                    "accounts_sign_up": false,
-                    "accounts_sign_in_code": true,
-                    "accounts_purchasing": true,
-                    "support": true,
-                    "forum": true,
-                },
+                "accounts_sign_up": false,
+                "accounts_sign_in_code": true,
+                "accounts_purchasing": true,
+                "support": true,
+                "forum": true,
                 "communities": "multiple",
             },
         })

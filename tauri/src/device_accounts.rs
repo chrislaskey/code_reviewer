@@ -33,6 +33,7 @@ use uuid::fmt::Hyphenated;
 use app_core::accounts::{self, AccountError, Session};
 use app_core::app::last_visited_page;
 use app_core::app::local_users::{self, LocalUserError, MergeTargetCommunity, Moved};
+use app_core::app::server_settings::Communities;
 use app_core::app::users::{self, UserError};
 use app_core::data::app_users::User;
 use app_core::data::device_settings::DeviceSettingsError;
@@ -40,7 +41,6 @@ use app_core::database::{Database, DatabaseError};
 use app_core::deployment::{Deployment, FileStore, Role, now};
 use app_core::device_settings;
 use app_core::servers::ServerError;
-use app_core::servers::settings::Communities;
 use app_core::services::web_server::{Http, Transport, WebServer};
 use app_core::sync::{self, SyncError};
 
@@ -1866,14 +1866,11 @@ mod tests {
 
     #[tokio::test]
     async fn device_accounts_a_kept_server_names_its_accounts_and_keeps_purchases_off() {
-        use app_core::app::features::Features;
-        use app_core::servers::settings::{ServerSettings, SettingsDocument};
+        use app_core::app::server_settings::ServerSettings;
+        use app_core::servers::settings::SettingsDocument;
         use servers::{Listing, ServerChecked};
         let closed = ServerSettings {
-            features: Features {
-                accounts_sign_up: false,
-                ..Features::default()
-            },
+            accounts_sign_up: false,
             ..ServerSettings::default()
         };
         let directory = tempfile::tempdir().expect("a directory");

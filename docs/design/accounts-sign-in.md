@@ -22,7 +22,7 @@ For a server only known people reach, such as one on a tailnet that
 runs code for its users: nobody signs up, an operator makes each
 account, and nobody signs in by email.
 
-- **The setting**: `features.accounts_sign_in_code`, true by default.
+- **The setting**: `accounts_sign_in_code`, true by default.
   Off, `POST /api/accounts/sign-in`, `/api/accounts/code` and
   `/api/accounts/code/resend` answer 403, "This server signs in with a
   password only", and mail nothing; `/api/accounts/sign-in/password`

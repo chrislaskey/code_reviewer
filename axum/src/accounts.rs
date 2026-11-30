@@ -16,11 +16,11 @@
 //! `rate_limits`. A
 //! sign-in from a trial user's browser may be theirs signing up, see
 //! `trial_users`. A server whose settings disable sign-ups,
-//! `features.accounts_sign_up`, makes no account for a new email,
+//! `accounts_sign_up`, makes no account for a new email,
 //! `sign_up_enabled`; one that disables codes,
-//! `features.accounts_sign_in_code`, signs in by password alone,
+//! `accounts_sign_in_code`, signs in by password alone,
 //! `sign_in_code_enabled`; one that disables purchasing,
-//! `features.accounts_purchasing`, refuses every route that buys,
+//! `accounts_purchasing`, refuses every route that buys,
 //! `purchasing_enabled`. The accounts app's other routes are its
 //! submodules, each at the path of the core module it calls.
 
@@ -100,7 +100,7 @@ pub struct DeviceCodeExchange {
 /// Whether sign-ups are enabled, trial users included; a 403 when the
 /// server's settings disable them.
 pub(crate) fn sign_up_enabled(document: &SettingsDocument) -> Result<(), ApiError> {
-    if document.settings.features.accounts_sign_up {
+    if document.settings.accounts_sign_up {
         Ok(())
     } else {
         Err(ApiError::new(
@@ -113,7 +113,7 @@ pub(crate) fn sign_up_enabled(document: &SettingsDocument) -> Result<(), ApiErro
 /// Whether signing in with an emailed code is enabled; a 403 when the
 /// server's settings allow a password only.
 pub(crate) fn sign_in_code_enabled(document: &SettingsDocument) -> Result<(), ApiError> {
-    if document.settings.features.accounts_sign_in_code {
+    if document.settings.accounts_sign_in_code {
         Ok(())
     } else {
         Err(ApiError::new(
@@ -130,7 +130,7 @@ pub(crate) async fn purchasing_enabled(
     request: Request,
     next: Next,
 ) -> Response {
-    if document.settings.features.accounts_purchasing {
+    if document.settings.accounts_purchasing {
         next.run(request).await
     } else {
         ApiError::new(StatusCode::FORBIDDEN, "This server sells nothing").into_response()

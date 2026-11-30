@@ -9,8 +9,8 @@
 // or a page's code does not load, the page says so above it rather than
 // going nowhere, as an error flash message (flash_messages.svelte.js),
 // and a navigation closes the flash messages shown before it. The template's own pages are
-// listed here, the app's in pages.js. A page whose required feature is
-// disabled on the server (APP_PAGES_REQUIRED_FEATURES) redirects to Home,
+// listed here, the app's in pages.js. A page whose required setting is
+// false on the server (APP_PAGES_REQUIRED_SETTINGS) redirects to Home,
 // as do the communities pages on a server with a single community. In the
 // app, each page loaded is kept as the active account's last visited page,
 // which a switch back to that account opens; the device's own pages, such
@@ -18,7 +18,7 @@
 import { Navigation, createRouter } from "sv-router";
 import { t } from "ttag";
 import AppLayout from "./layouts/AppLayout.svelte";
-import { APP_PAGES, APP_PAGES_REQUIRED_FEATURES } from "./pages.js";
+import { APP_PAGES, APP_PAGES_REQUIRED_SETTINGS } from "./pages.js";
 import { hasDeviceAccounts, lastVisitedPageUpdate } from "./core/index.js";
 import { currentServerHasSingleCommunity, currentServerLoad } from "./current_server.svelte.js";
 import { currentUserLoad } from "./current_user.svelte.js";
@@ -77,8 +77,8 @@ const { navigate, route } = createRouter({
         return;
       }
       if (!user) throw navigateToUrl(hasDeviceAccounts ? accountsIndexUrl() : accountsSignInUrl());
-      const feature = featureRequiredByPath(pathname);
-      if (feature && !(await featureEnabled(feature))) throw navigateToUrl(homeUrl());
+      const setting = settingRequiredByPath(pathname);
+      if (setting && !(await settingEnabled(setting))) throw navigateToUrl(homeUrl());
       if (isCommunitiesPath(pathname)) {
         await currentServerLoad().catch(() => {});
         if (currentServerHasSingleCommunity()) throw navigateToUrl(homeUrl());
@@ -120,24 +120,24 @@ const { navigate, route } = createRouter({
 });
 
 /**
- * The server feature the page at a path needs, if any.
+ * The server setting the page at a path needs, if any.
  * @param {string} pathname
  * @returns {string | undefined}
  */
-function featureRequiredByPath(pathname) {
-  const path = Object.keys(APP_PAGES_REQUIRED_FEATURES).find((path) => pathname === path || pathname.startsWith(`${path}/`));
-  return path && APP_PAGES_REQUIRED_FEATURES[path];
+function settingRequiredByPath(pathname) {
+  const path = Object.keys(APP_PAGES_REQUIRED_SETTINGS).find((path) => pathname === path || pathname.startsWith(`${path}/`));
+  return path && APP_PAGES_REQUIRED_SETTINGS[path];
 }
 
 /**
- * Whether a feature is enabled on the current server; when its settings
+ * Whether a setting is true on the current server; when its settings
  * cannot be read, true, and the server refuses what is disabled.
- * @param {string} feature
+ * @param {string} setting
  */
-async function featureEnabled(feature) {
+async function settingEnabled(setting) {
   try {
     const server = await currentServerLoad();
-    return /** @type {Record<string, boolean>} */ (server.settings.features)[feature] ?? true;
+    return /** @type {Record<string, unknown>} */ (server.settings)[setting] ?? true;
   } catch {
     return true;
   }

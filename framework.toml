@@ -177,9 +177,9 @@ seams = [
     "core/src/app/online_tables.rs",
     "core/src/app/jobs.rs",
     "core/src/app/server_tasks.rs",
+    "core/src/app/server_settings.rs",
     "core/src/app/server_state.rs",
     "core/src/services.rs",
-    "core/src/app/features.rs",
     "core/src/app/locales.rs",
 
     "axum/src/app.rs",

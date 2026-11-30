@@ -18,8 +18,9 @@ use uuid::Uuid;
 use uuid::fmt::Hyphenated;
 
 use app_core::app::identity::APP_NAME;
+use app_core::app::server_settings::ServerSettings;
 use app_core::deployment::now;
-use app_core::servers::settings::{ServerSettings, SettingsDocument};
+use app_core::servers::settings::SettingsDocument;
 use app_core::servers::{self, ListedServer, ServerName};
 use app_core::services::web_server::Http;
 use app_core::sync::SyncError;
