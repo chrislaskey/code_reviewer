@@ -88,6 +88,56 @@ pub async fn list_live(
     Ok(rows.into_iter().map(Community::from).collect())
 }
 
+/// The communities the user sees whose names contain `$2` in any case,
+/// only those they are a live member of when `$3`, not deleted: how many
+/// in all, and `limit` of them from `offset`, by name.
+macro_rules! searched {
+    () => {
+        concat!(
+            "deleted_at IS NULL AND ",
+            crate::helpers::search::name_contains_sqlite!("name", "$2"),
+            " AND (NOT $3 OR id IN (SELECT community_id FROM app_users_communities
+                                    WHERE user_id = $1 AND deleted_at IS NULL)) AND ",
+            visible_to!()
+        )
+    };
+}
+
+pub async fn search_visible(
+    connection: &mut SqliteConnection,
+    user_id: Uuid,
+    name: &str,
+    only_member_of: bool,
+    offset: i64,
+    limit: i64,
+) -> Result<(u64, Vec<Community>), sqlx::Error> {
+    let (total,): (i64,) = sqlx::query_as(concat!(
+        "SELECT COUNT(*) FROM app_communities WHERE ",
+        searched!()
+    ))
+    .bind(user_id.hyphenated())
+    .bind(name)
+    .bind(only_member_of)
+    .fetch_one(&mut *connection)
+    .await?;
+    let rows: Vec<CommunityRow> = sqlx::query_as(select!(
+        "WHERE ",
+        searched!(),
+        " ORDER BY name, id LIMIT $4 OFFSET $5"
+    ))
+    .bind(user_id.hyphenated())
+    .bind(name)
+    .bind(only_member_of)
+    .bind(limit)
+    .bind(offset)
+    .fetch_all(connection)
+    .await?;
+    Ok((
+        u64::try_from(total).unwrap_or_default(),
+        rows.into_iter().map(Community::from).collect(),
+    ))
+}
+
 /// The rows with the ids, deleted or not.
 pub async fn list_by_ids(
     connection: &mut SqliteConnection,

@@ -7,6 +7,7 @@
 <script>
   import { t } from "ttag";
   import { communitiesList, currentCommunityUpdate, onSynced } from "../core/index.js";
+  import { MAX_LIMIT } from "../paged_search.svelte.js";
   import { errorMessageOf } from "../error_message.js";
   import { currentCommunity, currentCommunityLoad } from "../current_community.svelte.js";
   import { communitiesIndexUrl } from "../routes.js";
@@ -36,7 +37,7 @@
     dialog?.showModal();
     if (!matchMedia("(pointer: coarse)").matches) filterInput?.focus();
     try {
-      mine = (await communitiesList()).rows.filter(({ membership }) => membership !== null).map(({ community }) => community);
+      mine = (await communitiesList({ membership: "mine", limit: MAX_LIMIT })).rows.map(({ community }) => community);
     } catch (problem) {
       error = errorMessageOf(problem);
     }

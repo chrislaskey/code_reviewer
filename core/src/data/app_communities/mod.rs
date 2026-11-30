@@ -136,6 +136,23 @@ pub async fn list(tx: &mut Transaction, user_id: Uuid) -> Result<Vec<Community>,
     query!(tx, list_live(user_id))
 }
 
+/// The live communities the user sees whose names contain `name` in any
+/// case, only those they are a live member of when `only_member_of`: how
+/// many in all, and `limit` of them from `offset`, by name and ID.
+pub async fn search(
+    tx: &mut Transaction,
+    user_id: Uuid,
+    name: &str,
+    only_member_of: bool,
+    offset: i64,
+    limit: i64,
+) -> Result<(u64, Vec<Community>), sqlx::Error> {
+    query!(
+        tx,
+        search_visible(user_id, name, only_member_of, offset, limit)
+    )
+}
+
 /// Gets a live community visible to this user: public or theirs, and
 /// apart from trials, as `list` sees it.
 pub async fn get(

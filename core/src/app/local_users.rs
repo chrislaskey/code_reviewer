@@ -426,7 +426,9 @@ mod tests {
                 Err(UserError::LocalUser)
             ));
 
-            let communities = communities::list(&device, &local).await.expect("listed");
+            let communities = communities::list_all(&device, &local)
+                .await
+                .expect("listed");
             assert_eq!(communities.len(), 1);
             assert_eq!(communities[0].community.name, "Alice's Laptop");
             assert!(communities[0].membership.is_some());
@@ -467,7 +469,9 @@ mod tests {
         let local = create(&device, Uuid::now_v7(), &new_name(), "  ")
             .await
             .expect("a local user");
-        let communities = communities::list(&device, &local).await.expect("listed");
+        let communities = communities::list_all(&device, &local)
+            .await
+            .expect("listed");
         assert_eq!(
             communities[0].community.name,
             COMMUNITY_NAME_WITHOUT_A_DEVICE_NAME
@@ -484,7 +488,7 @@ mod tests {
     }
 
     async fn made_by(device: &Deployment, local: &User) -> Made {
-        let first = communities::list(device, local).await.expect("listed")[0]
+        let first = communities::list_all(device, local).await.expect("listed")[0]
             .community
             .id;
         let in_community = test_notes::create(device, local, "in the laptop's", Some(first))
@@ -514,7 +518,7 @@ mod tests {
     }
 
     async fn names_of_communities(deployment: &Deployment, user: &User) -> Vec<String> {
-        communities::list(deployment, user)
+        communities::list_all(deployment, user)
             .await
             .expect("listed")
             .into_iter()
@@ -600,8 +604,12 @@ mod tests {
 
             assert_eq!(notes_of(&device, &alice).await, on_server);
             assert_eq!(
-                communities::list(&device, &alice).await.expect("listed"),
-                communities::list(&server, &alice).await.expect("listed"),
+                communities::list_all(&device, &alice)
+                    .await
+                    .expect("listed"),
+                communities::list_all(&server, &alice)
+                    .await
+                    .expect("listed"),
                 "the device matches the server"
             );
             moved_forget(&device).await.expect("forgotten");
@@ -664,14 +672,16 @@ mod tests {
                 accounts::tests::signed_up_for_a_device(&server, "alice@example.com").await;
             let alice = session.user.clone();
             let merge_target = MergeTargetCommunity::oldest_membership(
-                communities::list(&server, &alice).await.expect("listed"),
+                communities::list_all(&server, &alice)
+                    .await
+                    .expect("listed"),
             )
             .expect("her sign-up's community");
             assert_eq!(merge_target.community.name, "Personal");
 
             let (device, local) = device_with_a_local_user().await;
             let made = made_by(&device, &local).await;
-            let garden = communities::list(&device, &local)
+            let garden = communities::list_all(&device, &local)
                 .await
                 .expect("listed")
                 .into_iter()
@@ -717,8 +727,12 @@ mod tests {
                 notes_of(&server, &alice).await
             );
             assert_eq!(
-                communities::list(&device, &alice).await.expect("listed"),
-                communities::list(&server, &alice).await.expect("listed"),
+                communities::list_all(&device, &alice)
+                    .await
+                    .expect("listed"),
+                communities::list_all(&server, &alice)
+                    .await
+                    .expect("listed"),
                 "the device matches the server"
             );
         })

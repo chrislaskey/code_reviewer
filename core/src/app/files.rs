@@ -3279,7 +3279,9 @@ pub(crate) mod tests {
                 crate::accounts::tests::signed_up_for_a_device(&server, "alice@example.com").await;
             let alice = session.user.clone();
             let merge_target = crate::app::local_users::MergeTargetCommunity::oldest_membership(
-                communities::list(&server, &alice).await.expect("listed"),
+                communities::list_all(&server, &alice)
+                    .await
+                    .expect("listed"),
             )
             .expect("her sign-up's community");
             let (device, local, _folder) = device_with_a_local_user().await;

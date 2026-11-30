@@ -80,7 +80,7 @@ mod tests {
                 .expect("signed in");
             assert_eq!(session.user.id, account.id);
             assert_eq!(session.user.name, "dana");
-            let listed = communities::list(&server, &session.user)
+            let listed = communities::list_all(&server, &session.user)
                 .await
                 .expect("listed");
             assert_eq!(listed.len(), 1);

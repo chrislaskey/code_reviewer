@@ -41,7 +41,7 @@ Inside the Tauri app each is a command of the same name
 | `postsCreate(body, communityIds)` | `POST /api/posts` with `{"body": "...", "community_ids": [...]}`, 201 |
 | `postsUpdate(id, body, communityIds)` | `PUT /api/posts/:id` with the same |
 | `postsDelete(id)` | `DELETE /api/posts/:id`, 204 |
-| `communitiesList()` | `GET /api/communities`, `{rows, permitted_ids}`: each with the user's membership or null |
+| `communitiesList({name, membership, offset, limit})` | `GET /api/communities?name=&membership=all\|mine&offset=&limit=`, `{total, rows, permitted_ids}`: a page by name, each with the user's membership or null, see `docs/design/search.md` |
 | `communitiesGet(id)` | `GET /api/communities/:id`, `{row, permitted_ids}`, with the user's membership or null |
 | `communitiesCreate({name, visibility, join_policy})` | `POST /api/communities` with the same, 201, the maker its admin; public and open unless chosen |
 | `communitiesUpdate(id, {name, visibility, join_policy})` | `PUT /api/communities/:id` with the fields to change; an admin only, else 403; going private removes it from non-members' devices |

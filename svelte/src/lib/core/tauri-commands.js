@@ -542,9 +542,14 @@ export function filesContentUrl(id) {
   return convertFileSrc(id, "files");
 }
 
-/** Every community, each with the user's membership when they are in it: `{rows, permitted_ids}`. */
-export function communitiesList() {
-  return invoke("communities_list");
+/**
+ * The communities the user sees that pass the filter, by name, each with
+ * the user's membership when they are in it: `{total, rows, permitted_ids}`,
+ * see docs/design/search.md.
+ * @param {{name?: string, membership?: "all" | "mine", offset?: number, limit: number}} filter at most 500 at once
+ */
+export function communitiesList(filter) {
+  return invoke("communities_list", { filter });
 }
 
 /** One community, `{row: {community, membership}, permitted_ids}`. @param {string} id */

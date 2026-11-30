@@ -1314,7 +1314,9 @@ pub(crate) mod tests {
             let server = Deployment::new(database, Role::Server);
             let session = user_with_token_and_first_community(&server, "alice@example.com").await;
             let (alice, token) = (session.user, session.token);
-            let on_server = communities::list(&server, &alice).await.expect("listed");
+            let on_server = communities::list_all(&server, &alice)
+                .await
+                .expect("listed");
             assert_eq!(on_server.len(), 1);
             assert_eq!(
                 on_server[0].community.name,
@@ -1324,7 +1326,7 @@ pub(crate) mod tests {
 
             let a = device_of(&alice, &token).await;
             sync(&a, &server).await;
-            let on_device = communities::list(&a, &alice).await.expect("listed");
+            let on_device = communities::list_all(&a, &alice).await.expect("listed");
             assert_eq!(on_device, on_server);
         })
         .await;
@@ -2494,7 +2496,9 @@ pub(crate) mod tests {
             let report = sync(&b, &server).await;
             assert_eq!(report.backfilled, 0);
             assert!(bodies(&b, &bob).await.is_empty());
-            let listed = communities::list(&b, &bob).await.expect("the communities");
+            let listed = communities::list_all(&b, &bob)
+                .await
+                .expect("the communities");
             assert_eq!(listed[0].community.name, "Gardening");
             assert!(listed[0].membership.is_none());
 
@@ -2518,7 +2522,9 @@ pub(crate) mod tests {
                 .expect("pulled with the note");
             tx.commit().await.expect("committed");
             assert_eq!(owner.name, "alice");
-            let listed = communities::list(&b, &bob).await.expect("the communities");
+            let listed = communities::list_all(&b, &bob)
+                .await
+                .expect("the communities");
             assert!(listed[0].membership.is_some());
 
             let report = sync(&b, &server).await;
@@ -2566,7 +2572,7 @@ pub(crate) mod tests {
             assert_eq!(report.pruned, 1);
             assert!(bodies(&b, &bob).await.is_empty());
             assert!(
-                communities::list(&b, &bob)
+                communities::list_all(&b, &bob)
                     .await
                     .expect("the communities")
                     .is_empty()

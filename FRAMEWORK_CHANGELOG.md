@@ -18,6 +18,34 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: searching communities
+
+Commits: this one. See `docs/design/search.md`, step 2.
+
+- **What changed**.
+  - `communities::list` takes a `CommunityFilter { name, membership,
+    offset, limit }`, `membership` `all` or `mine`, and answers
+    `Found<CommunityAndMembership>`, by name. `GET /api/communities`
+    takes them as query parameters, `limit` required, and answers
+    `{total, rows, permitted_ids}`, `permissions::ListedFound`; so does
+    the `communities_list` command, and `communitiesList(filter)`.
+  - The communities index searches by name, and All and My communities
+    are part of the query. The header's community menu and the post and
+    file forms ask for the person's own communities, `membership:
+    "mine"`.
+  - The backend protocol's `communities/list` takes the filter and
+    answers `{total, rows}`; the Elixir sample does.
+  - A device's merge of a local user into a single-community account
+    reads the server's communities as `{rows}`, which it read as a list
+    before and failed on.
+- **What an app does**.
+  - **Required**, where the app calls them: pass a filter to
+    `communities::list` and `communitiesList`, with a `limit`, and read
+    `rows`. A page that wants the person's own communities asks for
+    `membership: "mine"` rather than filtering them itself.
+  - **Required**, with a remote backend of the app's own: answer
+    `communities/list` with the filter.
+
 ## 2026-11-30: what every search shares
 
 Commits: this one. See `docs/design/search.md`, step 1.

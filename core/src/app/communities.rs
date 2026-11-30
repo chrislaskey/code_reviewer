@@ -32,6 +32,7 @@ use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::field_errors::FieldErrors;
 use crate::helpers::json;
+use crate::helpers::search::{self, Found};
 use crate::permissions::{self, PermittedIds};
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
@@ -90,6 +91,30 @@ fn visibility_public() -> String {
 
 fn join_policy_open() -> String {
     JOIN_POLICY_OPEN.to_string()
+}
+
+/// Which communities a search finds, see `list`: those whose names
+/// contain `name`, in any case, all of them or only the user's own, a
+/// page of `limit` from `offset`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CommunityFilter {
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub membership: MembershipFilter,
+    #[serde(default)]
+    pub offset: u32,
+    pub limit: u32,
+}
+
+/// Whether a search finds every community the user sees, or only those
+/// they are a live member of.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MembershipFilter {
+    #[default]
+    All,
+    Mine,
 }
 
 /// What an admin changes of a community: each field given, the others
@@ -175,23 +200,58 @@ impl From<serde_json::Error> for CommunityError {
     }
 }
 
-/// Every community the user sees, by name, each with their membership
-/// when they are in it: all of them but a trial user's, which only
-/// that trial user sees, see `trial_users`.
+/// The communities the user sees that pass the filter, a page of them by
+/// name, each with their membership when they are in it, and how many
+/// pass in all, see `docs/design/search.md`. A trial user's only that
+/// trial user sees, see `trial_users`.
 pub async fn list(
     deployment: &Deployment,
     user: &User,
-) -> Result<Vec<CommunityAndMembership>, CommunityError> {
+    filter: &CommunityFilter,
+) -> Result<Found<CommunityAndMembership>, CommunityError> {
+    search::checked_limit(filter.limit)?;
     #[cfg(feature = "remote-backend")]
     if let Some(backend) = &deployment.remote_backend {
-        let request = json!({ "actor_id": user.id });
+        let request = json!({ "actor_id": user.id, "filter": filter });
         return Ok(backend.call("communities/list", &request).await?);
     }
     let mut tx = deployment.begin().await?;
-    let communities = app_communities::list(&mut tx, user.id).await?;
-    let memberships =
-        app_users_communities::list(&mut tx, app_users_communities::Filter::User(user.id)).await?;
+    let (total, communities) = app_communities::search(
+        &mut tx,
+        user.id,
+        &filter.name,
+        filter.membership == MembershipFilter::Mine,
+        i64::from(filter.offset),
+        i64::from(filter.limit),
+    )
+    .await?;
+    let rows = with_memberships(&mut tx, user, communities).await?;
     tx.commit().await?;
+    Ok(Found { total, rows })
+}
+
+/// Every community the user sees, by name, each with their membership
+/// when they are in it, for a test.
+#[cfg(test)]
+pub(crate) async fn list_all(
+    deployment: &Deployment,
+    user: &User,
+) -> Result<Vec<CommunityAndMembership>, CommunityError> {
+    let mut tx = deployment.begin().await?;
+    let communities = app_communities::list(&mut tx, user.id).await?;
+    let rows = with_memberships(&mut tx, user, communities).await?;
+    tx.commit().await?;
+    Ok(rows)
+}
+
+/// The communities, each with the user's membership when they are in it.
+async fn with_memberships(
+    tx: &mut Transaction,
+    user: &User,
+    communities: Vec<Community>,
+) -> Result<Vec<CommunityAndMembership>, CommunityError> {
+    let memberships =
+        app_users_communities::list(tx, app_users_communities::Filter::User(user.id)).await?;
     Ok(communities
         .into_iter()
         .map(|community| CommunityAndMembership {
@@ -1009,14 +1069,14 @@ mod tests {
             assert_eq!(gardening.name, "Gardening");
             assert_eq!(gardening.version, 1);
 
-            let alices = list(&deployment, &alice).await.expect("the list");
+            let alices = list_all(&deployment, &alice).await.expect("the list");
             assert_eq!(alices.len(), 1);
             assert_eq!(alices[0].community, gardening);
             let membership = alices[0].membership.as_ref().expect("joined");
             assert_eq!(membership.user_id, alice.id);
             assert_eq!(membership.role, app_users_communities::ROLE_ADMIN);
 
-            let bobs = list(&deployment, &bob).await.expect("the list");
+            let bobs = list_all(&deployment, &bob).await.expect("the list");
             assert_eq!(bobs[0].community, gardening);
             assert!(bobs[0].membership.is_none());
 
@@ -1072,10 +1132,15 @@ mod tests {
                 .expect("a community");
             assert_eq!(hidden.visibility, app_communities::VISIBILITY_PRIVATE);
 
-            let alices = list(&deployment, &alice).await.expect("the list");
+            let alices = list_all(&deployment, &alice).await.expect("the list");
             assert_eq!(alices.len(), 1);
             assert!(get(&deployment, &alice, hidden.id).await.is_ok());
-            assert!(list(&deployment, &bob).await.expect("the list").is_empty());
+            assert!(
+                list_all(&deployment, &bob)
+                    .await
+                    .expect("the list")
+                    .is_empty()
+            );
             let error = get(&deployment, &bob, hidden.id).await.expect_err("hidden");
             assert!(matches!(error, CommunityError::NotFound { .. }));
 
@@ -1248,6 +1313,127 @@ mod tests {
                 .map(|row| serde_json::from_value(row.row.clone()).expect("a community"))
                 .expect("sent");
             assert_eq!(theirs.name, "Gardening", "a member sees it whole");
+        })
+        .await;
+    }
+
+    fn names(found: &Found<CommunityAndMembership>) -> Vec<&str> {
+        found
+            .rows
+            .iter()
+            .map(|row| row.community.name.as_str())
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn communities_list_finds_names_in_any_case_a_page_at_a_time() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let alice = user(&deployment, "alice@example.com").await;
+            let bob = user(&deployment, "bob@example.com").await;
+            for name in [
+                "Garden Share",
+                "Rose Gardeners",
+                "Chess",
+                "100% Garden",
+                "Tea_Room",
+            ] {
+                create(&deployment, &alice, &CommunityNew::public_open(name))
+                    .await
+                    .expect("a community");
+            }
+            create(
+                &deployment,
+                &alice,
+                &CommunityNew::private_invite("Secret Garden"),
+            )
+            .await
+            .expect("a community");
+
+            let garden = CommunityFilter {
+                name: "GARDEN".to_string(),
+                limit: 2,
+                ..CommunityFilter::default()
+            };
+            let first = list(&deployment, &bob, &garden).await.expect("found");
+            assert_eq!(first.total, 3, "the private one is alice's alone");
+            assert_eq!(names(&first), ["100% Garden", "Garden Share"]);
+            let second = list(
+                &deployment,
+                &bob,
+                &CommunityFilter {
+                    offset: 2,
+                    ..garden.clone()
+                },
+            )
+            .await
+            .expect("found");
+            assert_eq!(names(&second), ["Rose Gardeners"]);
+
+            for (typed, found) in [("%", vec!["100% Garden"]), ("_", vec!["Tea_Room"])] {
+                let filter = CommunityFilter {
+                    name: typed.to_string(),
+                    limit: 10,
+                    ..CommunityFilter::default()
+                };
+                let listed = list(&deployment, &bob, &filter).await.expect("found");
+                assert_eq!(names(&listed), found, "{typed} is itself");
+            }
+
+            let alices = list(
+                &deployment,
+                &alice,
+                &CommunityFilter {
+                    name: "garden".to_string(),
+                    limit: 10,
+                    ..CommunityFilter::default()
+                },
+            )
+            .await
+            .expect("found");
+            assert_eq!(alices.total, 4, "her private one too");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn communities_list_keeps_to_the_users_own_when_asked() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let alice = user(&deployment, "alice@example.com").await;
+            let bob = user(&deployment, "bob@example.com").await;
+            let chess = create(&deployment, &alice, &CommunityNew::public_open("Chess"))
+                .await
+                .expect("a community");
+            create(&deployment, &alice, &CommunityNew::public_open("Garden"))
+                .await
+                .expect("a community");
+            memberships::create(&deployment, &bob, chess.id)
+                .await
+                .expect("joined");
+
+            let mine = CommunityFilter {
+                membership: MembershipFilter::Mine,
+                limit: 10,
+                ..CommunityFilter::default()
+            };
+            let found = list(&deployment, &bob, &mine).await.expect("found");
+            assert_eq!(names(&found), ["Chess"]);
+            assert!(found.rows[0].membership.is_some());
+            let all = CommunityFilter {
+                limit: 10,
+                ..CommunityFilter::default()
+            };
+            let found = list(&deployment, &bob, &all).await.expect("found");
+            assert_eq!(names(&found), ["Chess", "Garden"]);
+            assert!(found.rows[1].membership.is_none());
+
+            let too_many = CommunityFilter {
+                limit: search::MAX_LIMIT + 1,
+                ..CommunityFilter::default()
+            };
+            let error = list(&deployment, &bob, &too_many).await.expect_err("over");
+            assert!(matches!(error, CommunityError::Invalid(_)), "{error}");
         })
         .await;
     }
@@ -1464,7 +1650,12 @@ mod tests {
                 .await
                 .expect_err("gone");
             assert!(matches!(error, CommunityError::NotFound { .. }));
-            assert!(list(&deployment, &alice).await.expect("none").is_empty());
+            assert!(
+                list_all(&deployment, &alice)
+                    .await
+                    .expect("none")
+                    .is_empty()
+            );
             for member in [&alice, &bob] {
                 assert!(
                     test_notes::list(&deployment, member)

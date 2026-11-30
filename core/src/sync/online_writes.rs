@@ -152,7 +152,7 @@ mod tests {
                 listed.into_iter().map(|row| row.community.name).collect()
             };
             assert!(
-                names(communities::list(&b, &bob).await.expect("listed"))
+                names(communities::list_all(&b, &bob).await.expect("listed"))
                     .contains(&"Gardening".to_string())
             );
 
@@ -172,7 +172,7 @@ mod tests {
             sync(&b, &server).await;
             sync(&c, &server).await;
             assert!(
-                !names(communities::list(&b, &bob).await.expect("listed"))
+                !names(communities::list_all(&b, &bob).await.expect("listed"))
                     .contains(&"Gardening".to_string()),
                 "gone from bob's device"
             );
@@ -183,7 +183,7 @@ mod tests {
             );
             tx.commit().await.expect("commit");
             assert!(
-                names(communities::list(&c, &carol).await.expect("listed"))
+                names(communities::list_all(&c, &carol).await.expect("listed"))
                     .contains(&"Gardening".to_string())
             );
 
@@ -197,7 +197,7 @@ mod tests {
                 .expect("made public");
             sync(&b, &server).await;
             assert!(
-                names(communities::list(&b, &bob).await.expect("listed"))
+                names(communities::list_all(&b, &bob).await.expect("listed"))
                     .contains(&"Gardening".to_string()),
                 "back on bob's device"
             );

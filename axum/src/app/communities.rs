@@ -3,26 +3,33 @@
 //! may act on beside them, see `app_core::permissions`.
 
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use uuid::Uuid;
 
-use app_core::app::communities::{self, CommunityAndMembership, CommunityNew, CommunityUpdate};
+use app_core::app::communities::{
+    self, CommunityAndMembership, CommunityFilter, CommunityNew, CommunityUpdate,
+};
 use app_core::data::app_communities::Community;
 use app_core::deployment::Deployment;
-use app_core::permissions::{Listed, Shown};
+use app_core::permissions::{ListedFound, Shown};
 
 use crate::api_error::ApiError;
 use crate::user_auth::CurrentUser;
 
+/// `GET /api/communities?name=…&membership=all|mine&offset=…&limit=…`:
+/// a page of the communities the user sees that pass the filter, how
+/// many pass in all, and which the user may act on.
 pub async fn list(
     State(deployment): State<Deployment>,
     CurrentUser(user): CurrentUser,
-) -> Result<Json<Listed<CommunityAndMembership>>, ApiError> {
-    let rows = communities::list(&deployment, &user).await?;
-    let permitted_ids = communities::permitted_ids(&rows);
-    Ok(Json(Listed {
-        rows,
+    Query(filter): Query<CommunityFilter>,
+) -> Result<Json<ListedFound<CommunityAndMembership>>, ApiError> {
+    let found = communities::list(&deployment, &user, &filter).await?;
+    let permitted_ids = communities::permitted_ids(&found.rows);
+    Ok(Json(ListedFound {
+        total: found.total,
+        rows: found.rows,
         permitted_ids,
     }))
 }

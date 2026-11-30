@@ -473,14 +473,20 @@ impl Http {
         self.send(reqwest::Method::GET, None, path, &()).await
     }
 
-    /// Every community the token's user sees on the server, with their
-    /// membership when they are in it, `/api/communities`.
-    pub async fn communities_list(
+    /// The communities the token's user is a member of on the server,
+    /// each with their membership, `/api/communities?membership=mine`.
+    pub async fn communities_list_mine(
         &self,
         token: &str,
     ) -> Result<Vec<CommunityAndMembership>, SyncError> {
-        self.send(reqwest::Method::GET, Some(token), "/api/communities", &())
-            .await
+        let path = format!(
+            "/api/communities?membership=mine&limit={}",
+            crate::helpers::search::MAX_LIMIT
+        );
+        let found: crate::permissions::ListedFound<CommunityAndMembership> = self
+            .send(reqwest::Method::GET, Some(token), &path, &())
+            .await?;
+        Ok(found.rows)
     }
 
     /// The server this server lists by the name at the origin, or none,

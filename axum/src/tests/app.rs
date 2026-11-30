@@ -136,7 +136,7 @@ async fn communities_create_join_leave_and_a_post_in_one() {
     assert_eq!(status, StatusCode::CREATED);
     let community_id = community["id"].as_str().unwrap().to_string();
 
-    let (status, listed) = get(&router, "/api/communities").await;
+    let (status, listed) = get(&router, "/api/communities?limit=500").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(listed["rows"][0]["community"], community);
     assert_eq!(listed["rows"][0]["membership"]["role"], json!("admin"));
@@ -166,7 +166,7 @@ async fn communities_create_join_leave_and_a_post_in_one() {
     let path = format!("/api/communities/{community_id}/membership");
     let (status, _) = send(&router, Method::DELETE, &path, None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let (_, listed) = get(&router, "/api/communities").await;
+    let (_, listed) = get(&router, "/api/communities?limit=500").await;
     assert_eq!(listed["rows"][0]["membership"], Value::Null);
     let (_, shown) = get(
         &router,
@@ -361,7 +361,7 @@ async fn communities_show_update_and_delete() {
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (status, _) = get(&router, &path).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    let (_, listed) = get(&router, "/api/communities").await;
+    let (_, listed) = get(&router, "/api/communities?limit=500").await;
     assert_eq!(
         listed["rows"].as_array().unwrap().len(),
         1,
@@ -426,7 +426,7 @@ async fn memberships_update_keeps_the_last_admin_and_refuses_an_unknown_role() {
 #[tokio::test]
 async fn posts_communities_delete_takes_the_post_out_of_the_community() {
     let router = test_router().await;
-    let (_, communities) = get(&router, "/api/communities").await;
+    let (_, communities) = get(&router, "/api/communities?limit=500").await;
     let community_id = communities["rows"][0]["community"]["id"].clone();
     let (_, created) = send(
         &router,
@@ -593,7 +593,7 @@ async fn files_upload_create_show_rename_and_delete() {
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(upload["uploaded"], json!(false));
     let id = upload["id"].as_str().expect("an id").to_string();
-    let (_, communities) = get(&router, "/api/communities").await;
+    let (_, communities) = get(&router, "/api/communities?limit=500").await;
     let community_id = communities["rows"][0]["community"]["id"].clone();
     let new = json!({
         "id": id,
@@ -711,7 +711,7 @@ async fn files_upload_create_show_rename_and_delete() {
 #[tokio::test]
 async fn files_create_with_content_answers_it_from_both_content_routes() {
     let router = test_router().await;
-    let (_, communities) = get(&router, "/api/communities").await;
+    let (_, communities) = get(&router, "/api/communities?limit=500").await;
     let community_id = communities["rows"][0]["community"]["id"].clone();
     let new = json!({
         "id": "01900000-0000-7000-8000-0000000000e1",
@@ -1077,4 +1077,29 @@ async fn join_requests_create_and_approve_make_a_member() {
     )
     .await;
     assert_eq!(mine, json!([]));
+}
+
+#[tokio::test]
+async fn communities_list_searches_by_name_and_membership_a_page_at_a_time() {
+    let router = test_router().await;
+    for name in ["Gardening", "Garden Share", "Chess"] {
+        let (status, _) = send(
+            &router,
+            Method::POST,
+            "/api/communities",
+            Some(json!({ "name": name })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
+    }
+    let (status, found) = get(&router, "/api/communities?name=GARD&limit=1").await;
+    assert_eq!(status, StatusCode::OK, "{found}");
+    assert_eq!(found["total"], json!(2));
+    assert_eq!(found["rows"][0]["community"]["name"], json!("Garden Share"));
+    assert!(found["permitted_ids"]["update"].is_array());
+
+    let (_, mine) = get(&router, "/api/communities?membership=mine&limit=10").await;
+    assert_eq!(mine["total"], json!(4), "the three and Personal");
+    let (status, _) = get(&router, "/api/communities?limit=501").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }

@@ -622,7 +622,7 @@ async fn trial_users_are_refused_past_their_writes_and_see_only_their_communitie
         &router.router,
         Some(&trial.token),
         Method::GET,
-        "/api/communities",
+        "/api/communities?limit=500",
         None,
     )
     .await;

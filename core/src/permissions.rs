@@ -183,6 +183,16 @@ pub struct Listed<Row> {
     pub permitted_ids: PermittedIds,
 }
 
+/// A page of a search as a page shows it, see `docs/design/search.md`:
+/// how many rows pass in all, the page of them, and which the person may
+/// act on.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ListedFound<Row> {
+    pub total: u64,
+    pub rows: Vec<Row>,
+    pub permitted_ids: PermittedIds,
+}
+
 /// One row as a page shows it, and whether the person may act on it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Shown<Row> {

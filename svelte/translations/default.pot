@@ -13,53 +13,53 @@ msgstr ""
 msgid "Nothing here yet."
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:137
+#: src/quick-picker/QuickPickerPage.svelte:130
 msgid "Search images by name…"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:150
+#: src/quick-picker/QuickPickerPage.svelte:143
 msgid "No images have that in their name"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:150
+#: src/quick-picker/QuickPickerPage.svelte:143
 msgid "No images yet"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:154
+#: src/quick-picker/QuickPickerPage.svelte:147
 msgid "allow Accessibility access"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:155
+#: src/quick-picker/QuickPickerPage.svelte:148
 #, javascript-format
 msgid "Copies only: ${ accessibilityButton } to paste."
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:157
+#: src/quick-picker/QuickPickerPage.svelte:150
 msgid "select"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:158
+#: src/quick-picker/QuickPickerPage.svelte:151
 msgid "paste"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:159
-#: src/quick-picker/QuickPickerPage.svelte:165
+#: src/quick-picker/QuickPickerPage.svelte:152
+#: src/quick-picker/QuickPickerPage.svelte:158
 msgid "close"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:160
+#: src/quick-picker/QuickPickerPage.svelte:153
 msgid "Log in to Starter Pack to pick from your images."
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:162
+#: src/quick-picker/QuickPickerPage.svelte:155
 msgid "Open Starter Pack"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:164
+#: src/quick-picker/QuickPickerPage.svelte:157
 msgid "open"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:82
+#: src/quick-picker/QuickPickerPage.svelte:75
 msgid "Copying…"
 msgstr ""
 
@@ -113,11 +113,11 @@ msgid "Save picture"
 msgstr ""
 
 #: src/posts/PostsShowPage.svelte:44
-#: src/posts/components/PostsForm.svelte:47
+#: src/posts/components/PostsForm.svelte:48
 msgid "Post"
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:112
+#: src/files/FilesIndexPage.svelte:94
 #: src/files/FilesShowPage.svelte:66
 #: src/posts/PostsIndexPage.svelte:20
 #: src/posts/PostsShowPage.svelte:48
@@ -194,12 +194,12 @@ msgstr ""
 msgid "Back to the post"
 msgstr ""
 
-#: src/posts/components/PostsForm.svelte:48
+#: src/posts/components/PostsForm.svelte:49
 msgid "What's on your mind?"
 msgstr ""
 
-#: src/files/components/FilesCommunitiesField.svelte:39
-#: src/posts/components/PostsForm.svelte:49
+#: src/files/components/FilesCommunitiesField.svelte:40
+#: src/posts/components/PostsForm.svelte:50
 msgid "In"
 msgstr ""
 
@@ -395,37 +395,37 @@ msgid "Work offline"
 msgstr ""
 
 #: src/lib/components/Dialog.svelte:18
-#: src/lib/layouts/CurrentCommunityMenu.svelte:64
+#: src/lib/layouts/CurrentCommunityMenu.svelte:65
 #: src/lib/layouts/FlashMessages.svelte:10
 #: src/lib/layouts/FlashMessages.svelte:11
 msgid "Close"
 msgstr ""
 
-#: src/lib/layouts/CurrentCommunityMenu.svelte:62
+#: src/lib/layouts/CurrentCommunityMenu.svelte:63
 msgid "No community"
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:27
+#: src/communities/CommunitiesIndexPage.svelte:46
 #: src/lib/layouts/AppNav.svelte:41
-#: src/lib/layouts/CurrentCommunityMenu.svelte:63
+#: src/lib/layouts/CurrentCommunityMenu.svelte:64
 msgid "Communities"
 msgstr ""
 
-#: src/lib/layouts/CurrentCommunityMenu.svelte:67
 #: src/lib/layouts/CurrentCommunityMenu.svelte:68
+#: src/lib/layouts/CurrentCommunityMenu.svelte:69
 msgid "Filter communities"
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:37
-#: src/lib/layouts/CurrentCommunityMenu.svelte:74
+#: src/communities/CommunitiesIndexPage.svelte:60
+#: src/lib/layouts/CurrentCommunityMenu.svelte:75
 msgid "You are not in a community yet."
 msgstr ""
 
-#: src/lib/layouts/CurrentCommunityMenu.svelte:74
+#: src/lib/layouts/CurrentCommunityMenu.svelte:75
 msgid "No community matches."
 msgstr ""
 
-#: src/lib/layouts/CurrentCommunityMenu.svelte:77
+#: src/lib/layouts/CurrentCommunityMenu.svelte:78
 msgid "Join / Manage Communities"
 msgstr ""
 
@@ -460,7 +460,7 @@ msgstr ""
 msgid "Home"
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:89
+#: src/files/FilesIndexPage.svelte:71
 #: src/files/FilesNewPage.svelte:334
 #: src/lib/layouts/AppNav.svelte:40
 #. * @type {Link[]} 
@@ -552,15 +552,15 @@ msgstr ""
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:894
+#: src/lib/core/http-api.js:900
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:898
+#: src/lib/core/http-api.js:904
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:902
+#: src/lib/core/http-api.js:908
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
@@ -684,7 +684,7 @@ msgid_plural "A list holds ${ maxFiles } files; ${ leftOut } were left out."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/files/FilesIndexPage.svelte:91
+#: src/files/FilesIndexPage.svelte:73
 #: src/files/FilesNewPage.svelte:327
 msgid "New files"
 msgstr ""
@@ -751,45 +751,46 @@ msgstr ""
 msgid "Grid"
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:93
+#: src/files/FilesIndexPage.svelte:75
 msgid "No files yet."
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:95
-#: src/files/FilesIndexPage.svelte:96
+#: src/files/FilesIndexPage.svelte:77
+#: src/files/FilesIndexPage.svelte:78
 msgid "Search by name"
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:102
+#: src/files/FilesIndexPage.svelte:84
 msgid "No files have that in their name."
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:114
+#: src/files/FilesIndexPage.svelte:96
 #: src/files/components/FilesGrid.svelte:23
 msgid "Waiting to upload"
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:115
+#: src/files/FilesIndexPage.svelte:97
 #: src/files/components/FilesGrid.svelte:24
 msgid "Not saved on the server"
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:117
+#: src/communities/CommunitiesIndexPage.svelte:71
+#: src/files/FilesIndexPage.svelte:99
 msgid "Show more"
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:118
+#: src/files/FilesIndexPage.svelte:100
 #, javascript-format
 msgid "${ cache.count } file kept on this device, ${ cachedSize }."
 msgid_plural "${ cache.count } files kept on this device, ${ cachedSize }."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/files/FilesIndexPage.svelte:123
+#: src/files/FilesIndexPage.svelte:105
 msgid "Removing them frees the space; each is fetched again when it is next shown."
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:126
+#: src/files/FilesIndexPage.svelte:108
 msgid "Remove cached files"
 msgstr ""
 
@@ -939,7 +940,7 @@ msgstr ""
 msgid "Editing or deleting a community needs a connection."
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:29
+#: src/communities/CommunitiesIndexPage.svelte:48
 #: src/communities/CommunitiesNewPage.svelte:34
 msgid "New community"
 msgstr ""
@@ -948,23 +949,32 @@ msgstr ""
 msgid "Create"
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:18
+#: src/communities/CommunitiesIndexPage.svelte:19
 msgid "All"
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:19
+#: src/communities/CommunitiesIndexPage.svelte:20
 msgid "My communities"
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:32
+#: src/communities/CommunitiesIndexPage.svelte:51
 msgid "No communities yet."
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:40
+#: src/communities/CommunitiesIndexPage.svelte:53
+#: src/communities/CommunitiesIndexPage.svelte:54
+msgid "Search communities"
+msgstr ""
+
+#: src/communities/CommunitiesIndexPage.svelte:59
+msgid "No community has that in its name."
+msgstr ""
+
+#: src/communities/CommunitiesIndexPage.svelte:63
 msgid "Private"
 msgstr ""
 
-#: src/communities/CommunitiesIndexPage.svelte:41
+#: src/communities/CommunitiesIndexPage.svelte:64
 msgid "member"
 msgstr ""
 

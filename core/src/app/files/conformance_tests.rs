@@ -125,6 +125,22 @@ async fn file_names(device: &Deployment, session: &Session) -> Vec<String> {
         .collect()
 }
 
+/// Every community the user sees, through the server's search, as a
+/// remote backend answers it too.
+async fn every_community(
+    server: &Deployment,
+    user: &crate::data::app_users::User,
+) -> Result<
+    crate::helpers::search::Found<communities::CommunityAndMembership>,
+    communities::CommunityError,
+> {
+    let filter = communities::CommunityFilter {
+        limit: crate::helpers::search::MAX_LIMIT,
+        ..communities::CommunityFilter::default()
+    };
+    communities::list(server, user, &filter).await
+}
+
 /// A public community anyone joins, which the user makes and is the
 /// admin of: the one a sign-up makes is private.
 async fn shared_community(server: &Deployment, session: &Session) -> Uuid {
@@ -140,9 +156,10 @@ async fn shared_community(server: &Deployment, session: &Session) -> Uuid {
 
 /// The community the sign-up made, the one the user is a member of.
 async fn personal_community(server: &Deployment, session: &Session) -> Uuid {
-    communities::list(server, &session.user)
+    every_community(server, &session.user)
         .await
         .expect("the communities")
+        .rows
         .into_iter()
         .find(|listed| listed.membership.is_some())
         .expect("a membership")
@@ -340,9 +357,10 @@ async fn conformance_a_last_admins_delete_waits_for_another_admin(server: Deploy
 
 /// The role of the user's live membership in the community.
 async fn role_in(server: &Deployment, session: &Session, community_id: Uuid) -> String {
-    communities::list(server, &session.user)
+    every_community(server, &session.user)
         .await
         .expect("the communities")
+        .rows
         .into_iter()
         .find(|listed| listed.community.id == community_id)
         .and_then(|listed| listed.membership)
@@ -537,9 +555,10 @@ async fn conformance_a_trial_has_its_own_community_nobody_else_joins(server: Dep
             .await
             .expect("asked")
     );
-    let names: Vec<String> = communities::list(&server, &guest.user)
+    let names: Vec<String> = every_community(&server, &guest.user)
         .await
         .expect("the communities")
+        .rows
         .into_iter()
         .map(|listed| listed.community.name)
         .collect();
@@ -883,9 +902,10 @@ async fn conformance_a_deleted_account_takes_its_community_and_leaves_the_rest(s
         matches!(refused, Err(users::UserError::AccountDeleted)),
         "{refused:?}"
     );
-    let seen: Vec<Uuid> = communities::list(&server, &bob.user)
+    let seen: Vec<Uuid> = every_community(&server, &bob.user)
         .await
         .expect("bob's communities")
+        .rows
         .into_iter()
         .map(|listed| listed.community.id)
         .collect();

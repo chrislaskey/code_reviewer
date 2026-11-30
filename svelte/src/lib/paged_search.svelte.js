@@ -10,6 +10,8 @@ import { searchWaitMs } from "./core/index.js";
 import { errorMessageOf } from "./error_message.js";
 
 export const PAGE_SIZE = 200;
+/** The most rows one page of any search holds, as core's `helpers::search::MAX_LIMIT`. */
+export const MAX_LIMIT = 500;
 
 export class PagedSearch {
   /** @type {number | null} how many match, null until the first answer */

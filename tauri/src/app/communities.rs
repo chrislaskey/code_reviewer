@@ -8,9 +8,11 @@
 use tauri::{AppHandle, State};
 use uuid::Uuid;
 
-use app_core::app::communities::{self, CommunityAndMembership, CommunityNew, CommunityUpdate};
+use app_core::app::communities::{
+    self, CommunityAndMembership, CommunityFilter, CommunityNew, CommunityUpdate,
+};
 use app_core::data::app_communities::Community;
-use app_core::permissions::{Listed, Shown};
+use app_core::permissions::{ListedFound, Shown};
 
 use crate::command_error::CommandError;
 use crate::device_accounts::DeviceAccounts;
@@ -20,12 +22,14 @@ use crate::user_auth::signed_in;
 #[tauri::command]
 pub async fn communities_list(
     device: State<'_, DeviceAccounts>,
-) -> Result<Listed<CommunityAndMembership>, CommandError> {
+    filter: CommunityFilter,
+) -> Result<ListedFound<CommunityAndMembership>, CommandError> {
     let (deployment, user) = signed_in(&device).await?;
-    let rows = communities::list(&deployment, &user).await?;
-    let permitted_ids = communities::permitted_ids(&rows);
-    Ok(Listed {
-        rows,
+    let found = communities::list(&deployment, &user, &filter).await?;
+    let permitted_ids = communities::permitted_ids(&found.rows);
+    Ok(ListedFound {
+        total: found.total,
+        rows: found.rows,
         permitted_ids,
     })
 }

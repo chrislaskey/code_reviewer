@@ -79,7 +79,8 @@ the checklist below.
 2. **Communities**: `CommunityFilter { name, membership, offset, limit
    }`, `membership` all or mine; the index's search box and its All and
    My communities in the query; the pages that want the person's own
-   communities ask for them so.
+   communities ask for them so: the header's menu, and the post and
+   file forms' community choices.
 3. **Pointers**: `AGENTS.md` names this document beside adding an app
    feature, with its changelog entry.
 

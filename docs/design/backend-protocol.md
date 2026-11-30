@@ -470,10 +470,13 @@ carries a `cursor`. See "Audience and grants" in `sync-modes.md`.
 
 ### Communities and memberships
 
-**`communities/list`** (sample). `{"actor_id"} → [CommunityAndMembership]`,
-as `{"community": Community, "membership": Membership | null}`:
-each community the actor sees, by name, with the actor's live
-membership or `null`.
+**`communities/list`** (sample). `{"actor_id", "filter": {"name",
+"membership", "offset", "limit"}} → {"total", "rows"}`, each row a
+CommunityAndMembership, `{"community": Community, "membership":
+Membership | null}`: a page of the communities the actor sees, by name,
+with the actor's live membership or `null`, see
+`docs/design/search.md`. `name` is contained in any case; `membership`
+is `"all"`, or `"mine"` for those the actor is a live member of.
 
 **`communities/create`** (sample). `{"actor_id", "name", "visibility",
 "join_policy"} → Community`. Creates the community and the actor's

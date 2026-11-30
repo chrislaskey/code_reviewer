@@ -48,6 +48,35 @@ defmodule Core.Data.AppCommunities do
     )
   end
 
+  @doc """
+  The live communities the user sees whose names contain `name` in any
+  case, only those they are a live member of when `only_member_of`: how
+  many in all, and `limit` of them from `offset`, by name and id.
+  """
+  def search(user_id, name, only_member_of, offset, limit) do
+    query =
+      from c in __MODULE__,
+        where: is_nil(c.deleted_at),
+        where: fragment("strpos(lower(?), lower(?)) > 0", c.name, ^name),
+        where: ^visible_to(user_id)
+
+    query =
+      if only_member_of do
+        member_of =
+          from m in Core.Data.AppUsersCommunities,
+            where: m.user_id == type(^user_id, Ecto.UUID) and is_nil(m.deleted_at),
+            select: m.community_id
+
+        from c in query, where: c.id in subquery(member_of)
+      else
+        query
+      end
+
+    total = Repo.aggregate(query, :count)
+    communities = Repo.all(from c in query, order_by: [c.name, c.id], offset: ^offset, limit: ^limit)
+    {total, communities}
+  end
+
   @doc "The rows the user sees with a version in the range."
   def list_synced_after(user_id, after_version, through, limit) do
     Repo.all(

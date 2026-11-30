@@ -10,10 +10,31 @@ defmodule Core.App.Communities do
   @max_name_length 80
 
   @doc "Every community the actor sees, by name, with their live membership or nil."
-  def list(actor_id) do
+  def list(actor_id), do: with_memberships(actor_id, AppCommunities.list_live(actor_id))
+
+  @doc """
+  The communities the actor sees that pass the filter, as
+  `communities::list` answers: `%{"total", "rows"}`, a page of them by
+  name, see docs/design/search.md. The filter is `name`, contained in
+  any case, `membership`, `"all"` or `"mine"`, `offset` and `limit`.
+  """
+  def list(actor_id, filter) do
+    {total, communities} =
+      AppCommunities.search(
+        actor_id,
+        filter["name"] || "",
+        filter["membership"] == "mine",
+        filter["offset"] || 0,
+        filter["limit"] || 0
+      )
+
+    %{"total" => total, "rows" => with_memberships(actor_id, communities)}
+  end
+
+  defp with_memberships(actor_id, communities) do
     memberships = actor_id |> AppUsersCommunities.list_live_of_user() |> Map.new(&{&1.community_id, &1})
 
-    for community <- AppCommunities.list_live(actor_id) do
+    for community <- communities do
       membership = memberships[community.id]
 
       %{

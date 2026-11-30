@@ -632,9 +632,15 @@ export function filesDownload(id) {
   return Promise.resolve(null);
 }
 
-/** Every community, each with the user's membership when they are in it: `{rows, permitted_ids}`. */
-export function communitiesList() {
-  return send("GET", "/api/communities");
+/**
+ * The communities the user sees that pass the filter, by name, each with
+ * the user's membership when they are in it: `{total, rows, permitted_ids}`,
+ * see docs/design/search.md.
+ * @param {{name?: string, membership?: "all" | "mine", offset?: number, limit: number}} filter at most 500 at once
+ */
+export function communitiesList({ name = "", membership = "all", offset = 0, limit }) {
+  const query = new URLSearchParams({ name, membership, offset: String(offset), limit: String(limit) });
+  return send("GET", `/api/communities?${query}`);
 }
 
 /** @param {string} id */

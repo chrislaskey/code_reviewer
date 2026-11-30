@@ -5,6 +5,7 @@
 <script>
   import { t } from "ttag";
   import { communitiesList } from "../../lib/core/index.js";
+  import { MAX_LIMIT } from "../../lib/paged_search.svelte.js";
   import { currentServerHasSingleCommunity } from "../../lib/current_server.svelte.js";
   import { Button, Checkbox, ErrorMessage, Text, Textarea } from "../../lib/components/index.js";
 
@@ -26,7 +27,7 @@
 
   async function load() {
     try {
-      mine = (await communitiesList()).rows.filter(({ membership }) => membership !== null).map(({ community }) => community);
+      mine = (await communitiesList({ membership: "mine", limit: MAX_LIMIT })).rows.map(({ community }) => community);
     } catch {
       // Shown by the write, if it matters
     }

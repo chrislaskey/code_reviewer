@@ -248,7 +248,7 @@ mod tests {
     }
 
     async fn names_seen_by(server: &Deployment, user: &User) -> Vec<String> {
-        communities::list(server, user)
+        communities::list_all(server, user)
             .await
             .expect("listed")
             .into_iter()
@@ -344,7 +344,9 @@ mod tests {
             .await
             .expect("a community");
             let trial = create(&server, 10).await.expect("a trial").user;
-            let theirs = communities::list(&server, &trial).await.expect("listed");
+            let theirs = communities::list_all(&server, &trial)
+                .await
+                .expect("listed");
             let trial_community = theirs
                 .iter()
                 .find(|listed| listed.community.name == "Guest")
@@ -677,7 +679,9 @@ mod tests {
             let alice = full_user(&server, "alice@example.com").await;
             let session = create(&server, 10).await.expect("a trial");
             let trial = session.user.clone();
-            let community = communities::list(&server, &trial).await.expect("listed");
+            let community = communities::list_all(&server, &trial)
+                .await
+                .expect("listed");
             let community = community
                 .iter()
                 .find(|listed| listed.membership.is_some())

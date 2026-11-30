@@ -56,4 +56,3 @@ owner chose, visibility, backfill and prune, see
   has no use for them still runs through one. A setting that makes
   sign-up join every user to one shared community, and hides the
   community pages, would let such an app ignore them.
-- **Searching communities by name.** Planned in `docs/design/search.md`.

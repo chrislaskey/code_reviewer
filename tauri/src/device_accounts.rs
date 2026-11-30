@@ -645,7 +645,7 @@ impl DeviceAccounts {
         if settings.communities != Communities::Single {
             return Ok(None);
         }
-        let listed = transport.communities_list(&token).await?;
+        let listed = transport.communities_list_mine(&token).await?;
         Ok(MergeTargetCommunity::oldest_membership(listed))
     }
 
