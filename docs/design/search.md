@@ -82,7 +82,9 @@ the checklist below.
    communities ask for them so: the header's menu, and the post and
    file forms' community choices.
 3. **Pointers**: `AGENTS.md` names this document beside adding an app
-   feature, with its changelog entry.
+   feature.
+
+All three steps are built.
 
 Left for later: discovering communities on the server alone, for a
 deployment of many public ones, see "Large public communities" in
