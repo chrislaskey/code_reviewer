@@ -350,9 +350,16 @@ Leaving and account deletion follow the same rule:
   can leave, or before their account is deleted.
 - **They are the only member.** The community is deleted with the
   account, and the page says so first.
-- **An automatic deletion**, such as a trial user expiring, has nobody
-  to ask. The oldest member is promoted. This is the one place the app
-  decides without the person.
+- **A deletion nobody is asked about**, from the server's command line,
+  has nobody to ask. The oldest other member is promoted. This is the
+  one place the app decides without the person. A trial user's
+  community is theirs alone, so their expiry never needs it.
+
+Built 2026-11-29: `accounts::deletions::preview`, `GET
+/api/accounts/deletions/preview` and `accounts_deletions_preview`,
+answers both lists, and the delete page shows them first.
+`deletions::create` is `DeletionError::LastAdmin`, a 409, while the
+first list has any, before the code is checked, so it is not used up.
 
 ## Open questions
 
@@ -375,8 +382,7 @@ Each step is small, and each mirrors the change in core_elixir.
    with `app:memberships:update` and `app:memberships:update:community`,
    at `PUT /api/memberships/{id}` and `memberships_update`; it has no
    page yet. The last admin can neither leave while others remain nor
-   step down. Add the typo test. Until step 8, an account deletion
-   makes the oldest member an admin without asking.
+   step down. Add the typo test.
 3. **Which rows a person may act on.** Built 2026-11-29. `Access`
    covers every community of the user's. Lists and gets of posts,
    comments, communities and members answer `{rows, permitted_ids}`;
@@ -414,5 +420,7 @@ Each step is small, and each mirrors the change in core_elixir.
    `CommunitySettings` with no keys yet, `communities::update_settings`,
    and `currentCommunity.value.settings`. No page edits them yet: a page
    comes with the first key.
-8. **The last admin on account deletion**, automatic deletions
-   included.
+8. **The last admin on account deletion.** Built 2026-11-29. The
+   person's delete waits for another admin, and its page says which
+   communities need one and which go with the account. The command
+   line's delete promotes the oldest member, as nobody is asked.

@@ -108,27 +108,6 @@ defmodule Core.App.Memberships do
     end
   end
 
-  @doc """
-  Before the user's account is deleted: in each community where they are
-  the last admin with other members, the oldest other member becomes an
-  admin, recorded as the user's event, so the community keeps one.
-  """
-  def promote_successors_in(user_id) do
-    for membership <- AppUsersCommunities.list_live_of_user(user_id),
-        members = AppUsersCommunities.list_live_of_community(membership.community_id),
-        last_admin?(membership, members),
-        oldest = Enum.find(members, &(&1.id != membership.id)),
-        oldest != nil do
-      base = %{"role" => oldest.role}
-      role = AppUsersCommunities.role_admin()
-      event = Events.update(AppUsersCommunities.table(), oldest.id, oldest.version, base, %{"role" => role})
-      promoted = AppUsersCommunities.update(%{SyncedRow.changed(oldest, Time.now()) | role: role})
-      recorded(user_id, event, promoted)
-    end
-
-    :ok
-  end
-
   # The role of someone joining now: admin for the first live member
   defp joining_role(community_id) do
     case AppUsersCommunities.list_live_of_community(community_id) do

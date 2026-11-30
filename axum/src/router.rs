@@ -188,6 +188,7 @@ fn accounts_api(state: &AppState) -> Router<AppState> {
             post(deletions::code::create),
         )
         .route("/api/accounts/deletions", post(deletions::create))
+        .route("/api/accounts/deletions/preview", get(deletions::preview))
         .route(
             "/api/accounts/trial",
             get(trial_users::get).post(trial_users::create),

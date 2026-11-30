@@ -1344,9 +1344,13 @@ mod tests {
             let shared = communities::create(&server, &alice.user, "Shared")
                 .await
                 .expect("a community");
-            memberships::create(&server, &bob.user, shared.id)
+            let bobs = memberships::create(&server, &bob.user, shared.id)
                 .await
                 .expect("joined");
+            // Alice is its admin, and the community keeps one
+            memberships::update(&server, &alice.user, bobs.id, "admin")
+                .await
+                .expect("bob is an admin");
             let personal = memberships::list_mine(&server, &alice.user)
                 .await
                 .expect("the memberships")

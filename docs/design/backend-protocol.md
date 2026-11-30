@@ -323,6 +323,12 @@ and full is `sign_in_expired`.
 the account, ten minutes, in place of any earlier one. Rust mails it,
 kind `delete_code`. A trial is `trial_has_no_code` (422).
 
+**`accounts/deletions/preview`** (sample). `{"user_id"} →
+{"needing_an_admin": [Community], "deleted_with_account": [Community]}`:
+what deleting the account would do to the user's communities, as
+`accounts::deletions::preview` does: those they are the last admin of
+with others still in, and those nobody else is in.
+
 **`accounts/deletions/create`** (sample). Deletes the account, as
 `accounts::deletions::create` does.
 
@@ -340,9 +346,9 @@ kind `delete_code`. A trial is `trial_has_no_code` (422).
   else is in, with its memberships and the files' links in it, a file
   with no link left deleted; their membership of every other one; and
   their user, named `"Deleted user"`, with no picture.
-- First, in each community where they are the last admin with other
-  members, the oldest other member becomes an admin, as an event in
-  their name, so the community keeps one.
+- A community keeps an admin: while the user is the last admin of one
+  others are still in, the delete is `409 last_admin`, before the code
+  is checked, so it is not used up.
 - Their preferences go outright, and their staff row. The account gets
   `deleted_at`, so its tokens are answered `account_deleted`.
 - The mail is in the language the account chose, read before the

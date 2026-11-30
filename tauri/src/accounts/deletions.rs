@@ -9,11 +9,24 @@ pub mod code;
 
 use tauri::{AppHandle, State};
 
-use app_core::accounts::online;
+use app_core::accounts::{deletions, online};
 
 use crate::command_error::CommandError;
 use crate::device_accounts::DeviceAccounts;
 use crate::sync::SyncServer;
+
+/// What deleting the account would do to the person's communities, as
+/// the server says.
+#[tauri::command]
+pub async fn accounts_deletions_preview(
+    app: AppHandle,
+    device: State<'_, DeviceAccounts>,
+) -> Result<deletions::DeletionPreview, CommandError> {
+    let (deployment, transport) = device.active_with_transport().await?;
+    online::deletions_preview(&deployment, &transport)
+        .await
+        .map_err(|error| crate::sync::online_error(&app, error))
+}
 
 /// Deletes the account with the mailed code, then removes it and its
 /// file from the device; nobody is active after.

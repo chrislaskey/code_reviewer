@@ -796,6 +796,15 @@ export function accountsDeletionsCodeCreate() {
 }
 
 /**
+ * What deleting the signed-in person's account would do to their
+ * communities: `{needing_an_admin, deleted_with_account}`.
+ * @returns {Promise<{needing_an_admin: {id: string, name: string}[], deleted_with_account: {id: string, name: string}[]}>}
+ */
+export function accountsDeletionsPreview() {
+  return send("GET", "/api/accounts/deletions/preview");
+}
+
+/**
  * Deletes the signed-in person's account with the mailed code, none for a trial.
  * @param {string | null} code
  */

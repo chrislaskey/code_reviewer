@@ -65,7 +65,8 @@ defmodule Core.Accounts.Deletions do
           %{"mail" => nil}
         end)
       else
-        with :ok <- code_matched(user_id, code) do
+        with :ok <- admins_kept(user_id),
+             :ok <- code_matched(user_id, code) do
           # Their language, read before their preferences go
           locale = Preferences.mail_locale(user_id, locale)
           now = Time.now()
@@ -81,6 +82,44 @@ defmodule Core.Accounts.Deletions do
         end
       end
     end
+  end
+
+  @doc """
+  What deleting the user's account would do to their communities, as
+  `deletions::preview`: those they are the last admin of with others
+  still in, which need another admin first, and those nobody else is in,
+  which go with the account.
+  """
+  def preview(user_id) do
+    rows =
+      for membership <- AppUsersCommunities.list_live_of_user(user_id) do
+        members = AppUsersCommunities.list_live_of_community(membership.community_id)
+        community = AppCommunities.to_wire(AppCommunities.get(membership.community_id))
+
+        cond do
+          Enum.all?(members, &(&1.user_id == user_id)) -> {:deleted_with_account, community}
+          last_admin?(membership, members) -> {:needing_an_admin, community}
+          true -> nil
+        end
+      end
+
+    {:ok,
+     %{
+       "needing_an_admin" => for({:needing_an_admin, community} <- rows, do: community),
+       "deleted_with_account" => for({:deleted_with_account, community} <- rows, do: community)
+     }}
+  end
+
+  # A community keeps an admin: refused, before the code is used, while
+  # the user is the last admin of one others are still in
+  defp admins_kept(user_id) do
+    {:ok, %{"needing_an_admin" => needing}} = preview(user_id)
+    if needing == [], do: :ok, else: {:error, :last_admin}
+  end
+
+  defp last_admin?(membership, members) do
+    admin = AppUsersCommunities.role_admin()
+    membership.role == admin and not Enum.any?(members, &(&1.id != membership.id and &1.role == admin))
   end
 
   defp code_matched(user_id, code) do
@@ -102,9 +141,6 @@ defmodule Core.Accounts.Deletions do
   # Everything of the user's but their files' links, which go with the
   # communities after the commit. The ids of the communities deleted.
   defp delete_in(user_id, now) do
-    # Automatic for now: step 8 of docs/design/permissions.md asks first
-    Memberships.promote_successors_in(user_id)
-
     communities =
       for membership <- AppUsersCommunities.list_live_of_user(user_id),
           reduce: [] do

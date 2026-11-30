@@ -278,9 +278,10 @@ pub async fn update(
     Ok(membership)
 }
 
-/// Before the user's account is deleted: in each community where they
-/// are the last admin with other members, the oldest other member
-/// becomes an admin, so the community keeps one.
+/// Before the user's account is deleted with nobody to ask, from the
+/// server's command line: in each community where they are the last
+/// admin with other members, the oldest other member becomes an admin,
+/// so the community keeps one.
 pub(crate) async fn promote_successors_in(
     tx: &mut Transaction,
     role: Role,
@@ -623,7 +624,7 @@ async fn joining_role(
 }
 
 /// Whether the live membership is its community's only admin.
-async fn is_last_admin(
+pub(crate) async fn is_last_admin(
     tx: &mut Transaction,
     membership: &Membership,
 ) -> Result<bool, MembershipError> {

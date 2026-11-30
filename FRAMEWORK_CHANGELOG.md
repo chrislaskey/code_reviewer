@@ -18,6 +18,28 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-29: the last admin on account deletion
+
+Commits: this one. See "The last admin" in `docs/design/permissions.md`,
+step 8.
+
+- **What changed**.
+  - Deleting one's own account is `DeletionError::LastAdmin`, a 409,
+    `last_admin` from a remote backend, while the person is the last
+    admin of a community others are still in. It is refused before the
+    code is checked, so the code still works once someone else is an
+    admin.
+  - `accounts::deletions::preview`, `GET /api/accounts/deletions/preview`
+    and `accounts_deletions_preview`, answer those communities, and the
+    ones nobody else is in, which go with the account. The delete page
+    lists them first and offers no code until none need an admin.
+  - Only the command line's delete makes the oldest member an admin,
+    as nobody is asked.
+- **What an app does**.
+  - **Required**, for an app with a remote backend of its own: answer
+    `accounts/deletions/preview`, and refuse `accounts/deletions/create`
+    with `409 last_admin`, as `docs/design/backend-protocol.md` says.
+
 ## 2026-11-29: community settings
 
 Commits: this one. See "Community settings" in
@@ -173,8 +195,8 @@ Commits: this one. See `docs/design/permissions.md`, step 2.
     /api/memberships/{id}` and `memberships_update`. The last admin can
     neither leave while others remain nor step down:
     `MembershipError::LastAdmin`, a 409, `last_admin`.
-  - Deleting an account makes the oldest other member an admin where
-    the user was the last.
+  - Deleting an account from the command line makes the oldest other
+    member an admin where the user was the last.
   - A test fails on a permission written in the code that no role in
     the file holds.
 - **What an app does**.
@@ -183,10 +205,9 @@ Commits: this one. See `docs/design/permissions.md`, step 2.
     delete them. With `core_elixir/`, also `mix deps.get` and `mix
     database.reset` there.
   - **Required**, for an app with a remote backend of its own: make the
-    first live member `admin`, refuse a leave with `403
-    permission_missing` and `409 last_admin`, and promote the oldest
-    member on an account's delete, as `docs/design/backend-protocol.md`
-    says.
+    first live member `admin`, and refuse a leave with `403
+    permission_missing` and `409 last_admin`, as
+    `docs/design/backend-protocol.md` says.
   - **Optional**: add the app's own permissions to the roles of
     `core/permissions.toml`, and check them with `permissions::enabled`
     in the app's `apply_in`.

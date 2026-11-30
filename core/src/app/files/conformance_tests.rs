@@ -290,28 +290,39 @@ async fn conformance_the_first_member_is_the_admin_and_the_last_admin_stays(serv
     );
 }
 
-conformance!(conformance_a_deleted_last_admin_leaves_the_oldest_member_an_admin);
-async fn conformance_a_deleted_last_admin_leaves_the_oldest_member_an_admin(server: Deployment) {
+conformance!(conformance_a_last_admins_delete_waits_for_another_admin);
+async fn conformance_a_last_admins_delete_waits_for_another_admin(server: Deployment) {
     let alice = signed_up(&server).await;
     let bob = signed_up(&server).await;
-    let carol = signed_up(&server).await;
     let alices = personal_community(&server, &alice).await;
-    for member in [&bob, &carol] {
-        memberships::create(&server, &member.user, alices)
-            .await
-            .expect("joined");
-    }
+    memberships::create(&server, &bob.user, alices)
+        .await
+        .expect("joined");
+    let preview = accounts::deletions::preview(&server, &alice.user)
+        .await
+        .expect("the preview");
+    let needing: Vec<Uuid> = preview
+        .needing_an_admin
+        .iter()
+        .map(|community| community.id)
+        .collect();
+    assert_eq!(needing, [alices]);
+
     let code = delete_code(&server, &alice).await;
+    let refused =
+        accounts::deletions::create(&server, &Mailer::memory(), &alice.user, Some(&code), "en")
+            .await;
+    assert!(
+        matches!(refused, Err(accounts::deletions::DeletionError::LastAdmin)),
+        "{refused:?}"
+    );
+    assert_eq!(role_in(&server, &bob, alices).await, ROLE_MEMBER);
+    memberships::delete(&server, &bob.user, alices)
+        .await
+        .expect("bob leaves");
     accounts::deletions::create(&server, &Mailer::memory(), &alice.user, Some(&code), "en")
         .await
-        .expect("deleted");
-
-    assert_eq!(
-        role_in(&server, &bob, alices).await,
-        ROLE_ADMIN,
-        "the oldest"
-    );
-    assert_eq!(role_in(&server, &carol, alices).await, ROLE_MEMBER);
+        .expect("deleted with the same code");
 }
 
 /// The role of the user's live membership in the community.

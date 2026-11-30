@@ -102,6 +102,11 @@ and the sweeps remove bytes no live row points at.
 
 - says what goes: everything they made, in every community, on every
   device, and that this cannot be undone;
+- lists the communities they are the last admin of with others still
+  in, each a link to its page, where they make someone else an admin;
+  until there are none, it offers no code, and the delete is refused,
+  see "The last admin" in `permissions.md`;
+- names the communities nobody else is in, deleted with the account;
 - shows their plan, if any: a Stripe plan "ends now, with no refund";
   an App Store plan "is billed by Apple until you cancel it there",
   with Manage in the App Store; one-time purchases are lost;

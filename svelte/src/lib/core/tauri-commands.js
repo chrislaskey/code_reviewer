@@ -774,6 +774,15 @@ export function accountsDeletionsCodeCreate() {
 }
 
 /**
+ * What deleting the signed-in person's account would do to their
+ * communities: `{needing_an_admin, deleted_with_account}`.
+ * @returns {Promise<{needing_an_admin: {id: string, name: string}[], deleted_with_account: {id: string, name: string}[]}>}
+ */
+export function accountsDeletionsPreview() {
+  return invoke("accounts_deletions_preview");
+}
+
+/**
  * Deletes the account with the mailed code, then removes it from this
  * device (../../../../tauri/src/deletions.rs).
  * @param {string | null} code

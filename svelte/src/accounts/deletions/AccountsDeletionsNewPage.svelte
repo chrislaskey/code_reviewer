@@ -1,18 +1,26 @@
 <!-- Deleting the signed-in person's account, at /accounts/deletions/new:
-     what goes, the plan's warning by where it was bought, Send code, the
-     code and Delete my account, see docs/design/accounts-delete.md. A
+     what goes, the communities that need another admin first, which hold
+     the delete back, and those that go with it, the plan's warning by
+     where it was bought, Send code, the code and Delete my account, see
+     docs/design/accounts-delete.md and docs/design/permissions.md. A
      trial is deleted with no code. After it, the start page: the
      public home on the web, the device's accounts in the app. A local
      user has no account; removing the device's data is the accounts
      list's. -->
 <script>
   import { jt, t } from "ttag";
-  import { accountsDeletionsCodeCreate, accountsDeletionsCreate, hasDeviceAccounts } from "../../lib/core/index.js";
+  import {
+    accountsDeletionsCodeCreate,
+    accountsDeletionsCreate,
+    accountsDeletionsPreview,
+    hasDeviceAccounts,
+  } from "../../lib/core/index.js";
+  import { loaded } from "../../lib/loaded.svelte.js";
   import { errorMessageOf } from "../../lib/error_message.js";
   import { flashMessageShow } from "../../lib/flash_messages.svelte.js";
   import { currentUser, currentUserForget, currentUserLoad } from "../../lib/current_user.svelte.js";
   import { navigateToUrl } from "../../lib/router.js";
-  import { PUBLIC_HOME_PATH, accountsIndexUrl, accountsCurrentShowUrl } from "../../lib/routes.js";
+  import { PUBLIC_HOME_PATH, accountsIndexUrl, accountsCurrentShowUrl, communitiesShowUrl } from "../../lib/routes.js";
   import { Button, CodeInput, ErrorMessage, Heading, Link, Page, Text, TranslatedParts } from "../../lib/components/index.js";
 
   /** Where each store's own subscriptions page is, to cancel a plan there. */
@@ -27,6 +35,8 @@
   let error = $state("");
 
   currentUserLoad().catch((problem) => (error = errorMessageOf(problem)));
+  const preview = loaded(accountsDeletionsPreview);
+  const blocked = $derived((preview.value?.needing_an_admin.length ?? 0) > 0);
 
 
   /** @param {() => Promise<void>} action */
@@ -86,6 +96,20 @@
         </Link>
       </Text>
     {/if}
+    <ErrorMessage message={preview.error} />
+    {#if blocked}
+      <Text tone="warning">{t`Before you delete your account, make someone else an admin of each community you are the last admin of:`}</Text>
+      <ul class="flex flex-col gap-1">
+        {#each preview.value?.needing_an_admin ?? [] as community (community.id)}
+          <li><Link href={communitiesShowUrl(community.id)}>{community.name}</Link></li>
+        {/each}
+      </ul>
+    {/if}
+    {#if (preview.value?.deleted_with_account.length ?? 0) > 0}
+      {@const names = (preview.value?.deleted_with_account ?? []).map((community) => community.name).join(", ")}
+      <Text>{t`Nobody else is in these communities, so they are deleted with your account: ${names}.`}</Text>
+    {/if}
+    {#if preview.value && !blocked}
     <form onsubmit={deleteAccount} class="flex flex-col gap-3">
       {#if currentUser.value.kind === "full"}
         <Text>{t`We email you a code to make sure it is you.`}</Text>
@@ -107,6 +131,9 @@
         <Link size="sm" href={accountsCurrentShowUrl()}>{t`Back to account`}</Link>
       </div>
     </form>
+    {:else}
+      <Link size="sm" href={accountsCurrentShowUrl()}>{t`Back to account`}</Link>
+    {/if}
   {:else if error}
     <ErrorMessage message={error} />
   {/if}

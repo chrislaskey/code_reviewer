@@ -31,6 +31,7 @@ export const accountsPreferencesGet = core.accountsPreferencesGet;
 export const accountsPreferencesUpdate = core.accountsPreferencesUpdate;
 export const accountsDeletionsCodeCreate = core.accountsDeletionsCodeCreate;
 export const accountsDeletionsCreate = core.accountsDeletionsCreate;
+export const accountsDeletionsPreview = core.accountsDeletionsPreview;
 export const accountsSignInStart = core.accountsSignInStart;
 export const accountsSignInPending = core.accountsSignInPending;
 export const accountsSignInFinish = core.accountsSignInFinish;

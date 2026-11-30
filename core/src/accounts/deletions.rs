@@ -18,17 +18,24 @@
 //! A trial user needs no code, having no real email, and goes outright,
 //! as their trial would. A local user has no account on the server.
 //!
+//! A community keeps an admin: `create` refuses while the person is the
+//! last admin of a community others are still in, and `preview` names
+//! those communities, and the ones nobody else is in, which go with the
+//! account, for the page to show first.
+//!
 //! The server's command line deletes an account by its email with
-//! `create_from_command_line`: no code, nothing mailed, the rest the
-//! same.
+//! `create_from_command_line`: no code, nothing mailed, and nobody to ask,
+//! so the oldest other member of each such community becomes its admin;
+//! the rest the same.
 
 pub mod code;
 
 #[cfg(feature = "stripe")]
 use crate::data::accounts_subscriptions;
 use crate::data::accounts_users_roles;
-use crate::data::app_communities;
+use crate::data::app_communities::{self, Community};
 use crate::data::app_users_communities;
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 
@@ -60,6 +67,8 @@ pub enum DeletionError {
     TrialHasNoCode,
     #[error("no account has the email {email}")]
     NoAccount { email: String },
+    #[error("Make someone else an admin of each community you are the last admin of first")]
+    LastAdmin,
     #[error("the delete was refused: {0}")]
     Refused(String),
     #[error(transparent)]
@@ -95,6 +104,60 @@ impl From<AccountError> for DeletionError {
     }
 }
 
+/// What deleting the user's account would do to their communities, for
+/// the page to show before it: those they are the last admin of with
+/// others still in, which need another admin first, and those nobody
+/// else is in, which are deleted with it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeletionPreview {
+    pub needing_an_admin: Vec<Community>,
+    pub deleted_with_account: Vec<Community>,
+}
+
+/// The preview of deleting the signed-in user's account.
+pub async fn preview(
+    deployment: &Deployment,
+    user: &User,
+) -> Result<DeletionPreview, DeletionError> {
+    if deployment.role != Role::Server {
+        return Err(DeletionError::ServerOnly);
+    }
+    #[cfg(feature = "remote-backend")]
+    if let Some(backend) = &deployment.remote_backend {
+        let request = serde_json::json!({ "user_id": user.id });
+        return Ok(backend.call("accounts/deletions/preview", &request).await?);
+    }
+    let mut tx = deployment.begin().await?;
+    let preview = preview_in(&mut tx, user).await?;
+    tx.commit().await?;
+    Ok(preview)
+}
+
+async fn preview_in(tx: &mut Transaction, user: &User) -> Result<DeletionPreview, DeletionError> {
+    let mut preview = DeletionPreview {
+        needing_an_admin: Vec::new(),
+        deleted_with_account: Vec::new(),
+    };
+    for membership in
+        app_users_communities::list(&mut *tx, app_users_communities::Filter::User(user.id)).await?
+    {
+        let members = app_users_communities::list(
+            &mut *tx,
+            app_users_communities::Filter::Community(membership.community_id),
+        )
+        .await?;
+        let Some(community) = communities::get_in(tx, membership.community_id).await? else {
+            continue;
+        };
+        if members.iter().all(|member| member.user_id == user.id) {
+            preview.deleted_with_account.push(community);
+        } else if memberships::is_last_admin(tx, &membership).await? {
+            preview.needing_an_admin.push(community);
+        }
+    }
+    Ok(preview)
+}
+
 /// Deletes the signed-in user's account, with the code `code::create`
 /// mailed them, or none for a trial. A wrong code counts, as a
 /// sign-in's does, and is committed so it stays counted.
@@ -121,6 +184,10 @@ pub async fn create(
         trial_users::delete_in(&mut tx, user.id).await?;
         tx.commit().await?;
         return Ok(());
+    }
+    // Refused before the code is used, so the person can come back
+    if !preview_in(&mut tx, user).await?.needing_an_admin.is_empty() {
+        return Err(DeletionError::LastAdmin);
     }
     if let Err(error) = match_code_in(&mut tx, user.id, code.unwrap_or_default()).await {
         tx.commit().await?;
@@ -163,6 +230,7 @@ pub async fn create_from_command_line(
         .await?
         .filter(|user| user.deleted_at.is_none())
         .ok_or_else(no_account)?;
+    memberships::promote_successors_in(&mut tx, Role::Server, &user).await?;
     delete_and_commit(deployment, tx, &user).await
 }
 
@@ -195,8 +263,6 @@ async fn delete_in(tx: &mut Transaction, user: &User) -> Result<(), DeletionErro
     for table in tables::list().iter().rev() {
         table.delete_of_user(tx, role, user).await?;
     }
-    // Automatic for now: step 8 of docs/design/permissions.md asks first
-    memberships::promote_successors_in(tx, role, user).await?;
     for membership in
         app_users_communities::list(&mut *tx, app_users_communities::Filter::User(user.id)).await?
     {
@@ -371,6 +437,7 @@ pub(super) mod from_backend {
         match error.code() {
             Some("wrong_code") => DeletionError::CodeDoesNotMatch,
             Some("trial_has_no_code") => DeletionError::TrialHasNoCode,
+            Some("last_admin") => DeletionError::LastAdmin,
             Some("not_found") => AccountUserError::NotFound { id: user.id }.into(),
             _ => error.into(),
         }
@@ -502,9 +569,13 @@ pub(crate) mod tests {
             let shared = communities::create(&server, &alice.user, "Shared")
                 .await
                 .expect("a community");
-            memberships::create(&server, &bob.user, shared.id)
+            let bobs = memberships::create(&server, &bob.user, shared.id)
                 .await
                 .expect("joined");
+            // Alice is its admin, and the community keeps one
+            memberships::update(&server, &alice.user, bobs.id, "admin")
+                .await
+                .expect("bob is an admin");
             test_notes::create(&server, &alice.user, "alice's", Some(shared.id))
                 .await
                 .expect("a note");
@@ -648,7 +719,68 @@ pub(crate) mod tests {
     }
 
     #[tokio::test]
-    async fn deletions_create_makes_the_oldest_member_an_admin_where_the_user_was_the_last() {
+    async fn deletions_create_waits_for_another_admin_and_preview_says_why() {
+        with_each_database(|database| async move {
+            let server = server(database);
+            let mailer = Mailer::memory();
+            let password = crate::accounts::tests::PASSWORD;
+            let mut people = Vec::new();
+            for email in ["dana@example.com", "erin@example.com"] {
+                crate::accounts::users::create(&server, email, password)
+                    .await
+                    .expect("created");
+                people.push(
+                    accounts::sign_in_with_password(&server, email, password)
+                        .await
+                        .expect("signed in")
+                        .user,
+                );
+            }
+            let [dana, erin] = [&people[0], &people[1]];
+            let gardening = communities::create(&server, dana, "Gardening")
+                .await
+                .expect("a community");
+            let cooking = communities::create(&server, dana, "Cooking")
+                .await
+                .expect("a community");
+            memberships::create(&server, erin, gardening.id)
+                .await
+                .expect("joined");
+
+            let shown = preview(&server, dana).await.expect("the preview");
+            let ids = |communities: &[Community]| -> Vec<Uuid> {
+                communities.iter().map(|community| community.id).collect()
+            };
+            assert_eq!(ids(&shown.needing_an_admin), [gardening.id]);
+            assert!(ids(&shown.deleted_with_account).contains(&cooking.id));
+            code::create(&server, &mailer, dana, "en")
+                .await
+                .expect("a code");
+            let code = code_sent_to(&mailer, "dana@example.com");
+            let error = create(&server, &mailer, dana, Some(&code), "en")
+                .await
+                .expect_err("gardening needs another admin");
+            assert!(matches!(error, DeletionError::LastAdmin));
+
+            let mut tx = server.begin().await.expect("a transaction");
+            let erins = app_users_communities::get(&mut tx, erin.id, gardening.id)
+                .await
+                .expect("read")
+                .expect("a member");
+            tx.commit().await.expect("committed");
+            memberships::update(&server, dana, erins.id, app_users_communities::ROLE_ADMIN)
+                .await
+                .expect("erin is an admin");
+            create(&server, &mailer, dana, Some(&code), "en")
+                .await
+                .expect("deleted with the same code");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn deletions_create_from_command_line_makes_the_oldest_member_an_admin_where_the_user_was_the_last()
+     {
         with_each_database(|database| async move {
             let server = server(database);
             let password = crate::accounts::tests::PASSWORD;

@@ -45,18 +45,26 @@ defmodule Core.DeletionsTest do
     assert "Personal" in for(%{"community" => %{"name" => n}} <- Communities.list(bob["user"]["id"]), do: n)
   end
 
-  test "a delete makes the oldest member an admin where the user was the last" do
+  test "a delete waits for another admin where the user is the last, and says what goes with it" do
     dana = signed_up("dana@example.com")["user"]["id"]
     erin = signed_up("erin@example.com")["user"]["id"]
-    finn = signed_up("finn@example.com")["user"]["id"]
     community = personal_community(dana)
+    {:ok, _} = Memberships.create(dana, personal_community(erin))
     {:ok, _} = Memberships.create(erin, community)
-    {:ok, _} = Memberships.create(finn, community)
 
-    assert {:ok, _} = Deletions.create(dana, code_for(dana), "en")
+    assert {:ok, %{"needing_an_admin" => [%{"id" => ^community}], "deleted_with_account" => []}} =
+             Deletions.preview(dana)
 
-    assert AppUsersCommunities.get_live(erin, community).role == "admin"
-    assert AppUsersCommunities.get_live(finn, community).role == "member"
+    code = code_for(dana)
+    assert Deletions.create(dana, code, "en") == {:error, :last_admin}
+    assert AppUsersCommunities.get_live(erin, community).role == "member"
+
+    {:ok, _} = Memberships.delete(erin, community)
+
+    assert {:ok, %{"needing_an_admin" => [], "deleted_with_account" => [%{"id" => ^community}]}} =
+             Deletions.preview(dana)
+
+    assert {:ok, _} = Deletions.create(dana, code, "en"), "the code was not used up"
   end
 
   test "a code is needed, and the fifth wrong one ends it" do

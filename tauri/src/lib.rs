@@ -85,6 +85,7 @@ pub fn run() {
             accounts::preferences::accounts_preferences_update,
             accounts::deletions::code::accounts_deletions_code_create,
             accounts::deletions::accounts_deletions_create,
+            accounts::deletions::accounts_deletions_preview,
             app::communities::communities_list,
             app::communities::communities_get,
             app::communities::communities_create,
