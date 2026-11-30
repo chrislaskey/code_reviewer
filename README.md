@@ -44,7 +44,7 @@ Inside the Tauri app each is a command of the same name
 | `communitiesList()` | `GET /api/communities`, `{rows, permitted_ids}`: each with the user's membership or null |
 | `communitiesGet(id)` | `GET /api/communities/:id`, `{row, permitted_ids}`, with the user's membership or null |
 | `communitiesCreate({name, visibility, join_policy})` | `POST /api/communities` with the same, 201, the maker its admin; public and open unless chosen |
-| `communitiesUpdate(id, name)` | `PUT /api/communities/:id` with the same; an admin only, else 403 |
+| `communitiesUpdate(id, {name, visibility, join_policy})` | `PUT /api/communities/:id` with the fields to change; an admin only, else 403; going private removes it from non-members' devices |
 | `communitiesSettingsUpdate(id, settings)` | `PUT /api/communities/:id/settings` with the settings whole, the keys of `core/src/app/community_settings.rs`; an admin only, else 403; an unknown key 422 |
 | `communitiesDelete(id)` | `DELETE /api/communities/:id`, 204; an admin only, and every membership goes with it |
 | `membershipsCreate(communityId)` | `POST /api/communities/:id/membership`, 201 |

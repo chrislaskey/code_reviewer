@@ -5,22 +5,15 @@
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use serde::Deserialize;
 use uuid::Uuid;
 
-use app_core::app::communities::{self, CommunityAndMembership, CommunityNew};
+use app_core::app::communities::{self, CommunityAndMembership, CommunityNew, CommunityUpdate};
 use app_core::data::app_communities::Community;
 use app_core::deployment::Deployment;
 use app_core::permissions::{Listed, Shown};
 
 use crate::api_error::ApiError;
 use crate::user_auth::CurrentUser;
-
-/// What a request writes: the fields of a community the user fills in.
-#[derive(Deserialize)]
-pub struct CommunityFields {
-    pub name: String,
-}
 
 pub async fn list(
     State(deployment): State<Deployment>,
@@ -57,10 +50,10 @@ pub async fn update(
     State(deployment): State<Deployment>,
     CurrentUser(user): CurrentUser,
     Path(id): Path<Uuid>,
-    Json(fields): Json<CommunityFields>,
+    Json(fields): Json<CommunityUpdate>,
 ) -> Result<Json<Community>, ApiError> {
     Ok(Json(
-        communities::update(&deployment, &user, id, &fields.name).await?,
+        communities::update(&deployment, &user, id, &fields).await?,
     ))
 }
 

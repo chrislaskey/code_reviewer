@@ -3,12 +3,15 @@
 -- sees it and how they join is its visibility and join policy, see
 -- docs/design/communities-visibility-and-joining.md. Its settings are
 -- what its admins chose, see src/app/community_settings.rs.
+-- made_private_global_sync_version is the version at which it last went
+-- private, so a pull tells the devices that held it to remove it.
 CREATE TABLE app_communities (
   id uuid PRIMARY KEY,
   name text NOT NULL,
   settings jsonb NOT NULL DEFAULT '{}',
   visibility text NOT NULL DEFAULT 'public',
   join_policy text NOT NULL DEFAULT 'open',
+  made_private_global_sync_version bigint,
   inserted_at timestamptz NOT NULL,
   updated_at timestamptz NOT NULL,
   version bigint NOT NULL DEFAULT 0,

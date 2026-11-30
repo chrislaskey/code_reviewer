@@ -1,6 +1,7 @@
-<!-- Editing a community, at /communities/:id/edit; done, it shows the
-     community. It needs a connection in the app, so the form waits for
-     one. -->
+<!-- Editing a community, at /communities/:id/edit: its name, who finds
+     it and how others join; done, it shows the community. Making it
+     private hides it from all but its members. It needs a connection in
+     the app, so the form waits for one. -->
 <script>
   import { t } from "ttag";
   import { FormError, communitiesGet, communitiesUpdate } from "../lib/core/index.js";
@@ -15,6 +16,8 @@
   /** @type {Record<string, any> | null} */
   let community = $state(null);
   let name = $state("");
+  let visibility = $state("");
+  let joinPolicy = $state("");
   /** @type {Record<string, string[]>} */
   let errors = $state({});
   let error = $state("");
@@ -24,6 +27,8 @@
     try {
       community = (await communitiesGet(id)).row.community;
       name = community?.name ?? "";
+      visibility = community?.visibility ?? "public";
+      joinPolicy = community?.join_policy ?? "open";
     } catch (problem) {
       error = errorMessageOf(problem);
     }
@@ -34,7 +39,7 @@
     errors = {};
     error = "";
     try {
-      await communitiesUpdate(id, name);
+      await communitiesUpdate(id, { name, visibility, join_policy: joinPolicy });
       await navigateToUrl(communitiesShowUrl(id));
     } catch (problem) {
       if (problem instanceof FormError) errors = problem.errors;
@@ -54,7 +59,20 @@
     {#if !changeable}
       <Text tone="muted">{t`Editing a community needs a connection.`}</Text>
     {/if}
-    <CommunitiesForm bind:name submitText={t`Save`} {errors} {error} {busy} disabled={!changeable} onsubmit={save} />
+    <CommunitiesForm
+      bind:name
+      bind:visibility
+      bind:joinPolicy
+      submitText={t`Save`}
+      {errors}
+      {error}
+      {busy}
+      disabled={!changeable}
+      onsubmit={save}
+    />
+    {#if community.visibility === "public" && visibility === "private"}
+      <Text tone="muted">{t`Once private, only its members see it. Invite others to join.`}</Text>
+    {/if}
   {:else if error}
     <ErrorMessage message={error} />
   {/if}

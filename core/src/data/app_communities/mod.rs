@@ -44,6 +44,11 @@ pub struct Community {
     pub visibility: String,
     /// How someone joins it: `open`, `request` or `invite`.
     pub join_policy: String,
+    /// The global sync version at which it last went private, so a pull
+    /// tells the devices that held it to remove it, see
+    /// `replication::list_synced_after`.
+    #[serde(default)]
+    pub made_private_global_sync_version: Option<i64>,
     pub inserted_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub version: i64,
@@ -189,14 +194,26 @@ pub mod replication {
         query!(tx, get(id))
     }
 
-    /// Reads protocol state, including tombstones, in the caller transaction.
+    /// The rows of a pull page, each with whether the user sees it: the
+    /// others are private ones that went private after the cursor, which
+    /// a device that held them removes.
     pub async fn list_synced_after(
         tx: &mut Transaction,
         user_id: Uuid,
         range: &VersionRange,
         limit: usize,
-    ) -> Result<Vec<Community>, sqlx::Error> {
+    ) -> Result<Vec<(Community, bool)>, sqlx::Error> {
         query!(tx, list_synced_after(user_id, range, limit))
+    }
+
+    /// Marks the community as gone private at the version, once its
+    /// update is published.
+    pub(crate) async fn update_made_private(
+        tx: &mut Transaction,
+        id: Uuid,
+        version: i64,
+    ) -> Result<(), sqlx::Error> {
+        query!(tx, update_made_private(id, version))
     }
 
     /// Persists a row accepted by the resource workflow.

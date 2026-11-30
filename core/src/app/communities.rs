@@ -13,7 +13,8 @@
 //! at the one moment, see `SyncedTable::delete_with_community`.
 
 use crate::data::app_communities::{
-    self, AcceptedCommunity, Community, JOIN_POLICY_OPEN, TABLE, VISIBILITY_PUBLIC,
+    self, AcceptedCommunity, Community, JOIN_POLICY_OPEN, TABLE, VISIBILITY_PRIVATE,
+    VISIBILITY_PUBLIC,
 };
 use crate::data::app_users_communities;
 use async_trait::async_trait;
@@ -43,7 +44,13 @@ use crate::sync::synced_table::{
 use crate::sync::tables;
 
 const CREATE_FIELDS: &[&str] = &["name", "visibility", "join_policy"];
-pub(crate) const UPDATE_FIELDS: &[&str] = &["name", "settings", "deleted_at"];
+pub(crate) const UPDATE_FIELDS: &[&str] = &[
+    "name",
+    "visibility",
+    "join_policy",
+    "settings",
+    "deleted_at",
+];
 
 /// A community to create: its name, who sees it and how others join,
 /// public and open unless chosen.
@@ -83,6 +90,28 @@ fn visibility_public() -> String {
 
 fn join_policy_open() -> String {
     JOIN_POLICY_OPEN.to_string()
+}
+
+/// What an admin changes of a community: each field given, the others
+/// as they are.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CommunityUpdate {
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub visibility: Option<String>,
+    #[serde(default)]
+    pub join_policy: Option<String>,
+}
+
+impl CommunityUpdate {
+    /// A new name, and nothing else.
+    pub fn renamed(name: &str) -> CommunityUpdate {
+        CommunityUpdate {
+            name: Some(name.to_string()),
+            ..CommunityUpdate::default()
+        }
+    }
 }
 
 /// A community as the pages show it: with the user's membership when
@@ -270,29 +299,49 @@ pub(crate) async fn create_in(
     Ok(community)
 }
 
-/// Writes a new name over a community the user is an admin of: online
-/// on a device.
+/// Writes the fields given over a community the user is an admin of: a
+/// new name, who sees it and how others join. Online on a device. A
+/// community that goes private leaves the devices of those not in it.
 pub async fn update(
     deployment: &Deployment,
     user: &User,
     id: Uuid,
-    name: &str,
+    fields: &CommunityUpdate,
 ) -> Result<Community, CommunityError> {
-    let name = app_communities::checked_name(name)?;
+    let name = fields
+        .name
+        .as_deref()
+        .map(app_communities::checked_name)
+        .transpose()?;
     let applies_here = online_writes::applies_here(deployment).await?;
     let mut tx = deployment.begin().await?;
     let community = get_as_member(&mut tx, user, id).await?;
-    if community.name == name {
+    let visibility = fields.visibility.as_ref().unwrap_or(&community.visibility);
+    let join_policy = fields
+        .join_policy
+        .as_ref()
+        .unwrap_or(&community.join_policy);
+    app_communities::check_visibility_and_join_policy(visibility, join_policy)?;
+    let mut base = Fields::new();
+    let mut changes = Fields::new();
+    for (field, before, after) in [
+        (
+            "name",
+            &community.name,
+            name.as_ref().unwrap_or(&community.name),
+        ),
+        ("visibility", &community.visibility, visibility),
+        ("join_policy", &community.join_policy, join_policy),
+    ] {
+        if before != after {
+            base.insert(field.to_string(), json!(before));
+            changes.insert(field.to_string(), json!(after));
+        }
+    }
+    if changes.is_empty() {
         return Ok(community);
     }
-    let event = Event::update(
-        TABLE,
-        id,
-        community.version,
-        json::object_fields(json!({ "name": community.name })),
-        json::object_fields(json!({ "name": name })),
-        now(),
-    );
+    let event = Event::update(TABLE, id, community.version, base, changes, now());
     if !applies_here {
         tx.commit().await?;
         let row = online_writes::send(deployment, user, event)
@@ -415,13 +464,30 @@ pub(crate) async fn delete_row(tx: &mut Transaction, id: Uuid) -> Result<(), Com
 }
 
 /// A page of the rows the server wrote after the cursor, deleted or not.
+/// A community that went private after the cursor, which the user does
+/// not see, comes with all but its id blanked: a device that held it
+/// then removes it, see `SyncedTable::prune`.
 pub(crate) async fn list_synced_after(
     tx: &mut Transaction,
     user: &User,
     range: &VersionRange,
     limit: usize,
 ) -> Result<Vec<Community>, CommunityError> {
-    Ok(app_communities::replication::list_synced_after(tx, user.id, range, limit).await?)
+    let rows = app_communities::replication::list_synced_after(tx, user.id, range, limit).await?;
+    Ok(rows
+        .into_iter()
+        .map(|(community, seen)| if seen { community } else { blanked(community) })
+        .collect())
+}
+
+/// The community with all a non-member must not see taken out: its name
+/// and settings.
+fn blanked(community: Community) -> Community {
+    Community {
+        name: String::new(),
+        settings: CommunitySettings::default(),
+        ..community
+    }
 }
 
 pub(crate) async fn list_by_ids(
@@ -536,6 +602,7 @@ pub(crate) async fn apply_in(
                 settings: CommunitySettings::default(),
                 visibility: VISIBILITY_PUBLIC.to_string(),
                 join_policy: JOIN_POLICY_OPEN.to_string(),
+                made_private_global_sync_version: None,
                 inserted_at: event.row_inserted_at(now),
                 updated_at: now,
                 version,
@@ -598,7 +665,15 @@ pub(crate) async fn apply_in(
                     return rejected(event, format!("invalid: {error}"), Some(community));
                 }
             };
-            let updated = app_communities::update(&mut *tx, role, updated).await?;
+            let mut updated = app_communities::update(&mut *tx, role, updated).await?;
+            if community.visibility != VISIBILITY_PRIVATE
+                && updated.visibility == VISIBILITY_PRIVATE
+                && let Some(version) = updated.global_sync_version
+            {
+                app_communities::replication::update_made_private(&mut *tx, updated.id, version)
+                    .await?;
+                updated.made_private_global_sync_version = Some(version);
+            }
             if changes.contains_key("deleted_at") && updated.deleted_at.is_some() {
                 memberships::delete_with_community(tx, role, &updated).await?;
                 for table in tables::list().iter().rev() {
@@ -1079,6 +1154,105 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn communities_update_changes_visibility_and_join_policy_together() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let alice = user(&deployment, "alice@example.com").await;
+            let gardening = create(&deployment, &alice, &CommunityNew::public_open("Gardening"))
+                .await
+                .expect("a community");
+
+            let asking = CommunityUpdate {
+                join_policy: Some(app_communities::JOIN_POLICY_REQUEST.to_string()),
+                ..CommunityUpdate::default()
+            };
+            let updated = update(&deployment, &alice, gardening.id, &asking)
+                .await
+                .expect("takes requests");
+            assert_eq!(updated.join_policy, "request");
+            assert_eq!(updated.name, "Gardening", "the rest as it was");
+            assert_eq!(updated.made_private_global_sync_version, None);
+
+            let private_alone = CommunityUpdate {
+                visibility: Some(app_communities::VISIBILITY_PRIVATE.to_string()),
+                ..CommunityUpdate::default()
+            };
+            let error = update(&deployment, &alice, gardening.id, &private_alone)
+                .await
+                .expect_err("private takes invites");
+            assert!(matches!(error, CommunityError::Invalid(_)), "{error}");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn communities_pull_blanks_one_gone_private_for_non_members_only() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let alice = user(&deployment, "alice@example.com").await;
+            let bob = user(&deployment, "bob@example.com").await;
+            let hidden = create(&deployment, &alice, &CommunityNew::private_invite("Hidden"))
+                .await
+                .expect("a community");
+            let gardening = create(&deployment, &alice, &CommunityNew::public_open("Gardening"))
+                .await
+                .expect("a community");
+            let page = crate::sync::pull(&deployment, &bob, crate::sync::PullRequest::default())
+                .await
+                .expect("a page");
+            assert!(
+                !page
+                    .rows
+                    .iter()
+                    .any(|row| row.row["id"] == json!(hidden.id)),
+                "created private: never sent"
+            );
+
+            let private = CommunityUpdate {
+                visibility: Some(app_communities::VISIBILITY_PRIVATE.to_string()),
+                join_policy: Some(app_communities::JOIN_POLICY_INVITE.to_string()),
+                ..CommunityUpdate::default()
+            };
+            update(&deployment, &alice, gardening.id, &private)
+                .await
+                .expect("made private");
+            let later = crate::sync::pull(
+                &deployment,
+                &bob,
+                crate::sync::PullRequest {
+                    cursor: page.cursor,
+                    ..crate::sync::PullRequest::default()
+                },
+            )
+            .await
+            .expect("a page");
+            let sent: Vec<Community> = later
+                .rows
+                .iter()
+                .filter(|row| row.table == TABLE)
+                .map(|row| serde_json::from_value(row.row.clone()).expect("a community"))
+                .collect();
+            assert_eq!(sent.len(), 1);
+            assert_eq!(sent[0].id, gardening.id);
+            assert_eq!(sent[0].name, "", "blanked");
+            assert_eq!(sent[0].visibility, "private");
+
+            let alices =
+                crate::sync::pull(&deployment, &alice, crate::sync::PullRequest::default())
+                    .await
+                    .expect("a page");
+            let theirs: Community = alices
+                .rows
+                .iter()
+                .find(|row| row.row["id"] == json!(gardening.id))
+                .map(|row| serde_json::from_value(row.row.clone()).expect("a community"))
+                .expect("sent");
+            assert_eq!(theirs.name, "Gardening", "a member sees it whole");
+        })
+        .await;
+    }
+
+    #[tokio::test]
     async fn communities_update_by_a_member_only() {
         with_each_database(|database| async move {
             let deployment = server(database);
@@ -1088,33 +1262,58 @@ mod tests {
                 .await
                 .expect("a community");
 
-            let renamed = update(&deployment, &alice, gardening.id, " Weeding ")
-                .await
-                .expect("renamed");
+            let renamed = update(
+                &deployment,
+                &alice,
+                gardening.id,
+                &CommunityUpdate::renamed(" Weeding "),
+            )
+            .await
+            .expect("renamed");
             assert_eq!(renamed.name, "Weeding");
             assert_eq!(renamed.version, 2);
             assert_eq!(renamed.inserted_at, gardening.inserted_at);
-            let same = update(&deployment, &alice, gardening.id, "Weeding")
-                .await
-                .expect("unchanged");
+            let same = update(
+                &deployment,
+                &alice,
+                gardening.id,
+                &CommunityUpdate::renamed("Weeding"),
+            )
+            .await
+            .expect("unchanged");
             assert_eq!(same.version, 2);
 
-            let error = update(&deployment, &alice, gardening.id, "")
-                .await
-                .expect_err("blank");
+            let error = update(
+                &deployment,
+                &alice,
+                gardening.id,
+                &CommunityUpdate::renamed(""),
+            )
+            .await
+            .expect_err("blank");
             assert!(matches!(error, CommunityError::Invalid(_)));
-            let error = update(&deployment, &bob, gardening.id, "Bob's")
-                .await
-                .expect_err("not a member");
+            let error = update(
+                &deployment,
+                &bob,
+                gardening.id,
+                &CommunityUpdate::renamed("Bob's"),
+            )
+            .await
+            .expect_err("not a member");
             assert!(matches!(error, CommunityError::NotAMember));
 
             let bobs = memberships::create(&deployment, &bob, gardening.id)
                 .await
                 .expect("joined");
             assert_eq!(bobs.role, app_users_communities::ROLE_MEMBER);
-            let error = update(&deployment, &bob, gardening.id, "Bob's")
-                .await
-                .expect_err("a member is no admin");
+            let error = update(
+                &deployment,
+                &bob,
+                gardening.id,
+                &CommunityUpdate::renamed("Bob's"),
+            )
+            .await
+            .expect_err("a member is no admin");
             assert!(matches!(error, CommunityError::PermissionMissing));
 
             memberships::update(
@@ -1125,9 +1324,14 @@ mod tests {
             )
             .await
             .expect("made an admin");
-            let renamed = update(&deployment, &bob, gardening.id, "Bob's")
-                .await
-                .expect("an admin renames");
+            let renamed = update(
+                &deployment,
+                &bob,
+                gardening.id,
+                &CommunityUpdate::renamed("Bob's"),
+            )
+            .await
+            .expect("an admin renames");
             assert_eq!(renamed.name, "Bob's");
         })
         .await;

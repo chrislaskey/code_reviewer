@@ -1,5 +1,5 @@
-<!-- The fields of a community, for the New and Edit pages: its name,
-     and on New who finds it and joins, bound to the page's, with the
+<!-- The fields of a community, for the New and Edit pages: its name, and
+     who finds it and how others join, bound to the page's, with the
      messages a write came back with. See
      docs/design/communities-visibility-and-joining.md. -->
 <script>

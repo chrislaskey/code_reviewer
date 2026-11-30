@@ -1172,6 +1172,7 @@ pub(crate) mod tests {
                 settings: Default::default(),
                 visibility: "public".to_string(),
                 join_policy: "open".to_string(),
+                made_private_global_sync_version: None,
                 inserted_at: now,
                 updated_at: now,
                 version: 1,
@@ -2766,9 +2767,14 @@ pub(crate) mod tests {
                 .expect("a note");
             // The community changes last, so by the cursor alone it would
             // come after the note
-            communities::update(&server, &alice, gardening.id, "Gardens")
-                .await
-                .expect("renamed");
+            communities::update(
+                &server,
+                &alice,
+                gardening.id,
+                &communities::CommunityUpdate::renamed("Gardens"),
+            )
+            .await
+            .expect("renamed");
 
             let page = pull(
                 &server,

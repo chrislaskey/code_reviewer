@@ -36,6 +36,9 @@ owner chose, visibility, backfill and prune, see
   count in the nav. A request carries no message from its person. The
   admins see no history of those answered, though `app_join_requests`
   keeps each.
+- **Requests when a community goes private.** The requests waiting stay,
+  and its admins may still approve them, though the people who asked no
+  longer see the community until they are in it.
 - **Unlisted communities.** A third visibility, `unlisted`: public to
   anyone with its link, but kept out of search. See
   `docs/design/communities-visibility-and-joining.md`.

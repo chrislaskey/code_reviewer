@@ -126,6 +126,95 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn online_writes_a_community_gone_private_leaves_the_devices_of_non_members() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, alice_token) = user_with_token(&server, "alice@example.com").await;
+            let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
+            let (carol, carol_token) = user_with_token(&server, "carol@example.com").await;
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
+            memberships::create(&server, &carol, gardening.id)
+                .await
+                .expect("joined");
+            let a = online_device(&server, &alice, &alice_token).await;
+            let b = online_device(&server, &bob, &bob_token).await;
+            let c = online_device(&server, &carol, &carol_token).await;
+            for device in [&a, &b, &c] {
+                sync(device, &server).await;
+            }
+            let names = |listed: Vec<communities::CommunityAndMembership>| -> Vec<String> {
+                listed.into_iter().map(|row| row.community.name).collect()
+            };
+            assert!(
+                names(communities::list(&b, &bob).await.expect("listed"))
+                    .contains(&"Gardening".to_string())
+            );
+
+            let private = communities::CommunityUpdate {
+                visibility: Some("private".to_string()),
+                join_policy: Some("invite".to_string()),
+                ..communities::CommunityUpdate::default()
+            };
+            let updated = communities::update(&a, &alice, gardening.id, &private)
+                .await
+                .expect("made private");
+            assert_eq!(updated.visibility, "private");
+            assert_eq!(
+                updated.made_private_global_sync_version,
+                updated.global_sync_version
+            );
+            sync(&b, &server).await;
+            sync(&c, &server).await;
+            assert!(
+                !names(communities::list(&b, &bob).await.expect("listed"))
+                    .contains(&"Gardening".to_string()),
+                "gone from bob's device"
+            );
+            let mut tx = b.begin().await.expect("transaction");
+            assert!(
+                app_communities_get(&mut tx, gardening.id).await.is_none(),
+                "not even its blanked row"
+            );
+            tx.commit().await.expect("commit");
+            assert!(
+                names(communities::list(&c, &carol).await.expect("listed"))
+                    .contains(&"Gardening".to_string())
+            );
+
+            let public = communities::CommunityUpdate {
+                visibility: Some("public".to_string()),
+                join_policy: Some("open".to_string()),
+                ..communities::CommunityUpdate::default()
+            };
+            communities::update(&a, &alice, gardening.id, &public)
+                .await
+                .expect("made public");
+            sync(&b, &server).await;
+            assert!(
+                names(communities::list(&b, &bob).await.expect("listed"))
+                    .contains(&"Gardening".to_string()),
+                "back on bob's device"
+            );
+        })
+        .await;
+    }
+
+    async fn app_communities_get(
+        tx: &mut crate::database::Transaction,
+        id: uuid::Uuid,
+    ) -> Option<crate::data::app_communities::Community> {
+        crate::data::app_communities::replication::get(tx, id)
+            .await
+            .expect("read")
+    }
+
+    #[tokio::test]
     async fn online_writes_rename_and_delete_a_community_at_once() {
         with_each_database(|database| async move {
             let server = Deployment::new(database, Role::Server);
@@ -144,9 +233,14 @@ mod tests {
             let a = online_device(&server, &alice, &alice_token).await;
             sync(&a, &server).await;
 
-            let renamed = communities::update(&a, &alice, gardening.id, "Weeding")
-                .await
-                .expect("renamed");
+            let renamed = communities::update(
+                &a,
+                &alice,
+                gardening.id,
+                &communities::CommunityUpdate::renamed("Weeding"),
+            )
+            .await
+            .expect("renamed");
             assert_eq!(renamed.version, 2, "the server's row");
             assert_eq!(pending(&a).await, 0, "nothing queued");
             let on_device = communities::get(&a, &alice, gardening.id)
@@ -198,9 +292,14 @@ mod tests {
             sync(&a, &server).await;
 
             sync::set_offline(&a, true).await.expect("working offline");
-            let error = communities::update(&a, &alice, gardening.id, "Weeding")
-                .await
-                .expect_err("offline");
+            let error = communities::update(
+                &a,
+                &alice,
+                gardening.id,
+                &communities::CommunityUpdate::renamed("Weeding"),
+            )
+            .await
+            .expect_err("offline");
             assert!(matches!(
                 error,
                 CommunityError::OnlineWrite(OnlineWriteError::NotConnected)
@@ -241,18 +340,28 @@ mod tests {
             .await
             .expect("made offline");
 
-            let error = communities::update(&a, &alice, weeding.id, "Roses")
-                .await
-                .expect_err("the server has no such community yet");
+            let error = communities::update(
+                &a,
+                &alice,
+                weeding.id,
+                &communities::CommunityUpdate::renamed("Roses"),
+            )
+            .await
+            .expect_err("the server has no such community yet");
             assert!(matches!(
                 error,
                 CommunityError::OnlineWrite(OnlineWriteError::WaitingToSync)
             ));
 
             sync(&a, &server).await;
-            let renamed = communities::update(&a, &alice, weeding.id, "Roses")
-                .await
-                .expect("renamed once synced");
+            let renamed = communities::update(
+                &a,
+                &alice,
+                weeding.id,
+                &communities::CommunityUpdate::renamed("Roses"),
+            )
+            .await
+            .expect("renamed once synced");
             assert_eq!(renamed.name, "Roses");
         })
         .await;
@@ -285,13 +394,23 @@ mod tests {
             .expect("made an admin");
             let a = online_device(&server, &alice, &alice_token).await;
             sync(&a, &server).await;
-            communities::update(&server, &bob, gardening.id, "Bob's garden")
-                .await
-                .expect("renamed by bob first");
+            communities::update(
+                &server,
+                &bob,
+                gardening.id,
+                &communities::CommunityUpdate::renamed("Bob's garden"),
+            )
+            .await
+            .expect("renamed by bob first");
 
-            let error = communities::update(&a, &alice, gardening.id, "Weeding")
-                .await
-                .expect_err("bob's name was there first");
+            let error = communities::update(
+                &a,
+                &alice,
+                gardening.id,
+                &communities::CommunityUpdate::renamed("Weeding"),
+            )
+            .await
+            .expect_err("bob's name was there first");
             assert!(matches!(
                 error,
                 CommunityError::OnlineWrite(OnlineWriteError::Conflict(_))
@@ -324,9 +443,14 @@ mod tests {
         .await
         .expect("a community");
 
-        let renamed = communities::update(&device, &local, weeding.id, "Roses")
-            .await
-            .expect("renamed with no server");
+        let renamed = communities::update(
+            &device,
+            &local,
+            weeding.id,
+            &communities::CommunityUpdate::renamed("Roses"),
+        )
+        .await
+        .expect("renamed with no server");
         assert_eq!(renamed.name, "Roses");
         communities::delete(&device, &local, weeding.id)
             .await

@@ -175,7 +175,7 @@ msgstr "Ver"
 msgid "Edit post"
 msgstr "Editar publicación"
 
-#: src/communities/CommunitiesEditPage.svelte:49
+#: src/communities/CommunitiesEditPage.svelte:53
 #: src/files/FilesEditPage.svelte:59 src/posts/PostsEditPage.svelte:44
 msgid "Save"
 msgstr "Guardar"
@@ -541,15 +541,15 @@ msgstr "La subida no pudo llegar al almacenamiento; inténtalo de nuevo"
 msgid "Could not read the image (${ response.status })"
 msgstr "No se pudo leer la imagen (${ response.status })"
 
-#: src/lib/core/http-api.js:891
+#: src/lib/core/http-api.js:894
 msgid "On the web, plans and products are bought through Stripe"
 msgstr "En la web, los planes y productos se compran a través de Stripe"
 
-#: src/lib/core/http-api.js:895
+#: src/lib/core/http-api.js:898
 msgid "Restoring purchases is in the iPhone app"
 msgstr "Restaurar compras está en la app de iPhone"
 
-#: src/lib/core/http-api.js:899
+#: src/lib/core/http-api.js:902
 msgid "A plan from a phone's store is managed on the phone"
 msgstr "Un plan de la tienda de un teléfono se administra en el teléfono"
 
@@ -972,15 +972,19 @@ msgstr "Privada"
 msgid "member"
 msgstr "miembro"
 
-#: src/communities/CommunitiesEditPage.svelte:47
+#: src/communities/CommunitiesEditPage.svelte:51
 msgid "Edit community"
 msgstr "Editar comunidad"
 
-#: src/communities/CommunitiesEditPage.svelte:48
+#: src/communities/CommunitiesEditPage.svelte:52
 msgid "Editing a community needs a connection."
 msgstr "Editar una comunidad necesita conexión."
 
-#: src/communities/CommunitiesEditPage.svelte:54
+#: src/communities/CommunitiesEditPage.svelte:56
+msgid "Once private, only its members see it. Invite others to join."
+msgstr "Una vez privada, solo sus miembros la ven. Invita a otros a unirse."
+
+#: src/communities/CommunitiesEditPage.svelte:59
 msgid "Back to the community"
 msgstr "Volver a la comunidad"
 

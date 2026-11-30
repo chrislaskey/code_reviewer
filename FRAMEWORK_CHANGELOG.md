@@ -18,6 +18,32 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: changing a community's visibility and join policy
+
+Commits: this one. See `docs/design/communities-visibility-and-joining.md`,
+step 4.
+
+- **What changed**.
+  - `communities::update` takes a `CommunityUpdate`, each field given or
+    left as it is: `name`, `visibility`, `join_policy`. The route and the
+    `communities_update` command take its fields, and
+    `communitiesUpdate(id, fields)` takes an object. The edit page
+    changes all three.
+  - `app_communities.made_private_global_sync_version` keeps the version
+    at which a community last went private. A pull sends a non-member
+    such a row, blanked, when it went private after their cursor, and
+    their device prunes it.
+- **What an app does**.
+  - **Required**: `bin/reset` the server's database and the devices',
+    since a baseline migration changed. With `core_elixir/`, also
+    `mix database.reset` there.
+  - **Required**, where the app calls them: pass
+    `&CommunityUpdate::renamed(name)` to `communities::update`, and an
+    object to `communitiesUpdate`.
+  - **Required**, with a remote backend of the app's own that answers
+    pulls: send the blanked rows, see "Visible to user U" in
+    `docs/design/backend-protocol.md`.
+
 ## 2026-11-30: requests to join communities
 
 Commits: this one. See `docs/design/communities-visibility-and-joining.md`,

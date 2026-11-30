@@ -16,6 +16,7 @@ struct CommunityRow {
     settings: Json<CommunitySettings>,
     visibility: String,
     join_policy: String,
+    made_private_global_sync_version: Option<i64>,
     inserted_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
     version: i64,
@@ -32,6 +33,7 @@ impl From<CommunityRow> for Community {
             settings: row.settings.0,
             visibility: row.visibility,
             join_policy: row.join_policy,
+            made_private_global_sync_version: row.made_private_global_sync_version,
             inserted_at: row.inserted_at,
             updated_at: row.updated_at,
             version: row.version,
@@ -45,7 +47,7 @@ impl From<CommunityRow> for Community {
 macro_rules! select {
     ($($rest:expr),+ $(,)?) => {
         concat!(
-            "SELECT id, name, settings, visibility, join_policy, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id FROM app_communities ",
+            "SELECT id, name, settings, visibility, join_policy, made_private_global_sync_version, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id FROM app_communities ",
             $($rest),+
         )
     };
@@ -124,17 +126,24 @@ pub async fn get_visible(
 }
 
 /// The rows the server wrote after the cursor, in cursor order, deleted
-/// or not: a page of a pull, of the communities the user sees.
+/// or not: a page of a pull, of the communities the user sees, each with
+/// whether they see it. Beside those, the private ones the user does not
+/// see that went private after the cursor, which a device that held them
+/// removes.
 pub async fn list_synced_after(
     connection: &mut PgConnection,
     user_id: Uuid,
     range: &VersionRange,
     limit: usize,
-) -> Result<Vec<Community>, sqlx::Error> {
-    let rows: Vec<CommunityRow> = sqlx::query_as(select!(
-        "WHERE ",
+) -> Result<Vec<(Community, bool)>, sqlx::Error> {
+    let rows: Vec<SeenCommunityRow> = sqlx::query_as(concat!(
+        "SELECT id, name, settings, visibility, join_policy, made_private_global_sync_version, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id, ",
         visible_to!(),
-        " AND global_sync_version > $2 AND global_sync_version <= $3
+        " AS seen FROM app_communities
+         WHERE global_sync_version > $2 AND global_sync_version <= $3
+           AND (",
+        visible_to!(),
+        " OR (visibility = 'private' AND made_private_global_sync_version > $2))
          ORDER BY global_sync_version LIMIT $4"
     ))
     .bind(user_id)
@@ -143,7 +152,31 @@ pub async fn list_synced_after(
     .bind(i64::try_from(limit).unwrap_or(i64::MAX))
     .fetch_all(connection)
     .await?;
-    Ok(rows.into_iter().map(Community::from).collect())
+    Ok(rows
+        .into_iter()
+        .map(|row| (Community::from(row.community), row.seen))
+        .collect())
+}
+
+#[derive(FromRow)]
+struct SeenCommunityRow {
+    #[sqlx(flatten)]
+    community: CommunityRow,
+    seen: bool,
+}
+
+/// Marks the community as gone private at the version.
+pub async fn update_made_private(
+    connection: &mut PgConnection,
+    id: Uuid,
+    version: i64,
+) -> Result<(), sqlx::Error> {
+    sqlx::query("UPDATE app_communities SET made_private_global_sync_version = $2 WHERE id = $1")
+        .bind(id)
+        .bind(version)
+        .execute(connection)
+        .await?;
+    Ok(())
 }
 
 pub async fn insert(
@@ -151,14 +184,15 @@ pub async fn insert(
     community: &Community,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO app_communities (id, name, settings, visibility, join_policy, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+        "INSERT INTO app_communities (id, name, settings, visibility, join_policy, made_private_global_sync_version, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
     )
     .bind(community.id)
     .bind(&community.name)
     .bind(Json(&community.settings))
     .bind(&community.visibility)
     .bind(&community.join_policy)
+    .bind(community.made_private_global_sync_version)
     .bind(community.inserted_at)
     .bind(community.updated_at)
     .bind(community.version)
@@ -175,7 +209,7 @@ pub async fn update(
     community: &Community,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "UPDATE app_communities SET name = $2, settings = $3, visibility = $4, join_policy = $5, updated_at = $6, version = $7, global_sync_version = $8, deleted_at = $9, deleted_by_id = $10
+        "UPDATE app_communities SET name = $2, settings = $3, visibility = $4, join_policy = $5, made_private_global_sync_version = $6, updated_at = $7, version = $8, global_sync_version = $9, deleted_at = $10, deleted_by_id = $11
          WHERE id = $1",
     )
     .bind(community.id)
@@ -183,6 +217,7 @@ pub async fn update(
     .bind(Json(&community.settings))
     .bind(&community.visibility)
     .bind(&community.join_policy)
+    .bind(community.made_private_global_sync_version)
     .bind(community.updated_at)
     .bind(community.version)
     .bind(community.global_sync_version)
@@ -199,11 +234,12 @@ pub async fn upsert(
     community: &Community,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO app_communities (id, name, settings, visibility, join_policy, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        "INSERT INTO app_communities (id, name, settings, visibility, join_policy, made_private_global_sync_version, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          ON CONFLICT (id) DO UPDATE SET
            name = excluded.name, settings = excluded.settings, visibility = excluded.visibility,
-           join_policy = excluded.join_policy, inserted_at = excluded.inserted_at, updated_at = excluded.updated_at,
+           join_policy = excluded.join_policy,
+           made_private_global_sync_version = excluded.made_private_global_sync_version, inserted_at = excluded.inserted_at, updated_at = excluded.updated_at,
            version = excluded.version, global_sync_version = excluded.global_sync_version,
            deleted_at = excluded.deleted_at, deleted_by_id = excluded.deleted_by_id",
     )
@@ -212,6 +248,7 @@ pub async fn upsert(
     .bind(Json(&community.settings))
     .bind(&community.visibility)
     .bind(&community.join_policy)
+    .bind(community.made_private_global_sync_version)
     .bind(community.inserted_at)
     .bind(community.updated_at)
     .bind(community.version)

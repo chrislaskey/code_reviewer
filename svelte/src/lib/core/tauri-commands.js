@@ -562,11 +562,14 @@ export function communitiesCreate(community) {
 }
 
 /**
+ * Writes the fields given over the community, an admin's: its name, who
+ * sees it, `public` or `private`, and how others join, `open`,
+ * `request` or `invite`.
  * @param {string} id
- * @param {string} name
+ * @param {{name?: string, visibility?: string, join_policy?: string}} fields
  */
-export function communitiesUpdate(id, name) {
-  return invoke("communities_update", { id, name });
+export function communitiesUpdate(id, fields) {
+  return invoke("communities_update", { id, fields });
 }
 
 /**

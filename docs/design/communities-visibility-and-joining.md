@@ -66,9 +66,18 @@ also what their device holds.
 - **Admins answer requests**: `app:join_requests:list:community` to
   see those waiting, `app:join_requests:update:community` to approve or
   decline them.
-- **Visibility can change** after the community is created. Going
-  private removes the community from the devices of those who are not
-  members.
+- **Visibility and join policy change on the edit page**, together, as
+  an admin's online write. Going private removes the community from the
+  devices of those who are not members:
+  - `made_private_global_sync_version` keeps the version at which it
+    last went private.
+  - A pull sends a non-member the community's row when it went private
+    after their cursor, with its name and settings blanked. The device
+    writes it, then its prune removes it, as they are not a member.
+  - A community created private never went private, so no non-member's
+    device is sent it, even in a first sync.
+  - Going public again sends the whole row to everyone, as any change
+    of a public community does.
 
 ## Build steps
 
@@ -92,6 +101,8 @@ also what their device holds.
 4. **Changing visibility and join policy** on the edit form. A
    community that goes private is removed from the devices of those
    who are not members.
+
+All four steps are built.
 
 Left for later: `unlisted`, a public community kept out of search but
 open to anyone with its link, see `docs/suggestions/communities.md`.

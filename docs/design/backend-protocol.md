@@ -59,7 +59,7 @@ them as they arrive, so the backend must write exactly these fields.
 | Table | Fields beside the sync columns |
 | --- | --- |
 | `app_users` | `name`, `avatar_url` |
-| `app_communities` | `name`, `settings`, `visibility` (`"public"`), `join_policy` (`"open"`) |
+| `app_communities` | `name`, `settings`, `visibility` (`"public"`), `join_policy` (`"open"`), `made_private_global_sync_version` (`null`) |
 | `app_users_communities` | `user_id`, `community_id`, `role` (`"member"`) |
 | `app_files` | `created_by_id`, `name`, `content_type`, `size`, `sha256`, `content` |
 | `app_files_communities` | `file_id`, `community_id`, `created_by_id` |
@@ -452,7 +452,7 @@ The rows a user sees:
 | Table | Visible to user U |
 | --- | --- |
 | `app_users` | U, and every live member of a community U is a live member of |
-| `app_communities` | Public communities and those U is a live member of, except those of another user's trial; a trial user sees only their own |
+| `app_communities` | Public communities and those U is a live member of, except those of another user's trial; a trial user sees only their own. Beside those, a private one whose `made_private_global_sync_version` is after the cursor, with `name` empty and `settings` `{}`, which the device then prunes |
 | `app_users_communities` | U's own, and every row of a community U is a live member of |
 | `app_files` | Files with a live row in a community U is a live member of |
 | `app_files_communities` | Every row of a community U is a live member of |

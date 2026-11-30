@@ -735,6 +735,7 @@ mod tests {
                 settings: Default::default(),
                 visibility: "public".to_string(),
                 join_policy: "open".to_string(),
+                made_private_global_sync_version: None,
                 inserted_at: at(0),
                 updated_at: at(0),
                 version: 1,
