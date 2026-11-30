@@ -65,7 +65,8 @@ device has had 90 days to see it.
    user's name, applied through the resource's `apply_event`, so the
    log and the pull treat it like the person deleting each row by hand.
    No write path is special.
-5. **User roles**: their `accounts_users_roles` rows removed.
+5. **User roles and product grants**: their `accounts_users_roles` and
+   `accounts_users_product_grants` rows removed.
 6. **Tokens**: kept until the purge, but refused: a token of a deleted
    account is answered `410 Gone` with `account_deleted`, not `401`, so
    a device can tell a deleted account from a sign-out (below).

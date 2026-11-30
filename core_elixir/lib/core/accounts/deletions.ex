@@ -159,6 +159,7 @@ defmodule Core.Accounts.Deletions do
     user_delete_in(user_id, now)
     AccountsPreferences.delete_of_user(user_id)
     Repo.query!("DELETE FROM accounts_users_roles WHERE user_id = $1", [Ecto.UUID.dump!(user_id)])
+    Repo.query!("DELETE FROM accounts_users_product_grants WHERE user_id = $1", [Ecto.UUID.dump!(user_id)])
     account = AccountsUsers.get(user_id)
     AccountsUsers.update(%{account | deleted_at: now, updated_at: now})
     communities

@@ -9,6 +9,7 @@ use chrono::{DateTime, Utc};
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::accounts::user_product_grants;
 use crate::data::app_users::User;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role};
@@ -57,7 +58,8 @@ pub(crate) async fn insert_if_missing_in(
     tx: &mut Transaction,
     purchase: &Purchase,
 ) -> Result<(), sqlx::Error> {
-    accounts_purchases::create(&mut *tx, purchase).await
+    accounts_purchases::create(&mut *tx, purchase).await?;
+    user_product_grants::recompute_in(tx, purchase.user_id).await
 }
 
 /// Whether the user has the product, bought and not refunded.
@@ -76,5 +78,11 @@ pub(crate) async fn refund_in(
     store_id: &str,
     now: DateTime<Utc>,
 ) -> Result<(), sqlx::Error> {
-    accounts_purchases::refund(&mut *tx, store, store_id, now).await
+    accounts_purchases::refund(&mut *tx, store, store_id, now).await?;
+    if let Some((_, user_id)) =
+        accounts_purchases::processing::get_ids_by_store_id(&mut *tx, store, store_id).await?
+    {
+        user_product_grants::recompute_in(tx, user_id).await?;
+    }
+    Ok(())
 }

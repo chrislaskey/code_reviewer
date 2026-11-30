@@ -18,6 +18,30 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: what a person bought, synced to their devices
+
+Commits: this one. See `docs/design/entitlements.md`, step 2.
+
+- **What changed**.
+  - A migration inserts `accounts_users_product_grants`: one row per
+    grant of what a person bought, with a plan's `ends_at`. It syncs in
+    `own` mode, to its user's devices alone, listed in
+    `core/src/app/synced_tables.rs`.
+  - `accounts::user_product_grants::recompute_in` rewrites a user's rows
+    in the transaction of each write of a subscription or a purchase,
+    and of each refund. Account deletion and the purge remove them.
+  - `entitlements::of_user(deployment, user, kind)` answers what the
+    rows give. A device trusts a row until its `ends_at`.
+  - `Grant::from_key`.
+- **What an app does**.
+  - **Required**, for an app with its own `synced_tables.rs`: list
+    `user_product_grants::Synced` after `user_roles::Synced`.
+  - **Required**, for an app that writes `accounts_subscriptions` or
+    `accounts_purchases` other than through `subscriptions::upsert_in`,
+    `upsert_from_stripe_in`, `purchases::insert_if_missing_in` or
+    `refund_in`: call `user_product_grants::recompute_in` after the
+    write, in the same transaction.
+
 ## 2026-11-30: entitlements, what a person may do because of what they bought
 
 Commits: this one. See `docs/design/entitlements.md`, step 1.

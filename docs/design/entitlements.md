@@ -1,6 +1,6 @@
 # Entitlements
 
-**Status: agreed in discussion 2026-11-30. Step 1 built 2026-11-30.**
+**Status: agreed in discussion 2026-11-30. Steps 1 and 2 built 2026-11-30.**
 See "Build order".
 
 What a person may do because of what they bought. This builds on
@@ -128,28 +128,41 @@ permission or an entitlement.
 
 ## What a person holds
 
-Step 2. `accounts_users_entitlements (user_id, entitlement, value,
-ends_at)` holds one row per feature or limit the user holds:
+Built in step 2. The database holds the grants of what a person
+bought, never the entitlements themselves, as it holds roles and not
+permissions. One row per grant, `accounts_users_product_grants
+(user_id, product_grant, ends_at)`, such as `single_user_subscription`.
+A grant is what can end, so the row is where `ends_at` belongs: when a
+plan giving 50 communities ends, the person is back to their kind's 3.
 
 - **Synced in `own` mode**, to its user's devices alone, as
-  `accounts_users_roles` is. Only the server writes it.
-- **`ends_at`** is the earliest end of the grants that give it, a plan's
-  `current_period_end`, or none. A device trusts a row offline until
-  then. This takes the place of the `plan` device setting for checks.
-- **Recomputed in one place.** `accounts::entitlements::recompute_in(tx,
-  user)` works out the user's grants and diffs the rows against them,
-  with inserts, updates and soft deletes. It runs after every webhook
-  that changes a subscription or a purchase, after the reconcile jobs, at
-  sign-up and at account merge.
+  `accounts_users_roles` is. Only the server writes it. A page's event
+  for it is refused, `set_from_the_stores`.
+- **`ends_at`** is a plan's `current_period_end`, or none for a one-time
+  purchase. A grant held twice ends with the later.
+- **Recomputed in one place.** `accounts::user_product_grants::recompute_in(tx,
+  user_id)` reads the user's subscriptions that give a plan and their
+  purchases not refunded, and diffs the rows against them, with inserts,
+  updates and soft deletes. It runs in the transaction of every write of
+  a subscription or a purchase, and of every refund. The webhooks, the
+  return page, the reconcile jobs and the phone stores all write through
+  those four functions. Sign-up and a local user's merge need nothing: a
+  new account has bought nothing.
+- **What the rows give.** `entitlements::of_user(deployment, user, kind)`
+  reads the rows and answers `of_grants`. The server holds every live
+  row, since its rows follow the stores' status. A device trusts a row
+  only until its `ends_at`, since its copy may be old: a renewal reaches
+  it with its next sync.
 - **The other apps read it.** Support, the forum and ops are on the same
   server, after `accounts` in the order of `multi-app.md`, so they call
-  `accounts::entitlements::of_user`. Each names its own strings in the
-  file (`support:tickets:priority`) and never a product's name. To show
-  the purchases themselves, such as to support staff, they read
+  `entitlements::of_user`. Each names its own strings in the file
+  (`support:tickets:priority`) and never a product's name. To show the
+  purchases themselves, such as to support staff, they read
   `plans::current` and `purchases::list`.
 
-A local user has no server and no row: the device answers their
-entitlements from the file, `of_grants(Kind::Local, &[])`.
+A local user has no account and no rows: the device answers their
+entitlements from the file alone, `of_grants(Kind::Local, &[])`. A
+remote backend sells nothing yet, so its users hold their kind's grant.
 
 ## Pages
 
@@ -185,10 +198,11 @@ Each step is small, and each mirrors the change in core_elixir.
    seam a device builds too, with `Grant::ALL` and `Grant::key`; the typo test
    covers both files; `Core.Entitlements` in core_elixir. No schema
    change, and nothing calls it yet.
-2. **What a person holds.** `accounts_users_entitlements`, synced in
-   `own` mode; `accounts::entitlements` with `recompute_in` and
-   `of_user`, called from the webhooks, the reconcile jobs, sign-up and
-   merge. Asks before its migration.
+2. **What a person holds.** Built 2026-11-30.
+   `accounts_users_product_grants`, synced in `own` mode, removed with
+   the account and by the purge; `accounts::user_product_grants` with
+   `recompute_in`, called by each write of a subscription or a purchase;
+   `entitlements::of_user`; `Grant::from_key`.
 3. **Pages and refusals.** `currentUser.value.entitlements` and the
    refusal that names an entitlement, as an error of the API and of the
    commands.

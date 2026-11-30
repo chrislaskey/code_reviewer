@@ -9,10 +9,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
+use chrono::{DateTime, Utc};
 use serde::Deserialize;
 
 use crate::accounts::product_grants::Grant;
+use crate::accounts::user_product_grants::{self, UserProductGrantError};
 use crate::app::users::Kind;
+use crate::data::accounts_users_product_grants::UserProductGrant;
+use crate::data::app_users::User;
+use crate::deployment::{Deployment, Role, now};
 
 /// The grants, as `core/entitlements.toml` lists them.
 #[derive(Debug, Deserialize)]
@@ -45,6 +50,29 @@ pub struct Entitlements {
 /// The entitlements of a user of the kind holding the products' grants.
 pub fn of_grants(kind: Kind, grants: &[Grant]) -> Entitlements {
     held_by_grants(&GRANTS, kind, grants)
+}
+
+/// The entitlements of the user, of the kind, from their product grants:
+/// the server's, or on a device the copy synced to it.
+pub async fn of_user(
+    deployment: &Deployment,
+    user: &User,
+    kind: Kind,
+) -> Result<Entitlements, UserProductGrantError> {
+    let rows = user_product_grants::list(deployment, user).await?;
+    let grants = held(&rows, deployment.role, now());
+    Ok(of_grants(kind, &grants))
+}
+
+/// The grants the rows give. The server's rows follow the stores, so
+/// each is held. A device's copy may be old, so it trusts a grant only
+/// until its end: a renewal reaches it with its next sync.
+fn held(rows: &[UserProductGrant], role: Role, now: DateTime<Utc>) -> Vec<Grant> {
+    rows.iter()
+        .filter(|row| row.deleted_at.is_none())
+        .filter(|row| role == Role::Server || row.ends_at.is_none_or(|ends_at| ends_at > now))
+        .filter_map(|row| Grant::from_key(&row.product_grant))
+        .collect()
 }
 
 /// Whether the entitlements hold the feature. A feature the file does

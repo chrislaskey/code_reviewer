@@ -44,6 +44,12 @@ impl Grant {
         }
     }
 
+    /// The grant with the key, `Grant::key`; none for a key the code no
+    /// longer knows.
+    pub fn from_key(key: &str) -> Option<Grant> {
+        Grant::ALL.into_iter().find(|grant| grant.key() == key)
+    }
+
     pub fn from_lookup_key(lookup_key: &str) -> Option<Grant> {
         match lookup_key {
             "single_user_monthly" | "single_user_yearly" => Some(Grant::SingleUserSubscription),

@@ -19,6 +19,7 @@ use uuid::Uuid;
 
 use crate::accounts::product_grants::ProductKind;
 use crate::accounts::products::{self, ProductError};
+use crate::accounts::user_product_grants;
 use crate::data::accounts_prices::{Price, PriceInterval};
 use crate::data::accounts_purchases::Store;
 use crate::data::app_users::User;
@@ -229,7 +230,8 @@ pub(crate) async fn upsert_in(
     tx: &mut Transaction,
     subscription: &Subscription,
 ) -> Result<(), sqlx::Error> {
-    accounts_subscriptions::upsert(tx, subscription).await
+    accounts_subscriptions::upsert(tx, subscription).await?;
+    user_product_grants::recompute_in(tx, subscription.user_id).await
 }
 
 /// The subscription as Stripe has it now: made, or updated in place by
@@ -289,7 +291,8 @@ pub(crate) async fn upsert_from_stripe_in(
         inserted_at: now,
         updated_at: now,
     };
-    accounts_subscriptions::upsert(&mut *tx, &subscription).await
+    accounts_subscriptions::upsert(&mut *tx, &subscription).await?;
+    user_product_grants::recompute_in(tx, user_id).await
 }
 
 async fn shown_in(

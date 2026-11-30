@@ -70,7 +70,7 @@ sync to devices, every other table is the server's alone, but one. An
 events like a synced one and never leaves the server, see
 `sync-modes.md`.
 
-- **Two exceptions sync**, each to its own user's devices only, `own`
+- **Three exceptions sync**, each to its own user's devices only, `own`
   mode:
   - `accounts_preferences`: a person's own choices, their language
     first, so every app reads them, `accounts` included, and a device
@@ -78,6 +78,10 @@ events like a synced one and never leaves the server, see
   - `accounts_users_roles`: their roles outside any community, such as
     `ops_staff`, so a device checks them as the server does. Only the
     server's command line writes them. See `permissions.md`.
+  - `accounts_users_product_grants`: the grants of what they bought,
+    so a device checks their entitlements as the server does. Only the
+    server writes them, from its copy of the stores. See
+    `entitlements.md`.
 - The sync's own tables are the app's: `app_events`, `app_jobs`,
   `app_purges`, `app_sync_state`, `app_sync_backfills`.
 - `device_*` tables are a device's own and never synced.

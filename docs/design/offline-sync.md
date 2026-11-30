@@ -89,8 +89,9 @@ written by the server at sign-up and synced like any row, so a post can
 show who wrote it. Their email is their account's, `accounts_users`
 (`core/src/data/accounts_users/`), a row with the same id that never
 leaves the server: only the `app_` tables in `synced_tables.rs` sync, and `accounts_preferences`,
-a person's own choices, and `accounts_users_roles`, their roles, see
-`multi-app.md`, `locales.md` and `permissions.md`.
+a person's own choices, `accounts_users_roles`, their roles, and
+`accounts_users_product_grants`, the grants of what they bought, see
+`multi-app.md`, `locales.md`, `permissions.md` and `entitlements.md`.
 Credentials never leave the server either: `accounts_credentials` holds the
 password hash (`core/src/data/accounts_credentials/`) and `accounts_tokens` the API
 tokens (`core/src/data/accounts_tokens/`), as hashes, good for a year, both by the
@@ -141,7 +142,9 @@ The synced tables, parents first, which is the order a device writes
 them in: `app_users`, `accounts_preferences` (a person's own choices,
 to their devices alone, see `locales.md`), `accounts_users_roles` (their
 roles outside any community, to their devices alone, see
-`permissions.md`), `app_communities`, `app_users_communities` (a
+`permissions.md`), `accounts_users_product_grants` (the grants of what
+they bought, to their devices alone, see `entitlements.md`),
+`app_communities`, `app_users_communities` (a
 membership), `app_posts`, `app_posts_communities` (a post in a
 community, under the owner's membership there), `app_files` (a file's
 row; its bytes travel apart, see `offline-files-decisions.md`),

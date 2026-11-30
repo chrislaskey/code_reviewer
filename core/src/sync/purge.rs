@@ -15,11 +15,11 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::accounts::{preferences, user_roles};
+use crate::accounts::{preferences, user_product_grants, user_roles};
 use crate::app::users;
 use crate::data::accounts_tokens;
 use crate::data::accounts_users;
-use crate::data::{accounts_preferences, accounts_users_roles};
+use crate::data::{accounts_preferences, accounts_users_product_grants, accounts_users_roles};
 use crate::deployment::{Deployment, Role};
 use crate::sync::tables;
 
@@ -96,6 +96,11 @@ pub async fn run(deployment: &Deployment, now: DateTime<Utc>) -> Result<PurgeRep
     removed.insert(
         format!("{} without account", accounts_users_roles::TABLE),
         roles,
+    );
+    let grants = user_product_grants::delete_without_account_in(&mut tx).await?;
+    removed.insert(
+        format!("{} without account", accounts_users_product_grants::TABLE),
+        grants,
     );
     tx.commit().await?;
     Ok(PurgeReport { horizon, removed })

@@ -40,6 +40,7 @@ use uuid::Uuid;
 
 use crate::accounts::preferences;
 use crate::accounts::trial_users;
+use crate::accounts::user_product_grants;
 use crate::accounts::user_roles;
 use crate::accounts::{AccountError, MAX_CODE_ATTEMPTS};
 use crate::app::communities::{self, CommunityError};
@@ -280,6 +281,7 @@ async fn delete_in(tx: &mut Transaction, user: &User) -> Result<(), DeletionErro
     users::delete_in(tx, user.id).await?;
     preferences::delete_of_user_in(tx, user.id).await?;
     user_roles::delete_of_user_in(tx, user.id).await?;
+    user_product_grants::delete_of_user_in(tx, user.id).await?;
     accounts_users::delete(tx, user.id).await?;
     Ok(())
 }
