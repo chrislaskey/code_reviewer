@@ -156,12 +156,20 @@ mod tests {
                 .expect("a user");
             assert_eq!(get(&deployment, &alice, None).await.expect("none"), None);
 
-            let weeding = communities::create(&deployment, &alice, "Weeding")
-                .await
-                .expect("a community");
-            let baking = communities::create(&deployment, &alice, "Baking")
-                .await
-                .expect("a community");
+            let weeding = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Weeding"),
+            )
+            .await
+            .expect("a community");
+            let baking = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Baking"),
+            )
+            .await
+            .expect("a community");
             assert_eq!(
                 get(&deployment, &alice, None).await.expect("the first"),
                 Some(baking.clone())
@@ -215,16 +223,24 @@ mod tests {
             .with_web_server(WebServer::new(server.clone()));
         assert_eq!(get_on_device(&device, &alice).await.expect("none"), None);
 
-        let weeding = communities::create(&device, &alice, "Weeding")
-            .await
-            .expect("a community");
+        let weeding = communities::create(
+            &device,
+            &alice,
+            &communities::CommunityNew::public_open("Weeding"),
+        )
+        .await
+        .expect("a community");
         assert_eq!(
             get_on_device(&device, &alice).await.expect("the only one"),
             Some(weeding.clone())
         );
-        let baking = communities::create(&device, &alice, "Baking")
-            .await
-            .expect("a community");
+        let baking = communities::create(
+            &device,
+            &alice,
+            &communities::CommunityNew::public_open("Baking"),
+        )
+        .await
+        .expect("a community");
         assert_eq!(
             get_on_device(&device, &alice)
                 .await

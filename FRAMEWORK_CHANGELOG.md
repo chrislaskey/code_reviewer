@@ -18,6 +18,41 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: public and private communities
+
+Commits: this one. See `docs/design/communities-visibility-and-joining.md`,
+step 1.
+
+- **What changed**.
+  - `app_communities` has `visibility` (`public` or `private`) and
+    `join_policy` (`open`, `request` or `invite`), public and open by
+    default. `AcceptedCommunity` allows public with open or request,
+    and private with invite.
+  - Only a private community's live members see it, on the server and
+    in what syncs. A device prunes one the user left.
+  - Joining needs an open community, or one with no member yet:
+    `MembershipError::JoinNotOpen`, a 403, `join_not_open` from a
+    remote backend.
+  - The community a person starts with, a sign-up's Personal, a
+    guest's and a local user's, is private and invite only.
+  - `communities::create` and `create_in` take a `CommunityNew`; the
+    route and the `communities_create` command take its fields, and
+    `communitiesCreate` takes `{name, visibility, join_policy}`. The new
+    community form offers public and open, or private and invite only.
+  - The backend protocol has `communities/create`, which the sample
+    Elixir backend answers, and `communities::create` calls on a remote
+    backend.
+- **What an app does**.
+  - **Required**: `bin/reset` the server's database and the devices',
+    since a baseline migration changed. With `core_elixir/`, also
+    `mix database.reset` there.
+  - **Required**, where the app calls them: pass a `CommunityNew`
+    (`public_open` or `private_invite`) to `communities::create` and
+    `create_in`, and an object to `communitiesCreate`. A test that had
+    one user join another's starting community needs a public one now.
+  - **Required**, with a remote backend of the app's own: answer
+    `communities/create`, see `docs/design/backend-protocol.md`.
+
 ## 2026-11-29: user roles sync to their user's devices
 
 Commits: this one. See "Roles" in `docs/design/permissions.md` and

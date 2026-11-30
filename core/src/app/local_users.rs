@@ -170,7 +170,13 @@ pub async fn create(
         token: None,
     };
     device_settings::set(&mut tx, SIGNED_IN, &Some(signed_in)).await?;
-    communities::create_in(&mut tx, Role::Device, &user, &community_name).await?;
+    communities::create_in(
+        &mut tx,
+        Role::Device,
+        &user,
+        &communities::CommunityNew::private_invite(&community_name),
+    )
+    .await?;
     tx.commit().await?;
     Ok(user)
 }
@@ -487,9 +493,13 @@ mod tests {
         let in_none = test_notes::create(device, local, "in none", None)
             .await
             .expect("a note");
-        communities::create(device, local, "Garden")
-            .await
-            .expect("a community");
+        communities::create(
+            device,
+            local,
+            &communities::CommunityNew::public_open("Garden"),
+        )
+        .await
+        .expect("a community");
         let deleted = test_notes::create(device, local, "thought better of", Some(first))
             .await
             .expect("a note");
@@ -610,9 +620,13 @@ mod tests {
             test_notes::create(&server, &alice, "written on the web", None)
                 .await
                 .expect("a note");
-            communities::create(&server, &alice, "Baking")
-                .await
-                .expect("a community");
+            communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Baking"),
+            )
+            .await
+            .expect("a community");
 
             let (device, local) = device_with_a_local_user().await;
             made_by(&device, &local).await;
@@ -719,6 +733,8 @@ mod tests {
                 id: Uuid::now_v7(),
                 name: name.to_string(),
                 settings: Default::default(),
+                visibility: "public".to_string(),
+                join_policy: "open".to_string(),
                 inserted_at: at(0),
                 updated_at: at(0),
                 version: 1,

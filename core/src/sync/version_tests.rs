@@ -307,13 +307,29 @@ async fn versions_publish_each_community_exposed_when_a_guest_signs_up() {
             .await
             .expect("a guest")
             .user;
-        let second = crate::app::communities::create(&server, &guest, "Second")
-            .await
-            .expect("two communities");
+        let second = crate::app::communities::create(
+            &server,
+            &guest,
+            &crate::app::communities::CommunityNew::public_open("Second"),
+        )
+        .await
+        .expect("a public community");
+        let third = crate::app::communities::create(
+            &server,
+            &guest,
+            &crate::app::communities::CommunityNew::public_open("Third"),
+        )
+        .await
+        .expect("another public community");
         let page = pull(&server, &reader, PullRequest::default())
             .await
             .expect("a baseline");
-        assert!(!page.rows.iter().any(|row| row.id() == Some(second.id)));
+        assert!(
+            !page
+                .rows
+                .iter()
+                .any(|row| row.id() == Some(second.id) || row.id() == Some(third.id))
+        );
 
         let mailer = crate::services::mailer::Mailer::memory();
         let email = "guest@example.com";

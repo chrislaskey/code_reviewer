@@ -58,6 +58,7 @@ defmodule CoreWeb.Router do
     post "/sync/backfill", SyncController, :backfill
 
     post "/communities/list", CommunitiesController, :list
+    post "/communities/create", CommunitiesController, :create
     post "/memberships/create", MembershipsController, :create
     post "/memberships/delete", MembershipsController, :delete
 

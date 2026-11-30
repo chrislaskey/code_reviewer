@@ -45,8 +45,13 @@ pub async fn create(
     accounts_credentials::set(&mut tx, account.id, password).await?;
     let name = crate::app::users::name_from_email_in(&mut tx, &account.email, account.id).await?;
     let user = crate::app::users::create_in(&mut tx, account.id, &name).await?;
-    crate::app::communities::create_in(&mut tx, Role::Server, &user, SIGN_UP_COMMUNITY_NAME)
-        .await?;
+    crate::app::communities::create_in(
+        &mut tx,
+        Role::Server,
+        &user,
+        &crate::app::communities::CommunityNew::private_invite(SIGN_UP_COMMUNITY_NAME),
+    )
+    .await?;
     tx.commit().await?;
     Ok(account)
 }

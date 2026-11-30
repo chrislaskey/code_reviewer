@@ -810,10 +810,14 @@ mod tests {
     }
 
     async fn community(deployment: &Deployment, user: &User, name: &str) -> Uuid {
-        communities::create(deployment, user, name)
-            .await
-            .expect("a community")
-            .id
+        communities::create(
+            deployment,
+            user,
+            &communities::CommunityNew::public_open(name),
+        )
+        .await
+        .expect("a community")
+        .id
     }
 
     async fn names(deployment: &Deployment, user: &User) -> Vec<String> {
@@ -1341,9 +1345,13 @@ mod tests {
             let mailer = Mailer::memory();
             let alice = signed_up_for_a_device(&server, "alice@example.com").await;
             let bob = signed_up_for_a_device(&server, "bob@example.com").await;
-            let shared = communities::create(&server, &alice.user, "Shared")
-                .await
-                .expect("a community");
+            let shared = communities::create(
+                &server,
+                &alice.user,
+                &communities::CommunityNew::public_open("Shared"),
+            )
+            .await
+            .expect("a community");
             let bobs = memberships::create(&server, &bob.user, shared.id)
                 .await
                 .expect("joined");

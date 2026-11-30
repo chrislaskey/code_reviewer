@@ -54,6 +54,8 @@ pub enum MembershipError {
     PermissionMissing,
     #[error("The community needs another admin first")]
     LastAdmin,
+    #[error("This community takes new members by invite or request")]
+    JoinNotOpen,
     #[error("the change was refused: {0}")]
     Rejected(String),
     #[error(transparent)]
@@ -79,6 +81,7 @@ fn refused(reason: String) -> MembershipError {
     match reason.as_str() {
         "permission_missing" => MembershipError::PermissionMissing,
         "last_admin" => MembershipError::LastAdmin,
+        "join_not_open" => MembershipError::JoinNotOpen,
         _ => MembershipError::Rejected(reason),
     }
 }
@@ -197,6 +200,9 @@ pub async fn create(
             Ok(membership) => Ok(membership),
             Err(error) if error.code() == Some("not_found") => {
                 Err(MembershipError::Rejected("unknown_community".to_string()))
+            }
+            Err(error) if error.code() == Some("join_not_open") => {
+                Err(MembershipError::JoinNotOpen)
             }
             Err(error) if error.code() == Some("trial_writes_full") => {
                 Err(crate::sync::events::RecordError::TrialWritesFull.into())
@@ -497,10 +503,10 @@ async fn apply_in(
             let Some(community_id) = community_id else {
                 return rejected(event, "unknown_community", None);
             };
-            match app_communities::replication::get(&mut *tx, community_id).await? {
-                Some(community) if community.deleted_at.is_none() => {}
+            let community = match app_communities::replication::get(&mut *tx, community_id).await? {
+                Some(community) if community.deleted_at.is_none() => community,
                 _ => return rejected(event, "unknown_community", None),
-            }
+            };
             // A trial user and anyone else are never in one community
             if trial_users::join_is_walled_off(&mut *tx, user.id, community_id).await? {
                 return rejected(event, "unknown_community", None);
@@ -513,8 +519,16 @@ async fn apply_in(
             .await?
             {
                 Some(existing) if existing.deleted_at.is_none() => existing,
-                Some(left) => revive(tx, role, left).await?,
+                Some(left) => {
+                    if !may_join(tx, &community).await? {
+                        return rejected(event, "join_not_open", Some(left));
+                    }
+                    revive(tx, role, left).await?
+                }
                 None => {
+                    if !may_join(tx, &community).await? {
+                        return rejected(event, "join_not_open", None);
+                    }
                     if let Some(existing) = get_in(tx, event.row_id).await? {
                         return rejected(event, "exists", Some(existing));
                     }
@@ -570,11 +584,17 @@ async fn apply_in(
                 };
                 match (membership.deleted_at, deleted_at) {
                     (Some(_), None) => {
-                        match app_communities::replication::get(&mut *tx, membership.community_id)
-                            .await?
+                        let community = match app_communities::replication::get(
+                            &mut *tx,
+                            membership.community_id,
+                        )
+                        .await?
                         {
-                            Some(community) if community.deleted_at.is_none() => {}
+                            Some(community) if community.deleted_at.is_none() => community,
                             _ => return rejected(event, "unknown_community", Some(membership)),
+                        };
+                        if !may_join(tx, &community).await? {
+                            return rejected(event, "join_not_open", Some(membership));
                         }
                         revive(tx, role, membership).await?
                     }
@@ -603,6 +623,22 @@ async fn apply_in(
         answer,
         membership: Some(membership),
     })
+}
+
+/// Whether someone joins the community by asking: an open one, or any
+/// with no live member yet, whose first member creates it. Others take
+/// a request or an invite, see
+/// `docs/design/communities-visibility-and-joining.md`.
+async fn may_join(tx: &mut Transaction, community: &Community) -> Result<bool, MembershipError> {
+    if community.join_policy == app_communities::JOIN_POLICY_OPEN {
+        return Ok(true);
+    }
+    let members = app_users_communities::list(
+        &mut *tx,
+        app_users_communities::Filter::Community(community.id),
+    )
+    .await?;
+    Ok(members.is_empty())
 }
 
 /// The role of someone joining the community now: `admin` for its first
@@ -977,9 +1013,13 @@ mod tests {
             let bob = users::create(&deployment, "bob@example.com", "Bob")
                 .await
                 .expect("a user");
-            let gardening = communities::create(&deployment, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let alices = list_mine(&deployment, &alice)
                 .await
                 .expect("memberships")
@@ -1055,9 +1095,13 @@ mod tests {
             let carol = users::create(&deployment, "carol@example.com", "Carol")
                 .await
                 .expect("a user");
-            let gardening = communities::create(&deployment, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let bobs = create(&deployment, &bob, gardening.id)
                 .await
                 .expect("joined");
@@ -1096,9 +1140,13 @@ mod tests {
             let bob = users::create(&deployment, "bob@example.com", "Bob")
                 .await
                 .expect("a user");
-            let gardening = communities::create(&deployment, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let bobs = create(&deployment, &bob, gardening.id)
                 .await
                 .expect("joined");
@@ -1190,9 +1238,13 @@ mod tests {
             let bob = users::create(&deployment, "bob@example.com", "Bob")
                 .await
                 .expect("a user");
-            let gardening = communities::create(&deployment, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let alices = list_mine(&deployment, &alice)
                 .await
                 .expect("memberships")

@@ -231,6 +231,7 @@ impl ApiError {
             MembershipError::NotFound { .. } => StatusCode::NOT_FOUND,
             MembershipError::PermissionMissing => StatusCode::FORBIDDEN,
             MembershipError::LastAdmin => StatusCode::CONFLICT,
+            MembershipError::JoinNotOpen => StatusCode::FORBIDDEN,
             MembershipError::Invalid(_) | MembershipError::Rejected(_) => {
                 StatusCode::UNPROCESSABLE_ENTITY
             }

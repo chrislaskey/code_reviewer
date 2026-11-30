@@ -2,15 +2,19 @@
 //! `docs/design/offline-sync.md`. A user joins communities, see
 //! `memberships`, and an app's rows are in communities, each table by
 //! its own rule. Any user creates a community and joins it as
-//! they do; every user sees every community, so a device can list them
-//! and join, but a trial user's, which nobody else sees or joins, see
+//! they do. Who sees it and who joins is its visibility and join policy,
+//! see `docs/design/communities-visibility-and-joining.md`: a public one
+//! everyone sees, so a device can list it and join, a private one only
+//! its members; and a trial user's nobody else sees or joins, see
 //! `trial_users`. An admin renames or deletes one, as
 //! `core/permissions.toml` says, see `permissions`. Nobody owns a community, so a device renames and
 //! deletes one online, see `sync::online_writes`. A delete takes every
 //! membership in the community along, and every table's rows in it, all
 //! at the one moment, see `SyncedTable::delete_with_community`.
 
-use crate::data::app_communities::{self, AcceptedCommunity, Community, TABLE};
+use crate::data::app_communities::{
+    self, AcceptedCommunity, Community, JOIN_POLICY_OPEN, TABLE, VISIBILITY_PUBLIC,
+};
 use crate::data::app_users_communities;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -38,8 +42,48 @@ use crate::sync::synced_table::{
 };
 use crate::sync::tables;
 
-const CREATE_FIELDS: &[&str] = &["name"];
+const CREATE_FIELDS: &[&str] = &["name", "visibility", "join_policy"];
 pub(crate) const UPDATE_FIELDS: &[&str] = &["name", "settings", "deleted_at"];
+
+/// A community to create: its name, who sees it and how others join,
+/// public and open unless chosen.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CommunityNew {
+    pub name: String,
+    #[serde(default = "visibility_public")]
+    pub visibility: String,
+    #[serde(default = "join_policy_open")]
+    pub join_policy: String,
+}
+
+impl CommunityNew {
+    /// A public community anyone joins, with the name.
+    pub fn public_open(name: &str) -> CommunityNew {
+        CommunityNew {
+            name: name.to_string(),
+            visibility: visibility_public(),
+            join_policy: join_policy_open(),
+        }
+    }
+
+    /// A private community only those invited join, with the name: the
+    /// one a person starts with.
+    pub fn private_invite(name: &str) -> CommunityNew {
+        CommunityNew {
+            name: name.to_string(),
+            visibility: app_communities::VISIBILITY_PRIVATE.to_string(),
+            join_policy: app_communities::JOIN_POLICY_INVITE.to_string(),
+        }
+    }
+}
+
+fn visibility_public() -> String {
+    VISIBILITY_PUBLIC.to_string()
+}
+
+fn join_policy_open() -> String {
+    JOIN_POLICY_OPEN.to_string()
+}
 
 /// A community as the pages show it: with the user's membership when
 /// they are in it.
@@ -168,14 +212,24 @@ pub async fn get(
     })
 }
 
-/// Makes a community, which the user joins.
+/// Makes a community, which the user joins as its admin.
 pub async fn create(
     deployment: &Deployment,
     user: &User,
-    name: &str,
+    new: &CommunityNew,
 ) -> Result<Community, CommunityError> {
+    #[cfg(feature = "remote-backend")]
+    if let Some(backend) = &deployment.remote_backend {
+        let request = json!({
+            "actor_id": user.id,
+            "name": new.name,
+            "visibility": new.visibility,
+            "join_policy": new.join_policy,
+        });
+        return Ok(backend.call("communities/create", &request).await?);
+    }
     let mut tx = deployment.begin().await?;
-    let community = create_in(&mut tx, deployment.role, user, name).await?;
+    let community = create_in(&mut tx, deployment.role, user, new).await?;
     tx.commit().await?;
     Ok(community)
 }
@@ -186,13 +240,18 @@ pub(crate) async fn create_in(
     tx: &mut Transaction,
     role: Role,
     user: &User,
-    name: &str,
+    new: &CommunityNew,
 ) -> Result<Community, CommunityError> {
-    let name = app_communities::checked_name(name)?;
+    let name = app_communities::checked_name(&new.name)?;
+    app_communities::check_visibility_and_join_policy(&new.visibility, &new.join_policy)?;
     let event = Event::create(
         TABLE,
         Uuid::now_v7(),
-        json::object_fields(json!({ "name": name })),
+        json::object_fields(json!({
+            "name": name,
+            "visibility": new.visibility,
+            "join_policy": new.join_policy,
+        })),
         now(),
     );
     let community = apply_in(tx, role, user, &event).await?.community()?;
@@ -464,6 +523,8 @@ pub(crate) async fn apply_in(
                 id: event.row_id,
                 name: String::new(),
                 settings: CommunitySettings::default(),
+                visibility: VISIBILITY_PUBLIC.to_string(),
+                join_policy: JOIN_POLICY_OPEN.to_string(),
                 inserted_at: event.row_inserted_at(now),
                 updated_at: now,
                 version,
@@ -655,6 +716,10 @@ impl SyncedTable for Synced {
         Ok(delete_row(tx, id).await?)
     }
 
+    async fn prune(&self, tx: &mut Transaction, user: &User) -> Result<u64, TableError> {
+        Ok(app_communities::maintenance::prune(tx, user.id).await?)
+    }
+
     async fn local_user_creates(
         &self,
         tx: &mut Transaction,
@@ -667,7 +732,11 @@ impl SyncedTable for Synced {
                 id: community.id,
                 inserted_at: community.inserted_at,
                 parents: Vec::new(),
-                changes: json::object_fields(json!({ "name": community.name })),
+                changes: json::object_fields(json!({
+                    "name": community.name,
+                    "visibility": community.visibility,
+                    "join_policy": community.join_policy,
+                })),
             })
             .collect())
     }
@@ -747,9 +816,14 @@ mod tests {
                 .expect("count");
             tx.commit().await.expect("commit");
             let mut tx = deployment.begin().await.expect("transaction");
-            let community = create_in(&mut tx, Role::Server, &alice, "Rolled back")
-                .await
-                .expect("community");
+            let community = create_in(
+                &mut tx,
+                Role::Server,
+                &alice,
+                &CommunityNew::public_open("Rolled back"),
+            )
+            .await
+            .expect("community");
             let membership = memberships::get_live_in(&mut tx, alice.id, community.id)
                 .await
                 .expect("read")
@@ -783,7 +857,7 @@ mod tests {
         with_each_database(|database| async move {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
-            let community = create(&deployment, &alice, "Gardening")
+            let community = create(&deployment, &alice, &CommunityNew::public_open("Gardening"))
                 .await
                 .expect("community");
             let note = test_notes::create(&deployment, &alice, "roses", Some(community.id))
@@ -843,7 +917,7 @@ mod tests {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
             let bob = user(&deployment, "bob@example.com").await;
-            let gardening = create(&deployment, &alice, " Gardening ")
+            let gardening = create(&deployment, &alice, &CommunityNew::public_open(" Gardening "))
                 .await
                 .expect("a community");
             assert_eq!(gardening.name, "Gardening");
@@ -860,14 +934,14 @@ mod tests {
             assert_eq!(bobs[0].community, gardening);
             assert!(bobs[0].membership.is_none());
 
-            let error = create(&deployment, &alice, " ").await.expect_err("blank");
+            let error = create(&deployment, &alice, &CommunityNew::public_open(" ")).await.expect_err("blank");
             assert!(
                 matches!(error, CommunityError::Invalid(errors) if errors == FieldErrors::one("name", "is blank"))
             );
-            create(&deployment, &alice, &"é".repeat(app_communities::MAX_NAME_LENGTH))
+            create(&deployment, &alice, &CommunityNew::public_open(&"é".repeat(app_communities::MAX_NAME_LENGTH)))
                 .await
                 .expect("the maximum, counted in characters");
-            let error = create(&deployment, &alice, &"é".repeat(app_communities::MAX_NAME_LENGTH + 1))
+            let error = create(&deployment, &alice, &CommunityNew::public_open(&"é".repeat(app_communities::MAX_NAME_LENGTH + 1)))
                 .await
                 .expect_err("one more");
             assert!(
@@ -883,7 +957,7 @@ mod tests {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
             let bob = user(&deployment, "bob@example.com").await;
-            let gardening = create(&deployment, &alice, "Gardening")
+            let gardening = create(&deployment, &alice, &CommunityNew::public_open("Gardening"))
                 .await
                 .expect("a community");
 
@@ -902,12 +976,104 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn communities_private_is_seen_and_kept_by_its_members_only() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let alice = user(&deployment, "alice@example.com").await;
+            let bob = user(&deployment, "bob@example.com").await;
+            let hidden = create(&deployment, &alice, &CommunityNew::private_invite("Hidden"))
+                .await
+                .expect("a community");
+            assert_eq!(hidden.visibility, app_communities::VISIBILITY_PRIVATE);
+
+            let alices = list(&deployment, &alice).await.expect("the list");
+            assert_eq!(alices.len(), 1);
+            assert!(get(&deployment, &alice, hidden.id).await.is_ok());
+            assert!(list(&deployment, &bob).await.expect("the list").is_empty());
+            let error = get(&deployment, &bob, hidden.id).await.expect_err("hidden");
+            assert!(matches!(error, CommunityError::NotFound { .. }));
+
+            let mut tx = deployment.begin().await.expect("transaction");
+            let pruned = app_communities::maintenance::prune(&mut tx, alice.id)
+                .await
+                .expect("prune");
+            assert_eq!(pruned, 0);
+            let pruned = app_communities::maintenance::prune(&mut tx, bob.id)
+                .await
+                .expect("prune");
+            assert_eq!(pruned, 1);
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn communities_join_needs_an_open_community() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let alice = user(&deployment, "alice@example.com").await;
+            let bob = user(&deployment, "bob@example.com").await;
+            let hidden = create(&deployment, &alice, &CommunityNew::private_invite("Hidden"))
+                .await
+                .expect("a community");
+            let asking = CommunityNew {
+                join_policy: app_communities::JOIN_POLICY_REQUEST.to_string(),
+                ..CommunityNew::public_open("Asking")
+            };
+            let asking = create(&deployment, &alice, &asking)
+                .await
+                .expect("a community");
+            let open = create(&deployment, &alice, &CommunityNew::public_open("Open"))
+                .await
+                .expect("a community");
+
+            for community in [&hidden, &asking] {
+                let error = memberships::create(&deployment, &bob, community.id)
+                    .await
+                    .expect_err("not open");
+                assert!(matches!(error, MembershipError::JoinNotOpen));
+            }
+            memberships::create(&deployment, &bob, open.id)
+                .await
+                .expect("joined");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn communities_create_refuses_a_visibility_and_join_policy_nobody_joins_by() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let alice = user(&deployment, "alice@example.com").await;
+            let refused = [
+                (app_communities::VISIBILITY_PRIVATE, app_communities::JOIN_POLICY_OPEN, "join_policy"),
+                (app_communities::VISIBILITY_PRIVATE, app_communities::JOIN_POLICY_REQUEST, "join_policy"),
+                (app_communities::VISIBILITY_PUBLIC, app_communities::JOIN_POLICY_INVITE, "join_policy"),
+                (app_communities::VISIBILITY_PUBLIC, "anyone", "join_policy"),
+                ("unlisted", app_communities::JOIN_POLICY_OPEN, "visibility"),
+            ];
+            for (visibility, join_policy, field) in refused {
+                let new = CommunityNew {
+                    name: "Gardening".to_string(),
+                    visibility: visibility.to_string(),
+                    join_policy: join_policy.to_string(),
+                };
+                let error = create(&deployment, &alice, &new).await.expect_err("refused");
+                assert!(
+                    matches!(&error, CommunityError::Invalid(errors) if errors.to_string().contains(field)),
+                    "{visibility} {join_policy}: {error}"
+                );
+            }
+        })
+        .await;
+    }
+
+    #[tokio::test]
     async fn communities_update_by_a_member_only() {
         with_each_database(|database| async move {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
             let bob = user(&deployment, "bob@example.com").await;
-            let gardening = create(&deployment, &alice, "Gardening")
+            let gardening = create(&deployment, &alice, &CommunityNew::public_open("Gardening"))
                 .await
                 .expect("a community");
 
@@ -962,7 +1128,7 @@ mod tests {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
             let bob = user(&deployment, "bob@example.com").await;
-            let gardening = create(&deployment, &alice, "Gardening")
+            let gardening = create(&deployment, &alice, &CommunityNew::public_open("Gardening"))
                 .await
                 .expect("a community");
             assert_eq!(gardening.settings, CommunitySettings::default());
@@ -1016,7 +1182,7 @@ mod tests {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
             let bob = user(&deployment, "bob@example.com").await;
-            let gardening = create(&deployment, &alice, "Gardening")
+            let gardening = create(&deployment, &alice, &CommunityNew::public_open("Gardening"))
                 .await
                 .expect("a community");
             let event = Event::update(
@@ -1057,7 +1223,7 @@ mod tests {
             let alice = user(&deployment, "alice@example.com").await;
             let bob = user(&deployment, "bob@example.com").await;
             let carol = user(&deployment, "carol@example.com").await;
-            let gardening = create(&deployment, &alice, "Gardening")
+            let gardening = create(&deployment, &alice, &CommunityNew::public_open("Gardening"))
                 .await
                 .expect("a community");
             memberships::create(&deployment, &bob, gardening.id)

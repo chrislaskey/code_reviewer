@@ -8,7 +8,7 @@ use axum::http::StatusCode;
 use serde::Deserialize;
 use uuid::Uuid;
 
-use app_core::app::communities::{self, CommunityAndMembership};
+use app_core::app::communities::{self, CommunityAndMembership, CommunityNew};
 use app_core::data::app_communities::Community;
 use app_core::deployment::Deployment;
 use app_core::permissions::{Listed, Shown};
@@ -47,9 +47,9 @@ pub async fn get(
 pub async fn create(
     State(deployment): State<Deployment>,
     CurrentUser(user): CurrentUser,
-    Json(fields): Json<CommunityFields>,
+    Json(new): Json<CommunityNew>,
 ) -> Result<(StatusCode, Json<Community>), ApiError> {
-    let community = communities::create(&deployment, &user, &fields.name).await?;
+    let community = communities::create(&deployment, &user, &new).await?;
     Ok((StatusCode::CREATED, Json(community)))
 }
 

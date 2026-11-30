@@ -18,6 +18,19 @@ pub const TABLE: &str = "app_communities";
 /// The longest name, in characters.
 pub const MAX_NAME_LENGTH: usize = 80;
 
+/// Anyone finds the community. See
+/// `docs/design/communities-visibility-and-joining.md`.
+pub const VISIBILITY_PUBLIC: &str = "public";
+/// Only the community's live members see it.
+pub const VISIBILITY_PRIVATE: &str = "private";
+
+/// Anyone who sees the community joins it.
+pub const JOIN_POLICY_OPEN: &str = "open";
+/// Anyone who sees the community asks to join, and an admin approves.
+pub const JOIN_POLICY_REQUEST: &str = "request";
+/// Only someone an admin invited joins.
+pub const JOIN_POLICY_INVITE: &str = "invite";
+
 /// A community as the pages show it, with the sync columns every synced
 /// row carries.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,6 +40,10 @@ pub struct Community {
     /// What its admins chose for it, see `app::community_settings`.
     #[serde(default)]
     pub settings: CommunitySettings,
+    /// Who sees it: `public` or `private`.
+    pub visibility: String,
+    /// How someone joins it: `open`, `request` or `invite`.
+    pub join_policy: String,
     pub inserted_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub version: i64,
@@ -43,6 +60,7 @@ impl AcceptedCommunity {
     /// Checks the community, with its name as it is kept.
     pub fn new(community: Community) -> Result<AcceptedCommunity, FieldErrors> {
         let name = checked_name(&community.name)?;
+        check_visibility_and_join_policy(&community.visibility, &community.join_policy)?;
         Ok(AcceptedCommunity(Community { name, ..community }))
     }
 
@@ -72,6 +90,28 @@ pub fn checked_name(name: &str) -> Result<String, FieldErrors> {
     Ok(name.to_string())
 }
 
+/// Refuses an unknown visibility or join policy, and the combinations
+/// that leave nobody able to join: public and invite only, private and
+/// open or by request.
+pub fn check_visibility_and_join_policy(
+    visibility: &str,
+    join_policy: &str,
+) -> Result<(), FieldErrors> {
+    match (visibility, join_policy) {
+        (VISIBILITY_PUBLIC, JOIN_POLICY_OPEN | JOIN_POLICY_REQUEST)
+        | (VISIBILITY_PRIVATE, JOIN_POLICY_INVITE) => Ok(()),
+        (VISIBILITY_PRIVATE, _) => Err(FieldErrors::one(
+            "join_policy",
+            "is invite for a private community",
+        )),
+        (VISIBILITY_PUBLIC, _) => Err(FieldErrors::one(
+            "join_policy",
+            "is open or request for a public community",
+        )),
+        _ => Err(FieldErrors::one("visibility", "is public or private")),
+    }
+}
+
 #[cfg(feature = "postgres")]
 mod postgres;
 mod sqlite;
@@ -91,17 +131,14 @@ pub async fn list(tx: &mut Transaction, user_id: Uuid) -> Result<Vec<Community>,
     query!(tx, list_live(user_id))
 }
 
-/// Gets a live community visible to this user, including trial isolation.
+/// Gets a live community visible to this user: public or theirs, and
+/// apart from trials, as `list` sees it.
 pub async fn get(
     tx: &mut Transaction,
     user_id: Uuid,
     id: Uuid,
 ) -> Result<Option<Community>, sqlx::Error> {
-    let row = query!(&mut *tx, get(id))?.filter(|row| row.deleted_at.is_none());
-    if row.is_some() && crate::data::trial_users::community_is_hidden_from(tx, id, user_id).await? {
-        return Ok(None);
-    }
-    Ok(row)
+    Ok(query!(tx, get_visible(user_id, id))?.filter(|row| row.deleted_at.is_none()))
 }
 
 /// Inserts a new row. On the server this publishes it: the row gets the
@@ -178,5 +215,10 @@ pub(crate) mod maintenance {
     /// Physically removes a refused local row and cascading children.
     pub(crate) async fn delete(tx: &mut Transaction, id: Uuid) -> Result<(), sqlx::Error> {
         query!(tx, delete_row(id))
+    }
+
+    /// Removes from a device the communities the user no longer sees.
+    pub(crate) async fn prune(tx: &mut Transaction, user_id: Uuid) -> Result<u64, sqlx::Error> {
+        query!(tx, delete_unreachable(user_id))
     }
 }

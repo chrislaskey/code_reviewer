@@ -8,7 +8,7 @@
   import { communitiesNewUrl, communitiesShowUrl } from "../lib/routes.js";
   import CommunitiesCurrentRow from "./components/CommunitiesCurrentRow.svelte";
   import CommunitiesMembershipButton from "./components/CommunitiesMembershipButton.svelte";
-  import { Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
+  import { Badge, Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
 
   const communities = loaded(communitiesList, { reloadOnSync: true });
   let error = $state("");
@@ -60,12 +60,16 @@
       <Panel as="li" layout="row" class="justify-between gap-4">
         <span>
           <Link href={communitiesShowUrl(community.id)}>{community.name}</Link>
+          {#if community.visibility === "private"}
+            <Badge tone="ghost">{t`Private`}</Badge>
+          {/if}
           {#if membership && !onlyMine}
             <Text as="span" tone="muted">· {t`member`}</Text>
           {/if}
         </span>
         <CommunitiesMembershipButton
           communityId={community.id}
+          joinPolicy={community.join_policy}
           {membership}
           onchange={communities.reload}
           onerror={(problem) => (error = problem)}

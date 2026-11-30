@@ -270,8 +270,10 @@ out `docs/suggestions/files.md`.
 ## Communities
 
 A community (`core/src/app/communities.rs`) is the soft boundary inside a
-deployment: any user creates one and joins it, every user sees every one
-and may join or leave (`core/src/app/memberships.rs`), and a post is in the
+deployment: any user creates one and joins it, everyone sees a public one
+and may join an open one or leave (`core/src/app/memberships.rs`), and
+only its members see a private one
+(`docs/design/communities-visibility-and-joining.md`), and a post is in the
 communities its owner chose, zero or more
 (`core/src/app/posts_communities.rs`), which is what the New and Edit pages'
 checkboxes set. A user sees their own posts and the posts in their

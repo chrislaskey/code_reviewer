@@ -20,9 +20,8 @@ in, beside the small ones people make:
   accept. It grants the friend's friends-only posts.
 - **Friends-only posts.** `friends` as a post's audience. Such a post
   is in no community, so a community's feed stays the posts in it.
-- **Community privacy.** Every community is visible to every user.
-  Private communities need a listed, unlisted or private setting, and
-  invites, before `app_communities` stops going to everyone.
+- **Community privacy.** Built as public and private communities, see
+  `docs/design/communities-visibility-and-joining.md`.
 - **Blocks.** A block hides a user's rows, which is a grant taken away.
   It needs a prune of its own.
 

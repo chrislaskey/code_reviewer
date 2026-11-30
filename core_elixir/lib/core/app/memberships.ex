@@ -2,7 +2,8 @@ defmodule Core.App.Memberships do
   @moduledoc """
   Joining and leaving a community, as `memberships::create` and `delete`
   do: each published, and recorded as the actor's event. A trial user and
-  anyone else are never in one community. The first live member is the
+  anyone else are never in one community. Only an open community, or one
+  with no member yet, is joined this way. The first live member is the
   community's admin; the last admin leaves only when no one else is
   left. Giving a membership another role is not in the sample.
   """
@@ -20,14 +21,25 @@ defmodule Core.App.Memberships do
     end)
   end
 
-  @doc "Joins the community in the caller's transaction, which it rolls back with `:not_found` for one the actor may not join."
+  @doc """
+  Joins the community in the caller's transaction, which it rolls back
+  with `:not_found` for one the actor may not see, and `:join_not_open`
+  for one taking members by invite or request.
+  """
   def create_in(actor_id, community_id) do
-    case AppCommunities.get(community_id) do
-      %AppCommunities{deleted_at: nil} -> :ok
-      _ -> Repo.rollback(:not_found)
-    end
+    community =
+      case AppCommunities.get(community_id) do
+        %AppCommunities{deleted_at: nil} = community -> community
+        _ -> Repo.rollback(:not_found)
+      end
 
     if TrialUsers.join_is_walled_off?(actor_id, community_id), do: Repo.rollback(:not_found)
+
+    case AppUsersCommunities.get_by_user_and_community(actor_id, community_id) do
+      %AppUsersCommunities{deleted_at: nil} -> :ok
+      _ -> if not may_join?(community), do: Repo.rollback(:join_not_open)
+    end
+
     table = AppUsersCommunities.table()
     now = Time.now()
 
@@ -115,6 +127,10 @@ defmodule Core.App.Memberships do
       _ -> AppUsersCommunities.role_member()
     end
   end
+
+  # An open community, or one with no live member yet, whose first member creates it
+  defp may_join?(%AppCommunities{join_policy: "open"}), do: true
+  defp may_join?(community), do: AppUsersCommunities.list_live_of_community(community.id) == []
 
   defp last_admin?(membership, members) do
     admin = AppUsersCommunities.role_admin()

@@ -649,9 +649,13 @@ mod tests {
 
     /// A community with alice and bob in it, and a post of alice's in it.
     async fn post_in_a_community(server: &Deployment, alice: &User, bob: &User) -> Post {
-        let community: Community = communities::create(server, alice, "Gardening")
-            .await
-            .expect("a community");
+        let community: Community = communities::create(
+            server,
+            alice,
+            &communities::CommunityNew::public_open("Gardening"),
+        )
+        .await
+        .expect("a community");
         memberships::create(server, bob, community.id)
             .await
             .expect("joined");

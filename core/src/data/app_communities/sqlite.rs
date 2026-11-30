@@ -15,6 +15,8 @@ struct CommunityRow {
     id: Hyphenated,
     name: String,
     settings: Json<CommunitySettings>,
+    visibility: String,
+    join_policy: String,
     inserted_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
     version: i64,
@@ -29,6 +31,8 @@ impl From<CommunityRow> for Community {
             id: row.id.into_uuid(),
             name: row.name,
             settings: row.settings.0,
+            visibility: row.visibility,
+            join_policy: row.join_policy,
             inserted_at: row.inserted_at,
             updated_at: row.updated_at,
             version: row.version,
@@ -42,23 +46,27 @@ impl From<CommunityRow> for Community {
 macro_rules! select {
     ($($rest:expr),+ $(,)?) => {
         concat!(
-            "SELECT id, name, settings, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id FROM app_communities ",
+            "SELECT id, name, settings, visibility, join_policy, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id FROM app_communities ",
             $($rest),+
         )
     };
 }
 
-/// Every community the user, `$1`, sees: all of them but a trial
-/// user's, which only that trial user sees, and for a trial user only
-/// those they are or were in, see `trial_users`.
+/// Every community the user, `$1`, sees: the public ones and those they
+/// are a live member of, but a trial user's, which only that trial user
+/// sees, and for a trial user only those they are or were in, see
+/// `trial_users`.
 macro_rules! visible_to {
     () => {
-        "id NOT IN (
+        "(id NOT IN (
             SELECT uc.community_id FROM app_users_communities uc
             JOIN accounts_users a ON a.id = uc.user_id
             WHERE a.trial_expires_at IS NOT NULL AND uc.user_id != $1)
          AND ((SELECT trial_expires_at FROM accounts_users WHERE id = $1) IS NULL
-            OR id IN (SELECT community_id FROM app_users_communities WHERE user_id = $1))"
+            OR id IN (SELECT community_id FROM app_users_communities WHERE user_id = $1))
+         AND (visibility = 'public'
+            OR id IN (SELECT community_id FROM app_users_communities
+                      WHERE user_id = $1 AND deleted_at IS NULL)))"
     };
 }
 
@@ -107,6 +115,20 @@ pub async fn get(
     Ok(row.map(Community::from))
 }
 
+/// The row by its id, deleted or not, if the user sees it.
+pub async fn get_visible(
+    connection: &mut SqliteConnection,
+    user_id: Uuid,
+    id: Uuid,
+) -> Result<Option<Community>, sqlx::Error> {
+    let row: Option<CommunityRow> = sqlx::query_as(select!("WHERE id = $2 AND ", visible_to!()))
+        .bind(user_id.hyphenated())
+        .bind(id.hyphenated())
+        .fetch_optional(connection)
+        .await?;
+    Ok(row.map(Community::from))
+}
+
 /// The rows the server wrote after the cursor, in cursor order, deleted
 /// or not: a page of a pull, of the communities the user sees.
 pub async fn list_synced_after(
@@ -135,12 +157,14 @@ pub async fn insert(
     community: &Community,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO app_communities (id, name, settings, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+        "INSERT INTO app_communities (id, name, settings, visibility, join_policy, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
     )
     .bind(community.id.hyphenated())
     .bind(&community.name)
     .bind(Json(&community.settings))
+    .bind(&community.visibility)
+    .bind(&community.join_policy)
     .bind(community.inserted_at)
     .bind(community.updated_at)
     .bind(community.version)
@@ -157,12 +181,14 @@ pub async fn update(
     community: &Community,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "UPDATE app_communities SET name = $2, settings = $3, updated_at = $4, version = $5, global_sync_version = $6, deleted_at = $7, deleted_by_id = $8
+        "UPDATE app_communities SET name = $2, settings = $3, visibility = $4, join_policy = $5, updated_at = $6, version = $7, global_sync_version = $8, deleted_at = $9, deleted_by_id = $10
          WHERE id = $1",
     )
     .bind(community.id.hyphenated())
     .bind(&community.name)
     .bind(Json(&community.settings))
+    .bind(&community.visibility)
+    .bind(&community.join_policy)
     .bind(community.updated_at)
     .bind(community.version)
     .bind(community.global_sync_version)
@@ -179,16 +205,19 @@ pub async fn upsert(
     community: &Community,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO app_communities (id, name, settings, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        "INSERT INTO app_communities (id, name, settings, visibility, join_policy, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          ON CONFLICT (id) DO UPDATE SET
-           name = excluded.name, settings = excluded.settings, inserted_at = excluded.inserted_at, updated_at = excluded.updated_at,
+           name = excluded.name, settings = excluded.settings, visibility = excluded.visibility,
+           join_policy = excluded.join_policy, inserted_at = excluded.inserted_at, updated_at = excluded.updated_at,
            version = excluded.version, global_sync_version = excluded.global_sync_version,
            deleted_at = excluded.deleted_at, deleted_by_id = excluded.deleted_by_id",
     )
     .bind(community.id.hyphenated())
     .bind(&community.name)
     .bind(Json(&community.settings))
+    .bind(&community.visibility)
+    .bind(&community.join_policy)
     .bind(community.inserted_at)
     .bind(community.updated_at)
     .bind(community.version)
@@ -198,6 +227,22 @@ pub async fn upsert(
     .execute(connection)
     .await?;
     Ok(())
+}
+
+/// Removes from a device the communities the user no longer sees, a
+/// private one they left; how many went.
+pub async fn delete_unreachable(
+    connection: &mut SqliteConnection,
+    user_id: Uuid,
+) -> Result<u64, sqlx::Error> {
+    let result = sqlx::query(concat!(
+        "DELETE FROM app_communities WHERE NOT ",
+        visible_to!()
+    ))
+    .bind(user_id.hyphenated())
+    .execute(connection)
+    .await?;
+    Ok(result.rows_affected())
 }
 
 /// Removes the row itself, when a device's create was refused by the

@@ -12,6 +12,9 @@ defmodule CoreWeb.FallbackController do
     do: error(conn, 403, "permission_missing", "Only an admin of the community can do this")
 
   def call(conn, {:error, :last_admin}), do: error(conn, 409, "last_admin", "The community needs another admin first")
+
+  def call(conn, {:error, :join_not_open}),
+    do: error(conn, 403, "join_not_open", "This community takes new members by invite or request")
   def call(conn, {:error, :not_found}), do: error(conn, 404, "not_found", "not found")
   def call(conn, {:error, :exists}), do: error(conn, 409, "exists", "it exists already")
   def call(conn, {:error, :full}), do: error(conn, 503, "full", "Trials are full right now; sign up instead")

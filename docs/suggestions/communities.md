@@ -24,10 +24,9 @@ owner chose, visibility, backfill and prune, see
 - **Undoing a community's delete.** A delete takes every membership
   along at one moment, so reviving them would mirror a rejoin; nothing
   revives a community today.
-- **Discoverable and public communities.** Every user sees every
-  community of the deployment, which is what lets a device list and join
-  them. An app that wants private communities needs a rule for who sees
-  which, in each table's `visible_to!` predicate.
+- **Unlisted communities.** A third visibility, `unlisted`: public to
+  anyone with its link, but kept out of search. See
+  `docs/design/communities-visibility-and-joining.md`.
 - **A user's name or profile.** `app_users` holds an email; the pages
   show it as the author.
 - **Registering, logging in, logging out, deleting an account.** Every

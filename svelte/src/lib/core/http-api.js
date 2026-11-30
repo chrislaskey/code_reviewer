@@ -645,9 +645,13 @@ export function communitiesGet(id) {
   return send("GET", communityPath(id));
 }
 
-/** @param {string} name */
-export function communitiesCreate(name) {
-  return send("POST", "/api/communities", { name });
+/**
+ * A community: its name, who sees it, `public` or `private`, and how
+ * others join, `open`, `request` or `invite`.
+ * @param {{name: string, visibility: string, join_policy: string}} community
+ */
+export function communitiesCreate(community) {
+  return send("POST", "/api/communities", community);
 }
 
 /**

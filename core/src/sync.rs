@@ -1170,6 +1170,8 @@ pub(crate) mod tests {
                 id: Uuid::now_v7(),
                 name: "Gardening".to_string(),
                 settings: Default::default(),
+                visibility: "public".to_string(),
+                join_policy: "open".to_string(),
                 inserted_at: now,
                 updated_at: now,
                 version: 1,
@@ -2477,9 +2479,13 @@ pub(crate) mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, _) = user_with_token(&server, "alice@example.com").await;
             let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let note = test_notes::create(&server, &alice, "roses", Some(gardening.id))
                 .await
                 .expect("a note");
@@ -2535,9 +2541,13 @@ pub(crate) mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, _) = user_with_token(&server, "alice@example.com").await;
             let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             memberships::create(&server, &bob, gardening.id)
                 .await
                 .expect("joined");
@@ -2576,9 +2586,13 @@ pub(crate) mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, alice_token) = user_with_token(&server, "alice@example.com").await;
             let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             memberships::create(&server, &bob, gardening.id)
                 .await
                 .expect("joined");
@@ -2636,9 +2650,13 @@ pub(crate) mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, _) = user_with_token(&server, "alice@example.com").await;
             let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             test_notes::create(&server, &alice, "roses", Some(gardening.id))
                 .await
                 .expect("a note");
@@ -2674,9 +2692,13 @@ pub(crate) mod tests {
         with_each_database(|database| async move {
             let server = Deployment::new(database, Role::Server);
             let (alice, alice_token) = user_with_token(&server, "alice@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let first = memberships::list_mine(&server, &alice)
                 .await
                 .expect("memberships")
@@ -2729,9 +2751,13 @@ pub(crate) mod tests {
             let bob = users::create(&server, "bob@example.com", "Bob")
                 .await
                 .expect("a user");
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             memberships::create(&server, &bob, gardening.id)
                 .await
                 .expect("joined");
@@ -2798,9 +2824,13 @@ pub(crate) mod tests {
         with_each_database(|database| async move {
             let server = Deployment::new(database, Role::Server);
             let (alice, token) = user_with_token(&server, "alice@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let kept = test_notes::create(&server, &alice, "kept", Some(gardening.id))
                 .await
                 .expect("a note");
@@ -2850,9 +2880,13 @@ pub(crate) mod tests {
         with_each_database(|database| async move {
             let server = Deployment::new(database, Role::Server);
             let (alice, token) = user_with_token(&server, "alice@example.com").await;
-            let community = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("the note's parent");
+            let community = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("the note's parent");
             let note = test_notes::create(&server, &alice, "start", Some(community.id))
                 .await
                 .expect("a note");
@@ -2966,9 +3000,13 @@ pub(crate) mod tests {
         accounts::keep_signed_in(&b, session)
             .await
             .expect("signed in on b");
-        let community = communities::create(&a, &alice, "Made on a")
-            .await
-            .expect("a community");
+        let community = communities::create(
+            &a,
+            &alice,
+            &communities::CommunityNew::public_open("Made on a"),
+        )
+        .await
+        .expect("a community");
         run(&a, &server).await.expect("a sync");
         run(&b, &server).await.expect("a sync");
         assert_eq!(
@@ -3213,9 +3251,13 @@ pub(crate) mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, _) = user_with_token(&server, "alice@example.com").await;
             let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             for index in 0..DEFAULT_LIMIT + 10 {
                 test_notes::create(
                     &server,

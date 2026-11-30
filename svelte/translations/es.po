@@ -85,7 +85,7 @@ msgstr ""
 msgid "Sign up or log in"
 msgstr "Regístrate o inicia sesión"
 
-#: src/communities/components/CommunitiesForm.svelte:26
+#: src/communities/components/CommunitiesForm.svelte:54
 #: src/files/FilesEditPage.svelte:53 src/profile/ProfileEditPage.svelte:121
 msgid "Name"
 msgstr "Nombre"
@@ -121,12 +121,12 @@ msgstr "Publicación"
 msgid "in ${ communityNames }"
 msgstr "en ${ communityNames }"
 
-#: src/communities/CommunitiesShowPage.svelte:46
+#: src/communities/CommunitiesShowPage.svelte:47
 #: src/files/FilesShowPage.svelte:90 src/posts/PostsShowPage.svelte:51
 msgid "Edit"
 msgstr "Editar"
 
-#: src/communities/CommunitiesShowPage.svelte:49
+#: src/communities/CommunitiesShowPage.svelte:50
 #: src/files/FilesShowPage.svelte:92 src/posts/PostsShowPage.svelte:53
 #: src/posts/components/PostsComments.svelte:56
 msgid "Delete"
@@ -541,15 +541,15 @@ msgstr "La subida no pudo llegar al almacenamiento; inténtalo de nuevo"
 msgid "Could not read the image (${ response.status })"
 msgstr "No se pudo leer la imagen (${ response.status })"
 
-#: src/lib/core/http-api.js:822
+#: src/lib/core/http-api.js:826
 msgid "On the web, plans and products are bought through Stripe"
 msgstr "En la web, los planes y productos se compran a través de Stripe"
 
-#: src/lib/core/http-api.js:826
+#: src/lib/core/http-api.js:830
 msgid "Restoring purchases is in the iPhone app"
 msgstr "Restaurar compras está en la app de iPhone"
 
-#: src/lib/core/http-api.js:830
+#: src/lib/core/http-api.js:834
 msgid "A plan from a phone's store is managed on the phone"
 msgstr "Un plan de la tienda de un teléfono se administra en el teléfono"
 
@@ -906,6 +906,11 @@ msgstr "Comunidad"
 
 #: src/communities/CommunitiesShowPage.svelte:39
 #, javascript-format
+msgid "Private · created ${ createdOn }"
+msgstr "Privada · creada el ${ createdOn }"
+
+#: src/communities/CommunitiesShowPage.svelte:39
+#, javascript-format
 msgid "Created ${ createdOn }"
 msgstr "Creada el ${ createdOn }"
 
@@ -913,21 +918,21 @@ msgstr "Creada el ${ createdOn }"
 msgid "you are a member"
 msgstr "eres miembro"
 
-#: src/communities/CommunitiesShowPage.svelte:50
+#: src/communities/CommunitiesShowPage.svelte:51
 msgid "Editing or deleting a community needs a connection."
 msgstr "Editar o eliminar una comunidad necesita conexión."
 
-#: src/communities/CommunitiesNewPage.svelte:36
-#: src/communities/CommunitiesShowPage.svelte:56
+#: src/communities/CommunitiesNewPage.svelte:38
+#: src/communities/CommunitiesShowPage.svelte:57
 msgid "Back to communities"
 msgstr "Volver a las comunidades"
 
 #: src/communities/CommunitiesIndexPage.svelte:26
-#: src/communities/CommunitiesNewPage.svelte:32
+#: src/communities/CommunitiesNewPage.svelte:34
 msgid "New community"
 msgstr "Nueva comunidad"
 
-#: src/communities/CommunitiesNewPage.svelte:33
+#: src/communities/CommunitiesNewPage.svelte:35
 msgid "Create"
 msgstr "Crear"
 
@@ -944,6 +949,10 @@ msgid "No communities yet."
 msgstr "Todavía no hay comunidades."
 
 #: src/communities/CommunitiesIndexPage.svelte:36
+msgid "Private"
+msgstr "Privada"
+
+#: src/communities/CommunitiesIndexPage.svelte:37
 msgid "member"
 msgstr "miembro"
 
@@ -959,11 +968,11 @@ msgstr "Editar una comunidad necesita conexión."
 msgid "Back to the community"
 msgstr "Volver a la comunidad"
 
-#: src/communities/components/CommunitiesMembershipButton.svelte:37
+#: src/communities/components/CommunitiesMembershipButton.svelte:38
 msgid "Leave"
 msgstr "Salir"
 
-#: src/communities/components/CommunitiesMembershipButton.svelte:37
+#: src/communities/components/CommunitiesMembershipButton.svelte:38
 msgid "Join"
 msgstr "Unirse"
 
@@ -990,6 +999,18 @@ msgstr "Hacer administrador"
 #: src/communities/components/CommunitiesMembers.svelte:42
 msgid "Changing a role needs a connection."
 msgstr "Cambiar un rol necesita conexión."
+
+#: src/communities/components/CommunitiesForm.svelte:32
+msgid "Public: anyone can find and join it"
+msgstr "Pública: cualquiera puede encontrarla y unirse"
+
+#: src/communities/components/CommunitiesForm.svelte:33
+msgid "Private: only people invited can see and join it"
+msgstr "Privada: solo quienes reciban una invitación pueden verla y unirse"
+
+#: src/communities/components/CommunitiesForm.svelte:57
+msgid "Who can find and join it"
+msgstr "Quién puede encontrarla y unirse"
 
 #: src/communities/components/CommunitiesDeleteDialog.svelte:25
 #, javascript-format

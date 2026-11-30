@@ -719,9 +719,13 @@ mod tests {
             let deployment = server(database);
             let bob = user(&deployment, "bob@example.com").await;
             let dana = user(&deployment, "dana@example.com").await;
-            let gardening = communities::create(&deployment, &bob, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &deployment,
+                &bob,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let roses = create(&deployment, &bob, "roses", &[gardening.id])
                 .await
                 .expect("a post");

@@ -125,6 +125,19 @@ async fn file_names(device: &Deployment, session: &Session) -> Vec<String> {
         .collect()
 }
 
+/// A public community anyone joins, which the user makes and is the
+/// admin of: the one a sign-up makes is private.
+async fn shared_community(server: &Deployment, session: &Session) -> Uuid {
+    communities::create(
+        server,
+        &session.user,
+        &communities::CommunityNew::public_open("Shared"),
+    )
+    .await
+    .expect("a community")
+    .id
+}
+
 /// The community the sign-up made, the one the user is a member of.
 async fn personal_community(server: &Deployment, session: &Session) -> Uuid {
     communities::list(server, &session.user)
@@ -205,7 +218,7 @@ conformance!(conformance_a_file_for_a_community_left_meanwhile_is_refused_and_ke
 async fn conformance_a_file_for_a_community_left_meanwhile_is_refused_and_kept(server: Deployment) {
     let alice = signed_up(&server).await;
     let bob = signed_up(&server).await;
-    let bobs = personal_community(&server, &bob).await;
+    let bobs = shared_community(&server, &bob).await;
     memberships::create(&server, &alice.user, bobs)
         .await
         .expect("joined");
@@ -234,9 +247,10 @@ async fn conformance_joining_brings_the_communitys_files_and_leaving_takes_them(
 ) {
     let alice = signed_up(&server).await;
     let bob = signed_up(&server).await;
+    let bobs = shared_community(&server, &bob).await;
     let (b, _b_folder) = files::tests::device_with_folder(&bob.user, &bob.token).await;
     sync(&b, &server).await;
-    files::tests::with_bytes(&b, &bob.user, "bobs.txt", "text/plain", b"bob's")
+    files::create_with_bytes(&b, &bob.user, "bobs.txt", "text/plain", &[bobs], b"bob's")
         .await
         .expect("a file");
     sync(&b, &server).await;
@@ -244,7 +258,6 @@ async fn conformance_joining_brings_the_communitys_files_and_leaving_takes_them(
     let (a, _a_folder) = files::tests::device_with_folder(&alice.user, &alice.token).await;
     sync(&a, &server).await;
     assert!(file_names(&a, &alice).await.is_empty());
-    let bobs = personal_community(&server, &bob).await;
     memberships::create(&server, &alice.user, bobs)
         .await
         .expect("joined");
@@ -262,7 +275,7 @@ conformance!(conformance_the_first_member_is_the_admin_and_the_last_admin_stays)
 async fn conformance_the_first_member_is_the_admin_and_the_last_admin_stays(server: Deployment) {
     let alice = signed_up(&server).await;
     let bob = signed_up(&server).await;
-    let alices = personal_community(&server, &alice).await;
+    let alices = shared_community(&server, &alice).await;
     assert_eq!(role_in(&server, &alice, alices).await, ROLE_ADMIN);
     memberships::create(&server, &bob.user, alices)
         .await
@@ -294,7 +307,7 @@ conformance!(conformance_a_last_admins_delete_waits_for_another_admin);
 async fn conformance_a_last_admins_delete_waits_for_another_admin(server: Deployment) {
     let alice = signed_up(&server).await;
     let bob = signed_up(&server).await;
-    let alices = personal_community(&server, &alice).await;
+    let alices = shared_community(&server, &alice).await;
     memberships::create(&server, &bob.user, alices)
         .await
         .expect("joined");
@@ -850,7 +863,7 @@ async fn conformance_a_deleted_account_takes_its_community_and_leaves_the_rest(s
     let alice = signed_up(&server).await;
     let bob = signed_up(&server).await;
     let alices = personal_community(&server, &alice).await;
-    let bobs = personal_community(&server, &bob).await;
+    let bobs = shared_community(&server, &bob).await;
     memberships::create(&server, &alice.user, bobs)
         .await
         .expect("alice joins bob's");
@@ -884,7 +897,7 @@ async fn conformance_a_deleted_account_takes_its_community_and_leaves_the_rest(s
     let members = memberships::list_mine(&b, &bob.user)
         .await
         .expect("bob's memberships");
-    assert_eq!(members.len(), 1);
+    assert_eq!(members.len(), 2, "his own and the shared one");
 }
 
 conformance!(conformance_a_delete_needs_the_code_mailed);

@@ -48,7 +48,7 @@
     {@const createdOn = dateFormat(community.inserted_at)}
     {@const changeable = writableNow("app_communities", community)}
     <Text tone="muted">
-      {t`Created ${createdOn}`}
+      {community.visibility === "private" ? t`Private · created ${createdOn}` : t`Created ${createdOn}`}
       {#if membership}
         · {t`you are a member`}
       {/if}
@@ -56,6 +56,7 @@
     <div class="flex flex-wrap gap-2">
       <CommunitiesMembershipButton
         communityId={id}
+        joinPolicy={community.join_policy}
         {membership}
         onchange={shown.reload}
         onerror={(problem) => (error = problem)}

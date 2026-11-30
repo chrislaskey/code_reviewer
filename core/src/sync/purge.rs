@@ -194,9 +194,13 @@ mod tests {
             let alice = users::create(&deployment, "alice@example.com", "Alice")
                 .await
                 .expect("a user");
-            let gardening = communities::create(&deployment, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let gone = test_notes::create(&deployment, &alice, "gone", Some(gardening.id))
                 .await
                 .expect("a note");

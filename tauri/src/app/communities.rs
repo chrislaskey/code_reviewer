@@ -8,7 +8,7 @@
 use tauri::{AppHandle, State};
 use uuid::Uuid;
 
-use app_core::app::communities::{self, CommunityAndMembership};
+use app_core::app::communities::{self, CommunityAndMembership, CommunityNew};
 use app_core::data::app_communities::Community;
 use app_core::permissions::{Listed, Shown};
 
@@ -45,10 +45,10 @@ pub async fn communities_get(
 pub async fn communities_create(
     app: AppHandle,
     device: State<'_, DeviceAccounts>,
-    name: String,
+    new: CommunityNew,
 ) -> Result<Community, CommandError> {
     let (deployment, user) = signed_in(&device).await?;
-    let community = communities::create(&deployment, &user, &name).await?;
+    let community = communities::create(&deployment, &user, &new).await?;
     sync::spawn(app);
     Ok(community)
 }

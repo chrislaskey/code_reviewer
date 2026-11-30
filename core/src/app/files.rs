@@ -1360,10 +1360,14 @@ pub(crate) mod tests {
         match mine.first() {
             Some(membership) => membership.community_id,
             None => {
-                communities::create(deployment, user, "Personal")
-                    .await
-                    .expect("a community")
-                    .id
+                communities::create(
+                    deployment,
+                    user,
+                    &communities::CommunityNew::public_open("Personal"),
+                )
+                .await
+                .expect("a community")
+                .id
             }
         }
     }

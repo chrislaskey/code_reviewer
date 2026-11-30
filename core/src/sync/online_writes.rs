@@ -131,9 +131,13 @@ mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, alice_token) = user_with_token(&server, "alice@example.com").await;
             let (bob, _) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             memberships::create(&server, &bob, gardening.id)
                 .await
                 .expect("joined");
@@ -183,9 +187,13 @@ mod tests {
         with_each_database(|database| async move {
             let server = Deployment::new(database, Role::Server);
             let (alice, alice_token) = user_with_token(&server, "alice@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let a = online_device(&server, &alice, &alice_token).await;
             sync(&a, &server).await;
 
@@ -225,9 +233,13 @@ mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, alice_token) = user_with_token(&server, "alice@example.com").await;
             let a = online_device(&server, &alice, &alice_token).await;
-            let weeding = communities::create(&a, &alice, "Weeding")
-                .await
-                .expect("made offline");
+            let weeding = communities::create(
+                &a,
+                &alice,
+                &communities::CommunityNew::public_open("Weeding"),
+            )
+            .await
+            .expect("made offline");
 
             let error = communities::update(&a, &alice, weeding.id, "Roses")
                 .await
@@ -252,9 +264,13 @@ mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, alice_token) = user_with_token(&server, "alice@example.com").await;
             let (bob, _) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let bobs = memberships::create(&server, &bob, gardening.id)
                 .await
                 .expect("joined");
@@ -300,9 +316,13 @@ mod tests {
         )
         .await
         .expect("a local user");
-        let weeding = communities::create(&device, &local, "Weeding")
-            .await
-            .expect("a community");
+        let weeding = communities::create(
+            &device,
+            &local,
+            &communities::CommunityNew::public_open("Weeding"),
+        )
+        .await
+        .expect("a community");
 
         let renamed = communities::update(&device, &local, weeding.id, "Roses")
             .await

@@ -566,9 +566,13 @@ pub(crate) mod tests {
             let mailer = Mailer::memory();
             let alice = signed_up_for_a_device(&server, "alice@example.com").await;
             let bob = signed_up_for_a_device(&server, "bob@example.com").await;
-            let shared = communities::create(&server, &alice.user, "Shared")
-                .await
-                .expect("a community");
+            let shared = communities::create(
+                &server,
+                &alice.user,
+                &communities::CommunityNew::public_open("Shared"),
+            )
+            .await
+            .expect("a community");
             let bobs = memberships::create(&server, &bob.user, shared.id)
                 .await
                 .expect("joined");
@@ -737,12 +741,20 @@ pub(crate) mod tests {
                 );
             }
             let [dana, erin] = [&people[0], &people[1]];
-            let gardening = communities::create(&server, dana, "Gardening")
-                .await
-                .expect("a community");
-            let cooking = communities::create(&server, dana, "Cooking")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                dana,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
+            let cooking = communities::create(
+                &server,
+                dana,
+                &communities::CommunityNew::public_open("Cooking"),
+            )
+            .await
+            .expect("a community");
             memberships::create(&server, erin, gardening.id)
                 .await
                 .expect("joined");
@@ -797,9 +809,13 @@ pub(crate) mod tests {
                 );
             }
             let [dana, erin, finn] = [&people[0], &people[1], &people[2]];
-            let gardening = communities::create(&server, dana, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                dana,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             for member in [erin, finn] {
                 memberships::create(&server, member, gardening.id)
                     .await

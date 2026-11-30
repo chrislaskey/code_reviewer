@@ -59,7 +59,7 @@ them as they arrive, so the backend must write exactly these fields.
 | Table | Fields beside the sync columns |
 | --- | --- |
 | `app_users` | `name`, `avatar_url` |
-| `app_communities` | `name` |
+| `app_communities` | `name`, `settings`, `visibility` (`"public"`), `join_policy` (`"open"`) |
 | `app_users_communities` | `user_id`, `community_id`, `role` (`"member"`) |
 | `app_files` | `created_by_id`, `name`, `content_type`, `size`, `sha256`, `content` |
 | `app_files_communities` | `file_id`, `community_id`, `created_by_id` |
@@ -452,7 +452,7 @@ The rows a user sees:
 | Table | Visible to user U |
 | --- | --- |
 | `app_users` | U, and every live member of a community U is a live member of |
-| `app_communities` | Every community, except those of another user's trial; a trial user sees only their own |
+| `app_communities` | Public communities and those U is a live member of, except those of another user's trial; a trial user sees only their own |
 | `app_users_communities` | U's own, and every row of a community U is a live member of |
 | `app_files` | Files with a live row in a community U is a live member of |
 | `app_files_communities` | Every row of a community U is a live member of |
@@ -475,13 +475,22 @@ as `{"community": Community, "membership": Membership | null}`:
 each community the actor sees, by name, with the actor's live
 membership or `null`.
 
+**`communities/create`** (sample). `{"actor_id", "name", "visibility",
+"join_policy"} → Community`. Creates the community and the actor's
+membership of it, as its admin, both published. `400 invalid` for a
+blank name or one over 80 characters, and for a visibility and join
+policy other than public with `open` or `request`, or private with
+`invite`. A sign-up's own community is private and invite only.
+
 A membership's `role` is a community role of `core/permissions.toml`,
 which the backend reads too, see `docs/design/permissions.md`.
 
 **`memberships/create`** (sample). `{"actor_id", "community_id"} →
 Membership`. Joins, or revives a membership left before. It is
 published. The role is `admin` for the community's first live member,
-`member` otherwise, never the role a revived membership left with.
+`member` otherwise, never the role a revived membership left with. A
+community whose `join_policy` is not `"open"`, and which has a live
+member, is `403 join_not_open`.
 
 **`memberships/delete`** (sample). `{"actor_id", "community_id"} → {}`.
 Leaves: it soft-deletes the membership, and publishes it. The actor's

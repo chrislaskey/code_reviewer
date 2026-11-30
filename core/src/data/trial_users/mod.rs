@@ -37,15 +37,6 @@ pub(crate) async fn join_is_walled_off(
     query!(tx, join_is_walled_off(user_id, community_id))
 }
 
-/// Checks the trial isolation rule for viewing a community.
-pub(crate) async fn community_is_hidden_from(
-    tx: &mut Transaction,
-    community_id: Uuid,
-    viewer_id: Uuid,
-) -> Result<bool, sqlx::Error> {
-    query!(tx, community_is_hidden_from(community_id, viewer_id))
-}
-
 /// Explicit maintenance operations; bulk SQL and cascades do not run per-row hooks.
 pub(crate) mod maintenance {
     use super::*;

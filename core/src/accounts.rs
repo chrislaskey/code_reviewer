@@ -715,7 +715,13 @@ async fn open_account_in(
             let user = live_user_in(tx, account.id)
                 .await?
                 .ok_or(AccountError::SignInExpired)?;
-            communities::create_in(tx, Role::Server, &user, SIGN_UP_COMMUNITY_NAME).await?;
+            communities::create_in(
+                tx,
+                Role::Server,
+                &user,
+                &communities::CommunityNew::private_invite(SIGN_UP_COMMUNITY_NAME),
+            )
+            .await?;
             Ok(account)
         }
         None => Ok(account),

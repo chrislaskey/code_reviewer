@@ -870,12 +870,20 @@ mod tests {
             let carol = users::create(&deployment, "carol@example.com", "Carol")
                 .await
                 .expect("a user");
-            let gardening = communities::create(&deployment, &alice, "Gardening")
-                .await
-                .expect("a community");
-            let cooking = communities::create(&deployment, &bob, "Cooking")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
+            let cooking = communities::create(
+                &deployment,
+                &bob,
+                &communities::CommunityNew::public_open("Cooking"),
+            )
+            .await
+            .expect("a community");
             for member in [&bob, &carol] {
                 memberships::create(&deployment, member, gardening.id)
                     .await
@@ -945,15 +953,27 @@ mod tests {
             let dave = users::create(&deployment, "dave@example.com", "Dave")
                 .await
                 .expect("a user");
-            let gardening = communities::create(&deployment, &alice, "Gardening")
-                .await
-                .expect("a community");
-            let cooking = communities::create(&deployment, &alice, "Cooking")
-                .await
-                .expect("a community");
-            let woodwork = communities::create(&deployment, &dave, "Woodwork")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
+            let cooking = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Cooking"),
+            )
+            .await
+            .expect("a community");
+            let woodwork = communities::create(
+                &deployment,
+                &dave,
+                &communities::CommunityNew::public_open("Woodwork"),
+            )
+            .await
+            .expect("a community");
             memberships::create(&deployment, &bob, gardening.id)
                 .await
                 .expect("joined");
@@ -1002,9 +1022,13 @@ mod tests {
             let bob = users::create(&deployment, "bob@example.com", "Bob")
                 .await
                 .expect("a user");
-            let gardening = communities::create(&deployment, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
 
             let error = posts::create(&deployment, &bob, "bob's", &[gardening.id])
                 .await
@@ -1047,12 +1071,20 @@ mod tests {
             let carol = users::create(&deployment, "carol@example.com", "Carol")
                 .await
                 .expect("a user");
-            let gardening = communities::create(&deployment, &alice, "Gardening")
-                .await
-                .expect("a community");
-            let cooking = communities::create(&deployment, &alice, "Cooking")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
+            let cooking = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Cooking"),
+            )
+            .await
+            .expect("a community");
             memberships::create(&deployment, &bob, gardening.id)
                 .await
                 .expect("joined");
@@ -1115,9 +1147,13 @@ mod tests {
             let bob = users::create(&deployment, "bob@example.com", "Bob")
                 .await
                 .expect("a user");
-            let gardening = communities::create(&deployment, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             memberships::create(&deployment, &bob, gardening.id)
                 .await
                 .expect("joined");
@@ -1166,9 +1202,13 @@ mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, _) = user_with_token(&server, "alice@example.com").await;
             let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             memberships::create(&server, &bob, gardening.id)
                 .await
                 .expect("joined");
@@ -1201,9 +1241,13 @@ mod tests {
         with_each_database(|database| async move {
             let server = Deployment::new(database, Role::Server);
             let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &bob, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &bob,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let b = device_of(&bob, &bob_token).await;
             sync(&b, &server).await;
             memberships::delete(&server, &bob, gardening.id)
@@ -1243,9 +1287,13 @@ mod tests {
         with_each_database(|database| async move {
             let server = server(database);
             let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &bob, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &bob,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let b = device_of(&bob, &bob_token).await;
             sync(&b, &server).await;
             let post = posts::create(&b, &bob, "late", &[gardening.id])
@@ -1294,12 +1342,20 @@ mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, _) = user_with_token(&server, "alice@example.com").await;
             let (bob, bobs_token) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
-            let cooking = communities::create(&server, &alice, "Cooking")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
+            let cooking = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Cooking"),
+            )
+            .await
+            .expect("a community");
             let post = posts::create(&server, &alice, "roses", &[gardening.id, cooking.id])
                 .await
                 .expect("a post");
@@ -1343,9 +1399,13 @@ mod tests {
             let bob = users::create(&deployment, "bob@example.com", "Bob")
                 .await
                 .expect("a user");
-            let gardening = communities::create(&deployment, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let bobs = memberships::create(&deployment, &bob, gardening.id)
                 .await
                 .expect("joined");
@@ -1447,9 +1507,13 @@ mod tests {
             let bob = users::create(&deployment, "bob@example.com", "Bob")
                 .await
                 .expect("a user");
-            let gardening = communities::create(&deployment, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let bobs = memberships::create(&deployment, &bob, gardening.id)
                 .await
                 .expect("joined");

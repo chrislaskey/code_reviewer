@@ -552,9 +552,13 @@ export function communitiesGet(id) {
   return invoke("communities_get", { id });
 }
 
-/** @param {string} name */
-export function communitiesCreate(name) {
-  return invoke("communities_create", { name });
+/**
+ * A community: its name, who sees it, `public` or `private`, and how
+ * others join, `open`, `request` or `invite`.
+ * @param {{name: string, visibility: string, join_policy: string}} community
+ */
+export function communitiesCreate(community) {
+  return invoke("communities_create", { new: community });
 }
 
 /**
