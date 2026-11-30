@@ -1,5 +1,6 @@
-//! The memberships commands: joining and leaving a community, for the
-//! user signed in on this device. Both start a sync, which backfills a
+//! The memberships commands: joining and leaving a community, and an
+//! admin giving a membership another role, for the user signed in on
+//! this device. Joining and leaving start a sync, which backfills a
 //! community just joined and prunes one just left.
 
 use tauri::{AppHandle, State};
@@ -23,6 +24,16 @@ pub async fn memberships_create(
     let membership = memberships::create(&deployment, &user, community_id).await?;
     sync::spawn(app);
     Ok(membership)
+}
+
+#[tauri::command]
+pub async fn memberships_update(
+    device: State<'_, DeviceAccounts>,
+    id: Uuid,
+    role: String,
+) -> Result<Membership, CommandError> {
+    let (deployment, user) = signed_in(&device).await?;
+    Ok(memberships::update(&deployment, &user, id, &role).await?)
 }
 
 #[tauri::command]

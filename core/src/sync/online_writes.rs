@@ -255,9 +255,18 @@ mod tests {
             let gardening = communities::create(&server, &alice, "Gardening")
                 .await
                 .expect("a community");
-            memberships::create(&server, &bob, gardening.id)
+            let bobs = memberships::create(&server, &bob, gardening.id)
                 .await
                 .expect("joined");
+            // Bob renames below, which takes an admin
+            memberships::update(
+                &server,
+                &alice,
+                bobs.id,
+                crate::data::app_users_communities::ROLE_ADMIN,
+            )
+            .await
+            .expect("made an admin");
             let a = online_device(&server, &alice, &alice_token).await;
             sync(&a, &server).await;
             communities::update(&server, &bob, gardening.id, "Bob's garden")

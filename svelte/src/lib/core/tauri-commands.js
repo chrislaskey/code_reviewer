@@ -575,6 +575,14 @@ export function membershipsDelete(communityId) {
   return invoke("memberships_delete", { communityId });
 }
 
+/**
+ * @param {string} id
+ * @param {string} role
+ */
+export function membershipsUpdate(id, role) {
+  return invoke("memberships_update", { id, role });
+}
+
 /** @param {string} id */
 export function postsDelete(id) {
   return invoke("posts_delete", { id });

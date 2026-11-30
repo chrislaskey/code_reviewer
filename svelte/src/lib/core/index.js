@@ -100,6 +100,7 @@ export const communitiesUpdate = core.communitiesUpdate;
 export const communitiesDelete = core.communitiesDelete;
 export const membershipsCreate = core.membershipsCreate;
 export const membershipsDelete = core.membershipsDelete;
+export const membershipsUpdate = core.membershipsUpdate;
 export const syncRun = core.syncRun;
 export const syncStatus = core.syncStatus;
 export const syncSetOffline = core.syncSetOffline;

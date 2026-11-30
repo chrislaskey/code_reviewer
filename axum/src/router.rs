@@ -99,6 +99,7 @@ fn app_api() -> Router<AppState> {
             "/api/communities/{community_id}/membership",
             post(memberships::create).delete(memberships::delete),
         )
+        .route("/api/memberships/{id}", put(memberships::update))
 }
 
 /// The sync API, `sync`, for the devices: every route requires the

@@ -68,6 +68,7 @@ serde_json = { workspace = true }
 sha2 = "0.10"
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "macros", "migrate", "chrono", "json", "uuid"] }
 thiserror = { workspace = true }
+toml = "1"
 tokio = { version = "1", features = ["rt", "fs", "io-util"] }
 tracing = "0.1"
 url = "2"

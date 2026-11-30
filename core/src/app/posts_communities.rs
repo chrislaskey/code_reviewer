@@ -1176,9 +1176,18 @@ mod tests {
             let gardening = communities::create(&deployment, &alice, "Gardening")
                 .await
                 .expect("a community");
-            memberships::create(&deployment, &bob, gardening.id)
+            let bobs = memberships::create(&deployment, &bob, gardening.id)
                 .await
                 .expect("joined");
+            // Alice leaves below, so the community needs another admin
+            memberships::update(
+                &deployment,
+                &alice,
+                bobs.id,
+                crate::data::app_users_communities::ROLE_ADMIN,
+            )
+            .await
+            .expect("made an admin");
             let roses = posts::create(&deployment, &alice, "roses", &[gardening.id])
                 .await
                 .expect("a post");
@@ -1271,9 +1280,18 @@ mod tests {
             let gardening = communities::create(&deployment, &alice, "Gardening")
                 .await
                 .expect("a community");
-            memberships::create(&deployment, &bob, gardening.id)
+            let bobs = memberships::create(&deployment, &bob, gardening.id)
                 .await
                 .expect("joined");
+            // Alice leaves below, so the community needs another admin
+            memberships::update(
+                &deployment,
+                &alice,
+                bobs.id,
+                crate::data::app_users_communities::ROLE_ADMIN,
+            )
+            .await
+            .expect("made an admin");
             let roses = posts::create(&deployment, &alice, "roses", &[gardening.id])
                 .await
                 .expect("a post");

@@ -13,8 +13,11 @@ use crate::deployment::Role;
 use crate::sync::VersionRange;
 
 pub const TABLE: &str = "app_users_communities";
-/// The one role yet.
+/// The role of someone who joins a community.
 pub const ROLE_MEMBER: &str = "member";
+/// The role of a community's first member, its creator; see
+/// `core/permissions.toml` for what each role may do.
+pub const ROLE_ADMIN: &str = "admin";
 
 /// A user's membership in a community, with the sync columns every
 /// synced row carries.

@@ -31,6 +31,7 @@ framework = [
     "core/src/servers.rs",
     "core/src/servers/**",
     "core/src/jobs.rs",
+    "core/src/permissions.rs",
     "core/src/server_tasks.rs",
     "core/src/sync.rs",
     "core/src/sync/**",
@@ -170,6 +171,7 @@ framework = [
 ]
 
 seams = [
+    "core/permissions.toml",
     "core/src/app.rs",
     "core/src/data/mod.rs",
     "core/src/app/identity.rs",

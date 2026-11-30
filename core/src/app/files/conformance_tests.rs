@@ -1,6 +1,6 @@
 //! The conformance suite of the backend protocol, see
 //! `docs/design/backend-seam.md`: what a device sees of sync, files,
-//! memberships, trials, preferences, passwords and deletions, set up
+//! memberships and their roles, trials, preferences, passwords and deletions, set up
 //! only by what the protocol serves. It is the files example's, so it
 //! goes with it; an app adds a test for each resource its backend
 //! serves. Each test runs on the Rust backend with the other tests, and
@@ -32,6 +32,7 @@ use crate::app::{communities, memberships, users};
 use crate::data::accounts_preferences;
 use crate::data::app_events::Event;
 use crate::data::app_sync_state::Cursor;
+use crate::data::app_users_communities::{ROLE_ADMIN, ROLE_MEMBER};
 use crate::database::with_each_database;
 use crate::deployment::Deployment;
 use crate::services::mailer::{Mail, Mailer, mails};
@@ -255,6 +256,74 @@ async fn conformance_joining_brings_the_communitys_files_and_leaving_takes_them(
         .expect("left");
     sync(&a, &server).await;
     assert!(file_names(&a, &alice).await.is_empty());
+}
+
+conformance!(conformance_the_first_member_is_the_admin_and_the_last_admin_stays);
+async fn conformance_the_first_member_is_the_admin_and_the_last_admin_stays(server: Deployment) {
+    let alice = signed_up(&server).await;
+    let bob = signed_up(&server).await;
+    let alices = personal_community(&server, &alice).await;
+    assert_eq!(role_in(&server, &alice, alices).await, ROLE_ADMIN);
+    memberships::create(&server, &bob.user, alices)
+        .await
+        .expect("bob joins");
+    assert_eq!(role_in(&server, &bob, alices).await, ROLE_MEMBER);
+
+    let refused = memberships::delete(&server, &alice.user, alices).await;
+    assert!(
+        matches!(refused, Err(memberships::MembershipError::LastAdmin)),
+        "{refused:?}"
+    );
+    memberships::delete(&server, &bob.user, alices)
+        .await
+        .expect("bob leaves");
+    memberships::delete(&server, &alice.user, alices)
+        .await
+        .expect("the last admin leaves when no one is left");
+    memberships::create(&server, &bob.user, alices)
+        .await
+        .expect("bob rejoins");
+    assert_eq!(
+        role_in(&server, &bob, alices).await,
+        ROLE_ADMIN,
+        "the first live member"
+    );
+}
+
+conformance!(conformance_a_deleted_last_admin_leaves_the_oldest_member_an_admin);
+async fn conformance_a_deleted_last_admin_leaves_the_oldest_member_an_admin(server: Deployment) {
+    let alice = signed_up(&server).await;
+    let bob = signed_up(&server).await;
+    let carol = signed_up(&server).await;
+    let alices = personal_community(&server, &alice).await;
+    for member in [&bob, &carol] {
+        memberships::create(&server, &member.user, alices)
+            .await
+            .expect("joined");
+    }
+    let code = delete_code(&server, &alice).await;
+    accounts::deletions::create(&server, &Mailer::memory(), &alice.user, Some(&code), "en")
+        .await
+        .expect("deleted");
+
+    assert_eq!(
+        role_in(&server, &bob, alices).await,
+        ROLE_ADMIN,
+        "the oldest"
+    );
+    assert_eq!(role_in(&server, &carol, alices).await, ROLE_MEMBER);
+}
+
+/// The role of the user's live membership in the community.
+async fn role_in(server: &Deployment, session: &Session, community_id: Uuid) -> String {
+    communities::list(server, &session.user)
+        .await
+        .expect("the communities")
+        .into_iter()
+        .find(|listed| listed.community.id == community_id)
+        .and_then(|listed| listed.membership)
+        .expect("a member")
+        .role
 }
 
 conformance!(conformance_a_pull_in_pages_of_one_row_gets_every_row);

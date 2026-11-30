@@ -102,6 +102,9 @@ defmodule Core.Accounts.Deletions do
   # Everything of the user's but their files' links, which go with the
   # communities after the commit. The ids of the communities deleted.
   defp delete_in(user_id, now) do
+    # Automatic for now: step 7 of docs/design/permissions.md asks first
+    Memberships.promote_successors_in(user_id)
+
     communities =
       for membership <- AppUsersCommunities.list_live_of_user(user_id),
           reduce: [] do

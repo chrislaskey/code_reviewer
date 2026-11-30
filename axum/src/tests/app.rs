@@ -134,7 +134,7 @@ async fn communities_create_join_leave_and_a_post_in_one() {
     let (status, listed) = get(&router, "/api/communities").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(listed[0]["community"], community);
-    assert_eq!(listed[0]["membership"]["role"], json!("member"));
+    assert_eq!(listed[0]["membership"]["role"], json!("admin"));
 
     let (status, created) = send(
         &router,
@@ -297,7 +297,7 @@ async fn communities_show_update_and_delete() {
     let (status, shown) = get(&router, &path).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(shown["community"], community);
-    assert_eq!(shown["membership"]["role"], json!("member"));
+    assert_eq!(shown["membership"]["role"], json!("admin"));
 
     let (status, updated) = send(
         &router,
@@ -321,6 +321,57 @@ async fn communities_show_update_and_delete() {
     assert_eq!(listed[0]["community"]["name"], json!("Personal"));
     let (status, _) = get(&router, &format!("/api/communities/{MISSING_ID}")).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn memberships_update_keeps_the_last_admin_and_refuses_an_unknown_role() {
+    let router = test_router().await;
+    let (_, community) = send(
+        &router,
+        Method::POST,
+        "/api/communities",
+        Some(json!({ "name": "Gardening" })),
+    )
+    .await;
+    let (_, shown) = get(
+        &router,
+        &format!("/api/communities/{}", community["id"].as_str().unwrap()),
+    )
+    .await;
+    let path = format!(
+        "/api/memberships/{}",
+        shown["membership"]["id"].as_str().unwrap()
+    );
+
+    let (status, body) = send(
+        &router,
+        Method::PUT,
+        &path,
+        Some(json!({ "role": "member" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(
+        body,
+        json!({ "error": "The community needs another admin first" })
+    );
+    let (status, _) = send(
+        &router,
+        Method::PUT,
+        &path,
+        Some(json!({ "role": "owner" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let (status, kept) = send(
+        &router,
+        Method::PUT,
+        &path,
+        Some(json!({ "role": "admin" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(kept["role"], json!("admin"));
 }
 
 #[tokio::test]

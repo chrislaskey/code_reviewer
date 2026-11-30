@@ -195,6 +195,8 @@ async fn delete_in(tx: &mut Transaction, user: &User) -> Result<(), DeletionErro
     for table in tables::list().iter().rev() {
         table.delete_of_user(tx, role, user).await?;
     }
+    // Automatic for now: step 7 of docs/design/permissions.md asks first
+    memberships::promote_successors_in(tx, role, user).await?;
     for membership in
         app_users_communities::list(&mut *tx, app_users_communities::Filter::User(user.id)).await?
     {
@@ -641,6 +643,58 @@ pub(crate) mod tests {
             crate::accounts::users::create(&server, "dana@example.com", password)
                 .await
                 .expect("the email is free again");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn deletions_create_makes_the_oldest_member_an_admin_where_the_user_was_the_last() {
+        with_each_database(|database| async move {
+            let server = server(database);
+            let password = crate::accounts::tests::PASSWORD;
+            let mut people = Vec::new();
+            for email in ["dana@example.com", "erin@example.com", "finn@example.com"] {
+                crate::accounts::users::create(&server, email, password)
+                    .await
+                    .expect("created");
+                people.push(
+                    accounts::sign_in_with_password(&server, email, password)
+                        .await
+                        .expect("signed in")
+                        .user,
+                );
+            }
+            let [dana, erin, finn] = [&people[0], &people[1], &people[2]];
+            let gardening = communities::create(&server, dana, "Gardening")
+                .await
+                .expect("a community");
+            for member in [erin, finn] {
+                memberships::create(&server, member, gardening.id)
+                    .await
+                    .expect("joined");
+            }
+
+            create_from_command_line(&server, "dana@example.com")
+                .await
+                .expect("deleted");
+
+            let mut tx = server.begin().await.expect("a transaction");
+            let role_of = |membership: Option<app_users_communities::Membership>| {
+                membership.expect("a member").role
+            };
+            let erins = app_users_communities::get(&mut tx, erin.id, gardening.id)
+                .await
+                .expect("read");
+            let finns = app_users_communities::get(&mut tx, finn.id, gardening.id)
+                .await
+                .expect("read");
+            tx.commit().await.expect("committed");
+            assert_eq!(
+                role_of(erins),
+                app_users_communities::ROLE_ADMIN,
+                "the oldest"
+            );
+            assert_eq!(role_of(finns), app_users_communities::ROLE_MEMBER);
         })
         .await;
     }

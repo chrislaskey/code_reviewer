@@ -958,9 +958,18 @@ mod tests {
             let dave = user(&server, "Dave").await;
             let garden = community(&server, &alice, "Garden").await;
             let cooking = community(&server, &dave, "Cooking").await;
-            memberships::create(&server, &bob, garden)
+            let bobs = memberships::create(&server, &bob, garden)
                 .await
                 .expect("joined");
+            // Alice leaves the garden below, so it needs another admin
+            memberships::update(
+                &server,
+                &alice,
+                bobs.id,
+                crate::data::app_users_communities::ROLE_ADMIN,
+            )
+            .await
+            .expect("made an admin");
             memberships::create(&server, &bob, cooking)
                 .await
                 .expect("joined");

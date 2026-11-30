@@ -1,5 +1,8 @@
-//! Memberships: a user in a community, with a role the app interprets,
-//! `member` for every row today. Joining writes the row; leaving
+//! Memberships: a user in a community, with a role from
+//! `core/permissions.toml`: `admin` for the community's first member,
+//! `member` for everyone who joins after. A community with members
+//! always has an admin, so the last admin can neither leave nor stop
+//! being one. Joining writes the row; leaving
 //! soft-deletes it and takes the member's own rows in the community
 //! along, every row under it deleted at the one moment; rejoining
 //! revives the same row and exactly what left with it, see
@@ -11,7 +14,7 @@
 //! comes back whatever the device wrote.
 
 use crate::data::app_communities;
-use crate::data::app_users_communities::{self, Membership, ROLE_MEMBER, TABLE};
+use crate::data::app_users_communities::{self, Membership, ROLE_ADMIN, ROLE_MEMBER, TABLE};
 use crate::data::trial_users;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
@@ -27,16 +30,18 @@ use crate::data::app_users::User;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
+use crate::permissions;
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
 use crate::sync::event_table::{EventTable, Mode, Owner};
 use crate::sync::events::{self, Answer, AnswerStatus};
 use crate::sync::grants::Grant;
+use crate::sync::online_writes::{self, OnlineWriteError};
 use crate::sync::synced_table::{LocalCreate, SyncedTable, SyncedTableServer, TableError};
 use crate::sync::tables;
 
 const CREATE_FIELDS: &[&str] = &["user_id", "community_id", "role"];
-const UPDATE_FIELDS: &[&str] = &["deleted_at"];
+const UPDATE_FIELDS: &[&str] = &["role", "deleted_at"];
 
 #[derive(Debug, Error)]
 pub enum MembershipError {
@@ -44,10 +49,16 @@ pub enum MembershipError {
     NotFound { community_id: Uuid },
     #[error("{0}")]
     Invalid(String),
+    #[error("Only an admin of the community can do this")]
+    PermissionMissing,
+    #[error("The community needs another admin first")]
+    LastAdmin,
     #[error("the change was refused: {0}")]
     Rejected(String),
     #[error(transparent)]
     Record(#[from] crate::sync::events::RecordError),
+    #[error(transparent)]
+    OnlineWrite(Box<OnlineWriteError>),
     /// A synced table's own module failed.
     #[error(transparent)]
     Table(#[from] TableError),
@@ -58,6 +69,24 @@ pub enum MembershipError {
     Backend(#[from] crate::services::backend::BackendError),
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
+}
+
+/// A refusal by its reason, as the server answers it.
+fn refused(reason: String) -> MembershipError {
+    match reason.as_str() {
+        "permission_missing" => MembershipError::PermissionMissing,
+        "last_admin" => MembershipError::LastAdmin,
+        _ => MembershipError::Rejected(reason),
+    }
+}
+
+impl From<OnlineWriteError> for MembershipError {
+    fn from(error: OnlineWriteError) -> MembershipError {
+        match error {
+            OnlineWriteError::Rejected(reason) => refused(reason),
+            error => MembershipError::OnlineWrite(Box::new(error)),
+        }
+    }
 }
 
 impl From<serde_json::Error> for MembershipError {
@@ -122,6 +151,10 @@ pub async fn delete(
             Err(error) if error.code() == Some("not_found") => {
                 Err(MembershipError::NotFound { community_id })
             }
+            Err(error) if error.code() == Some("permission_missing") => {
+                Err(MembershipError::PermissionMissing)
+            }
+            Err(error) if error.code() == Some("last_admin") => Err(MembershipError::LastAdmin),
             Err(error) if error.code() == Some("trial_writes_full") => {
                 Err(crate::sync::events::RecordError::TrialWritesFull.into())
             }
@@ -132,6 +165,83 @@ pub async fn delete(
     delete_in(&mut tx, deployment.role, user, community_id).await?;
     tx.commit().await?;
     Ok(())
+}
+
+/// Gives a membership another role: an admin's change, or an admin's own
+/// step down. Online on a device, since the server keeps the community
+/// from losing its last admin.
+pub async fn update(
+    deployment: &Deployment,
+    user: &User,
+    id: Uuid,
+    role: &str,
+) -> Result<Membership, MembershipError> {
+    #[cfg(feature = "remote-backend")]
+    if let Some(backend) = &deployment.remote_backend {
+        let request = serde_json::json!({ "actor_id": user.id, "id": id, "role": role });
+        return Ok(backend.call("memberships/update", &request).await?);
+    }
+    let applies_here = online_writes::applies_here(deployment).await?;
+    let mut tx = deployment.begin().await?;
+    let membership = match get_in(&mut tx, id).await? {
+        Some(membership) if membership.deleted_at.is_none() => membership,
+        _ => return Err(MembershipError::Rejected("unknown_membership".to_string())),
+    };
+    let event = role_event(&membership, role);
+    if !applies_here {
+        tx.commit().await?;
+        let row = online_writes::send(deployment, user, event)
+            .await?
+            .ok_or_else(|| MembershipError::Invalid(format!("no row in the answer for {id}")))?;
+        return Ok(serde_json::from_value(row.row)?);
+    }
+    let membership = apply_in(&mut tx, deployment.role, user, &event)
+        .await?
+        .membership()?;
+    tx.commit().await?;
+    Ok(membership)
+}
+
+/// Before the user's account is deleted: in each community where they
+/// are the last admin with other members, the oldest other member
+/// becomes an admin, so the community keeps one.
+pub(crate) async fn promote_successors_in(
+    tx: &mut Transaction,
+    role: Role,
+    user: &User,
+) -> Result<(), MembershipError> {
+    for membership in
+        app_users_communities::list(&mut *tx, app_users_communities::Filter::User(user.id)).await?
+    {
+        if membership.role != ROLE_ADMIN || !is_last_admin(tx, &membership).await? {
+            continue;
+        }
+        let members = app_users_communities::list(
+            &mut *tx,
+            app_users_communities::Filter::Community(membership.community_id),
+        )
+        .await?;
+        let Some(oldest) = members
+            .into_iter()
+            .find(|member| member.id != membership.id)
+        else {
+            continue;
+        };
+        let event = role_event(&oldest, ROLE_ADMIN);
+        apply_in(tx, role, user, &event).await?.membership()?;
+    }
+    Ok(())
+}
+
+fn role_event(membership: &Membership, role: &str) -> Event {
+    Event::update(
+        TABLE,
+        membership.id,
+        membership.version,
+        json::object_fields(json!({ "role": membership.role })),
+        json::object_fields(json!({ "role": role })),
+        now(),
+    )
 }
 
 /// Applies an event of the user's to their membership and answers it.
@@ -258,7 +368,7 @@ struct Applied {
 impl Applied {
     fn membership(self) -> Result<Membership, MembershipError> {
         match (self.answer.status, self.membership) {
-            (AnswerStatus::Rejected, _) => Err(MembershipError::Rejected(
+            (AnswerStatus::Rejected, _) => Err(refused(
                 self.answer.reason.unwrap_or_else(|| "rejected".to_string()),
             )),
             (_, Some(membership)) => Ok(membership),
@@ -340,7 +450,7 @@ async fn apply_in(
                         id: event.row_id,
                         user_id: user.id,
                         community_id,
-                        role: ROLE_MEMBER.to_string(),
+                        role: joining_role(tx, community_id).await?.to_string(),
                         inserted_at: event.row_inserted_at(now),
                         updated_at: now,
                         version,
@@ -356,30 +466,49 @@ async fn apply_in(
             let Some(membership) = get_in(tx, event.row_id).await? else {
                 return rejected(event, "unknown_membership", None);
             };
-            if membership.user_id != user.id {
-                return rejected(event, "not_own_membership", Some(membership));
-            }
-            let deleted_at: Option<DateTime<Utc>> = match event.changes.get("deleted_at") {
-                Some(value) => match serde_json::from_value(value.clone()) {
-                    Ok(deleted_at) => deleted_at,
-                    Err(error) => {
-                        return rejected(event, format!("invalid: {error}"), Some(membership));
-                    }
-                },
-                None => membership.deleted_at,
-            };
-            match (membership.deleted_at, deleted_at) {
-                (Some(_), None) => {
-                    match app_communities::replication::get(&mut *tx, membership.community_id)
-                        .await?
-                    {
-                        Some(community) if community.deleted_at.is_none() => {}
-                        _ => return rejected(event, "unknown_community", Some(membership)),
-                    }
-                    revive(tx, role, membership).await?
+            if event.changes.contains_key("role") {
+                if event.changes.contains_key("deleted_at") || membership.deleted_at.is_some() {
+                    return rejected(event, "unknown_membership", Some(membership));
                 }
-                (None, Some(at)) => leave_at(tx, role, user, membership, at).await?,
-                _ => membership,
+                let new_role = match event.changes.get("role").and_then(Value::as_str) {
+                    Some(new_role) if permissions::community_role_exists(new_role) => new_role,
+                    _ => return rejected(event, "unknown_role", Some(membership)),
+                };
+                if let Some(reason) = role_change_refusal(tx, user, &membership, new_role).await? {
+                    return rejected(event, reason, Some(membership));
+                }
+                change_role(tx, role, membership, new_role).await?
+            } else {
+                if membership.user_id != user.id {
+                    return rejected(event, "not_own_membership", Some(membership));
+                }
+                let deleted_at: Option<DateTime<Utc>> = match event.changes.get("deleted_at") {
+                    Some(value) => match serde_json::from_value(value.clone()) {
+                        Ok(deleted_at) => deleted_at,
+                        Err(error) => {
+                            return rejected(event, format!("invalid: {error}"), Some(membership));
+                        }
+                    },
+                    None => membership.deleted_at,
+                };
+                match (membership.deleted_at, deleted_at) {
+                    (Some(_), None) => {
+                        match app_communities::replication::get(&mut *tx, membership.community_id)
+                            .await?
+                        {
+                            Some(community) if community.deleted_at.is_none() => {}
+                            _ => return rejected(event, "unknown_community", Some(membership)),
+                        }
+                        revive(tx, role, membership).await?
+                    }
+                    (None, Some(at)) => {
+                        if let Some(reason) = leave_refusal(tx, user, &membership).await? {
+                            return rejected(event, reason, Some(membership));
+                        }
+                        leave_at(tx, role, user, membership, at).await?
+                    }
+                    _ => membership,
+                }
             }
         }
     };
@@ -397,6 +526,101 @@ async fn apply_in(
         answer,
         membership: Some(membership),
     })
+}
+
+/// The role of someone joining the community now: `admin` for its first
+/// live member, `member` after.
+async fn joining_role(
+    tx: &mut Transaction,
+    community_id: Uuid,
+) -> Result<&'static str, MembershipError> {
+    let members = app_users_communities::list(
+        &mut *tx,
+        app_users_communities::Filter::Community(community_id),
+    )
+    .await?;
+    Ok(if members.is_empty() {
+        ROLE_ADMIN
+    } else {
+        ROLE_MEMBER
+    })
+}
+
+/// Whether the live membership is its community's only admin.
+async fn is_last_admin(
+    tx: &mut Transaction,
+    membership: &Membership,
+) -> Result<bool, MembershipError> {
+    let members = app_users_communities::list(
+        &mut *tx,
+        app_users_communities::Filter::Community(membership.community_id),
+    )
+    .await?;
+    Ok(membership.role == ROLE_ADMIN
+        && !members
+            .iter()
+            .any(|member| member.id != membership.id && member.role == ROLE_ADMIN))
+}
+
+/// Why the user may not give the membership the role, if they may not:
+/// their own takes `app:memberships:update`, another's
+/// `app:memberships:update:community`, and the last admin stays one.
+async fn role_change_refusal(
+    tx: &mut Transaction,
+    user: &User,
+    membership: &Membership,
+    new_role: &str,
+) -> Result<Option<&'static str>, MembershipError> {
+    let access = permissions::in_community(tx, user, membership.community_id).await?;
+    let permission = if membership.user_id == user.id {
+        "app:memberships:update"
+    } else {
+        "app:memberships:update:community"
+    };
+    if !permissions::enabled(&access, permission) {
+        return Ok(Some("permission_missing"));
+    }
+    if new_role != ROLE_ADMIN && is_last_admin(tx, membership).await? {
+        return Ok(Some("last_admin"));
+    }
+    Ok(None)
+}
+
+/// Why the user may not leave, if they may not: leaving takes
+/// `app:memberships:delete`, and the last admin stays while others
+/// remain.
+async fn leave_refusal(
+    tx: &mut Transaction,
+    user: &User,
+    membership: &Membership,
+) -> Result<Option<&'static str>, MembershipError> {
+    let access = permissions::in_community(tx, user, membership.community_id).await?;
+    if !permissions::enabled(&access, "app:memberships:delete") {
+        return Ok(Some("permission_missing"));
+    }
+    let members = app_users_communities::list(
+        &mut *tx,
+        app_users_communities::Filter::Community(membership.community_id),
+    )
+    .await?;
+    let others_remain = members.iter().any(|member| member.id != membership.id);
+    if others_remain && is_last_admin(tx, membership).await? {
+        return Ok(Some("last_admin"));
+    }
+    Ok(None)
+}
+
+async fn change_role(
+    tx: &mut Transaction,
+    role: Role,
+    mut membership: Membership,
+    new_role: &str,
+) -> Result<Membership, MembershipError> {
+    if membership.role != new_role {
+        membership.role = new_role.to_string();
+        write_changed(tx, role, &mut membership).await?;
+    }
+    Ok(membership)
 }
 
 /// Soft-deletes the membership at the moment, and every live row under
@@ -438,7 +662,8 @@ pub(crate) async fn delete_with_community(
 }
 
 /// Clears the membership's delete, and the delete of every row that
-/// left with it.
+/// left with it. The role is the one a join gets now, never the one it
+/// left with.
 async fn revive(
     tx: &mut Transaction,
     role: Role,
@@ -447,6 +672,7 @@ async fn revive(
     let Some(left_at) = membership.deleted_at else {
         return Ok(membership);
     };
+    membership.role = joining_role(tx, membership.community_id).await?.to_string();
     membership.deleted_at = None;
     membership.deleted_by_id = None;
     write_changed(tx, role, &mut membership).await?;
@@ -658,6 +884,81 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn memberships_the_first_member_is_an_admin_and_the_last_admin_stays_one() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let alice = users::create(&deployment, "alice@example.com", "Alice")
+                .await
+                .expect("a user");
+            let bob = users::create(&deployment, "bob@example.com", "Bob")
+                .await
+                .expect("a user");
+            let gardening = communities::create(&deployment, &alice, "Gardening")
+                .await
+                .expect("a community");
+            let alices = list_mine(&deployment, &alice)
+                .await
+                .expect("memberships")
+                .into_iter()
+                .find(|membership| membership.community_id == gardening.id)
+                .expect("joined");
+            assert_eq!(alices.role, ROLE_ADMIN);
+            let bobs = create(&deployment, &bob, gardening.id)
+                .await
+                .expect("joined");
+            assert_eq!(bobs.role, ROLE_MEMBER);
+
+            let error = update(&deployment, &bob, bobs.id, ROLE_ADMIN)
+                .await
+                .expect_err("a member makes no one an admin");
+            assert!(matches!(error, MembershipError::PermissionMissing));
+            let error = update(&deployment, &bob, alices.id, ROLE_MEMBER)
+                .await
+                .expect_err("nor anyone a member");
+            assert!(matches!(error, MembershipError::PermissionMissing));
+            let error = update(&deployment, &alice, alices.id, ROLE_MEMBER)
+                .await
+                .expect_err("the last admin stays one");
+            assert!(matches!(error, MembershipError::LastAdmin));
+            let error = update(&deployment, &alice, bobs.id, "owner")
+                .await
+                .expect_err("a role the file lacks");
+            assert!(matches!(error, MembershipError::Rejected(reason) if reason == "unknown_role"));
+            let error = delete(&deployment, &alice, gardening.id)
+                .await
+                .expect_err("the last admin stays while bob is there");
+            assert!(matches!(error, MembershipError::LastAdmin));
+
+            let bobs = update(&deployment, &alice, bobs.id, ROLE_ADMIN)
+                .await
+                .expect("made an admin");
+            assert_eq!(bobs.role, ROLE_ADMIN);
+            update(&deployment, &alice, alices.id, ROLE_MEMBER)
+                .await
+                .expect("stepped down, bob is an admin");
+            delete(&deployment, &alice, gardening.id)
+                .await
+                .expect("left");
+            let rejoined = create(&deployment, &alice, gardening.id)
+                .await
+                .expect("rejoined");
+            assert_eq!(rejoined.role, ROLE_MEMBER, "a rejoin is a join");
+
+            delete(&deployment, &alice, gardening.id)
+                .await
+                .expect("left again");
+            delete(&deployment, &bob, gardening.id)
+                .await
+                .expect("the last admin leaves when no one is left");
+            let rejoined = create(&deployment, &alice, gardening.id)
+                .await
+                .expect("rejoined");
+            assert_eq!(rejoined.role, ROLE_ADMIN, "the first member again");
+        })
+        .await;
+    }
+
+    #[tokio::test]
     async fn memberships_delete_takes_the_members_rows_along_and_create_brings_back_what_left() {
         with_each_database(|database| async move {
             let deployment = server(database);
@@ -670,9 +971,18 @@ mod tests {
             let gardening = communities::create(&deployment, &alice, "Gardening")
                 .await
                 .expect("a community");
-            create(&deployment, &bob, gardening.id)
+            let bobs = create(&deployment, &bob, gardening.id)
                 .await
                 .expect("joined");
+            // Alice leaves below, so the community needs another admin
+            update(
+                &deployment,
+                &alice,
+                bobs.id,
+                crate::data::app_users_communities::ROLE_ADMIN,
+            )
+            .await
+            .expect("made an admin");
             let roses = test_notes::create(&deployment, &alice, "roses", Some(gardening.id))
                 .await
                 .expect("a note");

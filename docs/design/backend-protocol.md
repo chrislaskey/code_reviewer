@@ -32,9 +32,9 @@ them `501 not_implemented`.
 | --- | --- |
 | 400 | `invalid` (with `fields`), `invalid_continuation` |
 | 401 | `unauthorized` (a wrong service token), `unknown_token` |
-| 403 | `not_a_member`, `grant_missing` |
+| 403 | `not_a_member`, `grant_missing`, `permission_missing` |
 | 404 | `not_found` |
-| 409 | `exists`, `full` |
+| 409 | `exists`, `full`, `last_admin` |
 | 410 | `account_deleted` |
 | 422 | `sign_in_expired`, `wrong_code`, `unknown_device_code` |
 | 501 | `not_implemented` |
@@ -340,6 +340,9 @@ kind `delete_code`. A trial is `trial_has_no_code` (422).
   else is in, with its memberships and the files' links in it, a file
   with no link left deleted; their membership of every other one; and
   their user, named `"Deleted user"`, with no picture.
+- First, in each community where they are the last admin with other
+  members, the oldest other member becomes an admin, as an event in
+  their name, so the community keeps one.
 - Their preferences go outright, and their staff row. The account gets
   `deleted_at`, so its tokens are answered `account_deleted`.
 - The mail is in the language the account chose, read before the
@@ -466,13 +469,25 @@ as `{"community": Community, "membership": Membership | null}`:
 each community the actor sees, by name, with the actor's live
 membership or `null`.
 
+A membership's `role` is a community role of `core/permissions.toml`,
+which the backend reads too, see `docs/design/permissions.md`.
+
 **`memberships/create`** (sample). `{"actor_id", "community_id"} →
 Membership`. Joins, or revives a membership left before. It is
-published.
+published. The role is `admin` for the community's first live member,
+`member` otherwise, never the role a revived membership left with.
 
 **`memberships/delete`** (sample). `{"actor_id", "community_id"} → {}`.
 Leaves: it soft-deletes the membership, and publishes it. The actor's
-file community rows stay.
+file community rows stay. It is `403 permission_missing` when the
+actor's role lacks `app:memberships:delete`, and `409 last_admin` for
+the last admin while others remain.
+
+**`memberships/update`**. `{"actor_id", "id", "role"} → Membership`.
+Gives a live membership another role. The actor's own takes
+`app:memberships:update`, another's `app:memberships:update:community`,
+else `403 permission_missing`. The last admin stays one: `409
+last_admin`. A role the file lacks is `400 invalid`. Not in the sample.
 
 Specified, not in the sample: `communities/create`, `update`, `delete`,
 and the community rules for posts.

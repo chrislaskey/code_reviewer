@@ -332,11 +332,17 @@ Each step is small, and each mirrors the change in core_elixir.
 1. **Server settings.** Built 2026-11-29. Flatten `features` into
    `ServerSettings`, which moves to the seam `app::server_settings`, and
    remove `app::features`. No schema change.
-2. **Permissions and community roles.** Add `core/permissions.toml`,
-   the `permissions` module and `Access`. The creator of a community
-   becomes its `admin`. Check `app:communities:update` and
-   `app:memberships:update:community` in `apply_in`. Add the typo test.
-   Leaving as the last admin is refused.
+2. **Permissions and community roles.** Built 2026-11-29. Add
+   `core/permissions.toml`, the `permissions` module and `Access`, and
+   `Core.Permissions` in core_elixir. The first live member of a
+   community, its creator, is its `admin`; a rejoin is a join. Check
+   `app:communities:update` and `app:communities:delete` in the
+   communities' `apply_in`. Add `memberships::update`, a role change,
+   with `app:memberships:update` and `app:memberships:update:community`,
+   at `PUT /api/memberships/{id}` and `memberships_update`; it has no
+   page yet. The last admin can neither leave while others remain nor
+   step down. Add the typo test. Until step 7, an account deletion
+   makes the oldest member an admin without asking.
 3. **Which rows a person may act on.** Lists and gets answer
    `{rows, permitted_ids}`. Pages use it in place of their owner checks.
    Add `currentCommunity.value.permissions`. Posts and comments gain

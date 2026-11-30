@@ -4,8 +4,8 @@
 //! its own rule. Any user creates a community and joins it as
 //! they do; every user sees every community, so a device can list them
 //! and join, but a trial user's, which nobody else sees or joins, see
-//! `trial_users`. Any live member renames or deletes one, `member` being the
-//! only role yet. Nobody owns a community, so a device renames and
+//! `trial_users`. An admin renames or deletes one, as
+//! `core/permissions.toml` says, see `permissions`. Nobody owns a community, so a device renames and
 //! deletes one online, see `sync::online_writes`. A delete takes every
 //! membership in the community along, and every table's rows in it, all
 //! at the one moment, see `SyncedTable::delete_with_community`.
@@ -26,6 +26,7 @@ use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::field_errors::FieldErrors;
 use crate::helpers::json;
+use crate::permissions;
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
 use crate::sync::event_table::{EventTable, Mode, Owner};
@@ -53,6 +54,8 @@ pub enum CommunityError {
     NotFound { id: Uuid },
     #[error("only a member can change a community")]
     NotAMember,
+    #[error("Only an admin of the community can do this")]
+    PermissionMissing,
     #[error("{0}")]
     Invalid(FieldErrors),
     #[error("{0}")]
@@ -64,7 +67,7 @@ pub enum CommunityError {
     #[error(transparent)]
     Record(#[from] crate::sync::events::RecordError),
     #[error(transparent)]
-    OnlineWrite(#[from] OnlineWriteError),
+    OnlineWrite(OnlineWriteError),
     /// A synced table's own module failed.
     #[error(transparent)]
     Table(#[from] TableError),
@@ -75,6 +78,15 @@ pub enum CommunityError {
     Backend(#[from] crate::services::backend::BackendError),
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
+}
+
+impl From<OnlineWriteError> for CommunityError {
+    fn from(error: OnlineWriteError) -> CommunityError {
+        match error {
+            OnlineWriteError::Rejected(reason) => refused(reason),
+            error => CommunityError::OnlineWrite(error),
+        }
+    }
 }
 
 impl From<FieldErrors> for CommunityError {
@@ -169,7 +181,7 @@ pub(crate) async fn create_in(
     Ok(community)
 }
 
-/// Writes a new name over a community the user is a member of: online
+/// Writes a new name over a community the user is an admin of: online
 /// on a device.
 pub async fn update(
     deployment: &Deployment,
@@ -206,7 +218,7 @@ pub async fn update(
     Ok(community)
 }
 
-/// Deletes a community the user is a member of: a soft delete, which
+/// Deletes a community the user is an admin of: a soft delete, which
 /// takes every membership in it along. Online on a device.
 pub async fn delete(deployment: &Deployment, user: &User, id: Uuid) -> Result<(), CommunityError> {
     let applies_here = online_writes::applies_here(deployment).await?;
@@ -317,6 +329,14 @@ async fn get_as_member(
     Ok(community)
 }
 
+/// A refusal by its reason, as the server answers it.
+fn refused(reason: String) -> CommunityError {
+    match reason.as_str() {
+        "permission_missing" => CommunityError::PermissionMissing,
+        _ => CommunityError::Rejected(reason),
+    }
+}
+
 /// An event applied: the answer, and the community as it now stands.
 pub(crate) struct Applied {
     pub answer: Answer,
@@ -326,7 +346,7 @@ pub(crate) struct Applied {
 impl Applied {
     fn community(self) -> Result<Community, CommunityError> {
         match (self.answer.status, self.community) {
-            (AnswerStatus::Rejected, _) => Err(CommunityError::Rejected(
+            (AnswerStatus::Rejected, _) => Err(refused(
                 self.answer.reason.unwrap_or_else(|| "rejected".to_string()),
             )),
             (_, Some(community)) => Ok(community),
@@ -336,7 +356,8 @@ impl Applied {
 }
 
 /// Applies the event in the transaction: a create writes the row; an
-/// update, from a live member only, merges into the row as a post's
+/// update, from a member whose role holds `app:communities:update`, or
+/// `app:communities:delete` for a delete, merges into the row as a post's
 /// does, and a delete takes the memberships along.
 pub(crate) async fn apply_in(
     tx: &mut Transaction,
@@ -401,11 +422,14 @@ pub(crate) async fn apply_in(
             let Some(community) = get_in(tx, event.row_id).await? else {
                 return rejected(event, "unknown_community", None);
             };
-            if memberships::get_live_in(tx, user.id, community.id)
-                .await?
-                .is_none()
-            {
-                return rejected(event, "not_a_member", Some(community));
+            let permission = if event.changes.contains_key("deleted_at") {
+                "app:communities:delete"
+            } else {
+                "app:communities:update"
+            };
+            let access = permissions::in_community(tx, user, community.id).await?;
+            if !permissions::enabled(&access, permission) {
+                return rejected(event, "permission_missing", Some(community));
             }
             let (changes, conflicts) = events::merge(
                 &community.fields(UPDATE_FIELDS)?,
@@ -753,7 +777,7 @@ mod tests {
             assert_eq!(alices[0].community, gardening);
             let membership = alices[0].membership.as_ref().expect("joined");
             assert_eq!(membership.user_id, alice.id);
-            assert_eq!(membership.role, app_users_communities::ROLE_MEMBER);
+            assert_eq!(membership.role, app_users_communities::ROLE_ADMIN);
 
             let bobs = list(&deployment, &bob).await.expect("the list");
             assert_eq!(bobs[0].community, gardening);
@@ -830,12 +854,26 @@ mod tests {
                 .expect_err("not a member");
             assert!(matches!(error, CommunityError::NotAMember));
 
-            memberships::create(&deployment, &bob, gardening.id)
+            let bobs = memberships::create(&deployment, &bob, gardening.id)
                 .await
                 .expect("joined");
+            assert_eq!(bobs.role, app_users_communities::ROLE_MEMBER);
+            let error = update(&deployment, &bob, gardening.id, "Bob's")
+                .await
+                .expect_err("a member is no admin");
+            assert!(matches!(error, CommunityError::PermissionMissing));
+
+            memberships::update(
+                &deployment,
+                &alice,
+                bobs.id,
+                app_users_communities::ROLE_ADMIN,
+            )
+            .await
+            .expect("made an admin");
             let renamed = update(&deployment, &bob, gardening.id, "Bob's")
                 .await
-                .expect("any member renames");
+                .expect("an admin renames");
             assert_eq!(renamed.name, "Bob's");
         })
         .await;
@@ -863,7 +901,7 @@ mod tests {
                 .await
                 .expect("answered");
             assert_eq!(answer.status, AnswerStatus::Rejected);
-            assert_eq!(answer.reason.as_deref(), Some("not_a_member"));
+            assert_eq!(answer.reason.as_deref(), Some("permission_missing"));
             assert_eq!(
                 answer.server.expect("the row").row["name"],
                 json!("Gardening")
@@ -903,7 +941,11 @@ mod tests {
                 .expect_err("not a member");
             assert!(matches!(error, CommunityError::NotAMember));
 
-            delete(&deployment, &bob, gardening.id)
+            let error = delete(&deployment, &bob, gardening.id)
+                .await
+                .expect_err("a member is no admin");
+            assert!(matches!(error, CommunityError::PermissionMissing));
+            delete(&deployment, &alice, gardening.id)
                 .await
                 .expect("deleted");
             let error = get(&deployment, &alice, gardening.id)
@@ -926,7 +968,7 @@ mod tests {
                 .await
                 .expect("the row")
                 .expect("kept");
-            assert_eq!(row.deleted_by_id, Some(bob.id));
+            assert_eq!(row.deleted_by_id, Some(alice.id));
             for member in [&alice, &bob] {
                 let membership = app_users_communities::replication::get_by_user_and_community(
                     &mut tx,
@@ -937,14 +979,14 @@ mod tests {
                 .expect("the row")
                 .expect("kept");
                 assert_eq!(membership.deleted_at, row.deleted_at, "the one moment");
-                assert_eq!(membership.deleted_by_id, Some(bob.id));
+                assert_eq!(membership.deleted_by_id, Some(alice.id));
             }
             let note = test_notes::get_in(&mut tx, note.id)
                 .await
                 .expect("the note")
                 .expect("kept");
             assert_eq!(note.deleted_at, row.deleted_at, "the one moment");
-            assert_eq!(note.deleted_by_id, Some(bob.id));
+            assert_eq!(note.deleted_by_id, Some(alice.id));
             tx.commit().await.expect("committed");
 
             let error = memberships::create(&deployment, &alice, gardening.id)

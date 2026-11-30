@@ -1,9 +1,10 @@
-//! The memberships API: joining and leaving a community, as JSON, for the
-//! request's user.
+//! The memberships API: joining and leaving a community, and an admin
+//! giving a membership another role, as JSON, for the request's user.
 
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
+use serde::Deserialize;
 use uuid::Uuid;
 
 use app_core::app::memberships;
@@ -20,6 +21,23 @@ pub async fn create(
 ) -> Result<(StatusCode, Json<Membership>), ApiError> {
     let membership = memberships::create(&deployment, &user, community_id).await?;
     Ok((StatusCode::CREATED, Json(membership)))
+}
+
+/// What a request writes: the role a membership gets.
+#[derive(Deserialize)]
+pub struct MembershipFields {
+    role: String,
+}
+
+pub async fn update(
+    State(deployment): State<Deployment>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<Uuid>,
+    Json(fields): Json<MembershipFields>,
+) -> Result<Json<Membership>, ApiError> {
+    Ok(Json(
+        memberships::update(&deployment, &user, id, &fields.role).await?,
+    ))
 }
 
 pub async fn delete(

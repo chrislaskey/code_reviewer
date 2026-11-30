@@ -18,6 +18,45 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-29: permissions and community roles
+
+Commits: this one. See `docs/design/permissions.md`, step 2.
+
+- **What changed**.
+  - `core/permissions.toml` maps each community role to the permissions
+    it holds, `<app>:<resource>:<action>[:<qualifier>]`, with nothing
+    implied. `permissions::enabled(&access, "app:communities:update")`
+    checks one; `permissions::in_community` loads the user's `Access`.
+    core_elixir reads the same file, `Core.Permissions`, with the `toml`
+    package.
+  - A community's first live member, its creator, is its `admin`;
+    everyone after is a `member`. A rejoin gets the role a join would.
+  - Renaming a community takes `app:communities:update`, deleting it
+    `app:communities:delete`: an admin's, no longer any member's. The
+    refusal is `CommunityError::PermissionMissing`, a 403,
+    `permission_missing` in an event's answer.
+  - `memberships::update` gives a membership another role, `PUT
+    /api/memberships/{id}` and `memberships_update`. The last admin can
+    neither leave while others remain nor step down:
+    `MembershipError::LastAdmin`, a 409, `last_admin`.
+  - Deleting an account makes the oldest other member an admin where
+    the user was the last.
+  - A test fails on a permission written in the code that no role in
+    the file holds.
+- **What an app does**.
+  - **Required**: `bin/reset` the server's database and the devices'.
+    Communities made before have no admin, so nobody could rename or
+    delete them. With `core_elixir/`, also `mix deps.get` and `mix
+    database.reset` there.
+  - **Required**, for an app with a remote backend of its own: make the
+    first live member `admin`, refuse a leave with `403
+    permission_missing` and `409 last_admin`, and promote the oldest
+    member on an account's delete, as `docs/design/backend-protocol.md`
+    says.
+  - **Optional**: add the app's own permissions to the roles of
+    `core/permissions.toml`, and check them with `permissions::enabled`
+    in the app's `apply_in`.
+
 ## 2026-11-29: server settings flattened
 
 Commits: this one. See "Server settings" in `docs/design/permissions.md`

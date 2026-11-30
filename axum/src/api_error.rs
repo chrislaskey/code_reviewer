@@ -202,7 +202,7 @@ impl From<CommunityError> for ApiError {
     fn from(error: CommunityError) -> Self {
         let status = match &error {
             CommunityError::NotFound { .. } => StatusCode::NOT_FOUND,
-            CommunityError::NotAMember => StatusCode::FORBIDDEN,
+            CommunityError::NotAMember | CommunityError::PermissionMissing => StatusCode::FORBIDDEN,
             CommunityError::Invalid(field_errors) => {
                 return ApiError::from_field_errors(field_errors.clone());
             }
@@ -225,14 +225,17 @@ impl ApiError {
     fn from_membership(error: &MembershipError) -> ApiError {
         let status = match error {
             MembershipError::NotFound { .. } => StatusCode::NOT_FOUND,
+            MembershipError::PermissionMissing => StatusCode::FORBIDDEN,
+            MembershipError::LastAdmin => StatusCode::CONFLICT,
             MembershipError::Invalid(_) | MembershipError::Rejected(_) => {
                 StatusCode::UNPROCESSABLE_ENTITY
             }
             MembershipError::Record(error) => return ApiError::from_record(error),
             MembershipError::Backend(error) => return ApiError::from_backend(error),
-            MembershipError::Table(_) | MembershipError::Database(_) => {
-                StatusCode::INTERNAL_SERVER_ERROR
-            }
+            // An online write is a device's; the server applies its own
+            MembershipError::OnlineWrite(_)
+            | MembershipError::Table(_)
+            | MembershipError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())
     }

@@ -659,6 +659,14 @@ export function membershipsDelete(communityId) {
   return send("DELETE", `${communityPath(communityId)}/membership`);
 }
 
+/**
+ * @param {string} id
+ * @param {string} role
+ */
+export function membershipsUpdate(id, role) {
+  return send("PUT", `/api/memberships/${encodeURIComponent(id)}`, { role });
+}
+
 // The web has nothing to sync: it is the server. The nav shows no sync
 // status, and the conflicts page shows none.
 

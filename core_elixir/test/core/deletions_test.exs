@@ -45,6 +45,20 @@ defmodule Core.DeletionsTest do
     assert "Personal" in for(%{"community" => %{"name" => n}} <- Communities.list(bob["user"]["id"]), do: n)
   end
 
+  test "a delete makes the oldest member an admin where the user was the last" do
+    dana = signed_up("dana@example.com")["user"]["id"]
+    erin = signed_up("erin@example.com")["user"]["id"]
+    finn = signed_up("finn@example.com")["user"]["id"]
+    community = personal_community(dana)
+    {:ok, _} = Memberships.create(erin, community)
+    {:ok, _} = Memberships.create(finn, community)
+
+    assert {:ok, _} = Deletions.create(dana, code_for(dana), "en")
+
+    assert AppUsersCommunities.get_live(erin, community).role == "admin"
+    assert AppUsersCommunities.get_live(finn, community).role == "member"
+  end
+
   test "a code is needed, and the fifth wrong one ends it" do
     alice = signed_up("alice@example.com")["user"]["id"]
     assert Deletions.create(alice, "123456", "en") == {:error, :wrong_code}
