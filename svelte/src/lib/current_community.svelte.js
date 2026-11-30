@@ -3,6 +3,7 @@
 // `currentCommunityLoad()`, which answers null when they are in none, when
 // the nav opens, after each sync, and after joining or leaving one.
 import { currentCommunityGet } from "./core/index.js";
+import { currentFeatureFlagsReload } from "./current_feature_flags.svelte.js";
 
 /** @typedef {{id: string, name: string}} Community */
 
@@ -11,6 +12,9 @@ export const currentCommunity = $state({ value: /** @type {Community | null} */ 
 
 /** Asks for the current community, and keeps it in `currentCommunity`. */
 export async function currentCommunityLoad() {
+  const before = currentCommunity.value?.id;
   currentCommunity.value = await currentCommunityGet();
+  // A flag may be on for one community and not another
+  if (currentCommunity.value?.id !== before) currentFeatureFlagsReload();
   return currentCommunity.value;
 }

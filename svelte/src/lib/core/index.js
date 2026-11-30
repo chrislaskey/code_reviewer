@@ -16,6 +16,7 @@ const core = isTauri() ? tauriCommands : httpApi;
 export const currentUserGet = core.currentUserGet;
 export const currentUserUpdate = core.currentUserUpdate;
 export const currentCommunityGet = core.currentCommunityGet;
+export const featureFlagsCurrentList = core.featureFlagsCurrentList;
 export const currentCommunityUpdate = core.currentCommunityUpdate;
 export const avatarsUploadsCreate = core.avatarsUploadsCreate;
 export const avatarsUpdate = core.avatarsUpdate;

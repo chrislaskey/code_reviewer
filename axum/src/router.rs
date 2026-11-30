@@ -27,7 +27,7 @@ use crate::app::{
 };
 use crate::state::AppState;
 use crate::sync;
-use crate::{accounts, ops, public_pages, rate_limits, servers};
+use crate::{accounts, feature_flags, ops, public_pages, rate_limits, servers};
 
 pub fn router(svelte_dist: &Path, ops_dist: &Path, state: AppState) -> Router {
     let pages = ServeDir::new(svelte_dist).fallback(ServeFile::new(svelte_dist.join("index.html")));
@@ -56,6 +56,10 @@ fn app_api() -> Router<AppState> {
         .route(
             "/api/communities/current",
             get(current_community::get).put(current_community::update),
+        )
+        .route(
+            "/api/feature-flags/current",
+            get(feature_flags::list_current),
         )
         .route("/api/users/current/avatar", put(avatars::update))
         .route(

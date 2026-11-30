@@ -7,6 +7,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::feature_flags::FeatureFlags;
+
 /// A server's settings, each key with the value it has when left out.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -27,6 +29,8 @@ pub struct ServerSettings {
     pub forum: bool,
     /// How many communities the pages show a person.
     pub communities: Communities,
+    /// New code on for some people first, see `feature_flags`.
+    pub feature_flags: FeatureFlags,
 }
 
 impl Default for ServerSettings {
@@ -38,6 +42,7 @@ impl Default for ServerSettings {
             support: true,
             forum: true,
             communities: Communities::Multiple,
+            feature_flags: FeatureFlags::new(),
         }
     }
 }

@@ -18,6 +18,32 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-29: feature flags
+
+Commits: this one. See "Feature flags" in `docs/design/permissions.md`,
+step 6.
+
+- **What changed**.
+  - `ServerSettings` has `feature_flags`, each flag by its key with
+    `user_ids`, `community_ids`, `percent` and `everyone`: on when any
+    matches. `SERVER_SETTINGS` gives them; a percent over 100, or a key
+    a flag does not have, stops the server at start.
+  - `feature_flags::enabled(&flags, key, user_id, community_id)` and
+    `list_enabled`, the same on the server and on a device, offline too.
+  - `GET /api/feature-flags/current` and `feature_flags_current_list`
+    answer the keys on for the user in their current community; the
+    pages read `currentFeatureFlags.value` from
+    `svelte/src/lib/current_feature_flags.svelte.js`, after
+    `currentFeatureFlagsLoad()`.
+- **What an app does**.
+  - **Required**: add `feature_flags: FeatureFlags::new()` to the
+    `Default` of `core/src/app/server_settings.rs`, a seam, and the
+    field beside it, if the merge leaves them out.
+  - **Optional**: turn new code on with a flag: check
+    `feature_flags::enabled` in Rust and `currentFeatureFlags` in the
+    pages, and delete the flag and its checks once it is on for
+    everyone.
+
 ## 2026-11-29: taking another's post down
 
 Commits: this one. See `docs/design/permissions.md`, step 5.

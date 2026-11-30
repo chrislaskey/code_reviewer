@@ -37,6 +37,7 @@ mod api_error;
 mod app;
 mod command_line;
 mod config;
+mod feature_flags;
 mod jobs;
 mod ops;
 mod public_pages;

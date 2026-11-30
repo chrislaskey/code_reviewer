@@ -41,6 +41,13 @@ impl ServerSettings {
         if settings.accounts_sign_up && !settings.accounts_sign_in_code {
             return Err(SettingsError::SignUpNeedsSignInCode);
         }
+        if let Some((key, _)) = settings
+            .feature_flags
+            .iter()
+            .find(|(_, flag)| flag.percent > 100)
+        {
+            return Err(SettingsError::FeatureFlagPercent { key: key.clone() });
+        }
         Ok(settings)
     }
 
@@ -96,6 +103,8 @@ pub enum SettingsError {
         "the server's settings take sign-ups but no sign-in codes, and only a code proves a new email; set accounts_sign_up to false too"
     )]
     SignUpNeedsSignInCode,
+    #[error("the server's settings give feature flag {key} a percent over 100")]
+    FeatureFlagPercent { key: String },
 }
 
 #[cfg(test)]
@@ -159,6 +168,27 @@ mod tests {
         )
         .expect("parsed");
         assert!(!password_only.accounts_sign_in_code);
+    }
+
+    #[test]
+    fn servers_settings_feature_flags_are_read_strictly() {
+        let settings = ServerSettings::parse_strict(
+            r#"{"feature_flags": {"app_threads": {"percent": 10, "everyone": false}}}"#,
+        )
+        .expect("parsed");
+        assert_eq!(settings.feature_flags["app_threads"].percent, 10);
+        assert_eq!(
+            ServerSettings::parse_strict(r#"{"feature_flags": {"app_threads": {"users": []}}}"#),
+            Err(SettingsError::UnknownKeys(
+                "feature_flags.app_threads.users".to_string()
+            ))
+        );
+        assert_eq!(
+            ServerSettings::parse_strict(r#"{"feature_flags": {"app_threads": {"percent": 101}}}"#),
+            Err(SettingsError::FeatureFlagPercent {
+                key: "app_threads".to_string()
+            })
+        );
     }
 
     #[test]

@@ -52,6 +52,7 @@ async fn servers_settings_get_answers_the_settings_with_their_version_to_anyone(
                 "support": true,
                 "forum": true,
                 "communities": "multiple",
+                "feature_flags": {},
             },
         })
     );
@@ -127,4 +128,38 @@ async fn sync_routes_refuse_another_protocol_version_426_and_send_the_settings_v
     assert_eq!(version.as_deref(), Some(settings_version.as_str()));
     let newer = (app_core::sync::PROTOCOL_VERSION + 1).to_string();
     assert_eq!(pull(Some(&newer)).await.0, StatusCode::UPGRADE_REQUIRED);
+}
+
+#[tokio::test]
+async fn feature_flags_current_lists_the_flags_on_for_the_user() {
+    let settings = ServerSettings {
+        feature_flags: app_core::feature_flags::FeatureFlags::from([
+            (
+                "app_launched".to_string(),
+                app_core::feature_flags::FeatureFlag {
+                    everyone: true,
+                    ..Default::default()
+                },
+            ),
+            (
+                "app_piloted".to_string(),
+                app_core::feature_flags::FeatureFlag::default(),
+            ),
+        ]),
+        ..ServerSettings::default()
+    };
+    let router = test_router_with(TrialUsersMax(2), false, settings).await;
+    let (status, body) = get(&router, "/api/feature-flags/current").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!(["app_launched"]), "the pilot is no one's yet");
+    let (status, _, _) = send_with(
+        &router.router,
+        None,
+        None,
+        Method::GET,
+        "/api/feature-flags/current",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
 }

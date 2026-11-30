@@ -18,6 +18,7 @@ mod app;
 mod clipboard;
 mod command_error;
 mod device_accounts;
+mod feature_flags;
 #[cfg(target_os = "ios")]
 mod keyboard_accessory_bar;
 #[cfg(target_os = "macos")]
@@ -133,6 +134,7 @@ pub fn run() {
             device_accounts::servers::device_servers_create,
             servers::multi_server_get,
             servers::servers_current_get,
+            feature_flags::feature_flags_current_list,
             servers::servers_get,
             app::local_users::local_users_can_create,
             app::local_users::local_users_create,

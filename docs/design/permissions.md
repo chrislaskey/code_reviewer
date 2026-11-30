@@ -294,7 +294,9 @@ They are short-lived, and each is deleted after its launch.
 - **On when any rule matches**, and any rule can be left out:
   - The user is in `user_ids`.
   - The current community is in `community_ids`.
-  - `hash(flag, user_id) % 100 < percent`.
+  - `hash(flag, user_id) % 100 < percent`: the same users on every
+    device, a different set for each flag, and raising the percent keeps
+    who had it. A percent over 100 stops the server at start.
   - `everyone` is true.
 - **The usual order**: a pilot account or two, then a few communities,
   sometimes a percentage, then `everyone`. The last step is deleting the
@@ -306,8 +308,14 @@ They are short-lived, and each is deleted after its launch.
   any evaluation per user on the server.
 - **Changing a flag means restarting the server** with new
   `SERVER_SETTINGS`. That is fine for now.
-- `feature_flags::enabled(&flags, key, user, community)`. An unknown key
+- `feature_flags::enabled(&settings.feature_flags, key, user.id,
+  community_id)` in Rust, in `core/src/feature_flags.rs`. An unknown key
   is off, so a device ignores a flag it was not built with.
+- **The pages** read `currentFeatureFlags.value`, from
+  `featureFlagsCurrentList()`: `GET /api/feature-flags/current` on the
+  web, with the browser's current community, and
+  `feature_flags_current_list` in the app, from the device's copy of the
+  settings.
 
 ## Pages
 
@@ -391,8 +399,10 @@ Each step is small, and each mirrors the change in core_elixir.
    the communities. Not built: staff on a device, whose user roles stay
    on the server; and keeping the owner from putting the post back in
    that community.
-6. **Feature flags.** Add `feature_flags` in server settings, the
-   evaluating function, and `currentFeatureFlags`.
+6. **Feature flags.** Built 2026-11-29. Add `feature_flags` in server
+   settings, read strictly, the evaluating function `feature_flags`, and
+   `currentFeatureFlags`, which reloads with the settings and the
+   current community. No flag uses it yet.
 7. **Community settings.** Add `app_communities.settings` (a migration),
    `CommunitySettings`, and `currentCommunity.value.settings`.
 8. **The last admin on account deletion**, automatic deletions

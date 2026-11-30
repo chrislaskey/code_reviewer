@@ -15,6 +15,8 @@
 //!   brought up to date; `servers`: what a server says it is, for
 //!   a device signing in to another server, see
 //!   `docs/design/multi-server.md`.
+//! - `feature_flags`: new code on for some people first, from the
+//!   server's settings.
 //! - `permissions`: who may do what, the roles of `permissions.toml`,
 //!   see `docs/design/permissions.md`.
 //! - `jobs`, `server_tasks`: what the server runs by itself, recurring
@@ -30,6 +32,7 @@ pub mod data;
 pub mod database;
 pub mod deployment;
 pub mod device_settings;
+pub mod feature_flags;
 pub mod helpers;
 pub mod jobs;
 pub mod ops;

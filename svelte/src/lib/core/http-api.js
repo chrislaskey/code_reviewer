@@ -72,6 +72,11 @@ export function currentCommunityGet() {
   return send("GET", "/api/communities/current");
 }
 
+/** The keys of the feature flags on for the person in the community they work in. @returns {Promise<string[]>} */
+export function featureFlagsCurrentList() {
+  return send("GET", "/api/feature-flags/current");
+}
+
 /** @param {string} communityId one the person is a member of */
 export function currentCommunityUpdate(communityId) {
   return send("PUT", "/api/communities/current", { community_id: communityId });
@@ -268,7 +273,7 @@ export function deviceAccountsRemove(_id, _losingChanges) {
 /**
  * The server the pages are on, which on the web is the one they came from,
  * with what it offers.
- * @returns {Promise<{display_name: string, host: string, default: boolean, settings: {accounts_sign_up: boolean, accounts_sign_in_code: boolean, accounts_purchasing: boolean, support: boolean, forum: boolean, communities: "multiple" | "single"}}>}
+ * @returns {Promise<{display_name: string, host: string, default: boolean, settings: {accounts_sign_up: boolean, accounts_sign_in_code: boolean, accounts_purchasing: boolean, support: boolean, forum: boolean, communities: "multiple" | "single", feature_flags: Record<string, {user_ids: string[], community_ids: string[], percent: number, everyone: boolean}>}}>}
  */
 export async function serversCurrentGet() {
   const [server, document] = await Promise.all([

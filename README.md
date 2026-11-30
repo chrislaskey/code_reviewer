@@ -206,7 +206,9 @@ none (`.env.example`). A server that sells nothing adds
 `"accounts_purchasing": false`, and one without support or a forum
 `"support": false` or `"forum": false`, and one whose people never see
 communities `"communities": "single"`, see
-`docs/design/multi-server.md`.
+`docs/design/multi-server.md`. New code goes out behind a feature flag,
+`"feature_flags": {"app_threads": {"user_ids": ["…"]}}`, see
+`docs/design/permissions.md`.
 
 What was left out, changing the email and the rest of the Phoenix flow, is
 `docs/suggestions/accounts.md`.

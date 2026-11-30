@@ -263,6 +263,10 @@ still works, to be designed separately. When a local user signs up
 or signs in, their communities are merged into the account's, see 10a
 in `accounts-local-and-trial-users.md`.
 
+The second is `feature_flags`: new code on for some people first, by
+account, by community or by a share of users, see "Feature flags" in
+`permissions.md`.
+
 Later, for settings: files a document names, a logo, fetched when their
 content hash changes and kept under `servers/<id>/`, with limits on
 their size and type settled when the first one is needed.
