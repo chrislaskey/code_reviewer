@@ -42,7 +42,7 @@ its rows.
 | Mode | On the device | Example |
 | --- | --- | --- |
 | `offline` | every row the user may see | posts, files, reactions, memberships |
-| `own` | the user's own rows only | none yet |
+| `own` | the user's own rows only | preferences, user roles |
 | `online` | nothing | comments |
 
 A resource in `offline` or `own` mode is a synced table, listed in
@@ -65,8 +65,11 @@ sync columns.
 
 Each table declares it as `EventTable::owner`, `Owner::User { column }`,
 `Owner::Parent { column }`, `Owner::Communities` or `Owner::Nobody`.
-Preferences are the one table in `own` mode: a device holds its
-person's alone.
+Two tables are in `own` mode: a device holds its person's rows alone.
+Preferences are owned by their user, so a device changes them offline.
+User roles are owned by nobody: only the server's command line writes
+them, and a change a device pushes is refused. A role
+taken is a soft delete, so it leaves the devices at their next pull.
 
 A resource owned by its communities is owned by every live member of
 them, so on a device the user owns every row they hold. A file stays

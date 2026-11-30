@@ -600,6 +600,7 @@ impl From<UserRoleError> for ApiError {
             UserRoleError::UnknownRole { .. } => StatusCode::UNPROCESSABLE_ENTITY,
             UserRoleError::AccountUser(_)
             | UserRoleError::ServerOnly
+            | UserRoleError::Json(_)
             | UserRoleError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())

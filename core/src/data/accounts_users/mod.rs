@@ -261,7 +261,6 @@ pub mod billing {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::accounts::user_roles;
     use crate::app::users;
     use crate::data::accounts_credentials;
     use crate::data::accounts_tokens;
@@ -321,7 +320,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn accounts_users_cleanup_cascades_credentials_tokens_and_roles_atomically() {
+    async fn accounts_users_cleanup_cascades_credentials_and_tokens_atomically() {
         with_each_database(|database| async move {
             let deployment = Deployment::new(database, Role::Server);
             let id = Uuid::now_v7();
@@ -329,7 +328,7 @@ mod tests {
             create(&mut tx, id, "alice@example.com", false)
                 .await
                 .expect("account");
-            let profile = users::create_in(&mut tx, id, "Alice")
+            users::create_in(&mut tx, id, "Alice")
                 .await
                 .expect("profile");
             accounts_credentials::set(&mut tx, id, "correct horse battery")
@@ -339,9 +338,6 @@ mod tests {
                 .await
                 .expect("token");
             tx.commit().await.expect("commit");
-            user_roles::create(&deployment, "alice@example.com", "ops_staff")
-                .await
-                .expect("a role");
             let mut tx = deployment.begin().await.expect("transaction");
             delete_unconfirmed(&mut tx, id).await.expect("cleanup");
             assert!(
@@ -350,13 +346,6 @@ mod tests {
                     .expect("password")
             );
             drop(tx);
-            assert_eq!(
-                user_roles::list(&deployment, &profile)
-                    .await
-                    .expect("roles")
-                    .len(),
-                1
-            );
             let mut tx = deployment.begin().await.expect("transaction");
             assert!(
                 accounts_credentials::is_set(&mut tx, id)
@@ -396,12 +385,6 @@ mod tests {
                 .is_none()
             );
             tx.commit().await.expect("commit");
-            assert!(
-                user_roles::list(&deployment, &profile)
-                    .await
-                    .expect("roles")
-                    .is_empty()
-            );
         })
         .await;
     }

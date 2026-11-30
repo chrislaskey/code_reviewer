@@ -123,7 +123,11 @@ There are two kinds of role, and both are mapped in one file:
 - **User roles** belong to the person on the server, outside any
   community: ops staff, support agents and forum moderators. They live
   in `accounts_users_roles (user_id, role)`, which `accounts::user_roles`
-  reads and writes. That table stays on the server and never syncs.
+  reads and writes. It syncs in `own` mode, to its user's devices alone,
+  so a device's `Access` holds the user's roles too, and its pages show
+  staff what the server lets them do. Only the command line writes it;
+  a role taken is a soft delete, which reaches the devices at their next
+  pull.
   Staff are the `ops_staff` role, which holds `ops:app:get`. A role is
   given from the command line: `app_web accounts users roles create
   <email> ops_staff`.
@@ -408,9 +412,8 @@ Each step is small, and each mirrors the change in core_elixir.
    "Remove from" button on the post's page. Staff delete it everywhere,
    `app:posts:delete:all`, even one they do not see. Both are online on a
    device. A post's get answers `remove_from_community` with the ids of
-   the communities. Not built: staff on a device, whose user roles stay
-   on the server; and keeping the owner from putting the post back in
-   that community.
+   the communities. Not built: keeping the owner from putting the post
+   back in that community.
 6. **Feature flags.** Built 2026-11-29. Add `feature_flags` in server
    settings, read strictly, the evaluating function `feature_flags`, and
    `currentFeatureFlags`, which reloads with the settings and the

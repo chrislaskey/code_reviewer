@@ -18,6 +18,28 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-29: user roles sync to their user's devices
+
+Commits: this one. See "Roles" in `docs/design/permissions.md` and
+"Modes" in `docs/design/sync-modes.md`.
+
+- **What changed**.
+  - `accounts_users_roles` is a synced table in `own` mode, owned by
+    nobody: each device holds its user's roles, and no device writes
+    them. Its baseline migration has the sync columns and no foreign
+    key, as `accounts_preferences` has; an account's delete and the
+    purge remove its rows.
+  - `accounts::user_roles::create` and `delete` publish the row; taking
+    a role is a soft delete, so it reaches the devices. A pushed event
+    for the table is refused, `set_from_the_command_line`.
+  - A device's `permissions::Access` holds the user's roles, so its
+    `permitted_ids` match the server's, and the app's current user
+    answers `permissions` as the web's does.
+- **What an app does**.
+  - **Required**: `bin/reset` the server's database and the devices',
+    since a baseline migration changed. With `core_elixir/`, also
+    `mix database.reset` there. Then give staff their roles again.
+
 ## 2026-11-29: the last admin on account deletion
 
 Commits: this one. See "The last admin" in `docs/design/permissions.md`,
