@@ -19,7 +19,8 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::accounts::online::ReturnTo;
-use crate::accounts::products::{self, ProductError, ProductKind};
+use crate::accounts::product_grants::ProductKind;
+use crate::accounts::products::{self, ProductError};
 use crate::accounts::purchases;
 use crate::accounts::{plans, subscriptions};
 use crate::data::accounts_purchases::{Purchase, Store};

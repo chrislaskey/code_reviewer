@@ -18,7 +18,9 @@
 //! - `feature_flags`: new code on for some people first, from the
 //!   server's settings.
 //! - `permissions`: who may do what, the roles of `permissions.toml`,
-//!   see `docs/design/permissions.md`.
+//!   see `docs/design/permissions.md`; `entitlements`: what a person
+//!   may do because of what they bought, the grants of
+//!   `entitlements.toml`, see `docs/design/entitlements.md`.
 //! - `jobs`, `server_tasks`: what the server runs by itself, recurring
 //!   jobs and the tasks it runs while it is up, see `docs/design/jobs.md`.
 //!
@@ -32,6 +34,7 @@ pub mod data;
 pub mod database;
 pub mod deployment;
 pub mod device_settings;
+pub mod entitlements;
 pub mod feature_flags;
 pub mod helpers;
 pub mod jobs;

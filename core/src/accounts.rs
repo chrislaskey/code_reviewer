@@ -38,6 +38,7 @@ pub mod plans;
 pub mod preferences;
 #[cfg(feature = "stripe")]
 pub mod prices;
+pub mod product_grants;
 #[cfg(feature = "stripe")]
 pub mod products;
 #[cfg(feature = "stripe")]

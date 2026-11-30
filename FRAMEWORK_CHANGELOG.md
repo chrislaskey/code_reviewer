@@ -18,6 +18,33 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: entitlements, what a person may do because of what they bought
+
+Commits: this one. See `docs/design/entitlements.md`, step 1.
+
+- **What changed**.
+  - `core/entitlements.toml`, a seam, maps each grant to the features
+    and limits it gives: `local`, `trial` and `free`, one per kind of
+    user, and one per `accounts::product_grants::Grant`. All are empty.
+  - `core/src/entitlements.rs`: `of_grants(kind, grants)`, `enabled`
+    and `limit`. Nothing calls them yet. `Core.Entitlements` mirrors
+    them in core_elixir.
+  - `Grant` and `ProductKind` move from `accounts::products` to
+    `accounts::product_grants`, a seam, which builds without the
+    `stripe` feature, so a device has them. `Grant::ALL` lists every
+    grant, and `Grant::key` is its section in the file.
+  - The typo test of `permissions.rs` takes a string either file lists,
+    and a test fails on a string both list.
+- **What an app does**.
+  - **Required**, for an app that renamed or inserted a `Grant` in
+    `products.rs`: move its `Grant` to `product_grants.rs`, remove the
+    `[[divergence]]` for `products.rs` if that was its only change,
+    import `Grant` and `ProductKind` from `accounts::product_grants`,
+    list each grant in `Grant::ALL` and `Grant::key`, and give each its
+    `[grants.<key>]` section in `core/entitlements.toml`, or
+    `cargo test` fails.
+  - Optional: list the features and limits the app's products give.
+
 ## 2026-11-30: searching communities
 
 Commits: this one. See `docs/design/search.md`, step 2.

@@ -266,8 +266,9 @@ mod tests {
         );
     }
 
-    /// Every permission written in the code is one some role holds, so a
-    /// typo fails here and never answers no in silence.
+    /// Every permission written in the code is one some role holds, or an
+    /// entitlement some grant gives, so a typo fails here and never
+    /// answers no in silence.
     #[test]
     fn permissions_every_permission_in_the_code_is_in_the_file() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -282,7 +283,7 @@ mod tests {
         ] {
             for (path, permission) in written_permissions(&root.join(directory)) {
                 written += 1;
-                if !known(&permission) {
+                if !known(&permission) && !crate::entitlements::known(&permission) {
                     unknown.push(format!("{permission} in {}", path.display()));
                 }
             }
@@ -290,7 +291,7 @@ mod tests {
         assert!(written > 0, "the code's permissions are found");
         assert!(
             unknown.is_empty(),
-            "not in core/permissions.toml: {unknown:?}"
+            "not in core/permissions.toml or core/entitlements.toml: {unknown:?}"
         );
     }
 

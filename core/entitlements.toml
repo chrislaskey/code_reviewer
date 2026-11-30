@@ -1,0 +1,36 @@
+# What a person may do because of what they bought: each grant and the
+# features and limits it gives, see docs/design/entitlements.md. A
+# feature or a limit is <app>:<resource>:<name>, never a permission's
+# string. A person holds the union of their grants: every feature any
+# lists, and for each limit the highest. Nothing is implied. Read by core
+# (core/src/entitlements.rs) and by core_elixir (lib/core/entitlements.ex).
+# Every app edits this file.
+
+# The grant of each kind of user, held by every user of that kind. Each
+# lists every limit any grant names, so a limit always has a value.
+[grants.local]
+features = []
+limits = {}
+
+[grants.trial]
+features = []
+limits = {}
+
+[grants.free]
+features = []
+limits = {}
+
+# The grants of the products, accounts::product_grants::Grant. Each lists only
+# what it gives beyond the kinds' grants. Placeholders, as the products
+# are: nothing needs one yet.
+[grants.single_user_subscription]
+features = []
+limits = {}
+
+[grants.license]
+features = []
+limits = {}
+
+[grants.credits]
+features = []
+limits = {}

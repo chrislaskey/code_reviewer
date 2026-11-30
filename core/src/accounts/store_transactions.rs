@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::accounts::products::{Grant, ProductKind};
+use crate::accounts::product_grants::{Grant, ProductKind};
 use crate::accounts::purchases;
 use crate::accounts::subscriptions;
 use crate::data::accounts_prices::{self, Price};

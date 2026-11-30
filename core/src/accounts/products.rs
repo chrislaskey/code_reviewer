@@ -1,7 +1,7 @@
 //! The catalog: Stripe's products and their prices, `prices`, copied to
 //! `accounts_products` by the webhook's `product.*` and `price.*` events
 //! and by `sync`. Server only. The code knows a price by its Stripe
-//! lookup key, `Grant`, and sells only what it knows; what a product is
+//! lookup key, `product_grants::Grant`, and sells only what it knows; what a product is
 //! for and whether it can be bought twice are the grant's. See
 //! `docs/design/purchasing.md`.
 
@@ -12,62 +12,13 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::accounts::prices;
+use crate::accounts::product_grants::{Grant, ProductKind};
 use crate::accounts::purchases;
 use crate::data::accounts_prices::{self, Price};
 use crate::data::app_users::User;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::services::stripe::{Stripe, StripeError, StripeProduct};
-
-/// What a price gives the user who pays it, by its lookup key. No
-/// feature needs one yet: these are placeholders, for a fork to rename.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Grant {
-    /// `single_user_monthly`, `single_user_yearly`
-    SingleUserSubscription,
-    /// `license`
-    License,
-    /// `credits`
-    Credits,
-}
-
-/// A plan is paid every month or year; a one-time product once.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ProductKind {
-    Plan,
-    OneTime,
-}
-
-impl Grant {
-    pub fn from_lookup_key(lookup_key: &str) -> Option<Grant> {
-        match lookup_key {
-            "single_user_monthly" | "single_user_yearly" => Some(Grant::SingleUserSubscription),
-            "license" => Some(Grant::License),
-            "credits" => Some(Grant::Credits),
-            _ => None,
-        }
-    }
-
-    pub fn kind(self) -> ProductKind {
-        match self {
-            Grant::SingleUserSubscription => ProductKind::Plan,
-            Grant::License | Grant::Credits => ProductKind::OneTime,
-        }
-    }
-
-    /// Whether a one-time product can be bought again by someone who
-    /// has it. Once, unless the grant says otherwise.
-    pub fn is_repeatable(self) -> bool {
-        matches!(self, Grant::Credits)
-    }
-
-    /// Days a plan is free before its first payment, Stripe's trial.
-    pub fn free_days(self) -> Option<u32> {
-        None
-    }
-}
 
 /// A product the catalog sells, with the prices it sells it at: plans
 /// by the month and the year, a one-time product its one.

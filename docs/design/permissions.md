@@ -15,6 +15,7 @@ today.
   feature flags and server settings each have their own module and
   call. A call site that needs several combines them with `&&`, so the
   refusal says which one said no.
+  A fifth, what a person bought, is `entitlements.md`.
 - **Permissions are strings**: `<app>:<resource>:<action>`, with an
   optional `:<qualifier>`. Code uses the strings directly. Pages use
   them too, with no translation layer.

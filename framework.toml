@@ -28,6 +28,7 @@ framework = [
     "core/src/database.rs",
     "core/src/deployment.rs",
     "core/src/device_settings.rs",
+    "core/src/entitlements.rs",
     "core/src/servers.rs",
     "core/src/servers/**",
     "core/src/feature_flags.rs",
@@ -174,6 +175,8 @@ framework = [
 
 seams = [
     "core/permissions.toml",
+    "core/entitlements.toml",
+    "core/src/accounts/product_grants.rs",
     "core/src/app.rs",
     "core/src/data/mod.rs",
     "core/src/app/identity.rs",
