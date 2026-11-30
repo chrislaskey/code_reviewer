@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -24,6 +24,8 @@ use crate::deployment::{Deployment, Role, now};
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Grants {
+    #[serde(default)]
+    device_grace_hours: u32,
     grants: BTreeMap<String, GrantGives>,
 }
 
@@ -74,17 +76,21 @@ pub async fn of_user(
     kind: Kind,
 ) -> Result<Entitlements, UserProductGrantError> {
     let rows = user_product_grants::list(deployment, user).await?;
-    let grants = held(&rows, deployment.role, now());
+    let grace = Duration::hours(i64::from(GRANTS.device_grace_hours));
+    let grants = held(&rows, deployment.role, now(), grace);
     Ok(of_grants(kind, &grants))
 }
 
 /// The grants the rows give. The server's rows follow the stores, so
 /// each is held. A device's copy may be old, so it trusts a grant only
-/// until its end: a renewal reaches it with its next sync.
-fn held(rows: &[UserProductGrant], role: Role, now: DateTime<Utc>) -> Vec<Grant> {
+/// until its end and the grace after it, `device_grace_hours`: a renewal
+/// reaches it with its next sync.
+fn held(rows: &[UserProductGrant], role: Role, now: DateTime<Utc>, grace: Duration) -> Vec<Grant> {
     rows.iter()
         .filter(|row| row.deleted_at.is_none())
-        .filter(|row| role == Role::Server || row.ends_at.is_none_or(|ends_at| ends_at > now))
+        .filter(|row| {
+            role == Role::Server || row.ends_at.is_none_or(|ends_at| ends_at + grace > now)
+        })
         .filter_map(|row| Grant::from_key(&row.product_grant))
         .collect()
 }
@@ -311,6 +317,43 @@ mod tests {
                 "limits": { "example:communities:max": 3 },
             })
         );
+    }
+
+    #[test]
+    fn entitlements_a_device_trusts_a_grant_until_its_end_and_the_grace() {
+        let now = now();
+        let row = |key: &str, ends_at: Option<DateTime<Utc>>| UserProductGrant {
+            id: uuid::Uuid::now_v7(),
+            user_id: uuid::Uuid::now_v7(),
+            product_grant: key.to_string(),
+            ends_at,
+            inserted_at: now,
+            updated_at: now,
+            version: 1,
+            global_sync_version: None,
+            deleted_at: None,
+            deleted_by_id: None,
+        };
+        let ended = now - Duration::hours(2);
+        let rows = [
+            row("single_user_subscription", Some(ended)),
+            row("license", None),
+            row("renamed_since", None),
+        ];
+        assert_eq!(
+            held(&rows, Role::Device, now, Duration::zero()),
+            [Grant::License]
+        );
+        assert_eq!(
+            held(&rows, Role::Device, now, Duration::hours(3)),
+            [Grant::SingleUserSubscription, Grant::License]
+        );
+        assert_eq!(
+            held(&rows, Role::Server, now, Duration::zero()),
+            [Grant::SingleUserSubscription, Grant::License],
+            "the server follows the stores"
+        );
+        assert_eq!(GRANTS.device_grace_hours, 0, "none unless an app sets one");
     }
 
     #[test]

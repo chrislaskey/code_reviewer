@@ -152,7 +152,9 @@ plan giving 50 communities ends, the person is back to their kind's 3.
   reads the rows and answers `of_grants`. The server holds every live
   row, since its rows follow the stores' status. A device trusts a row
   only until its `ends_at`, since its copy may be old: a renewal reaches
-  it with its next sync.
+  it with its next sync. An app that wants a grace period for a renewal
+  not yet synced sets `device_grace_hours` in `core/entitlements.toml`,
+  none by default.
 - **The other apps read it.** Support, the forum and ops are on the same
   server, after `accounts` in the order of `multi-app.md`, so they call
   `entitlements::of_user`. Each names its own strings in the file

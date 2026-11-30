@@ -18,6 +18,15 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: a device's grace after a plan's end
+
+Commits: this one. See `docs/design/entitlements.md`.
+
+- **What changed**. `device_grace_hours` at the top of
+  `core/entitlements.toml`: how many hours past a plan's end a device
+  still trusts its grant, for a renewal it has not synced yet. 0.
+- **What an app does**. Optional: set it.
+
 ## 2026-11-30: entitlements on the pages, and refusals that name them
 
 Commits: this one. See `docs/design/entitlements.md`, step 3.

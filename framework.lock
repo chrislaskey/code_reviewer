@@ -1,6 +1,6 @@
 # The SHA-256 of each framework file as the template ships it, see
 # framework.toml. Written by `cargo run -p framework_check -- lock`.
-e89edc10204fee24864f7fb40dfa02f8f7f20c93772e123542ced8a8c4981da0  FRAMEWORK_CHANGELOG.md
+dad13b95da58f6a42b12724ac7a2b870c2a3abd0bbf886c6ff124c5f8a29fa35  FRAMEWORK_CHANGELOG.md
 cfe21ff84581e4e91388b62cd43697a0b6240e6f3ebf757413e5ad34b96271b9  axum/src/accounts.rs
 dfdf353a942c730f3c0cea40c9e89a737bcf5fbf06960b91baab16578564a327  axum/src/accounts/app_store_notifications.rs
 4440725170bdb3eeda5a1257a241671c748cb8069a42809f37f289bacef91187  axum/src/accounts/checkouts.rs
@@ -204,7 +204,7 @@ acf9bf06c880f860c48da5e82b353a7d5eac006dcc3f7e293b2db213c1da9cbf  core/src/data/
 f242a32d78394c07a761100fd1c1d627d3870eb24d9438a2bc2dceeb3835d71a  core/src/database.rs
 add7fceca4bc133300832d243fe7c4e28265f705cbde5106613486ca2067056c  core/src/deployment.rs
 280fdf2fda7b81f38afc70cf68d1df83c4b3cffa8a9272231f5f43072d5c4edc  core/src/device_settings.rs
-3017425a839f9ce0293b27c1fe639bdbd7c8bdcc46024ed9297bb8986b330e4c  core/src/entitlements.rs
+bfddb0df793b44271fac0afa29e52a353e051a5abb04c7126dacb47cb0a5c30c  core/src/entitlements.rs
 5a603475a5b9aaaf3b4b950851b9585e8f83a972d5916c91171f689c3ef69790  core/src/feature_flags.rs
 04ec57b86628287bf81a6b1be92bff3dea644106448fa8e87e123a11ff4f660f  core/src/helpers.rs
 7ecf2475ab1f15b4aa70802ed60d745d348c89ae15a18ae9dd7e2ddf223b626b  core/src/helpers/content_type.rs

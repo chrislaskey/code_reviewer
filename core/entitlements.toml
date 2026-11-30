@@ -6,6 +6,11 @@
 # (core/src/entitlements.rs) and by core_elixir (lib/core/entitlements.ex).
 # Every app edits this file.
 
+# How many hours past a plan's end a device still trusts its grant, for a
+# renewal it has not synced yet. The server never needs it: its grants
+# follow the stores.
+device_grace_hours = 0
+
 # The grant of each kind of user, held by every user of that kind. Each
 # lists every limit any grant names, so a limit always has a value.
 [grants.local]
