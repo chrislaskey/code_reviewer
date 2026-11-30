@@ -119,7 +119,7 @@ async fn file_names(device: &Deployment, session: &Session) -> Vec<String> {
     files::list(device, &session.user, &filter)
         .await
         .expect("the files")
-        .files
+        .rows
         .into_iter()
         .map(|shown| shown.file.name)
         .collect()

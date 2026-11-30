@@ -14,7 +14,7 @@
   import AnimationsToggle from "../lib/AnimationsToggle.svelte";
   import FileImage from "../lib/FileImage.svelte";
   import FilesGrid from "./components/FilesGrid.svelte";
-  import { filesCacheDelete, filesCacheGet, filesContentUrl, filesList, filesListWaitMs, onSynced } from "../lib/core/index.js";
+  import { filesCacheDelete, filesCacheGet, filesContentUrl, filesList, onSynced } from "../lib/core/index.js";
   import { errorMessageOf } from "../lib/error_message.js";
   import { filesNewUrl, filesShowUrl } from "../lib/routes.js";
   import { fileSize } from "../lib/file_size.js";
@@ -36,28 +36,10 @@
   let view = $state(filesView());
 
   const search = new PagedSearch((offset, limit) => filesList({ name, offset, limit }));
-  /** @type {ReturnType<typeof setTimeout> | undefined} */
-  let searchTimer;
 
   let total = $derived(search.total);
-  let listed = $derived(firstHole(search.rows));
+  let listed = $derived(search.listed);
   let error = $derived(search.error || cacheError);
-
-  /** @param {any[]} files */
-  function firstHole(files) {
-    let count = 0;
-    while (count < files.length && files[count]) count += 1;
-    return files.slice(0, count);
-  }
-
-  function loadMore() {
-    search.showPositions(0, listed.length + PAGE_SIZE);
-  }
-
-  function searchAfterPause() {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => search.startOverFromTop(), filesListWaitMs);
-  }
 
   /** @param {import("./files_view.js").FilesView} chosen */
   function showAs(chosen) {
@@ -91,7 +73,7 @@
       loadCache();
     }),
   );
-  $effect(() => () => clearTimeout(searchTimer));
+  $effect(() => () => search.stopWaiting());
   search.startOver();
   loadCache();
 </script>
@@ -107,7 +89,7 @@
   {#if total === 0 && name === ""}
     <Text tone="muted">{t`No files yet.`}</Text>
   {:else if total !== null}
-    <Input type="search" bind:value={name} oninput={searchAfterPause} placeholder={t`Search by name`} aria-label={t`Search by name`} />
+    <Input type="search" bind:value={name} oninput={() => search.startOverAfterPause()} placeholder={t`Search by name`} aria-label={t`Search by name`} />
     <div class="flex flex-wrap items-center justify-between gap-3">
       <AnimationsToggle />
       <div class="join">
@@ -161,7 +143,7 @@
       {/each}
     </ul>
     {#if listed.length < total}
-      <Button class="self-center" onclick={loadMore}>{t`Show more`}</Button>
+      <Button class="self-center" onclick={() => search.loadMore()}>{t`Show more`}</Button>
     {/if}
   {/if}
 

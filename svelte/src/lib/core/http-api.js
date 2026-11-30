@@ -505,8 +505,8 @@ export function filesList({ name = "", content_types = [], offset = 0, limit }) 
   return send("GET", `/api/files?${query}`);
 }
 
-/** How long a list's name filter waits for a pause in typing: each asks the server. */
-export const filesListWaitMs = 200;
+/** How long a search waits for a pause in typing: each a request to the server. */
+export const searchWaitMs = 200;
 
 /**
  * The files the user sees with any of these checksums, up to 500 at once.

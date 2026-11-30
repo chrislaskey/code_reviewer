@@ -175,7 +175,7 @@ defmodule Core.App.Files do
       {total, files} =
         AppFiles.search(actor_id, filter["name"] || "", filter["content_types"] || [], filter["offset"] || 0, limit)
 
-      {:ok, %{"total" => total, "files" => with_states(actor_id, files)}}
+      {:ok, %{"total" => total, "rows" => with_states(actor_id, files)}}
     end
   end
 

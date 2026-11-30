@@ -68,7 +68,7 @@ macro_rules! visible_to {
 /// the content types `$3` by the type before any `;`.
 macro_rules! searched {
     () => {
-        "deleted_at IS NULL AND strpos(lower(name), lower($2)) > 0 AND (cardinality($3::text[]) = 0 OR trim(split_part(content_type, ';', 1)) = ANY($3)) AND "
+        concat!("deleted_at IS NULL AND ", crate::helpers::search::name_contains_postgres!("name", "$2"), " AND (cardinality($3::text[]) = 0 OR trim(split_part(content_type, ';', 1)) = ANY($3)) AND ")
     };
 }
 

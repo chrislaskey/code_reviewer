@@ -439,8 +439,8 @@ export function filesList(filter) {
   return invoke("files_list", { filter });
 }
 
-/** How long a list's name filter waits for a pause in typing: each a local read. */
-export const filesListWaitMs = 50;
+/** How long a search waits for a pause in typing: each a local read. */
+export const searchWaitMs = 50;
 
 /**
  * The files the user sees on this device with any of these checksums,

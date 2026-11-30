@@ -1,6 +1,6 @@
 # The SHA-256 of each framework file as the template ships it, see
 # framework.toml. Written by `cargo run -p framework_check -- lock`.
-5fb4bbfa05d567072ca85a7c77811615445ba2d225cf4a3992df4f2054a28bed  FRAMEWORK_CHANGELOG.md
+4593ef3acba9a4f3c4974744520862b9dd316e242420c17e4dd74b4c6600dd5b  FRAMEWORK_CHANGELOG.md
 cfe21ff84581e4e91388b62cd43697a0b6240e6f3ebf757413e5ad34b96271b9  axum/src/accounts.rs
 dfdf353a942c730f3c0cea40c9e89a737bcf5fbf06960b91baab16578564a327  axum/src/accounts/app_store_notifications.rs
 4440725170bdb3eeda5a1257a241671c748cb8069a42809f37f289bacef91187  axum/src/accounts/checkouts.rs
@@ -199,7 +199,7 @@ f242a32d78394c07a761100fd1c1d627d3870eb24d9438a2bc2dceeb3835d71a  core/src/datab
 add7fceca4bc133300832d243fe7c4e28265f705cbde5106613486ca2067056c  core/src/deployment.rs
 280fdf2fda7b81f38afc70cf68d1df83c4b3cffa8a9272231f5f43072d5c4edc  core/src/device_settings.rs
 5a603475a5b9aaaf3b4b950851b9585e8f83a972d5916c91171f689c3ef69790  core/src/feature_flags.rs
-adcf178a87b75dc9c4d863065cb61e5aedb78c7dcc2b9651fc8c04d68af24cb3  core/src/helpers.rs
+04ec57b86628287bf81a6b1be92bff3dea644106448fa8e87e123a11ff4f660f  core/src/helpers.rs
 7ecf2475ab1f15b4aa70802ed60d745d348c89ae15a18ae9dd7e2ddf223b626b  core/src/helpers/content_type.rs
 352c483d9912ffe88c5ac12bab61d5c8497bd002b96679cde67586e2b5e9b876  core/src/helpers/field_errors.rs
 852e659c80991daefb89f5d3ff1f653042a118e73c7fb505b269529989aa3fdd  core/src/helpers/json.rs
@@ -337,7 +337,7 @@ b850360e301f21c049d8f846813f63097d26a178212e8451f9247155fa647366  svelte/src/lib
 0bf2ad35dca13f0a464cc8df23e80f6ab28d3adccfc198dbec0418837fd0e5ab  svelte/src/lib/layouts/navigation_history.svelte.js
 634a8b8d58e7a87d460ef89d1bc47bd128ac042285f79a0e5675be3c2801b376  svelte/src/lib/layouts/themes.js
 361c28bf3c7a2c876e87a0a0c8460504aba66528f5ec16bf654b25c01fae842b  svelte/src/lib/loaded.svelte.js
-5b1a3541504582292175b9547bd07742cf919cb3a58b23a548422a10668a491f  svelte/src/lib/paged_search.svelte.js
+5c78501a063c256f0f2db49e1d6087e1ed07e3e1eaf6a09d896d968410fb6e2c  svelte/src/lib/paged_search.svelte.js
 8fc4ef506c00b8846627541105547f50e8abe64ba33149946c9c9d1d3a640f6a  svelte/src/lib/router.js
 45a415ab4fd8e5ab2677bacd32855aa1f46d54e8b367bca52e04eb1969c9d589  svelte/src/lib/sync_modes.svelte.js
 df634d824d3f757d0b43629387bdb0dc9f1236b63157c24b71b1ee47d5328fb2  svelte/src/lib/theme.css

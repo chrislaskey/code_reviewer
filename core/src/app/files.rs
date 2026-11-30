@@ -63,6 +63,7 @@ use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::content_type::{content_type_or_unknown, is_content_type};
 use crate::helpers::field_errors::FieldErrors;
+use crate::helpers::search::{self, Found};
 use crate::helpers::sha256::is_sha256;
 use crate::helpers::{json, sha256};
 use crate::services::web_server::Transport;
@@ -91,9 +92,6 @@ const CREATE_FIELDS: &[&str] = &[
 const UPDATE_FIELDS: &[&str] = &["name"];
 /// Where files go in the bucket: `files/<creator id>/<file id>`.
 const KEY_PREFIX: &str = "files";
-/// The most files `list` answers in one call.
-pub const MAX_LIST_LIMIT: u32 = 500;
-
 /// Where a file stands between a device and the server.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -168,12 +166,8 @@ pub struct FileFilter {
 }
 
 /// What a list answers: how many files pass the filter in all, and the
-/// page of them asked for.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct FileList {
-    pub total: u64,
-    pub files: Vec<FileWithState>,
-}
+/// page of them asked for, see `docs/design/search.md`.
+pub type FileList = Found<FileWithState>;
 
 /// The copies a device keeps of files the server holds too: how many,
 /// and their size. Removing them loses nothing; each is fetched again
@@ -280,18 +274,13 @@ pub(crate) async fn list_all(
 
 /// The files the user sees that pass the filter, a page of them newest
 /// first, each with its state, creator and communities, and how many
-/// pass in all. At most `MAX_LIST_LIMIT` files at once.
+/// pass in all. At most `search::MAX_LIMIT` files at once.
 pub async fn list(
     deployment: &Deployment,
     user: &User,
     filter: &FileFilter,
 ) -> Result<FileList, FileError> {
-    if filter.limit > MAX_LIST_LIMIT {
-        return Err(FileError::Invalid(FieldErrors::one(
-            "limit",
-            format!("at most {MAX_LIST_LIMIT} files at once"),
-        )));
-    }
+    search::checked_limit(filter.limit).map_err(FileError::Invalid)?;
     #[cfg(feature = "remote-backend")]
     if let Some(backend) = &deployment.remote_backend {
         return from_backend::list(backend, user, filter).await;
@@ -308,7 +297,7 @@ pub async fn list(
     .await?;
     let files = with_states(&mut tx, deployment.role, user, files).await?;
     tx.commit().await?;
-    Ok(FileList { total, files })
+    Ok(Found { total, rows: files })
 }
 
 /// One file the user sees, by its id, unless deleted, with its state,
@@ -2601,7 +2590,7 @@ pub(crate) mod tests {
                 async move {
                     let results = list(&deployment, &alice, &asked).await.expect("a search");
                     let names: Vec<String> = results
-                        .files
+                        .rows
                         .into_iter()
                         .map(|listed| listed.file.name)
                         .collect();
@@ -2644,10 +2633,10 @@ pub(crate) mod tests {
                 ..FileFilter::default()
             };
             let results = list(&deployment, &bob, &theirs).await.expect("a search");
-            assert_eq!((results.total, results.files.len()), (0, 0));
+            assert_eq!((results.total, results.rows.len()), (0, 0));
 
             let too_many = FileFilter {
-                limit: MAX_LIST_LIMIT + 1,
+                limit: search::MAX_LIMIT + 1,
                 ..FileFilter::default()
             };
             let error = list(&deployment, &alice, &too_many)
@@ -2656,7 +2645,7 @@ pub(crate) mod tests {
             let FileError::Invalid(errors) = error else {
                 panic!("field errors, got {error}");
             };
-            assert_eq!(errors.0["limit"], ["at most 500 files at once"]);
+            assert_eq!(errors.0["limit"], ["at most 500 at once"]);
         })
         .await;
     }
@@ -2700,7 +2689,7 @@ pub(crate) mod tests {
                 async move {
                     let results = list(&deployment, &alice, &asked).await.expect("a search");
                     let names: Vec<String> = results
-                        .files
+                        .rows
                         .into_iter()
                         .map(|listed| listed.file.name)
                         .collect();

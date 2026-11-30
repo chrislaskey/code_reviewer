@@ -70,7 +70,7 @@ macro_rules! visible_to {
 /// the content types `$3`, a JSON array, by the type before any `;`.
 macro_rules! searched {
     () => {
-        "deleted_at IS NULL AND instr(lower(name), lower($2)) > 0 AND (json_array_length($3) = 0 OR trim(substr(content_type, 1, instr(content_type || ';', ';') - 1)) IN (SELECT value FROM json_each($3))) AND "
+        concat!("deleted_at IS NULL AND ", crate::helpers::search::name_contains_sqlite!("name", "$2"), " AND (json_array_length($3) = 0 OR trim(substr(content_type, 1, instr(content_type || ';', ';') - 1)) IN (SELECT value FROM json_each($3))) AND ")
     };
 }
 

@@ -5,6 +5,7 @@ pub mod field_errors;
 pub mod json;
 pub mod locales;
 pub mod random;
+pub mod search;
 pub mod sha256;
 pub mod themes;
 pub mod translations;

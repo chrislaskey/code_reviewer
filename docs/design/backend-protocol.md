@@ -524,7 +524,8 @@ and the community rules for posts.
 
 ### Files
 
-**`files/list`** (sample). `{"actor_id", "filter": FileFilter} → FileList`.
+**`files/list`** (sample). `{"actor_id", "filter": FileFilter} → {"total",
+"rows"}`, see `docs/design/search.md`.
 The live files the actor sees, newest first. The name match ignores
 case. A content type matches by the type before any `;`. `total`
 counts them all. Each file has its creator (`null` unless they are a

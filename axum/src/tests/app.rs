@@ -618,9 +618,9 @@ async fn files_upload_create_show_rename_and_delete() {
     let (status, found) = get(&router, "/api/files?name=NOTES&limit=10").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(found["total"], json!(1));
-    assert_eq!(found["files"][0]["file"], file);
-    assert_eq!(found["files"][0]["state"], json!("synced"));
-    assert_eq!(found["files"][0]["communities"][0]["id"], community_id);
+    assert_eq!(found["rows"][0]["file"], file);
+    assert_eq!(found["rows"][0]["state"], json!("synced"));
+    assert_eq!(found["rows"][0]["communities"][0]["id"], community_id);
     let (_, found) = get(&router, "/api/files?name=other&limit=10").await;
     assert_eq!(found["total"], json!(0));
     let (_, found) = get(

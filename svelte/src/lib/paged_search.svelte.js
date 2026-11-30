@@ -1,9 +1,12 @@
-// A search the core answers a page at a time, `{total, files}`, as the
-// files index and the quick picker show it: only the pages of the
+// A search the core answers a page at a time, `{total, rows}`, as every
+// index's search does, see docs/design/search.md: only the pages of the
 // positions shown are asked for, a hole where a page has not come yet.
-// Starting over asks again for the pages on screen and replaces them at
-// once; an answer to an older start is dropped. See
-// docs/design/files-browsing.md.
+// A list shows `listed`, the rows up to the first hole, and asks for
+// another page with `loadMore`; the files grid asks for the positions on
+// screen (docs/design/files-browsing.md). Starting over asks again for
+// the pages on screen and replaces them at once; an answer to an older
+// start is dropped.
+import { searchWaitMs } from "./core/index.js";
 import { errorMessageOf } from "./error_message.js";
 
 export const PAGE_SIZE = 200;
@@ -11,22 +14,49 @@ export const PAGE_SIZE = 200;
 export class PagedSearch {
   /** @type {number | null} how many match, null until the first answer */
   total = $state(null);
-  /** @type {any[]} the files by position, a hole where one has not come yet */
+  /** @type {any[]} the rows by position, a hole where one has not come yet */
   rows = $state.raw([]);
+  /** The rows up to the first hole, as a list shows them. */
+  listed = $derived(rowsBeforeHole(this.rows));
   error = $state("");
 
-  /** @type {(offset: number, limit: number) => Promise<{total: number, files: any[]}>} */
+  /** @type {(offset: number, limit: number) => Promise<{total: number, rows: any[]}>} */
   #searchPage;
   /** The pages asked for since the search started over. */
   #pagesAsked = new Set();
   /** Counts the times the search started over, so an older answer is dropped. */
   #generation = 0;
+  /** @type {ReturnType<typeof setTimeout> | undefined} a search waiting for a pause in typing */
+  #waiting;
   /** The positions on screen, which starting over fetches again. */
   #shown = { start: 0, end: PAGE_SIZE };
 
-  /** @param {(offset: number, limit: number) => Promise<{total: number, files: any[]}>} searchPage */
+  /** @param {(offset: number, limit: number) => Promise<{total: number, rows: any[]}>} searchPage */
   constructor(searchPage) {
     this.#searchPage = searchPage;
+  }
+
+  /**
+   * Starts over from the top once typing pauses, `searchWaitMs`; `before`
+   * runs first, as scrolling to the top.
+   * @param {() => void} [before]
+   */
+  startOverAfterPause(before = () => {}) {
+    clearTimeout(this.#waiting);
+    this.#waiting = setTimeout(() => {
+      before();
+      this.startOverFromTop();
+    }, searchWaitMs);
+  }
+
+  /** Forgets a search waiting for a pause, as a page closing does. */
+  stopWaiting() {
+    clearTimeout(this.#waiting);
+  }
+
+  /** Asks for the page after the rows listed, as a list's Load more does. */
+  loadMore() {
+    this.showPositions(0, this.listed.length + PAGE_SIZE);
   }
 
   /** Asks again for every page on screen, and shows the answers together. */
@@ -39,7 +69,7 @@ export class PagedSearch {
       const answers = await Promise.all(pages.map((page) => this.#searchPage(page * PAGE_SIZE, PAGE_SIZE)));
       if (asked !== this.#generation) return;
       const next = [];
-      answers.forEach(({ files }, index) => place(next, pages[index], files));
+      answers.forEach(({ rows }, index) => place(next, pages[index], rows));
       this.total = answers[answers.length - 1].total;
       this.rows = next;
       this.error = "";
@@ -70,10 +100,10 @@ export class PagedSearch {
     this.#pagesAsked.add(page);
     const asked = this.#generation;
     try {
-      const { total, files } = await this.#searchPage(page * PAGE_SIZE, PAGE_SIZE);
+      const { total, rows } = await this.#searchPage(page * PAGE_SIZE, PAGE_SIZE);
       if (asked !== this.#generation) return;
       const next = this.rows.slice();
-      place(next, page, files);
+      place(next, page, rows);
       this.total = total;
       this.rows = next;
     } catch (problem) {
@@ -85,12 +115,19 @@ export class PagedSearch {
 }
 
 /**
- * @param {any[]} files the files by position, changed in place
+ * @param {any[]} rows the rows by position, changed in place
  * @param {number} page
  * @param {any[]} found
  */
-function place(files, page, found) {
-  found.forEach((file, index) => (files[page * PAGE_SIZE + index] = file));
+function place(rows, page, found) {
+  found.forEach((row, index) => (rows[page * PAGE_SIZE + index] = row));
+}
+
+/** @param {any[]} rows */
+function rowsBeforeHole(rows) {
+  let count = 0;
+  while (count < rows.length && rows[count]) count += 1;
+  return rows.slice(0, count);
 }
 
 /**

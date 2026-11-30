@@ -13,7 +13,6 @@
   import {
     currentUserGet,
     filesContentUrl,
-    filesListWaitMs,
     onQuickPickerOpened,
     quickPickerAccessibilityRequest,
     quickPickerClose,
@@ -41,14 +40,12 @@
   let grid = $state();
 
   const search = new PagedSearch((offset, limit) => quickPickerFilesList({ name, offset, limit }));
-  /** @type {ReturnType<typeof setTimeout> | undefined} */
-  let searchTimer;
 
   let selectedFile = $derived(search.rows[selected]?.file);
 
   /** @param {{accessibility_trusted: boolean}} [opened] */
   async function open(opened) {
-    clearTimeout(searchTimer);
+    search.stopWaiting();
     name = "";
     message = "";
     accessibilityTrusted = opened?.accessibility_trusted ?? true;
@@ -76,11 +73,7 @@
   }
 
   function searchAfterPause() {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
-      toTop();
-      search.startOverFromTop();
-    }, filesListWaitMs);
+    search.startOverAfterPause(toTop);
   }
 
   /** @param {{id: string} | undefined} file */
@@ -135,7 +128,7 @@
   }
 
   $effect(() => onQuickPickerOpened(open));
-  $effect(() => () => clearTimeout(searchTimer));
+  $effect(() => () => search.stopWaiting());
   open();
 </script>
 

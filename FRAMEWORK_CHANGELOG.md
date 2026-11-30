@@ -18,6 +18,31 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: what every search shares
+
+Commits: this one. See `docs/design/search.md`, step 1.
+
+- **What changed**.
+  - `helpers::search`: `Found { total, rows }`, the answer of every
+    search; `MAX_LIMIT` and `checked_limit`; and the name match,
+    `name_contains_sqlite!` and `name_contains_postgres!`.
+  - `files::list` answers `Found<FileWithState>`, so its JSON is
+    `{total, rows}` where it was `{total, files}`, on the web, from a
+    command, and from a remote backend's `files/list`.
+    `files::MAX_LIST_LIMIT` is `helpers::search::MAX_LIMIT`.
+  - `PagedSearch` reads `{total, rows}`, and lists: `listed`, the rows
+    up to the first not yet loaded, `loadMore()`,
+    `startOverAfterPause()` and `stopWaiting()`. `filesListWaitMs` is
+    `searchWaitMs`.
+- **What an app does**.
+  - **Required**, where the app reads them: `rows` for `files`, from
+    `filesList` or `files::list`; `searchWaitMs` for
+    `filesListWaitMs`; `search::MAX_LIMIT` for `MAX_LIST_LIMIT`.
+  - **Required**, with a remote backend of the app's own: answer
+    `files/list` with `rows`.
+  - **Optional**: search another resource as `docs/design/search.md`
+    says.
+
 ## 2026-11-30: changing a community's visibility and join policy
 
 Commits: this one. See `docs/design/communities-visibility-and-joining.md`,
