@@ -147,6 +147,15 @@ pub(crate) async fn update(
 /// Protocol reads include tombstones; authoritative writes retain server versions.
 pub mod replication {
     use super::*;
+
+    /// The user's posts deleted at the time, for a revive.
+    pub async fn list_of_user_deleted_at(
+        tx: &mut Transaction,
+        user_id: Uuid,
+        deleted_at: DateTime<Utc>,
+    ) -> Result<Vec<Post>, sqlx::Error> {
+        query!(tx, list_of_user_deleted_at(user_id, deleted_at))
+    }
     use crate::sync::VersionRange;
 
     /// Gets a row regardless of visibility or deletion for event processing.

@@ -317,6 +317,30 @@ pub(crate) async fn delete_with_post(
     Ok(())
 }
 
+/// Revives the post's rows deleted at `at` with it, in communities its
+/// owner is a member of again.
+pub(crate) async fn revive_with_post(
+    tx: &mut Transaction,
+    role: Role,
+    post: &Post,
+    at: DateTime<Utc>,
+) -> Result<(), PostCommunityError> {
+    for mut row in
+        app_posts_communities::replication::list_of_post_deleted_at(&mut *tx, post.id, at).await?
+    {
+        let membership =
+            crate::data::app_users_communities::replication::get(tx, row.users_communities_id)
+                .await?;
+        if membership.is_none_or(|membership| membership.deleted_at.is_some()) {
+            continue;
+        }
+        row.deleted_at = None;
+        row.deleted_by_id = None;
+        write_changed(tx, role, &mut row).await?;
+    }
+    Ok(())
+}
+
 /// Deletes the member's live rows in the community with their
 /// membership, at its moment.
 async fn delete_with_membership(

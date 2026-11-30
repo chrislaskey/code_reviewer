@@ -121,6 +121,24 @@ pub(crate) async fn update(
 pub mod replication {
     use super::*;
 
+    /// The community's memberships deleted at the time, for a revive.
+    pub async fn list_of_community_deleted_at(
+        tx: &mut Transaction,
+        community_id: Uuid,
+        deleted_at: DateTime<Utc>,
+    ) -> Result<Vec<Membership>, sqlx::Error> {
+        query!(tx, list_of_community_deleted_at(community_id, deleted_at))
+    }
+
+    /// The user's memberships deleted at the time, for a revive.
+    pub async fn list_of_user_deleted_at(
+        tx: &mut Transaction,
+        user_id: Uuid,
+        deleted_at: DateTime<Utc>,
+    ) -> Result<Vec<Membership>, sqlx::Error> {
+        query!(tx, list_of_user_deleted_at(user_id, deleted_at))
+    }
+
     /// Reads protocol state, including tombstones, in the caller transaction.
     pub async fn get(tx: &mut Transaction, id: Uuid) -> Result<Option<Membership>, sqlx::Error> {
         query!(tx, get(id))

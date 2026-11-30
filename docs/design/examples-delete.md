@@ -53,9 +53,6 @@ last community is deleted. So each is a `SyncedTable` method with a
 default that does nothing, as `move_rows_to_community` and `prune` are:
 
 ```rust
-/// The user's rows deleted with their account, as events in their name.
-async fn delete_of_user(&self, tx: &mut Transaction, role: Role, user: &User)
-    -> Result<(), TableError>;
 /// The rows under a membership deleted with it, at its moment.
 async fn delete_with_membership(&self, tx: &mut Transaction, role: Role, membership: &Membership)
     -> Result<(), TableError>;
@@ -69,9 +66,12 @@ async fn delete_with_community(&self, tx: &mut Transaction, role: Role, communit
 
 - The framework calls each on every listed table. Deletes run children
   first, as purge does; revives run parents first.
-- Posts implement `delete_of_user`. Posts' community rows implement the
-  two membership hooks. Files' community rows implement
-  `delete_with_community`.
+- Posts' community rows implement the two membership hooks. Files'
+  community rows implement `delete_with_community` and
+  `revive_with_community`.
+- What goes with a user, `delete_of_user` and `revive_of_user`, are
+  hooks of `EventTable`, at one moment, see `suspensions.md`. Posts and
+  comments implement them.
 - A table's error reaches its caller as a `Table` variant, a boxed
   source, as in `SyncError`.
 - A trial user's delete needs no hook. It deletes their `app_users` and

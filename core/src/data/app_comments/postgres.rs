@@ -46,16 +46,17 @@ pub async fn list_of_post(
     connection: &mut PgConnection,
     post_id: Uuid,
 ) -> Result<Vec<Comment>, sqlx::Error> {
-    let rows: Vec<CommentRow> =
-        sqlx::query_as(select!("WHERE post_id = $1 ORDER BY inserted_at, id"))
-            .bind(post_id)
-            .fetch_all(connection)
-            .await?;
+    let rows: Vec<CommentRow> = sqlx::query_as(select!(
+        "WHERE post_id = $1 AND deleted_at IS NULL ORDER BY inserted_at, id"
+    ))
+    .bind(post_id)
+    .fetch_all(connection)
+    .await?;
     Ok(rows.into_iter().map(Comment::from).collect())
 }
 
 pub async fn get(connection: &mut PgConnection, id: Uuid) -> Result<Option<Comment>, sqlx::Error> {
-    let row: Option<CommentRow> = sqlx::query_as(select!("WHERE id = $1"))
+    let row: Option<CommentRow> = sqlx::query_as(select!("WHERE id = $1 AND deleted_at IS NULL"))
         .bind(id)
         .fetch_optional(connection)
         .await?;
@@ -90,10 +91,63 @@ pub async fn update(connection: &mut PgConnection, comment: &Comment) -> Result<
     Ok(())
 }
 
-pub async fn delete(connection: &mut PgConnection, id: Uuid) -> Result<(), sqlx::Error> {
-    sqlx::query("DELETE FROM app_comments WHERE id = $1")
-        .bind(id)
+pub async fn delete(
+    connection: &mut PgConnection,
+    id: Uuid,
+    at: DateTime<Utc>,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE app_comments SET deleted_at = $2, updated_at = $2, version = version + 1
+         WHERE id = $1 AND deleted_at IS NULL",
+    )
+    .bind(id)
+    .bind(at)
+    .execute(connection)
+    .await?;
+    Ok(())
+}
+
+pub async fn delete_of_user(
+    connection: &mut PgConnection,
+    user_id: Uuid,
+    at: DateTime<Utc>,
+) -> Result<u64, sqlx::Error> {
+    let done = sqlx::query(
+        "UPDATE app_comments SET deleted_at = $2, updated_at = $2, version = version + 1
+         WHERE user_id = $1 AND deleted_at IS NULL",
+    )
+    .bind(user_id)
+    .bind(at)
+    .execute(connection)
+    .await?;
+    Ok(done.rows_affected())
+}
+
+pub async fn revive_of_user(
+    connection: &mut PgConnection,
+    user_id: Uuid,
+    at: DateTime<Utc>,
+    now: DateTime<Utc>,
+) -> Result<u64, sqlx::Error> {
+    let done = sqlx::query(
+        "UPDATE app_comments SET deleted_at = NULL, updated_at = $3, version = version + 1
+         WHERE user_id = $1 AND deleted_at = $2",
+    )
+    .bind(user_id)
+    .bind(at)
+    .bind(now)
+    .execute(connection)
+    .await?;
+    Ok(done.rows_affected())
+}
+
+pub async fn delete_deleted_before(
+    connection: &mut PgConnection,
+    before: DateTime<Utc>,
+) -> Result<u64, sqlx::Error> {
+    let done = sqlx::query("DELETE FROM app_comments WHERE deleted_at < $1")
+        .bind(before)
         .execute(connection)
         .await?;
-    Ok(())
+    Ok(done.rows_affected())
 }

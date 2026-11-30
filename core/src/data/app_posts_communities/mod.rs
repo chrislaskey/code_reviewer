@@ -97,6 +97,15 @@ pub(crate) async fn update(
 pub mod replication {
     use super::*;
 
+    /// The post's rows deleted at the time, for a revive.
+    pub async fn list_of_post_deleted_at(
+        tx: &mut Transaction,
+        post_id: Uuid,
+        deleted_at: DateTime<Utc>,
+    ) -> Result<Vec<PostCommunity>, sqlx::Error> {
+        query!(tx, list_of_post_deleted_at(post_id, deleted_at))
+    }
+
     /// Reads protocol state, including tombstones, in the caller transaction.
     pub async fn get(tx: &mut Transaction, id: Uuid) -> Result<Option<PostCommunity>, sqlx::Error> {
         query!(tx, get(id))

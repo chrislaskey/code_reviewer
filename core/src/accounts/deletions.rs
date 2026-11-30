@@ -32,7 +32,7 @@ pub mod code;
 
 #[cfg(feature = "stripe")]
 use crate::data::accounts_subscriptions;
-use crate::data::app_communities::{self, Community};
+use crate::data::app_communities::Community;
 use crate::data::app_users_communities;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -40,6 +40,7 @@ use uuid::Uuid;
 
 use crate::accounts::preferences;
 use crate::accounts::trial_users;
+use crate::accounts::user_content::{self, UserContentError};
 use crate::accounts::user_product_grants;
 use crate::accounts::user_roles;
 use crate::accounts::{AccountError, MAX_CODE_ATTEMPTS};
@@ -48,7 +49,6 @@ use crate::app::memberships::{self, MembershipError};
 use crate::app::users::{self, UserError};
 use crate::data::accounts_tokens;
 use crate::data::accounts_users::{self, AccountUser, AccountUserError};
-use crate::data::app_events::{Event, Fields};
 use crate::data::app_users::User;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
@@ -56,9 +56,7 @@ use crate::limits::LimitReached;
 use crate::notifications::{self, Cause, NotificationError};
 use crate::services::mailer::mails;
 use crate::services::mailer::{MailError, Mailer};
-use crate::sync::events::{Answer, AnswerStatus};
 use crate::sync::synced_table::TableError;
-use crate::sync::tables;
 
 #[derive(Debug, Error)]
 pub enum DeletionError {
@@ -283,27 +281,10 @@ async fn delete_and_commit(
 }
 
 /// Steps 1 to 5 of the design's "What the delete does": everything of
-/// the user's soft-deleted as events in their name, then the user, the
-/// user roles and the account.
+/// the user's soft-deleted, `user_content::delete_in`, then the user,
+/// the user roles and the account.
 async fn delete_in(tx: &mut Transaction, user: &User) -> Result<(), DeletionError> {
-    let role = Role::Server;
-    for table in tables::list().iter().rev() {
-        table.delete_of_user(tx, role, user).await?;
-    }
-    for membership in
-        app_users_communities::list(&mut *tx, app_users_communities::Filter::User(user.id)).await?
-    {
-        let members = app_users_communities::list(
-            &mut *tx,
-            app_users_communities::Filter::Community(membership.community_id),
-        )
-        .await?;
-        if members.iter().all(|member| member.user_id == user.id) {
-            community_delete_in(tx, user, membership.community_id).await?;
-        } else {
-            memberships::delete_in(tx, role, user, membership.community_id).await?;
-        }
-    }
+    user_content::delete_in(tx, user, now()).await?;
     users::delete_in(tx, user.id).await?;
     preferences::delete_of_user_in(tx, user.id).await?;
     user_roles::delete_of_user_in(tx, user.id).await?;
@@ -312,39 +293,15 @@ async fn delete_in(tx: &mut Transaction, user: &User) -> Result<(), DeletionErro
     Ok(())
 }
 
-/// The community soft-deleted, which takes its memberships along.
-async fn community_delete_in(
-    tx: &mut Transaction,
-    user: &User,
-    id: Uuid,
-) -> Result<(), DeletionError> {
-    let Some(community) = communities::get_in(tx, id).await? else {
-        return Ok(());
-    };
-    let event = deleted_event(app_communities::TABLE, id, community.version);
-    let applied = communities::apply_in(tx, Role::Server, user, &event).await?;
-    refused_unless_applied(&applied.answer)
-}
-
-/// The event a person deleting the row by hand would make.
-fn deleted_event(table: &str, id: Uuid, version: i64) -> Event {
-    let now = now();
-    Event::update(
-        table,
-        id,
-        version,
-        Fields::from_iter([("deleted_at".to_string(), serde_json::Value::Null)]),
-        Fields::from_iter([("deleted_at".to_string(), serde_json::json!(now))]),
-        now,
-    )
-}
-
-fn refused_unless_applied(answer: &Answer) -> Result<(), DeletionError> {
-    if answer.status == AnswerStatus::Rejected {
-        let reason = answer.reason.clone().unwrap_or_else(|| "rejected".into());
-        return Err(DeletionError::Refused(reason));
+impl From<UserContentError> for DeletionError {
+    fn from(error: UserContentError) -> DeletionError {
+        match error {
+            UserContentError::Community(error) => error.into(),
+            UserContentError::Membership(error) => error.into(),
+            UserContentError::Table(error) => error.into(),
+            UserContentError::Database(error) => error.into(),
+        }
     }
-    Ok(())
 }
 
 /// Checks the code against the user's delete code, which then goes; a

@@ -45,6 +45,9 @@ pub enum PurgeError {
     User(#[from] crate::app::users::UserError),
     #[error(transparent)]
     AccountUser(#[from] crate::data::accounts_users::AccountUserError),
+    /// An online table's own module failed.
+    #[error(transparent)]
+    Table(#[from] crate::sync::synced_table::TableError),
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
 }
@@ -74,6 +77,13 @@ pub async fn run(deployment: &Deployment, now: DateTime<Utc>) -> Result<PurgeRep
     tx.commit().await?;
 
     let mut removed = delete_tombstones(deployment, horizon, floor).await?;
+    // An online table has no versions: no device to wait for
+    for online in crate::app::online_tables::list() {
+        let mut tx = deployment.begin().await?;
+        let count = online.delete_deleted_before(&mut tx, horizon).await?;
+        tx.commit().await?;
+        removed.insert(online.table().to_string(), count);
+    }
 
     let mut tx = deployment.begin().await?;
     let mut events = 0;

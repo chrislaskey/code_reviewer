@@ -18,6 +18,7 @@ use crate::data::app_communities::{
 };
 use crate::data::app_users_communities;
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use thiserror::Error;
@@ -735,14 +736,77 @@ pub(crate) async fn apply_in(
                 updated.made_private_global_sync_version = Some(version);
             }
             if changes.contains_key("deleted_at") && updated.deleted_at.is_some() {
-                memberships::delete_with_community(tx, role, &updated).await?;
-                for table in tables::list().iter().rev() {
-                    table.delete_with_community(tx, role, &updated).await?;
-                }
+                delete_rows_with(tx, role, &updated).await?;
             }
             finish(tx, role, user, event, conflicts, updated).await
         }
     }
+}
+
+/// Deletes the memberships and every table's rows in the deleted
+/// community, at its moment, children first.
+async fn delete_rows_with(
+    tx: &mut Transaction,
+    role: Role,
+    community: &Community,
+) -> Result<(), CommunityError> {
+    memberships::delete_with_community(tx, role, community).await?;
+    for table in tables::list().iter().rev() {
+        table.delete_with_community(tx, role, community).await?;
+    }
+    Ok(())
+}
+
+/// Soft-deletes the community at `at` in the user's name, with what is
+/// in it, as a delete by an admin does, written by the server: an
+/// account delete or a suspension, see `accounts::user_content`.
+pub(crate) async fn delete_at_in(
+    tx: &mut Transaction,
+    role: Role,
+    user: &User,
+    mut community: Community,
+    at: DateTime<Utc>,
+) -> Result<(), CommunityError> {
+    community.deleted_at = Some(at);
+    community.deleted_by_id = Some(user.id);
+    let community = write_changed(tx, role, community).await?;
+    delete_rows_with(tx, role, &community).await
+}
+
+/// Revives the community deleted at `at`, with the memberships and rows
+/// deleted with it, each table's `revive_with_community`.
+pub(crate) async fn revive_at_in(
+    tx: &mut Transaction,
+    role: Role,
+    mut community: Community,
+    at: DateTime<Utc>,
+) -> Result<(), CommunityError> {
+    community.deleted_at = None;
+    community.deleted_by_id = None;
+    let community = write_changed(tx, role, community).await?;
+    memberships::revive_with_community(tx, role, &community, at).await?;
+    for table in tables::list() {
+        table
+            .revive_with_community(tx, role, &community, at)
+            .await?;
+    }
+    Ok(())
+}
+
+/// Writes the community over its row as the role does: the server
+/// increments the version and sets the sync time.
+async fn write_changed(
+    tx: &mut Transaction,
+    role: Role,
+    mut community: Community,
+) -> Result<Community, CommunityError> {
+    community.updated_at = now();
+    if role == Role::Server {
+        community.version += 1;
+    }
+    let community = AcceptedCommunity::new(community)
+        .map_err(|error| CommunityError::Malformed(error.to_string()))?;
+    Ok(app_communities::update(&mut *tx, role, community).await?)
 }
 
 /// A key of the settings `CommunitySettings` does not have, which the

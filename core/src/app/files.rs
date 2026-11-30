@@ -679,6 +679,31 @@ pub(crate) async fn delete_with_last_community(
     Ok(())
 }
 
+/// Revives the file deleted at `deleted_at` with its last row in a
+/// community, when that row is revived with its community.
+pub(crate) async fn revive_with_community(
+    tx: &mut Transaction,
+    role: Role,
+    id: Uuid,
+    deleted_at: DateTime<Utc>,
+) -> Result<(), FileError> {
+    let Some(mut file) = get_in(tx, id).await? else {
+        return Ok(());
+    };
+    if file.deleted_at != Some(deleted_at) {
+        return Ok(());
+    }
+    file.deleted_at = None;
+    file.deleted_by_id = None;
+    file.updated_at = now();
+    if role == Role::Server {
+        file.version += 1;
+    }
+    let file = AcceptedFile::new(file)?;
+    app_files::update(&mut *tx, role, file).await?;
+    Ok(())
+}
+
 /// The create of a file that has not reached the server, on a device:
 /// pending while the file waits, a conflict once the server refused it.
 async fn create_of(tx: &mut Transaction, id: Uuid) -> Result<Option<StoredEvent>, FileError> {

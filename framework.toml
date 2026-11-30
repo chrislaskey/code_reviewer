@@ -227,6 +227,7 @@ examples = [
     "core/src/data/app_files_communities/**",
     "core/migrations/*/*_app_posts_create.sql",
     "core/migrations/*/*_app_comments_create.sql",
+    "core/migrations/*/*_app_comments_deleted_at_add.sql",
     "core/migrations/*/*_app_files_create.sql",
     "core/migrations/*/*_app_files_content_add.sql",
 

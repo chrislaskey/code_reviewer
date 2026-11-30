@@ -4,6 +4,7 @@
 //! `app::online_tables`; a synced table adds its sync, `SyncedTable`.
 
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use serde::Serialize;
 
 use crate::data::app_events::Event;
@@ -82,5 +83,42 @@ pub trait EventTable: Send + Sync {
         let answer = self.apply_in(&mut tx, deployment.role, user, event).await?;
         tx.commit().await?;
         Ok(answer)
+    }
+
+    /// Soft-deletes the user's live rows at `at`, when their content goes
+    /// with an account delete or a suspension, see
+    /// `accounts::user_content`; nothing for a table whose rows outlive
+    /// their maker.
+    async fn delete_of_user(
+        &self,
+        _tx: &mut Transaction,
+        _role: Role,
+        _user: &User,
+        _at: DateTime<Utc>,
+    ) -> Result<(), TableError> {
+        Ok(())
+    }
+
+    /// Revives the user's rows `delete_of_user` deleted at `at`, and no
+    /// other, when a suspension is lifted.
+    async fn revive_of_user(
+        &self,
+        _tx: &mut Transaction,
+        _role: Role,
+        _user: &User,
+        _at: DateTime<Utc>,
+    ) -> Result<(), TableError> {
+        Ok(())
+    }
+
+    /// Removes the rows deleted before the time, for the purge of an
+    /// online table, which has no sync versions; how many. A synced
+    /// table's are removed by the purge itself.
+    async fn delete_deleted_before(
+        &self,
+        _tx: &mut Transaction,
+        _before: DateTime<Utc>,
+    ) -> Result<u64, TableError> {
+        Ok(0)
     }
 }

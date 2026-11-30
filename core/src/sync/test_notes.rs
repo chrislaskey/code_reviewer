@@ -267,13 +267,17 @@ async fn get_own(tx: &mut Transaction, user: &User, id: Uuid) -> Result<Note, No
 }
 
 fn deleted_event(note: &Note) -> Event {
+    deleted_event_at(note, now())
+}
+
+fn deleted_event_at(note: &Note, at: DateTime<Utc>) -> Event {
     Event::update(
         TABLE,
         note.id,
         note.version,
         json::object_fields(json!({ "deleted_at": null })),
-        json::object_fields(json!({ "deleted_at": now() })),
-        now(),
+        json::object_fields(json!({ "deleted_at": at })),
+        at,
     )
 }
 
@@ -545,6 +549,22 @@ impl EventTable for Synced {
     ) -> Result<Answer, TableError> {
         Ok(apply_in(tx, role, user, event).await?.answer)
     }
+
+    /// A note is its owner's, so it goes with their account.
+    async fn delete_of_user(
+        &self,
+        tx: &mut Transaction,
+        role: Role,
+        user: &User,
+        at: DateTime<Utc>,
+    ) -> Result<(), TableError> {
+        for note in query!(tx, list_live_of_user(user.id))? {
+            apply_in(tx, role, user, &deleted_event_at(&note, at))
+                .await?
+                .note()?;
+        }
+        Ok(())
+    }
 }
 
 #[async_trait]
@@ -633,21 +653,6 @@ impl SyncedTable for Synced {
             tx,
             update_community_of_all(from_community_id, to.community_id)
         )?)
-    }
-
-    /// A note is its owner's, so it goes with their account.
-    async fn delete_of_user(
-        &self,
-        tx: &mut Transaction,
-        role: Role,
-        user: &User,
-    ) -> Result<(), TableError> {
-        for note in query!(tx, list_live_of_user(user.id))? {
-            apply_in(tx, role, user, &deleted_event(&note))
-                .await?
-                .note()?;
-        }
-        Ok(())
     }
 
     /// The owner's notes in the community go with their membership, at

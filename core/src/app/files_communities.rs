@@ -302,6 +302,31 @@ async fn delete_with_community(
     Ok(())
 }
 
+/// Revives the rows deleted with the community at `deleted_at`, and the
+/// files deleted with them.
+async fn revive_with_community(
+    tx: &mut Transaction,
+    role: Role,
+    community: &Community,
+    deleted_at: DateTime<Utc>,
+) -> Result<(), FileCommunityError> {
+    for mut row in app_files_communities::replication::list_of_community_deleted_at(
+        &mut *tx,
+        community.id,
+        deleted_at,
+    )
+    .await?
+    {
+        row.deleted_at = None;
+        row.deleted_by_id = None;
+        write_changed(tx, role, &mut row).await?;
+        files::revive_with_community(tx, role, row.file_id, deleted_at)
+            .await
+            .map_err(|error| FileCommunityError::Invalid(error.to_string()))?;
+    }
+    Ok(())
+}
+
 /// Writes the server's row over the device's, unless an event of the
 /// device's for it is still pending, or the device does not have its
 /// file: a row taken out of a community before this device saw the
@@ -719,6 +744,16 @@ impl SyncedTable for Synced {
         community: &Community,
     ) -> Result<(), TableError> {
         Ok(delete_with_community(tx, role, community).await?)
+    }
+
+    async fn revive_with_community(
+        &self,
+        tx: &mut Transaction,
+        role: Role,
+        community: &Community,
+        deleted_at: DateTime<Utc>,
+    ) -> Result<(), TableError> {
+        Ok(revive_with_community(tx, role, community, deleted_at).await?)
     }
 }
 

@@ -12,6 +12,7 @@
 //! the post's community rows with it.
 
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use thiserror::Error;
@@ -209,14 +210,38 @@ pub async fn delete(deployment: &Deployment, user: &User, id: Uuid) -> Result<()
 
 /// The event that soft-deletes the post.
 fn deleted_event(post: &Post) -> Event {
+    deleted_event_at(post, now())
+}
+
+fn deleted_event_at(post: &Post, at: DateTime<Utc>) -> Event {
     Event::update(
         TABLE,
         post.id,
         post.version,
         json::object_fields(json!({ "deleted_at": null })),
-        json::object_fields(json!({ "deleted_at": now() })),
-        now(),
+        json::object_fields(json!({ "deleted_at": at })),
+        at,
     )
+}
+
+/// Clears the post's delete, and the delete of its community rows
+/// deleted at the same moment, written by the server as a membership's
+/// revive is.
+async fn revive_in(
+    tx: &mut Transaction,
+    role: Role,
+    mut post: Post,
+    at: DateTime<Utc>,
+) -> Result<(), PostError> {
+    post.deleted_at = None;
+    post.deleted_by_id = None;
+    post.updated_at = now();
+    if role == Role::Server {
+        post.version += 1;
+    }
+    let post = app_posts::update(tx, role, AcceptedPost::new(post)?).await?;
+    posts_communities::revive_with_post(tx, role, &post, at).await?;
+    Ok(())
 }
 
 /// Applies an event of the user's to its post and answers it: what the
@@ -567,6 +592,35 @@ impl EventTable for Synced {
     ) -> Result<Answer, TableError> {
         Ok(apply_in(tx, role, user, event).await?.answer)
     }
+
+    /// A post is its writer's, so it goes with their account, as an
+    /// event of theirs.
+    async fn delete_of_user(
+        &self,
+        tx: &mut Transaction,
+        role: Role,
+        user: &User,
+        at: DateTime<Utc>,
+    ) -> Result<(), TableError> {
+        for post in app_posts::list(tx, app_posts::Filter::OwnedBy(user.id)).await? {
+            let applied = apply_in(tx, role, user, &deleted_event_at(&post, at)).await?;
+            applied.post()?;
+        }
+        Ok(())
+    }
+
+    async fn revive_of_user(
+        &self,
+        tx: &mut Transaction,
+        role: Role,
+        user: &User,
+        at: DateTime<Utc>,
+    ) -> Result<(), TableError> {
+        for post in app_posts::replication::list_of_user_deleted_at(tx, user.id, at).await? {
+            revive_in(tx, role, post, at).await?;
+        }
+        Ok(())
+    }
 }
 
 #[async_trait]
@@ -638,20 +692,6 @@ impl SyncedTable for Synced {
             version: post.version,
             fields: post.fields(UPDATE_FIELDS)?,
         }))
-    }
-
-    /// A post is its writer's, so it goes with their account.
-    async fn delete_of_user(
-        &self,
-        tx: &mut Transaction,
-        role: Role,
-        user: &User,
-    ) -> Result<(), TableError> {
-        for post in app_posts::list(tx, app_posts::Filter::OwnedBy(user.id)).await? {
-            let applied = apply_in(tx, role, user, &deleted_event(&post)).await?;
-            applied.post()?;
-        }
-        Ok(())
     }
 
     async fn prune(&self, tx: &mut Transaction, user: &User) -> Result<u64, TableError> {

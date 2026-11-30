@@ -18,6 +18,35 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: one soft delete of a person's content
+
+Commits: this one. See `docs/design/suspensions.md`, step 1.
+
+- **What changed**.
+  - `accounts::user_content::delete_in(tx, user, at)` soft-deletes a
+    person's content at one moment: each table's `delete_of_user`, each
+    community nobody else is in, and each other membership.
+    `revive_in(tx, user, at)` brings back exactly that. An account
+    delete goes through it, and a suspension will.
+  - `delete_of_user` moved from `SyncedTable` to `EventTable`, with an
+    `at`, so an online table takes part. `EventTable` has
+    `revive_of_user` and `delete_deleted_before`, and `SyncedTable` has
+    `revive_with_community`, each doing nothing by default.
+  - Comments are soft-deleted: a migration inserts
+    `app_comments.deleted_at`, reads skip a deleted comment, and the
+    purge removes it after 90 days. A deleted account's comments now go
+    with it.
+- **What an app does**.
+  - **Required**, for an app table that implements `delete_of_user`:
+    move it to its `impl EventTable`, take `at: DateTime<Utc>` and
+    delete at that moment, and implement `revive_of_user`, which
+    revives the user's rows deleted at `at`.
+  - **Required**, for an app that kept the comments example: nothing
+    beyond the merge, unless it changed `app_comments`; then keep its
+    reads skipping `deleted_at`.
+  - Optional: an app table in communities that implements
+    `delete_with_community` implements `revive_with_community` too.
+
 ## 2026-11-30: every email through notifications, and one file of limits
 
 Commits: this one. See `docs/design/limits.md`.

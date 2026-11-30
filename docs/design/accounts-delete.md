@@ -56,15 +56,19 @@ device has had 90 days to see it.
    account.
 2. **The user**: `app_users` soft-deleted, name cleared to "Deleted
    user", picture removed.
-3. **Their content**: every post they made, and every membership of
-   theirs, soft-deleted. A community whose only live member was them,
+3. **Their content**: every post and comment they made, and every
+   membership of theirs, soft-deleted at one moment by
+   `accounts::user_content::delete_in`, which a suspension uses too,
+   see `suspensions.md`. A community whose only live member was them,
    their `Personal` one at least, is soft-deleted with its links, and
    with every file only it had. Their other files belong to communities
    with other members and stay, see `files-communities.md`.
-4. **As events**: each soft delete is an ordinary update event in the
-   user's name, applied through the resource's `apply_event`, so the
-   log and the pull treat it like the person deleting each row by hand.
-   No write path is special.
+4. **As events where it can**: a post's soft delete is an ordinary
+   update event in the user's name, so the log and the pull treat it
+   like the person deleting it by hand. Memberships, communities and
+   comments are written by the server, as a leave's rows are, since
+   their own events would refuse a last admin or a comment on a post
+   the person no longer sees.
 5. **User roles and product grants**: their `accounts_users_roles` and
    `accounts_users_product_grants` rows removed.
 6. **Tokens**: kept until the purge, but refused: a token of a deleted

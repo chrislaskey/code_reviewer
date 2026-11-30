@@ -219,3 +219,18 @@ pub async fn delete_row(connection: &mut PgConnection, id: Uuid) -> Result<(), s
         .await?;
     Ok(())
 }
+
+pub async fn list_of_user_deleted_at(
+    connection: &mut PgConnection,
+    user_id: Uuid,
+    deleted_at: DateTime<Utc>,
+) -> Result<Vec<Post>, sqlx::Error> {
+    let rows: Vec<PostRow> = sqlx::query_as(select!(
+        "WHERE user_id = $1 AND deleted_at = $2 ORDER BY inserted_at, id"
+    ))
+    .bind(user_id)
+    .bind(deleted_at)
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(Post::from).collect())
+}

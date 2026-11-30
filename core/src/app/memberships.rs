@@ -755,7 +755,7 @@ async fn change_role(
 
 /// Soft-deletes the membership at the moment, and every live row under
 /// it at the same moment.
-async fn leave_at(
+pub(crate) async fn leave_at(
     tx: &mut Transaction,
     role: Role,
     user: &User,
@@ -799,10 +799,61 @@ async fn revive(
     role: Role,
     mut membership: Membership,
 ) -> Result<Membership, MembershipError> {
+    membership.role = joining_role(tx, membership.community_id).await?.to_string();
+    revive_with_its_role(tx, role, membership).await
+}
+
+/// Revives the user's memberships deleted at `at`, in communities still
+/// live, each with the role it had: a suspension lifted, see
+/// `accounts::user_content`.
+pub(crate) async fn revive_of_user(
+    tx: &mut Transaction,
+    role: Role,
+    user_id: Uuid,
+    at: DateTime<Utc>,
+) -> Result<(), MembershipError> {
+    for membership in
+        app_users_communities::replication::list_of_user_deleted_at(&mut *tx, user_id, at).await?
+    {
+        let community =
+            app_communities::replication::get(&mut *tx, membership.community_id).await?;
+        if community.is_some_and(|community| community.deleted_at.is_none()) {
+            revive_with_its_role(tx, role, membership).await?;
+        }
+    }
+    Ok(())
+}
+
+/// Revives the memberships deleted with the community at `deleted_at`,
+/// each with the role it had.
+pub(crate) async fn revive_with_community(
+    tx: &mut Transaction,
+    role: Role,
+    community: &Community,
+    deleted_at: DateTime<Utc>,
+) -> Result<(), MembershipError> {
+    for membership in app_users_communities::replication::list_of_community_deleted_at(
+        &mut *tx,
+        community.id,
+        deleted_at,
+    )
+    .await?
+    {
+        revive_with_its_role(tx, role, membership).await?;
+    }
+    Ok(())
+}
+
+/// Clears the membership's delete, and the delete of every row that
+/// left with it, keeping its role.
+async fn revive_with_its_role(
+    tx: &mut Transaction,
+    role: Role,
+    mut membership: Membership,
+) -> Result<Membership, MembershipError> {
     let Some(left_at) = membership.deleted_at else {
         return Ok(membership);
     };
-    membership.role = joining_role(tx, membership.community_id).await?.to_string();
     membership.deleted_at = None;
     membership.deleted_by_id = None;
     write_changed(tx, role, &mut membership).await?;

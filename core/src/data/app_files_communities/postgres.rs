@@ -286,3 +286,18 @@ pub async fn move_rows_to_community(
         .await?;
     Ok(())
 }
+
+pub async fn list_of_community_deleted_at(
+    connection: &mut PgConnection,
+    community_id: Uuid,
+    deleted_at: DateTime<Utc>,
+) -> Result<Vec<FileCommunity>, sqlx::Error> {
+    let rows: Vec<FileCommunityRow> = sqlx::query_as(select!(
+        "WHERE community_id = $1 AND deleted_at = $2 ORDER BY inserted_at, id"
+    ))
+    .bind(community_id)
+    .bind(deleted_at)
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(FileCommunity::from).collect())
+}

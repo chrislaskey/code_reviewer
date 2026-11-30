@@ -112,17 +112,6 @@ pub trait SyncedTable: EventTable {
         Ok(())
     }
 
-    /// Deletes the user's rows with their account, as events in their
-    /// name; nothing for a table whose rows outlive their maker.
-    async fn delete_of_user(
-        &self,
-        _tx: &mut Transaction,
-        _role: Role,
-        _user: &User,
-    ) -> Result<(), TableError> {
-        Ok(())
-    }
-
     /// Deletes the live rows under the membership at its moment, when it
     /// is left or its community deleted; nothing for a table whose rows
     /// are not a member's.
@@ -154,6 +143,18 @@ pub trait SyncedTable: EventTable {
         _tx: &mut Transaction,
         _role: Role,
         _community: &Community,
+    ) -> Result<(), TableError> {
+        Ok(())
+    }
+
+    /// Revives the rows deleted with the community at `deleted_at`, when
+    /// it is revived with a suspension lifted.
+    async fn revive_with_community(
+        &self,
+        _tx: &mut Transaction,
+        _role: Role,
+        _community: &Community,
+        _deleted_at: DateTime<Utc>,
     ) -> Result<(), TableError> {
         Ok(())
     }

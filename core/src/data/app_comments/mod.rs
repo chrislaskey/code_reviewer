@@ -1,6 +1,7 @@
 //! Comment records: the `Comment` schema, its baseline validation, and
 //! the reads and writes of `app_comments`. An online table: no device
-//! holds it, and a delete removes the row. Who sees a comment is who
+//! holds it. A delete sets `deleted_at`, every read skips the row, and
+//! the purge removes it after 90 days. Who sees a comment is who
 //! sees its post, which `app::comments` checks. Callers own and commit
 //! the transaction. Writes are crate-private: each is an event applied
 //! by `app::comments`.
@@ -117,7 +118,42 @@ pub(crate) async fn update(
     Ok(comment)
 }
 
-/// Removes the row: a comment's delete.
-pub(crate) async fn delete(tx: &mut Transaction, id: Uuid) -> Result<(), sqlx::Error> {
-    query!(tx, delete(id))
+/// Soft-deletes the row at the time: a comment's delete.
+pub(crate) async fn delete(
+    tx: &mut Transaction,
+    id: Uuid,
+    at: DateTime<Utc>,
+) -> Result<(), sqlx::Error> {
+    query!(tx, delete(id, at))
+}
+
+/// Soft-deletes the user's live comments at the time; how many.
+pub(crate) async fn delete_of_user(
+    tx: &mut Transaction,
+    user_id: Uuid,
+    at: DateTime<Utc>,
+) -> Result<u64, sqlx::Error> {
+    query!(tx, delete_of_user(user_id, at))
+}
+
+/// Revives the user's comments deleted at the time; how many.
+pub(crate) async fn revive_of_user(
+    tx: &mut Transaction,
+    user_id: Uuid,
+    at: DateTime<Utc>,
+    now: DateTime<Utc>,
+) -> Result<u64, sqlx::Error> {
+    query!(tx, revive_of_user(user_id, at, now))
+}
+
+pub(crate) mod maintenance {
+    use super::*;
+
+    /// Removes the rows deleted before the time, for the purge; how many.
+    pub(crate) async fn delete_deleted_before(
+        tx: &mut Transaction,
+        before: DateTime<Utc>,
+    ) -> Result<u64, sqlx::Error> {
+        query!(tx, delete_deleted_before(before))
+    }
 }

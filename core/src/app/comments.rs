@@ -7,9 +7,10 @@
 //! Every write is an event, applied on the server by `apply_in`, which
 //! records it, as a pushed event of a synced table is. The user acting
 //! owns what they create, and may change or delete only what they own.
-//! A delete removes the row.
+//! A delete sets `deleted_at`; the purge removes the row after 90 days.
 
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use thiserror::Error;
@@ -487,7 +488,7 @@ async fn apply_in(
                 .get("deleted_at")
                 .is_some_and(|value| !value.is_null())
             {
-                app_comments::delete(tx, comment.id).await?;
+                app_comments::delete(tx, comment.id, now).await?;
                 return finish(tx, user, event, conflicts, None).await;
             }
             let comment = if changes.is_empty() {
@@ -592,6 +593,37 @@ impl EventTable for Online {
         event: &Event,
     ) -> Result<Answer, TableError> {
         Ok(apply_in(tx, role, user, event).await?.answer)
+    }
+
+    /// A comment is its writer's, so it goes with their account.
+    async fn delete_of_user(
+        &self,
+        tx: &mut Transaction,
+        _role: Role,
+        user: &User,
+        at: DateTime<Utc>,
+    ) -> Result<(), TableError> {
+        app_comments::delete_of_user(tx, user.id, at).await?;
+        Ok(())
+    }
+
+    async fn revive_of_user(
+        &self,
+        tx: &mut Transaction,
+        _role: Role,
+        user: &User,
+        at: DateTime<Utc>,
+    ) -> Result<(), TableError> {
+        app_comments::revive_of_user(tx, user.id, at, now()).await?;
+        Ok(())
+    }
+
+    async fn delete_deleted_before(
+        &self,
+        tx: &mut Transaction,
+        before: DateTime<Utc>,
+    ) -> Result<u64, TableError> {
+        Ok(app_comments::maintenance::delete_deleted_before(tx, before).await?)
     }
 }
 
@@ -892,5 +924,117 @@ mod tests {
             .await
             .expect_err("no server");
         assert!(matches!(error, CommentError::User(UserError::LocalUser)));
+    }
+}
+
+#[cfg(test)]
+mod user_content_tests {
+    use chrono::{DateTime, Utc};
+
+    use crate::accounts::user_content::{delete_in, revive_in};
+    use crate::app::communities::{self, CommunityNew};
+    use crate::app::{comments, memberships, posts, users};
+    use crate::data::app_users::User;
+    use crate::database::with_each_database;
+    use crate::deployment::{Deployment, Role, now};
+
+    async fn bodies_seen_by(server: &Deployment, user: &User) -> Vec<String> {
+        let mut bodies: Vec<String> = posts::list(server, user)
+            .await
+            .expect("listed")
+            .into_iter()
+            .map(|shown| shown.post.body)
+            .collect();
+        bodies.sort();
+        bodies
+    }
+
+    async fn in_one_transaction(server: &Deployment, user: &User, at: DateTime<Utc>, revive: bool) {
+        let mut tx = server.begin().await.expect("begin");
+        crate::data::app_sync_versions::lock(&mut tx)
+            .await
+            .expect("the feed lock");
+        if revive {
+            revive_in(&mut tx, user, at).await.expect("revived");
+        } else {
+            delete_in(&mut tx, user, at).await.expect("deleted");
+        }
+        tx.commit().await.expect("commit");
+    }
+
+    #[tokio::test]
+    async fn user_content_delete_takes_it_from_every_community_and_revive_brings_back_only_that() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let alice = users::create(&server, "alice@example.com", "alice")
+                .await
+                .expect("alice");
+            let bob = users::create(&server, "bob@example.com", "bob")
+                .await
+                .expect("bob");
+            let shared = communities::create(&server, &bob, &CommunityNew::public_open("Shared"))
+                .await
+                .expect("shared");
+            let alone =
+                communities::create(&server, &alice, &CommunityNew::private_invite("Alone"))
+                    .await
+                    .expect("alone");
+            let joined = memberships::create(&server, &alice, shared.id)
+                .await
+                .expect("joined");
+            memberships::update(&server, &bob, joined.id, "admin")
+                .await
+                .expect("made an admin");
+            posts::create(&server, &alice, "kept", &[shared.id])
+                .await
+                .expect("a post");
+            let gone = posts::create(&server, &alice, "gone", &[shared.id])
+                .await
+                .expect("a post");
+            posts::delete(&server, &alice, gone.id)
+                .await
+                .expect("deleted by alice");
+            let bobs = posts::create(&server, &bob, "bob's", &[shared.id])
+                .await
+                .expect("a post");
+            comments::create(&server, &alice, bobs.id, "hello")
+                .await
+                .expect("a comment");
+
+            let at = now();
+            in_one_transaction(&server, &alice, at, false).await;
+            assert_eq!(bodies_seen_by(&server, &bob).await, ["bob's"]);
+            let comments_seen = comments::list(&server, &bob, bobs.id)
+                .await
+                .expect("listed");
+            assert!(comments_seen.is_empty(), "her comment goes");
+            assert!(communities::get(&server, &alice, alone.id).await.is_err());
+            let mine = memberships::list_mine(&server, &alice)
+                .await
+                .expect("listed");
+            assert!(mine.is_empty());
+
+            in_one_transaction(&server, &alice, at, true).await;
+            assert_eq!(
+                bodies_seen_by(&server, &bob).await,
+                ["bob's", "kept"],
+                "not the post she deleted herself"
+            );
+            let comments_seen = comments::list(&server, &bob, bobs.id)
+                .await
+                .expect("listed");
+            assert_eq!(comments_seen.len(), 1);
+            assert!(communities::get(&server, &alice, alone.id).await.is_ok());
+            let mine = memberships::list_mine(&server, &alice)
+                .await
+                .expect("listed");
+            assert_eq!(mine.len(), 2);
+            let in_shared = mine
+                .iter()
+                .find(|membership| membership.community_id == shared.id)
+                .expect("back in shared");
+            assert_eq!(in_shared.role, "admin", "with the role she had");
+        })
+        .await;
     }
 }

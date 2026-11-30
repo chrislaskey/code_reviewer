@@ -283,3 +283,18 @@ pub async fn move_rows_to_community(
     .await?;
     Ok(())
 }
+
+pub async fn list_of_post_deleted_at(
+    connection: &mut SqliteConnection,
+    post_id: Uuid,
+    deleted_at: DateTime<Utc>,
+) -> Result<Vec<PostCommunity>, sqlx::Error> {
+    let rows: Vec<PostCommunityRow> = sqlx::query_as(select!(
+        "WHERE post_id = $1 AND deleted_at = $2 ORDER BY inserted_at, id"
+    ))
+    .bind(post_id.hyphenated())
+    .bind(deleted_at)
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(PostCommunity::from).collect())
+}
