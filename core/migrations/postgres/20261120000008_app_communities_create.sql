@@ -1,9 +1,11 @@
 -- Communities, see src/app/communities.rs: the soft boundary inside a
 -- deployment, see docs/design/offline-sync.md. Any user creates one, and
--- every user sees every one, so a device can list them and join.
+-- every user sees every one, so a device can list them and join. Its
+-- settings are what its admins chose, see src/app/community_settings.rs.
 CREATE TABLE app_communities (
   id uuid PRIMARY KEY,
   name text NOT NULL,
+  settings jsonb NOT NULL DEFAULT '{}',
   inserted_at timestamptz NOT NULL,
   updated_at timestamptz NOT NULL,
   version bigint NOT NULL DEFAULT 0,

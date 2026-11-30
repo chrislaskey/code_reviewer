@@ -5,7 +5,11 @@
 import { currentCommunityGet } from "./core/index.js";
 import { currentFeatureFlagsReload } from "./current_feature_flags.svelte.js";
 
-/** @typedef {{id: string, name: string}} Community */
+/**
+ * The community, with what its admins chose for it, `settings`, see
+ * core/src/app/community_settings.rs.
+ * @typedef {{id: string, name: string, settings: Record<string, unknown>}} Community
+ */
 
 /** The current community; null until asked and while there is none. */
 export const currentCommunity = $state({ value: /** @type {Community | null} */ (null) });

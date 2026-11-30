@@ -1,16 +1,19 @@
 //! The `app_communities` table, the counterpart of `sqlite::communities`.
 
 use chrono::{DateTime, Utc};
+use sqlx::types::Json;
 use sqlx::{FromRow, PgConnection};
 use uuid::Uuid;
 
 use super::Community;
+use crate::app::community_settings::CommunitySettings;
 use crate::sync::VersionRange;
 
 #[derive(FromRow)]
 struct CommunityRow {
     id: Uuid,
     name: String,
+    settings: Json<CommunitySettings>,
     inserted_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
     version: i64,
@@ -24,6 +27,7 @@ impl From<CommunityRow> for Community {
         Community {
             id: row.id,
             name: row.name,
+            settings: row.settings.0,
             inserted_at: row.inserted_at,
             updated_at: row.updated_at,
             version: row.version,
@@ -37,7 +41,7 @@ impl From<CommunityRow> for Community {
 macro_rules! select {
     ($($rest:expr),+ $(,)?) => {
         concat!(
-            "SELECT id, name, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id FROM app_communities ",
+            "SELECT id, name, settings, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id FROM app_communities ",
             $($rest),+
         )
     };
@@ -125,11 +129,12 @@ pub async fn insert(
     community: &Community,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO app_communities (id, name, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        "INSERT INTO app_communities (id, name, settings, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
     )
     .bind(community.id)
     .bind(&community.name)
+    .bind(Json(&community.settings))
     .bind(community.inserted_at)
     .bind(community.updated_at)
     .bind(community.version)
@@ -146,11 +151,12 @@ pub async fn update(
     community: &Community,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "UPDATE app_communities SET name = $2, updated_at = $3, version = $4, global_sync_version = $5, deleted_at = $6, deleted_by_id = $7
+        "UPDATE app_communities SET name = $2, settings = $3, updated_at = $4, version = $5, global_sync_version = $6, deleted_at = $7, deleted_by_id = $8
          WHERE id = $1",
     )
     .bind(community.id)
     .bind(&community.name)
+    .bind(Json(&community.settings))
     .bind(community.updated_at)
     .bind(community.version)
     .bind(community.global_sync_version)
@@ -167,15 +173,16 @@ pub async fn upsert(
     community: &Community,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO app_communities (id, name, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        "INSERT INTO app_communities (id, name, settings, inserted_at, updated_at, version, global_sync_version, deleted_at, deleted_by_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          ON CONFLICT (id) DO UPDATE SET
-           name = excluded.name, inserted_at = excluded.inserted_at, updated_at = excluded.updated_at,
+           name = excluded.name, settings = excluded.settings, inserted_at = excluded.inserted_at, updated_at = excluded.updated_at,
            version = excluded.version, global_sync_version = excluded.global_sync_version,
            deleted_at = excluded.deleted_at, deleted_by_id = excluded.deleted_by_id",
     )
     .bind(community.id)
     .bind(&community.name)
+    .bind(Json(&community.settings))
     .bind(community.inserted_at)
     .bind(community.updated_at)
     .bind(community.version)

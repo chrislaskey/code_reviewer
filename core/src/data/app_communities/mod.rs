@@ -7,6 +7,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::app::community_settings::CommunitySettings;
 use crate::data::app_sync_changes;
 use crate::database::Transaction;
 use crate::deployment::Role;
@@ -23,6 +24,9 @@ pub const MAX_NAME_LENGTH: usize = 80;
 pub struct Community {
     pub id: Uuid,
     pub name: String,
+    /// What its admins chose for it, see `app::community_settings`.
+    #[serde(default)]
+    pub settings: CommunitySettings,
     pub inserted_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub version: i64,

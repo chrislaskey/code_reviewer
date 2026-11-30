@@ -718,6 +718,7 @@ mod tests {
             let community = Community {
                 id: Uuid::now_v7(),
                 name: name.to_string(),
+                settings: Default::default(),
                 inserted_at: at(0),
                 updated_at: at(0),
                 version: 1,

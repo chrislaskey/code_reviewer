@@ -105,6 +105,10 @@ fn app_api() -> Router<AppState> {
                 .delete(communities::delete),
         )
         .route(
+            "/api/communities/{id}/settings",
+            put(communities::settings_update),
+        )
+        .route(
             "/api/communities/{community_id}/membership",
             post(memberships::create).delete(memberships::delete),
         )

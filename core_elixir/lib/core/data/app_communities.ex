@@ -10,13 +10,15 @@ defmodule Core.Data.AppCommunities do
   @primary_key {:id, Ecto.UUID, autogenerate: false}
   schema @table do
     field :name, :string
+    field :settings, :map, default: %{}
     sync_columns()
   end
 
   def table, do: @table
 
   @doc "The row as the wire carries it."
-  def to_wire(community), do: Map.put(SyncedRow.wire(community), "name", community.name)
+  def to_wire(community),
+    do: Map.merge(SyncedRow.wire(community), %{"name" => community.name, "settings" => community.settings})
 
   @doc "Gets a row by id, deleted or not."
   def get(id), do: Repo.get(__MODULE__, id)

@@ -658,6 +658,15 @@ export function communitiesUpdate(id, name) {
   return send("PUT", communityPath(id), { name });
 }
 
+/**
+ * Writes the community's settings, whole: an admin's.
+ * @param {string} id
+ * @param {Record<string, unknown>} settings
+ */
+export function communitiesSettingsUpdate(id, settings) {
+  return send("PUT", `${communityPath(id)}/settings`, settings);
+}
+
 /** @param {string} id */
 export function communitiesDelete(id) {
   return send("DELETE", communityPath(id));

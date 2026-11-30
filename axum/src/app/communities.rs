@@ -64,6 +64,18 @@ pub async fn update(
     ))
 }
 
+/// `PUT /api/communities/{id}/settings`: the community's settings, whole.
+pub async fn settings_update(
+    State(deployment): State<Deployment>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<Uuid>,
+    Json(settings): Json<serde_json::Value>,
+) -> Result<Json<Community>, ApiError> {
+    Ok(Json(
+        communities::update_settings(&deployment, &user, id, &settings).await?,
+    ))
+}
+
 pub async fn delete(
     State(deployment): State<Deployment>,
     CurrentUser(user): CurrentUser,

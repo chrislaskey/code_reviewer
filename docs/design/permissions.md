@@ -260,11 +260,17 @@ it.
 
 ## Community settings
 
-A typed document of keys, `CommunitySettings`, with each key's default,
-on the community's row (`app_communities.settings`). It is read as the
-row is read, and synced with it. Changing it is an update of the
-community, so it needs `app:communities:update`. An app adds its keys,
-so the struct is a seam.
+A typed document of keys, `CommunitySettings` in
+`core/src/app/community_settings.rs`, with each key's default, on the
+community's row (`app_communities.settings`). It is read as the row is
+read, and synced with it, so the pages have it as
+`currentCommunity.value.settings`. Changing it is an update of the
+community, `communities::update_settings` at `PUT
+/api/communities/{id}/settings`, given whole, so it needs
+`app:communities:update`. The server refuses a key the struct lacks; a
+device reads a row leniently, so one built before a key was added still
+reads it. An app adds its keys, so the struct is a seam. The template
+has none yet.
 
 A setting that affects who may do something stays a check of its own at
 the call site. For example, "members may invite" becomes
@@ -403,7 +409,10 @@ Each step is small, and each mirrors the change in core_elixir.
    settings, read strictly, the evaluating function `feature_flags`, and
    `currentFeatureFlags`, which reloads with the settings and the
    current community. No flag uses it yet.
-7. **Community settings.** Add `app_communities.settings` (a migration),
-   `CommunitySettings`, and `currentCommunity.value.settings`.
+7. **Community settings.** Built 2026-11-29. Add
+   `app_communities.settings`, in the baseline migration,
+   `CommunitySettings` with no keys yet, `communities::update_settings`,
+   and `currentCommunity.value.settings`. No page edits them yet: a page
+   comes with the first key.
 8. **The last admin on account deletion**, automatic deletions
    included.

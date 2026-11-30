@@ -99,6 +99,7 @@ export const communitiesList = core.communitiesList;
 export const communitiesGet = core.communitiesGet;
 export const communitiesCreate = core.communitiesCreate;
 export const communitiesUpdate = core.communitiesUpdate;
+export const communitiesSettingsUpdate = core.communitiesSettingsUpdate;
 export const communitiesDelete = core.communitiesDelete;
 export const membershipsCreate = core.membershipsCreate;
 export const membershipsDelete = core.membershipsDelete;

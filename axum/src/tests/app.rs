@@ -332,6 +332,25 @@ async fn communities_show_update_and_delete() {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(body["errors"], json!({ "name": ["is blank"] }));
 
+    let (status, body) = send(
+        &router,
+        Method::PUT,
+        &format!("{path}/settings"),
+        Some(json!({})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["settings"], json!({}));
+    let (status, body) = send(
+        &router,
+        Method::PUT,
+        &format!("{path}/settings"),
+        Some(json!({ "nope": true })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(body["errors"], json!({ "settings": ["has no key nope"] }));
+
     let (status, _) = send(&router, Method::DELETE, &path, None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (status, _) = get(&router, &path).await;

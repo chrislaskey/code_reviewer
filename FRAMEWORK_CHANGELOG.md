@@ -18,6 +18,30 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-29: community settings
+
+Commits: this one. See "Community settings" in
+`docs/design/permissions.md`, step 7.
+
+- **What changed**.
+  - `app_communities` has `settings`, in its baseline migration: what a
+    community's admins chose for it, synced with its row.
+    `Community.settings` is a `CommunitySettings`, the seam
+    `core/src/app/community_settings.rs`, with no keys yet.
+  - `communities::update_settings`, `PUT /api/communities/{id}/settings`
+    and `communities_settings_update`, takes them whole, as
+    `app:communities:update` allows, and refuses a key the struct lacks.
+  - The pages read `currentCommunity.value.settings`. core_elixir's
+    `AppCommunities` carries `settings` too.
+- **What an app does**.
+  - **Required**: `bin/reset` the server's database and the devices',
+    since a baseline migration changed. With `core_elixir/`, also
+    `mix database.reset` there.
+  - **Optional**: add the app's keys to `CommunitySettings`, with their
+    defaults, a page for admins to change them with
+    `communitiesSettingsUpdate`, and a check beside the permissions
+    where each applies.
+
 ## 2026-11-29: feature flags
 
 Commits: this one. See "Feature flags" in `docs/design/permissions.md`,

@@ -565,6 +565,15 @@ export function communitiesUpdate(id, name) {
   return invoke("communities_update", { id, name });
 }
 
+/**
+ * Writes the community's settings, whole: an admin's.
+ * @param {string} id
+ * @param {Record<string, unknown>} settings
+ */
+export function communitiesSettingsUpdate(id, settings) {
+  return invoke("communities_settings_update", { id, settings });
+}
+
 /** @param {string} id */
 export function communitiesDelete(id) {
   return invoke("communities_delete", { id });

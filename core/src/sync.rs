@@ -1169,6 +1169,7 @@ pub(crate) mod tests {
             let community = app_communities::Community {
                 id: Uuid::now_v7(),
                 name: "Gardening".to_string(),
+                settings: Default::default(),
                 inserted_at: now,
                 updated_at: now,
                 version: 1,

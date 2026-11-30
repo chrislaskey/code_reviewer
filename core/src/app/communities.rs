@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::app::community_settings::CommunitySettings;
 use crate::app::memberships::{self, MembershipError};
 use crate::data::app_events::{self, Conflicts, Event, EventKind, Fields};
 use crate::data::app_users::User;
@@ -38,7 +39,7 @@ use crate::sync::synced_table::{
 use crate::sync::tables;
 
 const CREATE_FIELDS: &[&str] = &["name"];
-pub(crate) const UPDATE_FIELDS: &[&str] = &["name", "deleted_at"];
+pub(crate) const UPDATE_FIELDS: &[&str] = &["name", "settings", "deleted_at"];
 
 /// A community as the pages show it: with the user's membership when
 /// they are in it.
@@ -220,6 +221,49 @@ pub async fn update(
         community.version,
         json::object_fields(json!({ "name": community.name })),
         json::object_fields(json!({ "name": name })),
+        now(),
+    );
+    if !applies_here {
+        tx.commit().await?;
+        let row = online_writes::send(deployment, user, event)
+            .await?
+            .ok_or_else(|| CommunityError::Malformed(format!("no row in the answer for {id}")))?;
+        return Ok(serde_json::from_value(row.row)?);
+    }
+    let community = apply_in(&mut tx, deployment.role, user, &event)
+        .await?
+        .community()?;
+    tx.commit().await?;
+    Ok(community)
+}
+
+/// Writes new settings over a community the user is an admin of, as
+/// `app:communities:update` allows: online on a device. The settings are
+/// given whole, as JSON, and a key `CommunitySettings` lacks is refused.
+pub async fn update_settings(
+    deployment: &Deployment,
+    user: &User,
+    id: Uuid,
+    settings: &Value,
+) -> Result<Community, CommunityError> {
+    if let Some(key) = unknown_settings_key(settings) {
+        return Err(FieldErrors::one("settings", format!("has no key {key}")).into());
+    }
+    let settings: CommunitySettings = serde_json::from_value(settings.clone())
+        .map_err(|error| FieldErrors::one("settings", error.to_string()))?;
+    let settings = &settings;
+    let applies_here = online_writes::applies_here(deployment).await?;
+    let mut tx = deployment.begin().await?;
+    let community = get_as_member(&mut tx, user, id).await?;
+    if &community.settings == settings {
+        return Ok(community);
+    }
+    let event = Event::update(
+        TABLE,
+        id,
+        community.version,
+        json::object_fields(json!({ "settings": community.settings })),
+        json::object_fields(json!({ "settings": settings })),
         now(),
     );
     if !applies_here {
@@ -419,6 +463,7 @@ pub(crate) async fn apply_in(
             let blank = Community {
                 id: event.row_id,
                 name: String::new(),
+                settings: CommunitySettings::default(),
                 inserted_at: event.row_inserted_at(now),
                 updated_at: now,
                 version,
@@ -448,6 +493,9 @@ pub(crate) async fn apply_in(
             let access = permissions::of_user_in(tx, user).await?;
             if !permissions::enabled(&access, community.id, permission) {
                 return rejected(event, "permission_missing", Some(community));
+            }
+            if let Some(key) = event.changes.get("settings").and_then(unknown_settings_key) {
+                return rejected(event, format!("invalid: no setting {key}"), Some(community));
             }
             let (changes, conflicts) = events::merge(
                 &community.fields(UPDATE_FIELDS)?,
@@ -488,6 +536,17 @@ pub(crate) async fn apply_in(
             finish(tx, role, user, event, conflicts, updated).await
         }
     }
+}
+
+/// A key of the settings `CommunitySettings` does not have, which the
+/// server refuses rather than drop. A device reads a row leniently, so
+/// one built before a key was added still reads it.
+fn unknown_settings_key(given: &Value) -> Option<String> {
+    let known = serde_json::to_value(CommunitySettings::default()).ok()?;
+    let (Value::Object(given), Value::Object(known)) = (given, &known) else {
+        return Some("settings".to_string());
+    };
+    given.keys().find(|key| !known.contains_key(*key)).cloned()
 }
 
 /// Answers an applied event and does the role's part.
@@ -893,6 +952,60 @@ mod tests {
                 .await
                 .expect("an admin renames");
             assert_eq!(renamed.name, "Bob's");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn communities_update_settings_is_an_admins_and_refuses_an_unknown_key() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let alice = user(&deployment, "alice@example.com").await;
+            let bob = user(&deployment, "bob@example.com").await;
+            let gardening = create(&deployment, &alice, "Gardening")
+                .await
+                .expect("a community");
+            assert_eq!(gardening.settings, CommunitySettings::default());
+            memberships::create(&deployment, &bob, gardening.id)
+                .await
+                .expect("joined");
+
+            let kept = update_settings(&deployment, &alice, gardening.id, &json!({}))
+                .await
+                .expect("the admin's");
+            assert_eq!(kept.settings, CommunitySettings::default());
+            let error = update_settings(&deployment, &alice, gardening.id, &json!({ "nope": true }))
+                .await
+                .expect_err("no such key");
+            assert!(
+                matches!(&error, CommunityError::Invalid(errors) if *errors == FieldErrors::one("settings", "has no key nope")),
+                "{error:?}"
+            );
+
+            let event = Event::update(
+                TABLE,
+                gardening.id,
+                gardening.version,
+                json::object_fields(json!({ "settings": {} })),
+                json::object_fields(json!({ "settings": { "nope": true } })),
+                now(),
+            );
+            let answer = apply_event(&deployment, &alice, &event)
+                .await
+                .expect("answered");
+            assert_eq!(answer.reason.as_deref(), Some("invalid: no setting nope"));
+            let event = Event::update(
+                TABLE,
+                gardening.id,
+                gardening.version,
+                json::object_fields(json!({ "settings": {} })),
+                json::object_fields(json!({ "settings": {} })),
+                now(),
+            );
+            let answer = apply_event(&deployment, &bob, &event)
+                .await
+                .expect("answered");
+            assert_eq!(answer.reason.as_deref(), Some("permission_missing"), "bob is a member");
         })
         .await;
     }

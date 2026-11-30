@@ -68,6 +68,20 @@ pub async fn communities_update(
 }
 
 #[tauri::command]
+pub async fn communities_settings_update(
+    app: AppHandle,
+    device: State<'_, DeviceAccounts>,
+    id: Uuid,
+    settings: serde_json::Value,
+) -> Result<Community, CommandError> {
+    let (deployment, user) = signed_in(&device).await?;
+    sync::run_when_pending(&app, &deployment).await;
+    let community = communities::update_settings(&deployment, &user, id, &settings).await?;
+    sync::spawn(app);
+    Ok(community)
+}
+
+#[tauri::command]
 pub async fn communities_delete(
     app: AppHandle,
     device: State<'_, DeviceAccounts>,
