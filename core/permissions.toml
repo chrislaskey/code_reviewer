@@ -23,6 +23,8 @@ admin = [
     "app:communities:delete",
     "app:communities:update",
     "app:invites:create:community",
+    "app:join_requests:list:community",
+    "app:join_requests:update:community",
     "app:memberships:delete",
     "app:memberships:update",
     "app:memberships:update:community",

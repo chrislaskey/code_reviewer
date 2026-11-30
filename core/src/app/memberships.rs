@@ -15,6 +15,7 @@
 
 use crate::data::app_communities;
 use crate::data::app_invites;
+use crate::data::app_join_requests;
 use crate::data::app_users_communities::{self, Membership, ROLE_ADMIN, ROLE_MEMBER, TABLE};
 use crate::data::trial_users;
 use async_trait::async_trait;
@@ -627,9 +628,10 @@ async fn apply_in(
 }
 
 /// Whether the user joins the community now: an open one, one with no
-/// live member yet, whose first member creates it, or one whose invite
-/// they are accepting, see `invites::accept`. Others take a request or
-/// an invite, see `docs/design/communities-visibility-and-joining.md`.
+/// live member yet, whose first member creates it, one whose invite they
+/// are accepting, see `invites::accept`, or one whose admin is approving
+/// their request, see `join_requests::approve`. See
+/// `docs/design/communities-visibility-and-joining.md`.
 async fn may_join(
     tx: &mut Transaction,
     user: &User,
@@ -637,6 +639,7 @@ async fn may_join(
 ) -> Result<bool, MembershipError> {
     if community.join_policy == app_communities::JOIN_POLICY_OPEN
         || app_invites::is_being_accepted_by(&mut *tx, user.id, community.id).await?
+        || app_join_requests::is_being_approved_for(&mut *tx, user.id, community.id).await?
     {
         return Ok(true);
     }

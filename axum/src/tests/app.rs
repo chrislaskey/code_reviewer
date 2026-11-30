@@ -320,6 +320,8 @@ async fn communities_show_update_and_delete() {
             "update": [community["id"]],
             "delete": [community["id"]],
             "invite": [community["id"]],
+            "join_requests_list": [community["id"]],
+            "join_requests_update": [community["id"]],
         })
     );
 
@@ -1014,4 +1016,65 @@ async fn invites_create_mails_a_link_whose_code_joins_a_private_community() {
     )
     .await;
     assert_eq!(listed, json!([]));
+}
+
+#[tokio::test]
+async fn join_requests_create_and_approve_make_a_member() {
+    let router = test_router().await;
+    let (status, community) = send(
+        &router,
+        Method::POST,
+        "/api/communities",
+        Some(json!({ "name": "Asking", "join_policy": "request" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let community_id = community["id"].as_str().unwrap();
+    let bob = signed_up(&router.deployment, &router.mailer, "bob@example.com").await;
+    let (status, refused) = send_as(
+        &router.router,
+        Some(&bob.token),
+        Method::POST,
+        &format!("/api/communities/{community_id}/membership"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+
+    let (status, request) = send_as(
+        &router.router,
+        Some(&bob.token),
+        Method::POST,
+        &format!("/api/communities/{community_id}/join-requests"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{request}");
+    let (status, waiting) = get(
+        &router,
+        &format!("/api/communities/{community_id}/join-requests"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(waiting[0]["user"]["name"], json!("bob"));
+
+    let request_id = request["id"].as_str().unwrap();
+    let (status, membership) = send(
+        &router,
+        Method::POST,
+        &format!("/api/join-requests/{request_id}/approve"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{membership}");
+    assert_eq!(membership["community_id"], json!(community_id));
+    let (_, mine) = send_as(
+        &router.router,
+        Some(&bob.token),
+        Method::GET,
+        "/api/join-requests",
+        None,
+    )
+    .await;
+    assert_eq!(mine, json!([]));
 }

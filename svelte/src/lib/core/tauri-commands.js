@@ -618,6 +618,36 @@ export function invitesDecline(id) {
   return invoke("invites_decline", { id });
 }
 
+/** Asks to join the community, one whose join policy is `request`. @param {string} communityId */
+export function joinRequestsCreate(communityId) {
+  return invoke("join_requests_create", { communityId });
+}
+
+/** The person's requests waiting. */
+export function joinRequestsList() {
+  return invoke("join_requests_list");
+}
+
+/** @param {string} id one of the person's requests */
+export function joinRequestsCancel(id) {
+  return invoke("join_requests_cancel", { id });
+}
+
+/** The community's requests waiting, each `{request, user}`, an admin's. @param {string} communityId */
+export function joinRequestsListOfCommunity(communityId) {
+  return invoke("join_requests_list_of_community", { communityId });
+}
+
+/** Its person joins. @param {string} id */
+export function joinRequestsApprove(id) {
+  return invoke("join_requests_approve", { id });
+}
+
+/** @param {string} id */
+export function joinRequestsDecline(id) {
+  return invoke("join_requests_decline", { id });
+}
+
 /** @param {string} communityId */
 export function membershipsCreate(communityId) {
   return invoke("memberships_create", { communityId });

@@ -22,8 +22,8 @@ use crate::accounts::{
 };
 use crate::api_error::ApiError;
 use crate::app::{
-    avatars, comments, communities, current_community, current_user, files, invites, memberships,
-    posts, posts_communities,
+    avatars, comments, communities, current_community, current_user, files, invites, join_requests,
+    memberships, posts, posts_communities,
 };
 use crate::state::AppState;
 use crate::sync;
@@ -128,6 +128,20 @@ fn app_api() -> Router<AppState> {
         .route(
             "/api/invites/codes/{code}/accept",
             post(invites::accept_by_code),
+        )
+        .route(
+            "/api/communities/{community_id}/join-requests",
+            get(join_requests::list_of_community).post(join_requests::create),
+        )
+        .route("/api/join-requests", get(join_requests::list))
+        .route("/api/join-requests/{id}", delete(join_requests::cancel))
+        .route(
+            "/api/join-requests/{id}/approve",
+            post(join_requests::approve),
+        )
+        .route(
+            "/api/join-requests/{id}/decline",
+            post(join_requests::decline),
         )
 }
 

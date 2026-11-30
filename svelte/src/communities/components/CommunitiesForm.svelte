@@ -34,6 +34,7 @@
 
   const ACCESS_CHOICES = [
     { visibility: "public", joinPolicy: "open", label: t`Public: anyone can find and join it` },
+    { visibility: "public", joinPolicy: "request", label: t`Public: anyone can find it and ask to join` },
     { visibility: "private", joinPolicy: "invite", label: t`Private: only people invited can see and join it` },
   ];
 

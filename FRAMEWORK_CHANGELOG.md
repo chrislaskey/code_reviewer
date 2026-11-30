@@ -18,6 +18,36 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: requests to join communities
+
+Commits: this one. See `docs/design/communities-visibility-and-joining.md`,
+step 3.
+
+- **What changed**.
+  - `app_join_requests`, a new migration: a person's request to join a
+    community whose join policy is `request`, kept with who approved
+    or declined it and when, or when it was cancelled. Only the server
+    holds it. `app::join_requests` creates, lists, cancels, approves
+    and declines requests; a device asks the server's API through
+    `join_requests::on_device`.
+  - An admin's role holds `app:join_requests:list:community` and
+    `app:join_requests:update:community`, and a community's
+    `permitted_ids` answer `join_requests_list` and
+    `join_requests_update`.
+  - The new community form offers public with requests. A community
+    taking requests shows Ask to join, then Cancel request; its page
+    lists the requests waiting to its admins, to approve or decline.
+  - The backend protocol specifies `join_requests/*`; the Elixir sample
+    does not answer them.
+- **What an app does**.
+  - **Required**, with its own `core/permissions.toml`: give the
+    community roles that answer requests
+    `app:join_requests:list:community` and
+    `app:join_requests:update:community`.
+  - **Required**, with a remote backend of the app's own: answer
+    `join_requests/*` to use requests, see
+    `docs/design/backend-protocol.md`.
+
 ## 2026-11-30: invites to communities
 
 Commits: this one. See `docs/design/communities-visibility-and-joining.md`,

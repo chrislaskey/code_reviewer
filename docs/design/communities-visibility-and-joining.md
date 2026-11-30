@@ -57,6 +57,15 @@ also what their device holds.
 - **Every invite is kept**, with who sent it, who accepted it, and when
   it was accepted or declined, so a list of those sent can be built.
 - **Only admins invite**, `app:invites:create:community`.
+- **A join request is kept on the server too**, as an invite is.
+  Approving one makes a membership for someone else, which no device
+  event can do, so the server makes it, as accepting an invite does.
+  Every request is kept, with who approved or declined it and when, or
+  when its person cancelled it. A person has one request waiting per
+  community at most; asking again answers the one waiting.
+- **Admins answer requests**: `app:join_requests:list:community` to
+  see those waiting, `app:join_requests:update:community` to approve or
+  decline them.
 - **Visibility can change** after the community is created. Going
   private removes the community from the devices of those who are not
   members.
@@ -77,7 +86,9 @@ also what their device holds.
    for the person's email are shown on the communities index, to accept
    or decline.
 3. **Join requests.** Public and request on the form. A person asks to
-   join, and an admin sees the requests, then approves or declines them.
+   join, sees that they asked, and may cancel. An admin sees the
+   requests waiting on the community's page, and approves or declines
+   each.
 4. **Changing visibility and join policy** on the edit form. A
    community that goes private is removed from the devices of those
    who are not members.

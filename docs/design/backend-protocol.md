@@ -503,6 +503,11 @@ the last admin while others remain.
 As `app::invites` does, see
 `docs/design/communities-visibility-and-joining.md`. Not in the sample.
 
+**`join_requests/create`**, **`join_requests/list`**,
+**`join_requests/cancel`**, **`join_requests/list_of_community`**,
+**`join_requests/approve`**, **`join_requests/decline`**. As
+`app::join_requests` does. Not in the sample.
+
 **`memberships/list`**. `{"actor_id", "community_id"} →
 [{"membership": Membership, "user": User}]`: the live members of a
 community the actor is a member of, oldest first, else `404

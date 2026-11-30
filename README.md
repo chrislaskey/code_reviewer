@@ -53,6 +53,10 @@ Inside the Tauri app each is a command of the same name
 | `invitesList()` | `GET /api/invites`: the invites to the user's email, each `{invite, community, created_by}` |
 | `invitesAccept(id)`, `invitesDecline(id)` | `POST /api/invites/:id/accept`, the membership; `DELETE /api/invites/:id`, 204 |
 | `invitesGetByCode(code)`, `invitesAcceptByCode(code)` | `GET /api/invites/codes/:code`; `POST /api/invites/codes/:code/accept`, the membership |
+| `joinRequestsCreate(communityId)` | `POST /api/communities/:id/join-requests`, 201; a public community taking requests only, else 403 |
+| `joinRequestsList()`, `joinRequestsCancel(id)` | `GET /api/join-requests`, the user's waiting; `DELETE /api/join-requests/:id`, 204 |
+| `joinRequestsListOfCommunity(communityId)` | `GET /api/communities/:id/join-requests`, each `{request, user}`; an admin only, else 403 |
+| `joinRequestsApprove(id)`, `joinRequestsDecline(id)` | `POST /api/join-requests/:id/approve`, the new membership; `POST /api/join-requests/:id/decline`, 204; an admin only |
 | `membershipsList(communityId)` | `GET /api/communities/:id/memberships`, `{rows, permitted_ids}`: each member with their user, and whose role the user may change |
 | `membershipsUpdate(id, role)` | `PUT /api/memberships/:id` with `{"role": "admin"}`; an admin only, else 403; 409 for the last admin |
 | `filesList({name, content_types, offset, limit})`, `filesGet(id)` | `GET /api/files?name=...&content_types=image/png,image/jpeg&offset=...&limit=...`, a page of the files whose names contain `name`, of those content types (any for none), newest first, up to 500, with `total`, how many match; `GET /api/files/:id`. Each file with how it is shown and where it stands |

@@ -711,6 +711,36 @@ export function invitesDecline(id) {
   return send("DELETE", `/api/invites/${encodeURIComponent(id)}`);
 }
 
+/** Asks to join the community, one whose join policy is `request`. @param {string} communityId */
+export function joinRequestsCreate(communityId) {
+  return send("POST", `${communityPath(communityId)}/join-requests`);
+}
+
+/** The person's requests waiting. */
+export function joinRequestsList() {
+  return send("GET", "/api/join-requests");
+}
+
+/** @param {string} id one of the person's requests */
+export function joinRequestsCancel(id) {
+  return send("DELETE", `/api/join-requests/${encodeURIComponent(id)}`);
+}
+
+/** The community's requests waiting, each `{request, user}`, an admin's. @param {string} communityId */
+export function joinRequestsListOfCommunity(communityId) {
+  return send("GET", `${communityPath(communityId)}/join-requests`);
+}
+
+/** Its person joins. @param {string} id */
+export function joinRequestsApprove(id) {
+  return send("POST", `/api/join-requests/${encodeURIComponent(id)}/approve`);
+}
+
+/** @param {string} id */
+export function joinRequestsDecline(id) {
+  return send("POST", `/api/join-requests/${encodeURIComponent(id)}/decline`);
+}
+
 /** @param {string} communityId */
 export function membershipsCreate(communityId) {
   return send("POST", `${communityPath(communityId)}/membership`);

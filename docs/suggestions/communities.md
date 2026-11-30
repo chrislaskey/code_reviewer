@@ -31,6 +31,11 @@ owner chose, visibility, backfill and prune, see
   an invite's link signed out leads to sign-in, then Home, not back to
   the invite: the invite is on the communities index when the email
   matches. The nav shows no count of invites waiting.
+- **Join requests, what was left out.** Nobody is told of a request:
+  no email to the admins, nor to the person once it is answered, and no
+  count in the nav. A request carries no message from its person. The
+  admins see no history of those answered, though `app_join_requests`
+  keeps each.
 - **Unlisted communities.** A third visibility, `unlisted`: public to
   anyone with its link, but kept out of search. See
   `docs/design/communities-visibility-and-joining.md`.

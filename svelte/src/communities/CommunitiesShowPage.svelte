@@ -1,6 +1,6 @@
-<!-- One community, at /communities/:id, to join or leave, its members,
-     and for an admin to invite someone, edit or delete, which needs a
-     connection in the app -->
+<!-- One community, at /communities/:id, to join, ask to join or leave,
+     its members, and for an admin the requests to join, an invite, Edit
+     and Delete, which need a connection in the app -->
 <script>
   import { t } from "ttag";
   import { dateFormat } from "../lib/formats.js";
@@ -13,12 +13,17 @@
   import { writableNow } from "../lib/sync_modes.svelte.js";
   import CommunitiesDeleteDialog from "./components/CommunitiesDeleteDialog.svelte";
   import CommunitiesInviteForm from "./components/CommunitiesInviteForm.svelte";
+  import CommunitiesJoinRequests from "./components/CommunitiesJoinRequests.svelte";
   import CommunitiesMembers from "./components/CommunitiesMembers.svelte";
   import CommunitiesMembershipButton from "./components/CommunitiesMembershipButton.svelte";
+  import { joinRequestFor, joinRequestsOfPerson } from "./join_requests.js";
   import { Button, ErrorMessage, Heading, Link, Page, Text } from "../lib/components/index.js";
 
   const id = pathParams().id;
   const shown = loaded(() => communitiesGet(id), { reloadOnSync: true });
+  const joinRequests = loaded(joinRequestsOfPerson, { reloadOnSync: true });
+  /** Counts the members joined by an approval, so the members list asks again. */
+  let approvals = $state(0);
   let error = $state("");
   let deleting = $state(false);
   let busy = $state(false);
@@ -59,7 +64,11 @@
         communityId={id}
         joinPolicy={community.join_policy}
         {membership}
-        onchange={shown.reload}
+        joinRequest={joinRequestFor(joinRequests.value, id)}
+        onchange={() => {
+          shown.reload();
+          joinRequests.reload();
+        }}
         onerror={(problem) => (error = problem)}
       />
       {#if editable}
@@ -72,11 +81,20 @@
     {#if (editable || deletable) && !changeable}
       <Text tone="muted">{t`Editing or deleting a community needs a connection.`}</Text>
     {/if}
+    {#if permits(shown.value.permitted_ids, "join_requests_list", community.id)}
+      <CommunitiesJoinRequests
+        communityId={id}
+        answerable={permits(shown.value.permitted_ids, "join_requests_update", community.id)}
+        onapprove={() => (approvals += 1)}
+      />
+    {/if}
     {#if permits(shown.value.permitted_ids, "invite", community.id)}
       <CommunitiesInviteForm communityId={id} />
     {/if}
     {#if membership}
-      <CommunitiesMembers communityId={id} />
+      {#key approvals}
+        <CommunitiesMembers communityId={id} />
+      {/key}
     {/if}
     <CommunitiesDeleteDialog
       community={deleting ? community : null}

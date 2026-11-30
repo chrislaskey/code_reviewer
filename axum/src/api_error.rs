@@ -27,6 +27,7 @@ use app_core::app::current_community::CurrentCommunityError;
 use app_core::app::files::FileError;
 use app_core::app::files_communities::FileCommunityError;
 use app_core::app::invites::InviteError;
+use app_core::app::join_requests::JoinRequestError;
 use app_core::app::memberships::MembershipError;
 use app_core::app::posts::PostError;
 use app_core::app::posts_communities::PostCommunityError;
@@ -319,6 +320,27 @@ impl From<InviteError> for ApiError {
             | InviteError::Mail(_)
             | InviteError::Server(_)
             | InviteError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<JoinRequestError> for ApiError {
+    fn from(error: JoinRequestError) -> Self {
+        let status = match error {
+            JoinRequestError::NotFound | JoinRequestError::CommunityNotFound { .. } => {
+                StatusCode::NOT_FOUND
+            }
+            JoinRequestError::PermissionMissing | JoinRequestError::NotByRequest => {
+                StatusCode::FORBIDDEN
+            }
+            JoinRequestError::AlreadyAMember => StatusCode::CONFLICT,
+            JoinRequestError::Membership(error) => return error.into(),
+            JoinRequestError::Backend(error) => return ApiError::from_backend(&error),
+            // A device asks the server; the server answers its own
+            JoinRequestError::User(_)
+            | JoinRequestError::Server(_)
+            | JoinRequestError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())
     }

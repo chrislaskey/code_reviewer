@@ -9,9 +9,11 @@
   import CommunitiesCurrentRow from "./components/CommunitiesCurrentRow.svelte";
   import CommunitiesInvites from "./components/CommunitiesInvites.svelte";
   import CommunitiesMembershipButton from "./components/CommunitiesMembershipButton.svelte";
+  import { joinRequestFor, joinRequestsOfPerson } from "./join_requests.js";
   import { Badge, Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
 
   const communities = loaded(communitiesList, { reloadOnSync: true });
+  const joinRequests = loaded(joinRequestsOfPerson, { reloadOnSync: true });
   let error = $state("");
   let onlyMine = $state(false);
 
@@ -74,7 +76,11 @@
           communityId={community.id}
           joinPolicy={community.join_policy}
           {membership}
-          onchange={communities.reload}
+          joinRequest={joinRequestFor(joinRequests.value, community.id)}
+          onchange={() => {
+            communities.reload();
+            joinRequests.reload();
+          }}
           onerror={(problem) => (error = problem)}
         />
       </Panel>
