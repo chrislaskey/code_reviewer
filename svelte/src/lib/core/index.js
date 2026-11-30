@@ -74,6 +74,7 @@ export const postsGet = core.postsGet;
 export const postsCreate = core.postsCreate;
 export const postsUpdate = core.postsUpdate;
 export const postsDelete = core.postsDelete;
+export const postsCommunitiesDelete = core.postsCommunitiesDelete;
 export const commentsList = core.commentsList;
 export const commentsCreate = core.commentsCreate;
 export const commentsUpdate = core.commentsUpdate;

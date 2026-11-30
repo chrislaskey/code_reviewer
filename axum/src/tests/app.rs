@@ -399,6 +399,32 @@ async fn memberships_update_keeps_the_last_admin_and_refuses_an_unknown_role() {
 }
 
 #[tokio::test]
+async fn posts_communities_delete_takes_the_post_out_of_the_community() {
+    let router = test_router().await;
+    let (_, communities) = get(&router, "/api/communities").await;
+    let community_id = communities["rows"][0]["community"]["id"].clone();
+    let (_, created) = send(
+        &router,
+        Method::POST,
+        "/api/posts",
+        Some(json!({ "body": "roses", "community_ids": [community_id] })),
+    )
+    .await;
+    let post_id = created["id"].as_str().unwrap();
+    let path = format!(
+        "/api/posts/{post_id}/communities/{}",
+        community_id.as_str().unwrap()
+    );
+
+    let (status, _) = send(&router, Method::DELETE, &path, None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, shown) = get(&router, &format!("/api/posts/{post_id}")).await;
+    assert_eq!(shown["row"]["communities"], json!([]));
+    let (status, _) = send(&router, Method::DELETE, &path, None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "out already");
+}
+
+#[tokio::test]
 async fn posts_get_as_json() {
     let (router, post) = test_router_with_a_post().await;
     let (status, body) = get(

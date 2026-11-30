@@ -442,6 +442,15 @@ export function postsDelete(id) {
   return send("DELETE", postPath(id));
 }
 
+/**
+ * Takes the post out of the community: an admin's, for another's post.
+ * @param {string} postId
+ * @param {string} communityId
+ */
+export function postsCommunitiesDelete(postId, communityId) {
+  return send("DELETE", `${postPath(postId)}/communities/${encodeURIComponent(communityId)}`);
+}
+
 /** @param {string} id */
 const commentPath = (id) => `/api/comments/${encodeURIComponent(id)}`;
 

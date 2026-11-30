@@ -593,6 +593,15 @@ export function postsDelete(id) {
   return invoke("posts_delete", { id });
 }
 
+/**
+ * Takes the post out of the community: an admin's, for another's post.
+ * @param {string} postId
+ * @param {string} communityId
+ */
+export function postsCommunitiesDelete(postId, communityId) {
+  return invoke("posts_communities_delete", { postId, communityId });
+}
+
 // Comments are online: each call asks the server at once.
 
 /** @param {string} postId */

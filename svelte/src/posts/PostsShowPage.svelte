@@ -1,9 +1,10 @@
 <!-- One post, at /posts/:id, with its Edit and Delete where the person
-     may, and its comments, which a local user has none of -->
+     may, a Remove from each community an admin may take another's post
+     out of, and its comments, which a local user has none of -->
 <script>
   import { t } from "ttag";
   import { dateTimeFormat } from "../lib/formats.js";
-  import { postsDelete, postsGet } from "../lib/core/index.js";
+  import { postsCommunitiesDelete, postsDelete, postsGet } from "../lib/core/index.js";
   import { loaded } from "../lib/loaded.svelte.js";
   import { currentServerHasSingleCommunity } from "../lib/current_server.svelte.js";
   import { errorMessageOf } from "../lib/error_message.js";
@@ -18,6 +19,19 @@
   const id = pathParams().id;
   const shown = loaded(() => postsGet(id), { reloadOnSync: true });
   let error = $state("");
+
+  /** @param {{id: string, name: string}} community */
+  async function removeFromCommunity(community) {
+    const name = community.name;
+    if (!confirm(t`Remove this post from ${name}?`)) return;
+    try {
+      await postsCommunitiesDelete(id, community.id);
+      error = "";
+      await shown.reload();
+    } catch (problem) {
+      error = errorMessageOf(problem);
+    }
+  }
 
   async function remove() {
     if (!confirm(t`Delete this post?`)) return;
@@ -54,6 +68,10 @@
       {#if permits(permittedIds, "delete", post.id)}
         <Button size="sm" variant="ghost" onclick={remove}>{t`Delete`}</Button>
       {/if}
+      {#each communities.filter((community) => permits(permittedIds, "remove_from_community", community.id)) as community (community.id)}
+        {@const name = community.name}
+        <Button size="sm" variant="ghost" onclick={() => removeFromCommunity(community)}>{t`Remove from ${name}`}</Button>
+      {/each}
     </div>
     {#if currentUser.value?.kind === "local"}
       <Heading>{t`Comments`}</Heading>

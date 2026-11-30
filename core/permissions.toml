@@ -27,11 +27,13 @@ admin = [
     "app:memberships:update:community",
     "app:posts:delete",
     "app:posts:update",
+    "app:posts_communities:delete:community",
 ]
 
 # User roles: a person's on the server, outside any community,
 # accounts_users_roles. Given from the command line, never from a page.
 [user_roles]
 ops_staff = [
+    "app:posts:delete:all",
     "ops:app:get",
 ]

@@ -1,6 +1,8 @@
 //! A post in a community: a row for each community a post's owner put it
 //! in, under the owner's membership there. Only the owner adds their
-//! post or removes it, and only to a community they are in. Removing
+//! post, and only to a community they are in. The owner removes it, or
+//! an admin of the community, `app:posts_communities:delete:community`,
+//! which takes it out of their community alone, never the post's others. Removing
 //! soft-deletes the row and adding back revives it. Deleting the post
 //! deletes its rows with it, and leaving a community deletes the member's
 //! rows there with the membership, at the one moment, so rejoining
@@ -18,6 +20,7 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::app::memberships::{self, id_field};
+use crate::app::posts::PostWithOwnerAndCommunities;
 use crate::app::{communities, posts};
 use crate::data::app_events::{self, Conflicts, Event, EventKind};
 use crate::data::app_posts;
@@ -27,10 +30,12 @@ use crate::data::app_users_communities::Membership;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
+use crate::permissions::{self, Access, PermittedIds};
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
 use crate::sync::event_table::{EventTable, Mode, Owner};
 use crate::sync::events::{self, Answer, AnswerStatus};
+use crate::sync::online_writes::{self, OnlineWriteError};
 use crate::sync::synced_table::{LocalCreate, SyncedTable, SyncedTableServer, TableError};
 
 const CREATE_FIELDS: &[&str] = &["post_id", "community_id", "users_communities_id"];
@@ -46,14 +51,36 @@ pub enum PostCommunityError {
     NotAMember { community_id: Uuid },
     #[error("the post is not in community {community_id}")]
     NotFound { community_id: Uuid },
+    #[error("Your role in the community does not allow this")]
+    PermissionMissing,
     #[error("{0}")]
     Invalid(String),
     #[error("the change was refused: {0}")]
     Rejected(String),
     #[error(transparent)]
     Record(#[from] crate::sync::events::RecordError),
+    #[error(transparent)]
+    OnlineWrite(OnlineWriteError),
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
+}
+
+/// A refusal by its reason, as the server answers it.
+fn refused(reason: String) -> PostCommunityError {
+    match reason.as_str() {
+        "not_owner" => PostCommunityError::NotOwner,
+        "permission_missing" => PostCommunityError::PermissionMissing,
+        _ => PostCommunityError::Rejected(reason),
+    }
+}
+
+impl From<OnlineWriteError> for PostCommunityError {
+    fn from(error: OnlineWriteError) -> PostCommunityError {
+        match error {
+            OnlineWriteError::Rejected(reason) => refused(reason),
+            error => PostCommunityError::OnlineWrite(error),
+        }
+    }
 }
 
 impl From<serde_json::Error> for PostCommunityError {
@@ -75,17 +102,91 @@ pub async fn add(
     Ok(row)
 }
 
-/// Takes the user's post out of the community.
+/// Takes the post out of the community: the user's own, or another's as
+/// an admin of the community, which the server decides, so online on a
+/// device.
 pub async fn remove(
     deployment: &Deployment,
     user: &User,
     post_id: Uuid,
     community_id: Uuid,
 ) -> Result<(), PostCommunityError> {
+    let applies_here = online_writes::applies_here(deployment).await?;
     let mut tx = deployment.begin().await?;
-    remove_in(&mut tx, deployment.role, user, post_id, community_id).await?;
+    let post = match app_posts::get(&mut tx, user.id, post_id).await? {
+        Some(post) if post.deleted_at.is_none() => post,
+        _ => return Err(PostCommunityError::UnknownPost { id: post_id }),
+    };
+    if post.user_id == user.id {
+        remove_in(&mut tx, deployment.role, user, post_id, community_id).await?;
+        tx.commit().await?;
+        return Ok(());
+    }
+    let row = live_row(&mut tx, post_id, community_id).await?;
+    let event = removed_event(&row);
+    if !applies_here {
+        tx.commit().await?;
+        online_writes::send(deployment, user, event).await?;
+        return Ok(());
+    }
+    apply_in(&mut tx, deployment.role, user, &event)
+        .await?
+        .row()?;
     tx.commit().await?;
     Ok(())
+}
+
+/// The communities the user may take another's post out of, as an admin
+/// of each, `app:posts_communities:delete:community`: by community, as the
+/// post's page names them, under `remove_from_community`. Their own post
+/// they take out through its form.
+pub fn permitted_ids(
+    access: &Access,
+    user: &User,
+    post: &PostWithOwnerAndCommunities,
+) -> PermittedIds {
+    let mut permitted = PermittedIds::default();
+    if post.post.user_id == user.id {
+        return permitted;
+    }
+    for community in &post.communities {
+        if permissions::enabled(
+            access,
+            community.id,
+            "app:posts_communities:delete:community",
+        ) {
+            permitted.insert("remove_from_community", community.id);
+        }
+    }
+    permitted
+}
+
+async fn live_row(
+    tx: &mut Transaction,
+    post_id: Uuid,
+    community_id: Uuid,
+) -> Result<PostCommunity, PostCommunityError> {
+    match app_posts_communities::replication::get_by_post_and_community(
+        &mut *tx,
+        post_id,
+        community_id,
+    )
+    .await?
+    {
+        Some(row) if row.deleted_at.is_none() => Ok(row),
+        _ => Err(PostCommunityError::NotFound { community_id }),
+    }
+}
+
+fn removed_event(row: &PostCommunity) -> Event {
+    Event::update(
+        TABLE,
+        row.id,
+        row.version,
+        json::object_fields(json!({ "deleted_at": null })),
+        json::object_fields(json!({ "deleted_at": now() })),
+        now(),
+    )
 }
 
 /// Applies an event of the user's to a row and answers it.
@@ -159,25 +260,8 @@ pub(crate) async fn remove_in(
     community_id: Uuid,
 ) -> Result<PostCommunity, PostCommunityError> {
     let post = own_live_post(tx, user, post_id).await?;
-    let row = match app_posts_communities::replication::get_by_post_and_community(
-        &mut *tx,
-        post.id,
-        community_id,
-    )
-    .await?
-    {
-        Some(row) if row.deleted_at.is_none() => row,
-        _ => return Err(PostCommunityError::NotFound { community_id }),
-    };
-    let event = Event::update(
-        TABLE,
-        row.id,
-        row.version,
-        json::object_fields(json!({ "deleted_at": null })),
-        json::object_fields(json!({ "deleted_at": now() })),
-        now(),
-    );
-    apply_in(tx, role, user, &event).await?.row()
+    let row = live_row(tx, post.id, community_id).await?;
+    apply_in(tx, role, user, &removed_event(&row)).await?.row()
 }
 
 /// Makes the post's communities exactly these: adds what is missing and
@@ -360,7 +444,7 @@ struct Applied {
 impl Applied {
     fn row(self) -> Result<PostCommunity, PostCommunityError> {
         match (self.answer.status, self.row) {
-            (AnswerStatus::Rejected, _) => Err(PostCommunityError::Rejected(
+            (AnswerStatus::Rejected, _) => Err(refused(
                 self.answer.reason.unwrap_or_else(|| "rejected".to_string()),
             )),
             (_, Some(row)) => Ok(row),
@@ -463,8 +547,7 @@ async fn apply_in(
                 return rejected(event, "unknown_row", None);
             };
             let post = match crate::data::app_posts::replication::get(tx, row.post_id).await? {
-                Some(post) if post.user_id == user.id => post,
-                Some(_) => return rejected(event, "not_owner", Some(row)),
+                Some(post) => post,
                 None => return rejected(event, "unknown_post", Some(row)),
             };
             let deleted_at: Option<DateTime<Utc>> = match event.changes.get("deleted_at") {
@@ -474,6 +557,21 @@ async fn apply_in(
                 },
                 None => row.deleted_at,
             };
+            if post.user_id != user.id {
+                // An admin takes another's post out of their community, and
+                // puts no one's in
+                let removing = row.deleted_at.is_none() && deleted_at.is_some();
+                let access = permissions::of_user_in(tx, user).await?;
+                let permitted = removing
+                    && permissions::enabled(
+                        &access,
+                        row.community_id,
+                        "app:posts_communities:delete:community",
+                    );
+                if !permitted {
+                    return rejected(event, "not_owner", Some(row));
+                }
+            }
             match (row.deleted_at, deleted_at) {
                 (Some(_), None) => {
                     if post.deleted_at.is_some() {
@@ -757,6 +855,78 @@ mod tests {
             .into_iter()
             .map(|listed| listed.post.body)
             .collect()
+    }
+
+    #[tokio::test]
+    async fn posts_communities_an_admin_takes_anothers_post_out_of_their_community_alone() {
+        with_each_database(|database| async move {
+            let deployment = Deployment::new(database, Role::Server);
+            let alice = users::create(&deployment, "alice@example.com", "Alice")
+                .await
+                .expect("a user");
+            let bob = users::create(&deployment, "bob@example.com", "Bob")
+                .await
+                .expect("a user");
+            let carol = users::create(&deployment, "carol@example.com", "Carol")
+                .await
+                .expect("a user");
+            let gardening = communities::create(&deployment, &alice, "Gardening")
+                .await
+                .expect("a community");
+            let cooking = communities::create(&deployment, &bob, "Cooking")
+                .await
+                .expect("a community");
+            for member in [&bob, &carol] {
+                memberships::create(&deployment, member, gardening.id)
+                    .await
+                    .expect("joined");
+            }
+            let roses = posts::create(&deployment, &bob, "roses", &[gardening.id, cooking.id])
+                .await
+                .expect("a post");
+            let shown = posts::get(&deployment, &alice, roses.id)
+                .await
+                .expect("the post");
+
+            let access = permissions::of_user(&deployment, &alice)
+                .await
+                .expect("access");
+            let permitted = permitted_ids(&access, &alice, &shown);
+            assert!(permitted.contains("remove_from_community", gardening.id));
+            assert!(
+                !permitted.contains("remove_from_community", cooking.id),
+                "not hers"
+            );
+            let access = permissions::of_user(&deployment, &carol)
+                .await
+                .expect("access");
+            assert_eq!(
+                permitted_ids(&access, &carol, &shown),
+                PermittedIds::default()
+            );
+            let error = remove(&deployment, &carol, roses.id, gardening.id)
+                .await
+                .expect_err("carol is a member");
+            assert!(matches!(error, PostCommunityError::NotOwner));
+
+            remove(&deployment, &alice, roses.id, gardening.id)
+                .await
+                .expect("taken out by the admin");
+            let kept = posts::get(&deployment, &bob, roses.id)
+                .await
+                .expect("bob's post stays");
+            let names: Vec<&str> = kept
+                .communities
+                .iter()
+                .map(|community| community.name.as_str())
+                .collect();
+            assert_eq!(names, ["Cooking"], "in his other community still");
+            let error = posts::get(&deployment, &carol, roses.id)
+                .await
+                .expect_err("gone from gardening");
+            assert!(matches!(error, PostError::NotFound { .. }));
+        })
+        .await;
     }
 
     #[tokio::test]

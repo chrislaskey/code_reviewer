@@ -23,6 +23,7 @@ use crate::accounts::{
 use crate::api_error::ApiError;
 use crate::app::{
     avatars, comments, communities, current_community, current_user, files, memberships, posts,
+    posts_communities,
 };
 use crate::state::AppState;
 use crate::sync;
@@ -65,6 +66,10 @@ fn app_api() -> Router<AppState> {
         .route(
             "/api/posts/{id}",
             get(posts::get).put(posts::update).delete(posts::delete),
+        )
+        .route(
+            "/api/posts/{post_id}/communities/{community_id}",
+            delete(posts_communities::delete),
         )
         .route(
             "/api/posts/{post_id}/comments",

@@ -32,6 +32,7 @@ use crate::sync::TableRow;
 use crate::sync::VersionRange;
 use crate::sync::event_table::{EventTable, Mode, Owner};
 use crate::sync::events::{self, Answer, AnswerStatus};
+use crate::sync::online_writes::{self, OnlineWriteError};
 use crate::sync::synced_table::{
     CurrentFields, LocalCreate, SyncedTable, SyncedTableServer, TableError,
 };
@@ -67,8 +68,28 @@ pub enum PostError {
     Community(#[from] PostCommunityError),
     #[error(transparent)]
     Record(#[from] crate::sync::events::RecordError),
+    #[error(transparent)]
+    OnlineWrite(OnlineWriteError),
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
+}
+
+/// A refusal by its reason, as the server answers it.
+fn refused(reason: String) -> PostError {
+    match reason.as_str() {
+        "not_owner" => PostError::NotOwner,
+        "permission_missing" => PostError::PermissionMissing,
+        _ => PostError::Rejected(reason),
+    }
+}
+
+impl From<OnlineWriteError> for PostError {
+    fn from(error: OnlineWriteError) -> PostError {
+        match error {
+            OnlineWriteError::Rejected(reason) => refused(reason),
+            error => PostError::OnlineWrite(error),
+        }
+    }
 }
 
 impl From<serde_json::Error> for PostError {
@@ -160,10 +181,27 @@ pub async fn update(
     Ok(post)
 }
 
-/// Deletes the user's post: a soft delete, so it syncs like any edit.
+/// Deletes a post: a soft delete, so it syncs like any edit. The user's
+/// own, or anyone's for staff, `app:posts:delete:all`, which the server
+/// decides, so another's is online on a device.
 pub async fn delete(deployment: &Deployment, user: &User, id: Uuid) -> Result<(), PostError> {
+    let applies_here = online_writes::applies_here(deployment).await?;
     let mut tx = deployment.begin().await?;
-    let post = get_own(&mut tx, user, id).await?;
+    let access = permissions::of_user_in(&mut tx, user).await?;
+    // Staff delete a post they may not see, from the ops app say
+    let post = if permissions::enabled_for_user(&access, "app:posts:delete:all") {
+        match get_in(&mut tx, id).await? {
+            Some(post) if post.deleted_at.is_none() => post,
+            _ => return Err(PostError::NotFound { id }),
+        }
+    } else {
+        get_live(&mut tx, user, id).await?
+    };
+    if post.user_id != user.id && !applies_here {
+        tx.commit().await?;
+        online_writes::send(deployment, user, deleted_event(&post)).await?;
+        return Ok(());
+    }
     let applied = apply_in(&mut tx, deployment.role, user, &deleted_event(&post)).await?;
     tx.commit().await?;
     applied.post().map(|_| ())
@@ -252,13 +290,19 @@ pub(crate) async fn get_in(tx: &mut Transaction, id: Uuid) -> Result<Option<Post
 }
 
 /// The posts the user may act on: `update` and `delete` of their own, as
-/// their roles in each post's communities allow.
+/// their roles in each post's communities allow, and `delete` of anyone's
+/// for staff, `app:posts:delete:all`.
 pub fn permitted_ids(
     access: &Access,
     user: &User,
     rows: &[PostWithOwnerAndCommunities],
 ) -> PermittedIds {
     let mut permitted = PermittedIds::default();
+    if permissions::enabled_for_user(access, "app:posts:delete:all") {
+        for row in rows {
+            permitted.insert("delete", row.post.id);
+        }
+    }
     for row in rows.iter().filter(|row| row.post.user_id == user.id) {
         let community_ids: Vec<Uuid> = row
             .communities
@@ -312,12 +356,9 @@ pub(crate) struct Applied {
 impl Applied {
     fn post(self) -> Result<Post, PostError> {
         match (self.answer.status, self.post) {
-            (AnswerStatus::Rejected, _) => {
-                match self.answer.reason.unwrap_or_else(|| "rejected".to_string()) {
-                    reason if reason == "permission_missing" => Err(PostError::PermissionMissing),
-                    reason => Err(PostError::Rejected(reason)),
-                }
-            }
+            (AnswerStatus::Rejected, _) => Err(refused(
+                self.answer.reason.unwrap_or_else(|| "rejected".to_string()),
+            )),
             (_, Some(post)) => Ok(post),
             (_, None) => Err(PostError::NotFound { id: self.answer.id }),
         }
@@ -392,18 +433,26 @@ pub(crate) async fn apply_in(
             let Some(post) = get_in(tx, event.row_id).await? else {
                 return rejected(event, "unknown_post", None);
             };
-            if post.user_id != user.id {
-                return rejected(event, "not_owner", Some(post));
-            }
-            let permission = if event.changes.contains_key("deleted_at") {
-                "app:posts:delete"
-            } else {
-                "app:posts:update"
-            };
+            let deleting = event
+                .changes
+                .get("deleted_at")
+                .is_some_and(|value| !value.is_null());
             let access = permissions::of_user_in(tx, user).await?;
-            let community_ids = community_ids_of(tx, post.id).await?;
-            if !permissions::enabled_on_own_row(&access, &community_ids, permission) {
-                return rejected(event, "permission_missing", Some(post));
+            if post.user_id != user.id {
+                // Staff take anyone's post down everywhere, and change no one's
+                if !(deleting && permissions::enabled_for_user(&access, "app:posts:delete:all")) {
+                    return rejected(event, "not_owner", Some(post));
+                }
+            } else {
+                let permission = if event.changes.contains_key("deleted_at") {
+                    "app:posts:delete"
+                } else {
+                    "app:posts:update"
+                };
+                let community_ids = community_ids_of(tx, post.id).await?;
+                if !permissions::enabled_on_own_row(&access, &community_ids, permission) {
+                    return rejected(event, "permission_missing", Some(post));
+                }
             }
             let (changes, conflicts) = events::merge(
                 &post.fields(UPDATE_FIELDS)?,
@@ -662,6 +711,41 @@ mod tests {
     async fn events_with_status(deployment: &Deployment, status: EventStatus) -> i64 {
         let mut tx = deployment.begin().await.expect("a transaction");
         app_events::count(&mut tx, status).await.expect("a count")
+    }
+
+    #[tokio::test]
+    async fn posts_delete_of_anothers_post_is_for_staff_and_takes_it_everywhere() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let bob = user(&deployment, "bob@example.com").await;
+            let dana = user(&deployment, "dana@example.com").await;
+            let gardening = communities::create(&deployment, &bob, "Gardening")
+                .await
+                .expect("a community");
+            let roses = create(&deployment, &bob, "roses", &[gardening.id])
+                .await
+                .expect("a post");
+
+            let error = delete(&deployment, &dana, roses.id)
+                .await
+                .expect_err("dana is no staff");
+            assert!(matches!(error, PostError::NotFound { .. }));
+            crate::accounts::user_roles::create(&deployment, "dana@example.com", "ops_staff")
+                .await
+                .expect("dana is staff");
+            let access = permissions::of_user(&deployment, &dana)
+                .await
+                .expect("access");
+            let shown = get(&deployment, &bob, roses.id).await.expect("the post");
+            assert!(permitted_ids(&access, &dana, &[shown]).contains("delete", roses.id));
+
+            delete(&deployment, &dana, roses.id)
+                .await
+                .expect("deleted by staff");
+            let error = get(&deployment, &bob, roses.id).await.expect_err("gone");
+            assert!(matches!(error, PostError::NotFound { .. }));
+        })
+        .await;
     }
 
     #[tokio::test]

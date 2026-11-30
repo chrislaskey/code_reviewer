@@ -139,11 +139,12 @@ admin = ["app:comments:delete", "app:comments:delete:community",
          "app:communities:delete", "app:communities:update",
          "app:memberships:delete", "app:memberships:update",
          "app:memberships:update:community",
-         "app:posts:delete", "app:posts:update"]
+         "app:posts:delete", "app:posts:update",
+         "app:posts_communities:delete:community"]
 
 # User roles: on the server, accounts_users_roles
 [user_roles]
-ops_staff = ["ops:app:get"]
+ops_staff = ["app:posts:delete:all", "ops:app:get"]
 ```
 
 A check of a user role's permission names no community:
@@ -380,9 +381,16 @@ Each step is small, and each mirrors the change in core_elixir.
    `enabled_for_user`. `currentUser.value.permissions` replaces
    `is_staff`, and ops lets in `ops:app:get`. The command line is
    `accounts users roles create|delete <email> <role>`.
-5. **Taking another's post down.** A community admin takes it out of
-   their community, `app:posts_communities:delete:community`; staff
-   delete it everywhere, `app:posts:delete:all`. Not built.
+5. **Taking another's post down.** Built 2026-11-29. A community admin
+   takes it out of their community alone,
+   `app:posts_communities:delete:community`, `posts_communities::remove`
+   at `DELETE /api/posts/{post_id}/communities/{community_id}`, a
+   "Remove from" button on the post's page. Staff delete it everywhere,
+   `app:posts:delete:all`, even one they do not see. Both are online on a
+   device. A post's get answers `remove_from_community` with the ids of
+   the communities. Not built: staff on a device, whose user roles stay
+   on the server; and keeping the owner from putting the post back in
+   that community.
 6. **Feature flags.** Add `feature_flags` in server settings, the
    evaluating function, and `currentFeatureFlags`.
 7. **Community settings.** Add `app_communities.settings` (a migration),

@@ -99,6 +99,7 @@ pub fn run() {
             app::posts::posts_create,
             app::posts::posts_update,
             app::posts::posts_delete,
+            app::posts_communities::posts_communities_delete,
             app::comments::comments_list,
             app::comments::comments_create,
             app::comments::comments_update,

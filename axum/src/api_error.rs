@@ -110,7 +110,8 @@ impl From<PostError> for ApiError {
             }
             PostError::Community(error) => return ApiError::from_post_community(error),
             PostError::Record(error) => return ApiError::from_record(error),
-            PostError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            // An online write is a device's; the server applies its own
+            PostError::OnlineWrite(_) | PostError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())
     }
@@ -144,14 +145,17 @@ impl ApiError {
             PostCommunityError::UnknownPost { .. } | PostCommunityError::NotFound { .. } => {
                 StatusCode::NOT_FOUND
             }
-            PostCommunityError::NotOwner | PostCommunityError::NotAMember { .. } => {
-                StatusCode::FORBIDDEN
-            }
+            PostCommunityError::NotOwner
+            | PostCommunityError::NotAMember { .. }
+            | PostCommunityError::PermissionMissing => StatusCode::FORBIDDEN,
             PostCommunityError::Invalid(_) | PostCommunityError::Rejected(_) => {
                 StatusCode::UNPROCESSABLE_ENTITY
             }
             PostCommunityError::Record(error) => return ApiError::from_record(error),
-            PostCommunityError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            // An online write is a device's; the server applies its own
+            PostCommunityError::OnlineWrite(_) | PostCommunityError::Database(_) => {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
         };
         ApiError::new(status, error.to_string())
     }

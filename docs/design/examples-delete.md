@@ -190,6 +190,8 @@ sqlx refuses a database with an applied migration that is missing.
    - `axum/src/api_error.rs`, `tauri/src/command_error.rs`: its errors.
    - `axum/src/tests/app.rs`, `axum/src/tests/router.rs`: its tests,
      and `test_router_with_a_post` for posts, with the comments test.
+   - `core/permissions.toml`: its permissions, `app:posts:…`,
+     `app:posts_communities:…` and `app:comments:…` for posts.
    - `tauri/src/app.rs`, `tauri/src/lib.rs`: its module and commands.
      For files also the `files` URI scheme, `quick_picker::register`,
      and the `clipboard`, `macos` and `quick_picker` modules.

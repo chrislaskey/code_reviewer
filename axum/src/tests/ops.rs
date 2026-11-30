@@ -47,9 +47,12 @@ async fn ops_answers_staff_with_its_api_its_pages_and_its_files() {
     let (status, body) = get(&router, "/api/ops/current-staff").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["user_id"], json!(role.user_id));
-    assert_eq!(body["permissions"], json!(["ops:app:get"]));
+    assert_eq!(
+        body["permissions"],
+        json!(["app:posts:delete:all", "ops:app:get"])
+    );
     let (_, me) = get(&router, "/api/users/current").await;
-    assert_eq!(me["permissions"], json!(["ops:app:get"]));
+    assert_eq!(me["permissions"], body["permissions"]);
 
     let cookie = format!("token={}", router.token);
     for (path, answer) in [

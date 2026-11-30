@@ -9,6 +9,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use app_core::app::posts::{self, PostError, PostWithOwnerAndCommunities};
+use app_core::app::posts_communities;
 use app_core::data::app_posts::Post;
 use app_core::deployment::Deployment;
 use app_core::permissions::{self, Listed, Shown};
@@ -49,7 +50,8 @@ pub async fn get(
     let access = permissions::of_user(&deployment, &user)
         .await
         .map_err(PostError::from)?;
-    let permitted_ids = posts::permitted_ids(&access, &user, std::slice::from_ref(&row));
+    let mut permitted_ids = posts::permitted_ids(&access, &user, std::slice::from_ref(&row));
+    permitted_ids.extend(posts_communities::permitted_ids(&access, &user, &row));
     Ok(Json(Shown { row, permitted_ids }))
 }
 

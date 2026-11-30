@@ -18,6 +18,27 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-29: taking another's post down
+
+Commits: this one. See `docs/design/permissions.md`, step 5.
+
+- **What changed**.
+  - A community admin takes another's post out of their community
+    alone, `app:posts_communities:delete:community`:
+    `posts_communities::remove`, `DELETE
+    /api/posts/{post_id}/communities/{community_id}` and
+    `posts_communities_delete`, a "Remove from" button on the post's
+    page. A post's get answers `remove_from_community` beside its own
+    permitted ids.
+  - Staff delete anyone's post everywhere, `app:posts:delete:all`,
+    which the `ops_staff` role holds.
+  - `permissions::PermittedIds::extend` joins two resources' ids for
+    one row.
+- **What an app does**.
+  - Nothing, unless it deleted the posts example: then also take the
+    posts permissions out of `core/permissions.toml`, as
+    `docs/design/examples-delete.md` now says.
+
 ## 2026-11-29: user roles replace staff
 
 Commits: this one. See "Roles" in `docs/design/permissions.md`, step 4.

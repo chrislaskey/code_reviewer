@@ -162,6 +162,14 @@ impl PermittedIds {
         self.0.entry(action.to_string()).or_default().insert(id);
     }
 
+    /// Adds the other's ids to these, as one row's answer from two
+    /// resources.
+    pub fn extend(&mut self, other: PermittedIds) {
+        for (action, ids) in other.0 {
+            self.0.entry(action).or_default().extend(ids);
+        }
+    }
+
     /// Whether the person may take the action on the row.
     pub fn contains(&self, action: &str, id: Uuid) -> bool {
         self.0.get(action).is_some_and(|ids| ids.contains(&id))

@@ -1,6 +1,6 @@
 # The SHA-256 of each framework file as the template ships it, see
 # framework.toml. Written by `cargo run -p framework_check -- lock`.
-76c4a8fe721c52ff6f93d44e4ebb55dd154153eede59f4e78fe16a3afd707518  FRAMEWORK_CHANGELOG.md
+98755c0b49ca9c9d4fc390bb968a0e52bc8e02834e1a56afd76cb0d70ed4aca3  FRAMEWORK_CHANGELOG.md
 cfe21ff84581e4e91388b62cd43697a0b6240e6f3ebf757413e5ad34b96271b9  axum/src/accounts.rs
 dfdf353a942c730f3c0cea40c9e89a737bcf5fbf06960b91baab16578564a327  axum/src/accounts/app_store_notifications.rs
 4440725170bdb3eeda5a1257a241671c748cb8069a42809f37f289bacef91187  axum/src/accounts/checkouts.rs
@@ -51,7 +51,7 @@ d5539bac490481eee2bbd823ccba2629723d3e8756dfb9f3f2e39505dc96c596  axum/src/sync.
 f6cf3c382132b618959001b21ae04ef536df92195a729517fb07084d498fcc1c  axum/src/sync/bytes/uploads.rs
 8677fb1502e2ba7ec2fee4c90fc886dae8f016091dfd9c9b7f45eafdef74a114  axum/src/tests.rs
 60c94efa727a5f82be0bdafa4b1c9316e7ff0a664f65f0b29141d6b2155c8ccc  axum/src/tests/accounts.rs
-2e0e623009598e1af2e1622420b251807f5dd0a882745bb5a9e5fb1932ff1664  axum/src/tests/ops.rs
+1e8b44a185db220a8ca08dd70265e36501edc68c9ee7b7e3f23a694e0826d5c1  axum/src/tests/ops.rs
 04a2c6178e4768ea1c4be4e72ef6279b56d2a8c5b8ec03d688d450f3bced63a6  axum/src/tests/servers.rs
 0f6c3161e7135ff943a97cc645ba3b2ba70ed5b9967aeb54ab1b213ae0d4a66c  axum/src/user_auth.rs
 1ba58b77d68d09a1a5a6b6ce3a0ab28ee0a14f44408c923f2eb0feb426c13b7c  bin/dev
@@ -209,7 +209,7 @@ d5b17695f28e217091f4342f58dfc7d0f8e3a508d0072339648dbe3f9b347d5f  core/src/helpe
 c0e65bbf3dc605f63169e995bd8c3407c5d99da7729d8eb6a454b52307d53db0  core/src/jobs.rs
 ea1398e285042510e9e49b191a24bcec170c1c20f9c350267f4eed4985083823  core/src/lib.rs
 e9a64539077d2ef2057450a0d6d8d71efe7c27fbfd153e2693cf4414936d7a5b  core/src/ops.rs
-a31d0d23aa8ecd8e9979d49724c8911f5d793e716f20bc58378f6ca677b7bae2  core/src/permissions.rs
+db0fb1146f2a2a1acfdb42f4ab6f5018eca007de186732ab21c90f38a7f5352e  core/src/permissions.rs
 c6b4e1645552cb5234814714f23bef680aa8d0a39d69e0a696142e7cbdb9fa42  core/src/server_tasks.rs
 90802b724bf9e66e321d0ed01513cc885ac419f3a1dbc654fab697151b86610c  core/src/servers.rs
 967ff334a5b7f1e12d17473b08ac0185b1b1e3c457f462efd43174342cd0e0cc  core/src/servers/settings.rs

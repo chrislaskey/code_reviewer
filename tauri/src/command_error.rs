@@ -20,6 +20,7 @@ use app_core::app::last_visited_page::LastVisitedPageError;
 use app_core::app::local_users::LocalUserError;
 use app_core::app::memberships::MembershipError;
 use app_core::app::posts::PostError;
+use app_core::app::posts_communities::PostCommunityError;
 use app_core::app::users::UserError;
 use app_core::helpers::field_errors::FieldErrors;
 use app_core::sync::SyncError;
@@ -91,6 +92,7 @@ from_message!(
     MembershipError,
     OnlineError,
     PendingChangeError,
+    PostCommunityError,
     PostError,
     PreferenceError,
     SyncError,

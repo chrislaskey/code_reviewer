@@ -223,11 +223,13 @@ examples = [
     "core_elixir/**",
 
     "axum/src/app/posts.rs",
+    "axum/src/app/posts_communities.rs",
     "axum/src/app/comments.rs",
     "axum/src/app/files.rs",
     "axum/src/app/files/**",
 
     "tauri/src/app/posts.rs",
+    "tauri/src/app/posts_communities.rs",
     "tauri/src/app/comments.rs",
     "tauri/src/app/files.rs",
     "tauri/src/app/files/**",

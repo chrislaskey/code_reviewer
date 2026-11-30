@@ -12,3 +12,4 @@ pub mod last_visited_page;
 pub mod local_users;
 pub mod memberships;
 pub mod posts;
+pub mod posts_communities;
