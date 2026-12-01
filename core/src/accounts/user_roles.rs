@@ -215,6 +215,10 @@ impl SyncedTable for Synced {
         None
     }
 
+    fn own_user_column(&self) -> Option<&'static str> {
+        Some("user_id")
+    }
+
     async fn apply_server_row(
         &self,
         tx: &mut Transaction,

@@ -83,12 +83,19 @@ skips its version, as it skips every version of rows it does not hold.
 **A reader on the server reads the log**, a `ServerTask`: the entries
 after the last it read, about every half second. For each:
 
-- A row of an `own` table: a `sync` update to the user its owner column
-  names.
-- A row a personal feed kind reads: the kind says whom it is for, the
-  maker of the post or file, never the person who acted and never for a
-  deleted row. A `notification` update to them.
+- A row of an `own` table: a `sync` update to the user its column
+  names, `SyncedTable::own_user_column`. That is the owner's column by
+  default. Roles and grants, which their user does not own, name
+  `user_id` themselves. A test fails for an `own` table that names none.
+- A row a personal feed kind reads, `PersonalFeedKind::table`: the kind
+  says whom it is for, `users_of_row`: the maker of the post or file,
+  never the person who acted and never for a deleted row. A
+  `notification` update to them.
 - Anything else: nothing.
+
+It reads in a read-only transaction, so on SQLite it never waits for
+the write lock. A change whose updates fail to read is logged and passed
+over.
 
 The reader starts from the newest entry when the server starts. It
 reads only what committed, so a write rolled back sends nothing. Each
@@ -180,6 +187,11 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
 3. **The reader**: `sync` updates for `own` tables, and `notification`
    updates through `PersonalFeedKind`. Tests: a reaction on Bob's post
    tells Bob and not Alice; a person's own reaction tells nobody.
+   **Done, 2026-12-01**: `updates::ChangesReader`, started by
+   `axum/src/server_tasks.rs` unless a remote backend owns the database.
+   `SyncedTable::own_user_column` names an `own` table's user, the
+   owner's column by default, and `PersonalFeedKind` adds `table` and
+   `users_of_row`.
 4. **The web**: the `EventSource` behind `onSynced`.
 5. **The app**: the parser and the task that syncs on an update.
 6. **The Elixir backend**: 501, named in `backend-protocol.md`; the

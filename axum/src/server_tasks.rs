@@ -1,5 +1,6 @@
-//! The app's server tasks, see `app_core::server_tasks`: each started
-//! when the server starts, and started again `RESTART_AFTER` after it
+//! The server tasks, see `app_core::server_tasks`: the template's reader
+//! of the change log, which sends the updates, and the app's, each
+//! started when the server starts, and started again `RESTART_AFTER` after it
 //! fails, so a watcher that hit an error keeps watching. A task that
 //! returns `Ok` is done. They stop when the server does. Each shares the
 //! routes' `ServerState`.
@@ -10,12 +11,19 @@ use std::time::Duration;
 use app_core::app::server_state::ServerState;
 use app_core::deployment::Deployment;
 use app_core::server_tasks::ServerTask;
+use app_core::updates::{ChangesReader, Updates};
 
 /// How long after a task fails it is started again.
 const RESTART_AFTER: Duration = Duration::from_secs(10);
 
-/// Starts every task the app lists.
-pub fn spawn(deployment: Deployment, state: Arc<ServerState>) {
+/// Starts the reader of the change log, which sends to `updates`, and
+/// every task the app lists.
+pub fn spawn(deployment: Deployment, state: Arc<ServerState>, updates: Updates) {
+    let reader = ChangesReader { updates };
+    let (reader_deployment, reader_state) = (deployment.clone(), Arc::clone(&state));
+    tokio::spawn(async move {
+        run_restarting(&reader, &reader_deployment, &reader_state, RESTART_AFTER).await
+    });
     for task in app_core::app::server_tasks::list() {
         let deployment = deployment.clone();
         let state = Arc::clone(&state);

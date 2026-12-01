@@ -87,7 +87,9 @@ sessions and must notice an agent finishing within seconds. A job runs
 at most every `TICK`, fifteen minutes, so a watcher is a task instead:
 a `ServerTask` (`core/src/server_tasks.rs`), listed by the app in
 `core/src/app/server_tasks.rs`, a seam like `app/jobs.rs`, and empty in
-the template.
+the template. The template's own task, the reader of the change log
+that sends the updates (`updates::ChangesReader`, see `updates.md`), is
+started beside them, not listed there.
 
 - **Started with the server**, by `axum/src/server_tasks.rs`, beside the
   jobs' loop; not for a command on the server's command line.

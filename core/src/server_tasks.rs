@@ -1,8 +1,9 @@
 //! Tasks the web server runs for as long as it is up, beside the
 //! recurring jobs: a watcher that must notice a change within seconds,
 //! where a job runs at most every few minutes, see `docs/design/jobs.md`.
-//! Each is a `ServerTask`; the template has none of its own, and an
-//! app's are listed in `app::server_tasks`. The server starts each when
+//! Each is a `ServerTask`; the template's own is the reader of the
+//! change log, `updates::ChangesReader`, and an app's are listed in
+//! `app::server_tasks`. The server starts each when
 //! it starts, not for a command on its command line, starts one that
 //! failed again after a pause, and stops them all when it stops. A task
 //! shares the app's `ServerState` with the routes.

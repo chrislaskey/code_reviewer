@@ -860,6 +860,25 @@ impl FeedKind for PersonalFeed {
 
 #[async_trait]
 impl PersonalFeedKind for PersonalFeed {
+    fn table(&self) -> &'static str {
+        TABLE
+    }
+
+    async fn users_of_row(&self, tx: &mut Transaction, id: Uuid) -> Result<Vec<Uuid>, TableError> {
+        let Some(reaction) = app_files_reactions::replication::get(tx, id).await? else {
+            return Ok(Vec::new());
+        };
+        if reaction.deleted_at.is_some() {
+            return Ok(Vec::new());
+        }
+        let files = app_files::list_live_by_ids(tx, &[reaction.file_id]).await?;
+        Ok(files
+            .into_iter()
+            .map(|file| file.created_by_id)
+            .filter(|maker| *maker != reaction.user_id)
+            .collect())
+    }
+
     async fn list_of_user_before(
         &self,
         tx: &mut Transaction,

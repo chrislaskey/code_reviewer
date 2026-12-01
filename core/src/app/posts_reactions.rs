@@ -858,6 +858,25 @@ impl FeedKind for PersonalFeed {
 
 #[async_trait]
 impl PersonalFeedKind for PersonalFeed {
+    fn table(&self) -> &'static str {
+        TABLE
+    }
+
+    async fn users_of_row(&self, tx: &mut Transaction, id: Uuid) -> Result<Vec<Uuid>, TableError> {
+        let Some(reaction) = app_posts_reactions::replication::get(tx, id).await? else {
+            return Ok(Vec::new());
+        };
+        if reaction.deleted_at.is_some() {
+            return Ok(Vec::new());
+        }
+        let posts = app_posts::list_live_by_ids(tx, &[reaction.post_id]).await?;
+        Ok(posts
+            .into_iter()
+            .map(|post| post.user_id)
+            .filter(|maker| *maker != reaction.user_id)
+            .collect())
+    }
+
     async fn list_of_user_before(
         &self,
         tx: &mut Transaction,
@@ -1443,6 +1462,51 @@ mod community_feed_tests {
                     .rows
                     .is_empty()
             );
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn posts_reactions_tell_the_posts_maker_and_nobody_for_their_own() {
+        use crate::data::app_feeds_viewed::Feed;
+        use crate::updates::{self, Update, Updates};
+
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, _) = user_with_token(&server, "bob@example.com").await;
+            let community_id = community_of(&server, &alice, &bob).await;
+            let post = posts::create(&server, &bob, "Roses", &[community_id])
+                .await
+                .expect("a post");
+            let sent = Updates::default();
+            let mut alices = sent.open(alice.id);
+            let mut bobs = sent.open(bob.id);
+            let after = updates::head(&server).await.expect("the head");
+
+            let given = ReactionNew::Emoji("👍".to_string());
+            posts_reactions::create(&server, &alice, post.id, community_id, &given)
+                .await
+                .expect("a reaction");
+            let read = updates::read_after(&server, &sent, after)
+                .await
+                .expect("read");
+            assert_eq!(
+                updates::tests::taken(&mut bobs),
+                [Update::Notification {
+                    feed: Feed::Personal
+                }]
+            );
+            assert!(updates::tests::taken(&mut alices).is_empty());
+
+            posts_reactions::create(&server, &bob, post.id, community_id, &given)
+                .await
+                .expect("his own reaction");
+            updates::read_after(&server, &sent, read)
+                .await
+                .expect("read");
+            assert!(updates::tests::taken(&mut bobs).is_empty(), "his own");
+            assert!(updates::tests::taken(&mut alices).is_empty());
         })
         .await;
     }

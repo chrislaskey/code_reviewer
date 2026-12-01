@@ -15,7 +15,7 @@ use crate::data::app_users_communities::Membership;
 use crate::database::Transaction;
 use crate::deployment::Role;
 use crate::sync::bytes::SyncedBytes;
-use crate::sync::event_table::EventTable;
+use crate::sync::event_table::{EventTable, Mode, Owner};
 use crate::sync::{TableRow, VersionRange};
 
 /// The error of a table's own module, as the machinery passes it on.
@@ -48,6 +48,17 @@ pub trait SyncedTable: EventTable {
     /// The column naming the user who made a row, which a local user's
     /// move gives to the account; none when the row has no maker.
     fn maker_column(&self) -> Option<&'static str>;
+
+    /// The column naming the user whose devices hold a row, for a table
+    /// in `own` mode, whom the updates tell of its changes, see
+    /// `docs/design/updates.md`; none for any other table. The owner's
+    /// column by default; a table its user does not own names it here.
+    fn own_user_column(&self) -> Option<&'static str> {
+        match (self.mode(), self.owner()) {
+            (Mode::Own, Owner::User { column }) => Some(column),
+            _ => None,
+        }
+    }
 
     /// Foreign keys from this table to other synced rows, as (column, table).
     /// Resync and purge keep parents until their dependent rows can go.

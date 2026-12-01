@@ -1,15 +1,11 @@
 //! The `app_sync_changes` table on PostgreSQL, the counterpart of `sqlite`.
 
 use chrono::{DateTime, Utc};
-#[cfg(test)]
-use sqlx::FromRow;
-use sqlx::PgConnection;
+use sqlx::{FromRow, PgConnection};
 use uuid::Uuid;
 
-#[cfg(test)]
 use super::Change;
 
-#[cfg(test)]
 #[derive(FromRow)]
 struct ChangeRow {
     global_sync_version: i64,
@@ -37,7 +33,6 @@ pub async fn insert(
     Ok(())
 }
 
-#[cfg(test)]
 pub async fn list_after(
     connection: &mut PgConnection,
     after: i64,
@@ -59,6 +54,24 @@ pub async fn list_after(
             row_id: row.row_id,
         })
         .collect())
+}
+
+pub async fn user_of_row(
+    connection: &mut PgConnection,
+    table: &str,
+    column: &str,
+    row_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    let (name, column) = (
+        crate::database::identifier(table)?,
+        crate::database::identifier(column)?,
+    );
+    sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "SELECT {column} FROM {name} WHERE id = $1"
+    )))
+    .bind(row_id)
+    .fetch_optional(connection)
+    .await
 }
 
 pub async fn first_written_at_or_after(

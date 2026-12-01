@@ -826,6 +826,34 @@ pub static PERSONAL_FEED_KINDS: [&dyn PersonalFeedKind; 2] = [
 
 #[async_trait]
 impl PersonalFeedKind for CommunityFeed {
+    fn table(&self) -> &'static str {
+        TABLE
+    }
+
+    /// The other live members of a live note's community, for the note
+    /// of this kind.
+    async fn users_of_row(&self, tx: &mut Transaction, id: Uuid) -> Result<Vec<Uuid>, TableError> {
+        let Some(note) = query!(tx, get(id))? else {
+            return Ok(Vec::new());
+        };
+        let (None, Some(community_id)) = (note.deleted_at, note.community_id) else {
+            return Ok(Vec::new());
+        };
+        if note.body.starts_with("online:") != self.online {
+            return Ok(Vec::new());
+        }
+        let members = crate::data::app_users_communities::list(
+            tx,
+            crate::data::app_users_communities::Filter::Community(community_id),
+        )
+        .await?;
+        Ok(members
+            .into_iter()
+            .map(|membership| membership.user_id)
+            .filter(|member| *member != note.user_id)
+            .collect())
+    }
+
     async fn list_of_user_before(
         &self,
         tx: &mut Transaction,

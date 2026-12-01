@@ -111,9 +111,14 @@ async fn main() -> Result<(), String> {
     });
     jobs::spawn(deployment.clone());
     let server_state = std::sync::Arc::default();
-    // The app's tasks work on its database, which a remote backend owns
+    let updates = Updates::default();
+    // The tasks work on the database, which a remote backend owns
     if !deployment.has_remote_backend() {
-        server_tasks::spawn(deployment.clone(), std::sync::Arc::clone(&server_state));
+        server_tasks::spawn(
+            deployment.clone(),
+            std::sync::Arc::clone(&server_state),
+            updates.clone(),
+        );
     }
     let server_settings = config::server_settings()?;
     let state = AppState {
@@ -128,7 +133,7 @@ async fn main() -> Result<(), String> {
         server_description: config::server_description(&server_settings)?,
         server_settings: std::sync::Arc::new(SettingsDocument::of(server_settings)),
         listed_servers: std::sync::Arc::new(config::listed_servers()?),
-        updates: Updates::default(),
+        updates,
         server_state,
     };
 

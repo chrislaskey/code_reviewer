@@ -1,17 +1,12 @@
 //! The `app_sync_changes` table on SQLite.
 
 use chrono::{DateTime, Utc};
-#[cfg(test)]
-use sqlx::FromRow;
-use sqlx::SqliteConnection;
+use sqlx::{FromRow, SqliteConnection};
 use uuid::Uuid;
-#[cfg(test)]
 use uuid::fmt::Hyphenated;
 
-#[cfg(test)]
 use super::Change;
 
-#[cfg(test)]
 #[derive(FromRow)]
 struct ChangeRow {
     global_sync_version: i64,
@@ -39,7 +34,6 @@ pub async fn insert(
     Ok(())
 }
 
-#[cfg(test)]
 pub async fn list_after(
     connection: &mut SqliteConnection,
     after: i64,
@@ -61,6 +55,25 @@ pub async fn list_after(
             row_id: row.row_id.into_uuid(),
         })
         .collect())
+}
+
+pub async fn user_of_row(
+    connection: &mut SqliteConnection,
+    table: &str,
+    column: &str,
+    row_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    let (name, column) = (
+        crate::database::identifier(table)?,
+        crate::database::identifier(column)?,
+    );
+    let user_id: Option<Hyphenated> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "SELECT {column} FROM {name} WHERE id = $1"
+    )))
+    .bind(row_id.hyphenated())
+    .fetch_optional(connection)
+    .await?;
+    Ok(user_id.map(Hyphenated::into_uuid))
 }
 
 pub async fn first_written_at_or_after(

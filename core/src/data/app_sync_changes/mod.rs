@@ -57,7 +57,6 @@ pub(crate) async fn stamp(
 }
 
 /// A change to a server row, as the log keeps it.
-#[cfg(test)]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Change {
     pub global_sync_version: i64,
@@ -66,13 +65,24 @@ pub(crate) struct Change {
 }
 
 /// The changes after the version, oldest first, at most `limit`.
-#[cfg(test)]
 pub(crate) async fn list_after(
     tx: &mut Transaction,
     after: i64,
     limit: i64,
 ) -> Result<Vec<Change>, sqlx::Error> {
     query!(tx, list_after(after, limit))
+}
+
+/// The user a changed row's column names, whatever its table: the row
+/// may be deleted, and none when it is gone. For the updates, which read
+/// the column a table names, `SyncedTable::own_user_column`.
+pub(crate) async fn user_of_row(
+    tx: &mut Transaction,
+    table: &str,
+    column: &str,
+    row_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    query!(tx, user_of_row(table, column, row_id))
 }
 
 /// Explicit maintenance operations.
