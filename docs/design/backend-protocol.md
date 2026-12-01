@@ -653,10 +653,22 @@ Answered `not_implemented`, Axum logs it once and sends nothing: the
 streams stay open and silent, and the clients read on their own
 schedule.
 
-The push log and the email digest of `notifications.md` are not in the
-protocol: they are the backend's own jobs, as its purge is. The
-preference `notifications_email` is served with the others, by
-`accounts/preferences/*`.
+### Notifications
+
+See `notifications.md`. The push log and the email digest are not in
+the protocol: they are the backend's own jobs, as its purge is. The
+preferences `notifications_email` and `notifications_push` are served
+with the others, by `accounts/preferences/*`. Not in the sample yet,
+which answers these two `501 not_implemented`, and pushes and digests
+nothing:
+
+**`accounts/push_tokens/update`**. `{"actor_id", "sign_in_token",
+"platform", "environment", "token"} → {}`: keeps the phone's token
+under the app's sign-in, as `accounts::push_tokens::update` does.
+
+**`accounts/unsubscribes/create`**. `{"token"} → {}`: turns off the
+email digest of the person the token was made for, as
+`accounts::unsubscribes::create` does. An unknown token is `not_found`.
 
 ## Conformance
 

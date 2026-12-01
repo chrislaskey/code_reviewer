@@ -5,8 +5,9 @@
      only on this device; they and a trial user have no picture, which
      needs an account on the server. Their language, when the pages are in
      more than one: a preference, synced, which reloads the page in it.
-     How often an account is emailed what it missed, see
-     docs/design/notifications.md: a preference too. -->
+     How often an account is emailed what it missed, and whether its
+     phones are pushed what is for it, see docs/design/notifications.md:
+     preferences too. -->
 <script>
   import { t } from "ttag";
   import {
@@ -49,8 +50,8 @@
   let progress = $state(null);
   let localeError = $state("");
   let localeBusy = $state(false);
-  let emailError = $state("");
-  let emailBusy = $state(false);
+  let notificationsError = $state("");
+  let notificationsBusy = $state(false);
 
   const profile = loaded(async () => {
     await currentUserLoad();
@@ -77,17 +78,20 @@
     }
   }
 
-  /** @param {Event & {currentTarget: HTMLSelectElement}} event */
-  async function chooseEmail(event) {
-    emailBusy = true;
-    emailError = "";
+  /**
+   * @param {"notifications_email" | "notifications_push"} key
+   * @param {Event & {currentTarget: HTMLSelectElement}} event
+   */
+  async function chooseNotifications(key, event) {
+    notificationsBusy = true;
+    notificationsError = "";
     try {
-      await accountsPreferencesUpdate("notifications_email", event.currentTarget.value);
+      await accountsPreferencesUpdate(key, event.currentTarget.value);
       await currentUserReload();
     } catch (problem) {
-      emailError = errorMessageOf(problem);
+      notificationsError = errorMessageOf(problem);
     } finally {
-      emailBusy = false;
+      notificationsBusy = false;
     }
   }
 
@@ -180,14 +184,24 @@
       <Label text={t`Email me what I missed`}>
         <Select
           value={currentUser.value.preferences?.notifications_email ?? "daily"}
-          onchange={chooseEmail}
-          disabled={emailBusy}
+          onchange={(event) => chooseNotifications("notifications_email", event)}
+          disabled={notificationsBusy}
         >
           <option value="daily">{t`At most once a day`}</option>
           <option value="off">{t`Never`}</option>
         </Select>
       </Label>
-      <ErrorMessage message={emailError} />
+      <Label text={t`Notify my phones`}>
+        <Select
+          value={currentUser.value.preferences?.notifications_push ?? "on"}
+          onchange={(event) => chooseNotifications("notifications_push", event)}
+          disabled={notificationsBusy}
+        >
+          <option value="on">{t`When something is for me`}</option>
+          <option value="off">{t`Never`}</option>
+        </Select>
+      </Label>
+      <ErrorMessage message={notificationsError} />
       <form onsubmit={save} class="flex flex-col gap-3">
         <Label text={t`Picture`}>
           <FileInput

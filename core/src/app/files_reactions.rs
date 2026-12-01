@@ -36,6 +36,7 @@ use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
 use crate::helpers::search::Before;
+use crate::helpers::translations::t;
 use crate::notifications::{NotificationKind, Notified};
 use crate::permissions::{self, Access, PermittedIds};
 use crate::sync::TableRow;
@@ -864,6 +865,10 @@ impl FeedKind for PersonalFeed {
 impl NotificationKind for PersonalFeed {
     fn name(&self) -> &'static str {
         "file_reaction"
+    }
+
+    fn push_text(&self, locale: &str, actor_name: &str) -> String {
+        t!(locale, "{name} reacted to your file", name = actor_name)
     }
 
     fn table(&self) -> &'static str {

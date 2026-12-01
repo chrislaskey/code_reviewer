@@ -1573,3 +1573,40 @@ async fn accounts_unsubscribes_create_needs_no_sign_in_and_takes_a_mail_clients_
         "no sign-in asked for; the token is unknown"
     );
 }
+
+#[tokio::test]
+async fn accounts_push_token_update_takes_the_apps_sign_in_alone() {
+    let router = test_router().await;
+    let alice = app_core::app::users::get_by_token(&router.deployment, &router.token)
+        .await
+        .expect("alice");
+    let mut tx = router.deployment.begin().await.expect("begin");
+    let apps_sign_in = app_core::data::accounts_tokens::create(
+        &mut tx,
+        alice.id,
+        app_core::data::accounts_tokens::Context::Api,
+    )
+    .await
+    .expect("the app's token");
+    tx.commit().await.expect("commit");
+    let phone = json!({ "platform": "apple", "environment": "sandbox", "token": "abc123" });
+    let path = "/api/accounts/current/push-token";
+
+    let (status, _) = send_as(
+        &router.router,
+        Some(&apps_sign_in),
+        Method::PUT,
+        path,
+        Some(phone.clone()),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, _) = send(&router, Method::PUT, path, Some(phone.clone())).await;
+    assert_eq!(
+        status,
+        StatusCode::FORBIDDEN,
+        "a browser's sign-in has no phone"
+    );
+    let (status, _) = send_as(&router.router, None, Method::PUT, path, Some(phone)).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}

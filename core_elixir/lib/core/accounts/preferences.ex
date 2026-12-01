@@ -1,12 +1,12 @@
 defmodule Core.Accounts.Preferences do
   @moduledoc """
   What a person chooses for themselves, as `accounts::preferences` in
-  the Rust core: the language and the theme the pages are shown in, and
-  how often the person is emailed what they missed, one row per user and
-  key. Each write is an event, and the last one the
-  server applies wins: a preference has no conflicts. The languages and
-  themes a person may choose are the Rust core's lists, read from its
-  source when this module compiles.
+  the Rust core: the language and the theme the pages are shown in, how
+  often the person is emailed what they missed, and whether their phones
+  are pushed what is for them, one row per user and key. Each write is
+  an event, and the last one the server applies wins: a preference has
+  no conflicts. The values a person may choose are the Rust core's
+  lists, read from its source when this module compiles.
   """
   alias Core.Data.{AccountsPreferences, AppEvents, AppSyncVersions}
   alias Core.Helpers.{Ids, RustConstants, Time}
@@ -22,6 +22,7 @@ defmodule Core.Accounts.Preferences do
   @locales RustConstants.strings!(@locales_file, "SUPPORTED")
   @themes RustConstants.strings!(@themes_file, "SUPPORTED")
   @notifications_email RustConstants.strings!(@preferences_file, "NOTIFICATIONS_EMAIL_VALUES")
+  @notifications_push RustConstants.strings!(@preferences_file, "NOTIFICATIONS_PUSH_VALUES")
   @default_locale hd(@locales)
 
   @create_fields ~w(user_id key value)
@@ -37,7 +38,8 @@ defmodule Core.Accounts.Preferences do
     %{
       "locale" => chosen["locale"],
       "theme" => chosen["theme"],
-      "notifications_email" => chosen["notifications_email"]
+      "notifications_email" => chosen["notifications_email"],
+      "notifications_push" => chosen["notifications_push"]
     }
   end
 
@@ -204,7 +206,7 @@ defmodule Core.Accounts.Preferences do
   defp server_row(row), do: Answers.table_row(AccountsPreferences.table(), AccountsPreferences.to_wire(row))
 
   # The reason a value is not one the key takes, as `PreferenceInvalid` prints it, or nil
-  defp invalid(key, value) when key in ["locale", "theme", "notifications_email"] do
+  defp invalid(key, value) when key in ["locale", "theme", "notifications_email", "notifications_push"] do
     if valid?(key, value), do: nil, else: "invalid: not a value for #{key}: #{Jason.encode!(value)}"
   end
 
@@ -214,5 +216,6 @@ defmodule Core.Accounts.Preferences do
   defp valid?("locale", locale), do: locale in @locales
   defp valid?("theme", theme), do: theme in @themes
   defp valid?("notifications_email", chosen), do: chosen in @notifications_email
+  defp valid?("notifications_push", chosen), do: chosen in @notifications_push
   defp valid?(_key, _value), do: false
 end

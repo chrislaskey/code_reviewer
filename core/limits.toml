@@ -28,13 +28,16 @@ window_minutes = 1440
 max = 20
 window_minutes = 1440
 
-# Notifications, counted from the log every email is written to before
-# it is sent, app_notifications, see core/src/notifications.rs. Each
-# counts those sent of its `kinds`, every kind when it lists none: per
-# `recipient`, per `actor`, the person who caused them, or for the whole
-# `server`. Past its max, `when_reached` says what happens: `refuse`
-# refuses the notification and the action that sent it; `suppress` lets
-# the action go on and does not send the email.
+# Notifications, counted from the log every email and push is written to
+# before it is sent, app_notifications, see core/src/notifications.rs.
+# Each counts those sent on its `channel`, `email` when it names none, or
+# `push`, of its `kinds`, every kind when it lists none: per `recipient`,
+# per `actor`, the person who caused them, or for the whole `server`.
+# Past its max, `when_reached` says what happens: `refuse` refuses the
+# notification and the action that sent it; `suppress` lets the action
+# go on and does not send it. A push is never refused, only suppressed:
+# what it would have said waits for the email digest, see
+# docs/design/notifications.md.
 
 # The codes a person asks for with an address, and the answer that no
 # account has it.
@@ -73,3 +76,23 @@ per = "server"
 max = 10000
 window_minutes = 1440
 when_reached = "refuse"
+
+# Pushes of reactions: the first of the day to a person, the rest wait
+# for the digest.
+[[notifications]]
+name = "reaction_pushes_per_person"
+channel = "push"
+kinds = ["post_reaction", "file_reaction"]
+per = "recipient"
+max = 1
+window_minutes = 1440
+when_reached = "suppress"
+
+# Every push to one person, so no kind floods a phone.
+[[notifications]]
+name = "pushes_per_person"
+channel = "push"
+per = "recipient"
+max = 50
+window_minutes = 1440
+when_reached = "suppress"

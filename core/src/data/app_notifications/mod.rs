@@ -18,6 +18,9 @@ pub const OUTCOME_SUPPRESSED: &str = "suppressed";
 /// Not sent, and no limit's doing: a push to a person in the app, or with
 /// no phone to push to, see `notifications::changes_logger`.
 pub const OUTCOME_SKIPPED: &str = "skipped";
+/// Sent, and refused by the service it went through, such as a push no
+/// phone took.
+pub const OUTCOME_FAILED: &str = "failed";
 
 /// One notification the server sent, or held back.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -33,7 +36,8 @@ pub struct Notification {
     pub actor_id: Option<Uuid>,
     /// What it is about, such as the community of an invite.
     pub subject_id: Option<Uuid>,
-    /// `OUTCOME_SENT`, `OUTCOME_SUPPRESSED` or `OUTCOME_SKIPPED`.
+    /// `OUTCOME_SENT`, `OUTCOME_SUPPRESSED`, `OUTCOME_SKIPPED` or
+    /// `OUTCOME_FAILED`.
     pub outcome: String,
     pub inserted_at: DateTime<Utc>,
 }
@@ -60,16 +64,17 @@ macro_rules! query {
     };
 }
 
-/// How many notifications of the kinds were sent since the time, to the
-/// recipient, by the actor or by the server; of every kind when `kinds`
-/// is empty. Those suppressed are not counted.
+/// How many notifications of the channel and the kinds were sent since
+/// the time, to the recipient, by the actor or by the server; of every
+/// kind when `kinds` is empty. Those suppressed are not counted.
 pub async fn count_sent_since(
     tx: &mut Transaction,
     counted: Counted<'_>,
+    channel: &str,
     kinds: &[String],
     since: DateTime<Utc>,
 ) -> Result<i64, sqlx::Error> {
-    query!(tx, count_sent_since(counted, kinds, since))
+    query!(tx, count_sent_since(counted, channel, kinds, since))
 }
 
 /// Which notifications a list holds.
@@ -110,6 +115,16 @@ pub(crate) async fn get_latest_to_recipient_of_kind(
     kind: &str,
 ) -> Result<Option<Notification>, sqlx::Error> {
     query!(tx, get_latest_to_recipient_of_kind(recipient, kind))
+}
+
+/// Sets the row's outcome, as when the service it was sent through
+/// refused it.
+pub(crate) async fn update_outcome(
+    tx: &mut Transaction,
+    id: Uuid,
+    outcome: &str,
+) -> Result<(), sqlx::Error> {
+    query!(tx, update_outcome(id, outcome))
 }
 
 /// Inserts a new row.

@@ -98,6 +98,10 @@ async fn main() -> Result<(), String> {
         Some(app_store) => deployment.with_app_store(app_store),
         None => deployment,
     };
+    let deployment = match config::push::open()? {
+        Some(push) => deployment.with_push(push),
+        None => deployment,
+    };
     let arguments: Vec<String> = env::args().skip(1).collect();
     if !arguments.is_empty() {
         if deployment.has_remote_backend() {

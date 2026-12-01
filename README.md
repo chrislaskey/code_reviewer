@@ -147,7 +147,11 @@ lowercased, and a sign-up with an email that has an account is answered
 as a new one, its owner emailed instead. Where the email goes is
 `MAILER`: unset or `log`, the server logs it in full, which is how a dev
 reads the code; `resend`, it goes through [Resend](https://resend.com)
-with `RESEND_API_KEY` and `MAIL_FROM` (`axum/src/config/mailer.rs`). The
+with `RESEND_API_KEY` and `MAIL_FROM` (`axum/src/config/mailer.rs`).
+Pushes to iPhones go through Apple with `APPLE_PUSH_KEY`,
+`APPLE_PUSH_KEY_ID`, `APPLE_PUSH_TEAM_ID` and `APPLE_PUSH_TOPIC`
+(`axum/src/config/push.rs`); with none set the server pushes nothing,
+see `docs/design/notifications.md`. The
 server resolves the user of every other request from its token,
 `axum/src/user_auth.rs`: the apps send it as `Authorization: Bearer`,
 and a browser sends the cookie the code set (`HttpOnly`,

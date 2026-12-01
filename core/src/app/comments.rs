@@ -31,6 +31,7 @@ use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
 use crate::helpers::search::Before;
+use crate::helpers::translations::t;
 use crate::notifications::{NotificationKind, Notified};
 use crate::permissions::{self, Access, Listed, PermittedIds, Shown};
 use crate::sync::event_table::{EventTable, Mode, Owner};
@@ -733,6 +734,10 @@ impl FeedKind for PersonalFeed {
 impl NotificationKind for PersonalFeed {
     fn name(&self) -> &'static str {
         "comment"
+    }
+
+    fn push_text(&self, locale: &str, actor_name: &str) -> String {
+        t!(locale, "{name} commented on your post", name = actor_name)
     }
 
     fn table(&self) -> &'static str {

@@ -33,6 +33,7 @@ use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
 use crate::helpers::search::Before;
+use crate::helpers::translations::t;
 use crate::notifications::{NotificationKind, Notified};
 use crate::permissions::{self, Access, PermittedIds};
 use crate::sync::TableRow;
@@ -864,6 +865,10 @@ impl NotificationKind for PersonalFeed {
         "post_reaction"
     }
 
+    fn push_text(&self, locale: &str, actor_name: &str) -> String {
+        t!(locale, "{name} reacted to your post", name = actor_name)
+    }
+
     fn table(&self) -> &'static str {
         TABLE
     }
@@ -1519,6 +1524,57 @@ mod community_feed_tests {
                 .expect("read");
             assert!(updates::tests::taken(&mut bobs).is_empty(), "his own");
             assert!(updates::tests::taken(&mut alices).is_empty());
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn posts_reactions_push_the_first_of_the_day_and_hold_the_rest_for_the_digest() {
+        use crate::accounts::push_tokens::{self, PushTokenNew};
+        use crate::notifications::changes_logger;
+        use crate::services::push::PushSender;
+        use crate::updates::Updates;
+
+        with_each_database(|database| async move {
+            let sender = PushSender::memory();
+            let server = Deployment::new(database, Role::Server).with_push(sender.clone());
+            let updates = Updates::default();
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, bobs_sign_in) = user_with_token(&server, "bob@example.com").await;
+            let community_id = community_of(&server, &alice, &bob).await;
+            let phone = PushTokenNew {
+                platform: "apple".to_string(),
+                environment: "sandbox".to_string(),
+                token: "bobsphone".to_string(),
+            };
+            push_tokens::update(&server, &bobs_sign_in, &bob, &phone)
+                .await
+                .expect("his phone");
+            let roses = posts::create(&server, &bob, "Roses", &[community_id])
+                .await
+                .expect("a post");
+            let tulips = posts::create(&server, &bob, "Tulips", &[community_id])
+                .await
+                .expect("a post");
+            changes_logger::log_changes(&server, &updates, crate::deployment::now())
+                .await
+                .expect("started");
+
+            for post in [&roses, &tulips] {
+                let given = ReactionNew::Emoji("👍".to_string());
+                posts_reactions::create(&server, &alice, post.id, community_id, &given)
+                    .await
+                    .expect("a reaction");
+            }
+            changes_logger::log_changes(&server, &updates, crate::deployment::now())
+                .await
+                .expect("logged");
+            let sent = sender.sent();
+            assert_eq!(sent.len(), 1, "the first of the day");
+            assert_eq!(
+                sent[0].1.body,
+                format!("{} reacted to your post", alice.name)
+            );
         })
         .await;
     }

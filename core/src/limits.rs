@@ -30,6 +30,9 @@ struct ActionLimit {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct NotificationLimit {
     pub name: String,
+    /// The channel it counts: `email`, the default, or `push`.
+    #[serde(default = "email")]
+    pub channel: String,
     /// The kinds it counts, `mails::INVITE` and the rest; every kind
     /// when empty.
     #[serde(default)]
@@ -62,10 +65,16 @@ pub enum WhenReached {
     Suppress,
 }
 
+/// The channel a limit counts when it names none.
+fn email() -> String {
+    crate::notifications::CHANNEL_EMAIL.to_string()
+}
+
 impl NotificationLimit {
-    /// Whether it counts notifications of the kind.
-    pub fn counts(&self, kind: &str) -> bool {
-        self.kinds.is_empty() || self.kinds.iter().any(|counted| counted == kind)
+    /// Whether it counts notifications of the channel and the kind.
+    pub fn counts(&self, channel: &str, kind: &str) -> bool {
+        self.channel == channel
+            && (self.kinds.is_empty() || self.kinds.iter().any(|counted| counted == kind))
     }
 
     /// The start of the window that ends at `now`.
@@ -174,7 +183,7 @@ mod tests {
     }
 
     #[test]
-    fn limits_a_notification_limit_without_kinds_counts_every_kind() {
+    fn limits_a_notification_limit_without_kinds_counts_every_kind_of_its_channel() {
         let every: NotificationLimit = toml::from_str(
             r#"
             name = "per_server"
@@ -185,11 +194,17 @@ mod tests {
             "#,
         )
         .expect("parses");
-        assert!(every.counts("invite") && every.counts("sign_in_code"));
+        assert!(every.counts("email", "invite") && every.counts("email", "sign_in_code"));
+        assert!(!every.counts("push", "comment"), "emails by default");
         let invites = NotificationLimit {
             kinds: vec!["invite".to_string()],
+            ..every.clone()
+        };
+        assert!(invites.counts("email", "invite") && !invites.counts("email", "sign_in_code"));
+        let pushes = NotificationLimit {
+            channel: "push".to_string(),
             ..every
         };
-        assert!(invites.counts("invite") && !invites.counts("sign_in_code"));
+        assert!(pushes.counts("push", "comment") && !pushes.counts("email", "invite"));
     }
 }

@@ -9,6 +9,7 @@ pub mod app_store;
 pub mod backend;
 pub mod database;
 pub mod mailer;
+pub mod push;
 pub mod storage;
 pub mod stripe;
 

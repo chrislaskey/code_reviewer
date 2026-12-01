@@ -14,8 +14,8 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::data::accounts_preferences::{
-    self, AcceptedPreference, LOCALE, NOTIFICATIONS_EMAIL, Preference, PreferenceInvalid, TABLE,
-    THEME,
+    self, AcceptedPreference, LOCALE, NOTIFICATIONS_EMAIL, NOTIFICATIONS_PUSH, Preference,
+    PreferenceInvalid, TABLE, THEME,
 };
 use crate::data::app_events::{self, Conflicts, Event, EventKind, Fields};
 use crate::data::app_users::User;
@@ -44,6 +44,9 @@ pub struct Preferences {
     /// How often they are emailed what they missed, `daily` or `off`;
     /// none for `daily`.
     pub notifications_email: Option<String>,
+    /// Whether their phones are pushed what is for them, `on` or `off`;
+    /// none for `on`.
+    pub notifications_push: Option<String>,
 }
 
 #[derive(Debug, Error)]
@@ -91,6 +94,7 @@ pub async fn get_in(tx: &mut Transaction, user_id: Uuid) -> Result<Preferences, 
             LOCALE => preferences.locale = value,
             THEME => preferences.theme = value,
             NOTIFICATIONS_EMAIL => preferences.notifications_email = value,
+            NOTIFICATIONS_PUSH => preferences.notifications_push = value,
             _ => {}
         }
     }

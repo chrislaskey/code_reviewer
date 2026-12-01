@@ -15,6 +15,7 @@ pub mod accounts_prices;
 pub mod accounts_products;
 #[cfg(feature = "stripe")]
 pub mod accounts_purchases;
+pub mod accounts_push_tokens;
 #[cfg(feature = "stripe")]
 pub mod accounts_stripe_events;
 #[cfg(feature = "stripe")]

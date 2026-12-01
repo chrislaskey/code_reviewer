@@ -63,6 +63,9 @@ pub struct Deployment {
     /// with, for a job that mails, as the digest of what a person missed;
     /// none on a device.
     pub mailing: Option<Mailing>,
+    /// Where the server's pushes to phones go, on a server with a push
+    /// key; none on a device, see `notifications::changes_logger`.
+    pub push: Option<crate::services::push::PushSender>,
 }
 
 /// What a job needs to send an email with links back to the server.
@@ -91,6 +94,7 @@ impl Deployment {
             remote_backend: None,
             web_server: None,
             mailing: None,
+            push: None,
         }
     }
 
@@ -117,6 +121,13 @@ impl Deployment {
 
     pub fn with_file_store(self, file_store: FileStore) -> Deployment {
         Deployment { file_store, ..self }
+    }
+
+    pub fn with_push(self, push: crate::services::push::PushSender) -> Deployment {
+        Deployment {
+            push: Some(push),
+            ..self
+        }
     }
 
     pub fn with_mailing(self, mailing: Mailing) -> Deployment {

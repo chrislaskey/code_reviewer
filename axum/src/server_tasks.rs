@@ -22,7 +22,9 @@ const RESTART_AFTER: Duration = Duration::from_secs(10);
 /// every task the app lists. The app's work on its database, so none
 /// runs when a remote backend owns it; the reader asks the backend.
 pub fn spawn(deployment: Deployment, state: Arc<ServerState>, updates: Updates) {
-    let reader = ChangesReader { updates };
+    let reader = ChangesReader {
+        updates: updates.clone(),
+    };
     let (reader_deployment, reader_state) = (deployment.clone(), Arc::clone(&state));
     tokio::spawn(async move {
         run_restarting(&reader, &reader_deployment, &reader_state, RESTART_AFTER).await
@@ -30,15 +32,10 @@ pub fn spawn(deployment: Deployment, state: Arc<ServerState>, updates: Updates) 
     if deployment.has_remote_backend() {
         return;
     }
+    let logger = ChangesLogger { updates };
     let (logger_deployment, logger_state) = (deployment.clone(), Arc::clone(&state));
     tokio::spawn(async move {
-        run_restarting(
-            &ChangesLogger,
-            &logger_deployment,
-            &logger_state,
-            RESTART_AFTER,
-        )
-        .await
+        run_restarting(&logger, &logger_deployment, &logger_state, RESTART_AFTER).await
     });
     for task in app_core::app::server_tasks::list() {
         let deployment = deployment.clone();

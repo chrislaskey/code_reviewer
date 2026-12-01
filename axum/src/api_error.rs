@@ -18,6 +18,7 @@ use app_core::accounts::plans::PlanError;
 use app_core::accounts::preferences::PreferenceError;
 use app_core::accounts::products::ProductError;
 use app_core::accounts::purchases::PurchaseError;
+use app_core::accounts::push_tokens::PushTokenError;
 use app_core::accounts::store_transactions::StoreTransactionError;
 use app_core::accounts::stripe_events::StripeEventError;
 use app_core::accounts::subscriptions::SubscriptionError;
@@ -378,6 +379,18 @@ impl From<UserError> for ApiError {
             UserError::ServerOnly | UserError::DeviceSettings(_) | UserError::Database(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<PushTokenError> for ApiError {
+    fn from(error: PushTokenError) -> Self {
+        let status = match error {
+            PushTokenError::Invalid(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            PushTokenError::NotTheApp => StatusCode::FORBIDDEN,
+            PushTokenError::Backend(error) => return ApiError::from_backend(&error),
+            PushTokenError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())
     }

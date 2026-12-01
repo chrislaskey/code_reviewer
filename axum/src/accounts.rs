@@ -31,6 +31,7 @@ pub mod password;
 pub mod preferences;
 pub mod products;
 pub mod purchases;
+pub mod push_tokens;
 pub mod store_transactions;
 pub mod stripe_events;
 pub mod subscriptions;

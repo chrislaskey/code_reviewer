@@ -833,6 +833,11 @@ impl NotificationKind for CommunityFeed {
         self.kind()
     }
 
+    /// Never translated: the test notes are no app's.
+    fn push_text(&self, _locale: &str, actor_name: &str) -> String {
+        format!("{actor_name} wrote a note")
+    }
+
     fn table(&self) -> &'static str {
         TABLE
     }

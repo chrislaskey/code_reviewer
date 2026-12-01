@@ -50,6 +50,10 @@ pub trait NotificationKind: Send + Sync {
         Feed::Personal
     }
 
+    /// What a push says, in the language: who did what, never what the
+    /// row holds, which passes through the push service.
+    fn push_text(&self, locale: &str, actor_name: &str) -> String;
+
     /// Who acted on the row, and whom it is for; none for a deleted row.
     async fn notified_of_row(
         &self,
@@ -251,6 +255,55 @@ pub async fn delete_old(
     Ok(rows)
 }
 
+/// A notification about to be sent, as its limits count it.
+pub(crate) struct Sent<'a> {
+    pub channel: &'a str,
+    pub kind: &'a str,
+    pub recipient: &'a str,
+    pub actor_id: Option<Uuid>,
+}
+
+/// The limits of the channel and kind the notification would go past,
+/// each logged.
+pub(crate) async fn reached_in<'l>(
+    tx: &mut Transaction,
+    limits: &'l [NotificationLimit],
+    sent: &Sent<'_>,
+    now: DateTime<Utc>,
+) -> Result<Vec<&'l NotificationLimit>, sqlx::Error> {
+    let mut reached = Vec::new();
+    for limit in limits
+        .iter()
+        .filter(|limit| limit.counts(sent.channel, sent.kind))
+    {
+        let counted = match (limit.per, sent.actor_id) {
+            (Per::Recipient, _) => Counted::Recipient(sent.recipient),
+            (Per::Actor, Some(actor_id)) => Counted::Actor(actor_id),
+            (Per::Actor, None) => continue,
+            (Per::Server, _) => Counted::Server,
+        };
+        let count = app_notifications::count_sent_since(
+            tx,
+            counted,
+            &limit.channel,
+            &limit.kinds,
+            limit.since(now),
+        )
+        .await?;
+        if count < limit.max {
+            continue;
+        }
+        tracing::warn!(
+            limit = limit.name,
+            kind = sent.kind,
+            actor_id = ?sent.actor_id,
+            "notification limit reached"
+        );
+        reached.push(limit);
+    }
+    Ok(reached)
+}
+
 async fn create_with_limits_in(
     tx: &mut Transaction,
     mail: Mail,
@@ -260,25 +313,13 @@ async fn create_with_limits_in(
     let recipient = mail.to.trim().to_lowercase();
     let now = now();
     let mut suppressed = false;
-    for limit in limits.iter().filter(|limit| limit.counts(mail.kind)) {
-        let counted = match (limit.per, cause.actor_id) {
-            (Per::Recipient, _) => Counted::Recipient(&recipient),
-            (Per::Actor, Some(actor_id)) => Counted::Actor(actor_id),
-            (Per::Actor, None) => continue,
-            (Per::Server, _) => Counted::Server,
-        };
-        let count =
-            app_notifications::count_sent_since(tx, counted, &limit.kinds, limit.since(now))
-                .await?;
-        if count < limit.max {
-            continue;
-        }
-        tracing::warn!(
-            limit = limit.name,
-            kind = mail.kind,
-            actor_id = ?cause.actor_id,
-            "notification limit reached"
-        );
+    let sent = Sent {
+        channel: CHANNEL_EMAIL,
+        kind: mail.kind,
+        recipient: &recipient,
+        actor_id: cause.actor_id,
+    };
+    for limit in reached_in(tx, limits, &sent, now).await? {
         match limit.when_reached {
             WhenReached::Refuse => {
                 return Err(LimitReached {
@@ -318,6 +359,7 @@ mod tests {
     fn limit(name: &str, kinds: &[&str], per: Per, when_reached: WhenReached) -> NotificationLimit {
         NotificationLimit {
             name: name.to_string(),
+            channel: CHANNEL_EMAIL.to_string(),
             kinds: kinds.iter().map(|kind| kind.to_string()).collect(),
             per,
             max: 2,

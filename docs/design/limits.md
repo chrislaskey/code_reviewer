@@ -24,7 +24,9 @@ never everyday use.
 - **Notification limits**, in `core/src/notifications.rs`: how many
   emails went to an address, were caused by a person, or left the
   server, counted from a log every email is written to before it is
-  sent.
+  sent. Since `notifications.md`, a limit has a `channel`, `email` by
+  default, or `push`: pushes are logged there too, and a push limit
+  suppresses, never refuses, so what it held waits for the digest.
 
 The two in core hold across restarts and servers. They also leave a
 record of who did what, for staff to look at.

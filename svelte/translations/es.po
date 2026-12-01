@@ -67,15 +67,15 @@ msgstr "abrir"
 msgid "Copying…"
 msgstr "Copiando…"
 
-#: src/lib/layouts/AccountMenu.svelte:67 src/profile/ProfileEditPage.svelte:128
+#: src/lib/layouts/AccountMenu.svelte:67 src/profile/ProfileEditPage.svelte:131
 msgid "Profile"
 msgstr "Perfil"
 
-#: src/profile/ProfileEditPage.svelte:129
+#: src/profile/ProfileEditPage.svelte:132
 msgid "This account is only on this device."
 msgstr "Esta cuenta solo está en este dispositivo."
 
-#: src/profile/ProfileEditPage.svelte:130
+#: src/profile/ProfileEditPage.svelte:133
 msgid ""
 "Nothing is backed up: if the device is lost or reset, or the app is removed, "
 "what you made is gone. Sign up or log in to keep it safe and use it on your "
@@ -86,45 +86,54 @@ msgstr ""
 "guardarlo y usarlo en tus otros dispositivos."
 
 #: src/accounts/AccountsIndexPage.svelte:53 src/lib/AccountsNeeded.svelte:16
-#: src/profile/ProfileEditPage.svelte:132
+#: src/profile/ProfileEditPage.svelte:135
 msgid "Sign up or log in"
 msgstr "Regístrate o inicia sesión"
 
 #: src/communities/components/CommunitiesForm.svelte:55
-#: src/files/FilesEditPage.svelte:53 src/profile/ProfileEditPage.svelte:137
+#: src/files/FilesEditPage.svelte:53 src/profile/ProfileEditPage.svelte:140
 msgid "Name"
 msgstr "Nombre"
 
-#: src/profile/ProfileEditPage.svelte:140
+#: src/profile/ProfileEditPage.svelte:143
 msgid "Save name"
 msgstr "Guardar nombre"
 
-#: src/profile/ProfileEditPage.svelte:141
+#: src/profile/ProfileEditPage.svelte:144
 msgid "Language"
 msgstr "Idioma"
 
-#: src/profile/ProfileEditPage.svelte:145
+#: src/profile/ProfileEditPage.svelte:148
 #, javascript-format
 msgid "Follow the system (${ systemLanguage })"
 msgstr "Seguir al sistema (${ systemLanguage })"
 
-#: src/profile/ProfileEditPage.svelte:150
+#: src/profile/ProfileEditPage.svelte:153
 msgid "Email me what I missed"
 msgstr "Envíame por correo lo que me perdí"
 
-#: src/profile/ProfileEditPage.svelte:154
+#: src/profile/ProfileEditPage.svelte:157
 msgid "At most once a day"
 msgstr "Como mucho una vez al día"
 
-#: src/profile/ProfileEditPage.svelte:155
+#: src/profile/ProfileEditPage.svelte:158
+#: src/profile/ProfileEditPage.svelte:164
 msgid "Never"
 msgstr "Nunca"
 
-#: src/profile/ProfileEditPage.svelte:158
+#: src/profile/ProfileEditPage.svelte:159
+msgid "Notify my phones"
+msgstr "Avisar a mis teléfonos"
+
+#: src/profile/ProfileEditPage.svelte:163
+msgid "When something is for me"
+msgstr "Cuando algo es para mí"
+
+#: src/profile/ProfileEditPage.svelte:167
 msgid "Picture"
 msgstr "Foto"
 
-#: src/profile/ProfileEditPage.svelte:165
+#: src/profile/ProfileEditPage.svelte:174
 msgid "Save picture"
 msgstr "Guardar foto"
 
@@ -725,24 +734,24 @@ msgstr "La subida falló con ${ request.status }; inténtalo de nuevo"
 msgid "The upload could not reach the storage; try again"
 msgstr "La subida no pudo llegar al almacenamiento; inténtalo de nuevo"
 
-#: src/lib/core/http-api.js:667
+#: src/lib/core/http-api.js:668
 #, javascript-format
 msgid "Could not read the image (${ response.status })"
 msgstr "No se pudo leer la imagen (${ response.status })"
 
-#: src/lib/core/http-api.js:1037
+#: src/lib/core/http-api.js:1038
 msgid "On the web, plans and products are bought through Stripe"
 msgstr "En la web, los planes y productos se compran a través de Stripe"
 
-#: src/lib/core/http-api.js:1041
+#: src/lib/core/http-api.js:1042
 msgid "Restoring purchases is in the iPhone app"
 msgstr "Restaurar compras está en la app de iPhone"
 
-#: src/lib/core/http-api.js:1045
+#: src/lib/core/http-api.js:1046
 msgid "A plan from a phone's store is managed on the phone"
 msgstr "Un plan de la tienda de un teléfono se administra en el teléfono"
 
-#: src/lib/core/http-api.js:686
+#: src/lib/core/http-api.js:687
 msgid "Could not copy the image"
 msgstr "No se pudo copiar la imagen"
 
@@ -1518,7 +1527,8 @@ msgid ""
 "Done: you will not get these emails. You can turn them on again on your "
 "profile page."
 msgstr ""
-"Listo: no recibirás estos correos. Puedes volver a activarlos en tu página de perfil."
+"Listo: no recibirás estos correos. Puedes volver a activarlos en tu página "
+"de perfil."
 
 #: src/accounts/unsubscribes/AccountsUnsubscribesNewPage.svelte:28
 msgid ""

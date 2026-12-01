@@ -18,6 +18,8 @@ test-tables = []
 remote-backend = ["dep:reqwest", "dep:secrecy"]
 # Sending email through Resend, for the server in production
 mail-resend = ["dep:reqwest", "dep:secrecy"]
+# Pushing notifications to iPhones through Apple's service, APNs, for the server; never in the Tauri app
+apple-push = ["dep:reqwest", "reqwest/http2", "dep:secrecy", "dep:jsonwebtoken"]
 # Uploads straight to S3-style object storage, for the server; never in the Tauri app
 object-storage = ["dep:object_store", "dep:secrecy", "dep:futures-util", "dep:reqwest", "dep:base64"]
 # Taking payments through Stripe, for the server; never in the Tauri app
@@ -63,6 +65,9 @@ garde = { version = "0.23", features = ["derive"] }
 gettext = "0.4"
 object_store = { version = "0.14", default-features = false, features = ["aws"], optional = true }
 rand = "0.10"
+# Signs a request to Apple's push service, ES256 with aws-lc-rs, already in the build; its
+# rust_crypto backend would bring in the rsa crate, which has an open advisory
+jsonwebtoken = { version = "12", default-features = false, features = ["use_pem", "aws_lc_rs"], optional = true }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"], optional = true }
 secrecy = { version = "0.10", optional = true }
 serde = { workspace = true }

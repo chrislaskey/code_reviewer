@@ -3,7 +3,16 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
 
+#: core/src/app/comments.rs:740
+msgid "{name} commented on your post"
+msgstr ""
+
+#: core/src/app/files_reactions.rs:871
+msgid "{name} reacted to your file"
+msgstr ""
+
 #: core/src/app/notifications_kinds.rs:29
+#: core/src/notifications/changes_logger.rs:254
 msgid "Someone"
 msgstr ""
 
@@ -25,6 +34,10 @@ msgstr ""
 
 #: core/src/app/notifications_kinds.rs:59
 msgid "{name}, on “{about}”"
+msgstr ""
+
+#: core/src/app/posts_reactions.rs:869
+msgid "{name} reacted to your post"
 msgstr ""
 
 #: core/src/services/mailer/mails.rs:26

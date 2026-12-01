@@ -48,38 +48,55 @@ macro_rules! count_sent {
 pub async fn count_sent_since(
     connection: &mut PgConnection,
     counted: Counted<'_>,
+    channel: &str,
     kinds: &[String],
     since: DateTime<Utc>,
 ) -> Result<i64, sqlx::Error> {
     let every_kind = kinds.is_empty();
     match counted {
         Counted::Recipient(recipient) => {
-            sqlx::query_scalar(count_sent!(" AND recipient = $4"))
+            sqlx::query_scalar(count_sent!(" AND recipient = $4 AND channel = $5"))
                 .bind(since)
                 .bind(every_kind)
                 .bind(kinds)
                 .bind(recipient)
+                .bind(channel)
                 .fetch_one(connection)
                 .await
         }
         Counted::Actor(actor_id) => {
-            sqlx::query_scalar(count_sent!(" AND actor_id = $4"))
+            sqlx::query_scalar(count_sent!(" AND actor_id = $4 AND channel = $5"))
                 .bind(since)
                 .bind(every_kind)
                 .bind(kinds)
                 .bind(actor_id)
+                .bind(channel)
                 .fetch_one(connection)
                 .await
         }
         Counted::Server => {
-            sqlx::query_scalar(count_sent!())
+            sqlx::query_scalar(count_sent!(" AND channel = $4"))
                 .bind(since)
                 .bind(every_kind)
                 .bind(kinds)
+                .bind(channel)
                 .fetch_one(connection)
                 .await
         }
     }
+}
+
+pub async fn update_outcome(
+    connection: &mut PgConnection,
+    id: uuid::Uuid,
+    outcome: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query("UPDATE app_notifications SET outcome = $1 WHERE id = $2")
+        .bind(outcome)
+        .bind(id)
+        .execute(connection)
+        .await?;
+    Ok(())
 }
 
 pub async fn list_recipients_of_channel_since(

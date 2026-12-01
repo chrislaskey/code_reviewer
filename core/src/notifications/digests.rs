@@ -231,7 +231,7 @@ mod tests {
                 .await
                 .expect("joined");
         }
-        changes_logger::log_changes(&server, now())
+        changes_logger::log_changes(&server, &crate::updates::Updates::default(), now())
             .await
             .expect("the logger started");
         (server, mailer, [alice, bob, carol], community.id)
@@ -248,7 +248,7 @@ mod tests {
             test_notes::create(&server, &bob, "Roses are up", Some(community_id))
                 .await
                 .expect("a note");
-            changes_logger::log_changes(&server, now())
+            changes_logger::log_changes(&server, &crate::updates::Updates::default(), now())
                 .await
                 .expect("logged");
 
@@ -308,7 +308,7 @@ mod tests {
             let note = test_notes::create(&server, &bob, "Roses are up", Some(community_id))
                 .await
                 .expect("a note");
-            changes_logger::log_changes(&server, now())
+            changes_logger::log_changes(&server, &crate::updates::Updates::default(), now())
                 .await
                 .expect("logged");
             feeds_viewed::update(&server, &alice, Feed::Personal, None, note.inserted_at)

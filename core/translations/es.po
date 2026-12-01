@@ -4,7 +4,16 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
 
+#: core/src/app/comments.rs:740
+msgid "{name} commented on your post"
+msgstr "{name} comentó en tu publicación"
+
+#: core/src/app/files_reactions.rs:871
+msgid "{name} reacted to your file"
+msgstr "{name} reaccionó a tu archivo"
+
 #: core/src/app/notifications_kinds.rs:29
+#: core/src/notifications/changes_logger.rs:254
 msgid "Someone"
 msgstr "Alguien"
 
@@ -27,6 +36,10 @@ msgstr "{name} comentó en «{about}»"
 #: core/src/app/notifications_kinds.rs:59
 msgid "{name}, on “{about}”"
 msgstr "{name}, en «{about}»"
+
+#: core/src/app/posts_reactions.rs:869
+msgid "{name} reacted to your post"
+msgstr "{name} reaccionó a tu publicación"
 
 #: core/src/services/mailer/mails.rs:26
 msgid "Your {app} code"
@@ -156,4 +169,5 @@ msgstr ""
 "{listed}\n"
 "Velo todo: {link}\n"
 "\n"
-"Recibes este correo como mucho una vez al día, cuando hay algo que no has visto. Para dejar de recibirlo: {unsubscribe_link}"
+"Recibes este correo como mucho una vez al día, cuando hay algo que no has "
+"visto. Para dejar de recibirlo: {unsubscribe_link}"

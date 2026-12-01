@@ -18,7 +18,7 @@ use tower_http::trace::TraceLayer;
 
 use crate::accounts::{
     app_store_notifications, checkouts, deletions, password, preferences, products, purchases,
-    store_transactions, stripe_events, subscriptions, trial_users, unsubscribes,
+    push_tokens, store_transactions, stripe_events, subscriptions, trial_users, unsubscribes,
 };
 use crate::api_error::ApiError;
 use crate::app::{
@@ -247,6 +247,7 @@ fn accounts_api(state: &AppState) -> Router<AppState> {
             "/api/accounts/current/preferences",
             get(preferences::get).put(preferences::update),
         )
+        .route("/api/accounts/current/push-token", put(push_tokens::update))
         .route("/api/accounts/device-token", post(accounts::device_token))
         .route("/api/accounts/sign-out", delete(accounts::sign_out))
         .route(

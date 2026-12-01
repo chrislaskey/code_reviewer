@@ -69,15 +69,15 @@ msgid "Copying…"
 msgstr ""
 
 #: src/lib/layouts/AccountMenu.svelte:67
-#: src/profile/ProfileEditPage.svelte:128
+#: src/profile/ProfileEditPage.svelte:131
 msgid "Profile"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:129
+#: src/profile/ProfileEditPage.svelte:132
 msgid "This account is only on this device."
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:130
+#: src/profile/ProfileEditPage.svelte:133
 msgid ""
 "Nothing is backed up: if the device is lost or reset, or the app is "
 "removed, what you made is gone. Sign up or log in to keep it safe and use "
@@ -86,46 +86,55 @@ msgstr ""
 
 #: src/accounts/AccountsIndexPage.svelte:53
 #: src/lib/AccountsNeeded.svelte:16
-#: src/profile/ProfileEditPage.svelte:132
+#: src/profile/ProfileEditPage.svelte:135
 msgid "Sign up or log in"
 msgstr ""
 
 #: src/communities/components/CommunitiesForm.svelte:55
 #: src/files/FilesEditPage.svelte:53
-#: src/profile/ProfileEditPage.svelte:137
+#: src/profile/ProfileEditPage.svelte:140
 msgid "Name"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:140
+#: src/profile/ProfileEditPage.svelte:143
 msgid "Save name"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:141
+#: src/profile/ProfileEditPage.svelte:144
 msgid "Language"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:145
+#: src/profile/ProfileEditPage.svelte:148
 #, javascript-format
 msgid "Follow the system (${ systemLanguage })"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:150
+#: src/profile/ProfileEditPage.svelte:153
 msgid "Email me what I missed"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:154
+#: src/profile/ProfileEditPage.svelte:157
 msgid "At most once a day"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:155
+#: src/profile/ProfileEditPage.svelte:158
+#: src/profile/ProfileEditPage.svelte:164
 msgid "Never"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:158
+#: src/profile/ProfileEditPage.svelte:159
+msgid "Notify my phones"
+msgstr ""
+
+#: src/profile/ProfileEditPage.svelte:163
+msgid "When something is for me"
+msgstr ""
+
+#: src/profile/ProfileEditPage.svelte:167
 msgid "Picture"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:165
+#: src/profile/ProfileEditPage.svelte:174
 msgid "Save picture"
 msgstr ""
 
@@ -729,24 +738,24 @@ msgstr ""
 msgid "The upload could not reach the storage; try again"
 msgstr ""
 
-#: src/lib/core/http-api.js:667
+#: src/lib/core/http-api.js:668
 #, javascript-format
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:1037
+#: src/lib/core/http-api.js:1038
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:1041
+#: src/lib/core/http-api.js:1042
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:1045
+#: src/lib/core/http-api.js:1046
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
-#: src/lib/core/http-api.js:686
+#: src/lib/core/http-api.js:687
 msgid "Could not copy the image"
 msgstr ""
 

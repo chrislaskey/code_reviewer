@@ -7,6 +7,7 @@ pub mod app_store;
 #[cfg(feature = "remote-backend")]
 pub mod backend;
 pub mod mailer;
+pub mod push;
 #[cfg(feature = "object-storage")]
 pub mod storage;
 #[cfg(feature = "stripe")]

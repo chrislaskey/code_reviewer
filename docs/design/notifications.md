@@ -134,18 +134,38 @@ digest and good for ninety days. It signs nobody in.
 
 ## Push
 
-- **Tokens**: a table of push tokens, one per device's account, kept by
-  the server. A token goes on sign-out, and when Apple or Google refuses
-  it.
-- **Apple**: one HTTP/2 POST per push, with `reqwest`, signed by an
-  ES256 token from `jsonwebtoken`, made again every 50 minutes. The
-  connection is kept open. Code Reviewer sends its pushes this way.
+- **Tokens**: `accounts_push_tokens`, one row per phone's token, under
+  the app's sign-in that gave it, an `accounts_tokens` row, so a
+  sign-out, a suspension or an account's delete takes it by its foreign
+  key. A token another person then signs in with on the same phone
+  moves to them. The app gives its token at each launch, `PUT
+  /api/accounts/current/push-token`, by its bearer token alone, with its
+  platform, `apple`, and its environment, `production` or `sandbox`,
+  as its build is. A token Apple refuses as `Unregistered` or
+  `BadDeviceToken` is forgotten.
+- **Apple**: `services::push::apple`, behind the `apple-push` feature:
+  one HTTP/2 POST per push to the host of the token's environment, with
+  `reqwest`, signed by an ES256 token from `jsonwebtoken`, with
+  aws-lc-rs, made again every 50 minutes. Code Reviewer sends its
+  pushes this way. The server reads its key from `APPLE_PUSH_KEY`
+  (the `.p8`), `APPLE_PUSH_KEY_ID`, `APPLE_PUSH_TEAM_ID` and
+  `APPLE_PUSH_TOPIC`, the bundle id, `axum/src/config/push.rs`. With
+  none set it pushes nothing, and logs each push skipped.
+- **When**: `changes_logger` decides as it logs, see "Filling the log",
+  and sends once its rows committed: to each of the person's phones,
+  with their personal feed's unseen count as the badge. A push no phone
+  took is logged `failed`.
+- **How often**: the push limits of `core/limits.toml`, channel `push`.
+  The template's: one reaction pushed a day to a person, and 50 pushes
+  of any kind. A comment pushes each time, up to the 50.
+- **What it says**: the kind's `push_text`, who did what, "Ana reacted
+  to your post", in the person's language. Never what the post or the
+  comment says, which would pass through Apple. It opens the personal
+  feed, its `path`.
+- **The preference** `notifications_push`, `on` by default, or `off`,
+  on the profile page.
 - **The app**: `tauri-plugin-notifications`, pinned, asks permission
-  and gets the token, sent again at each launch.
-- **What it says**: who acted and on what, "Ana reacted 👍 to Roses",
-  in the person's language. The badge is the personal feed's unseen
-  count.
-- **The preference** `notifications_push`, on by default.
+  and gets the token; step 3b.
 - Android, through FCM, comes later.
 
 ## Build steps
@@ -157,4 +177,6 @@ digest and good for ninety days. It signs nobody in.
    preferences and the unsubscribe link. **The kinds and the logger
    done, 2026-12-01**: every push is skipped until step 3. **The digest
    done, 2026-12-01**, with its preference and the unsubscribe link.
-3. **iOS push**: tokens, the sender, the plugin.
+3. **iOS push**: tokens, the sender, the plugin. **The server done,
+   2026-12-01**: the tokens, the sender, the logger's decisions and the
+   push limits; the app next.

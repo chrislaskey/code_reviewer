@@ -20,7 +20,14 @@ defmodule Core.PreferencesTest do
 
   test "a preference is set, read, and set again" do
     alice = signed_up("alice@example.com")["user"]["id"]
-    assert Preferences.get(alice) == %{"locale" => nil, "theme" => nil, "notifications_email" => nil}
+
+    assert Preferences.get(alice) == %{
+             "locale" => nil,
+             "theme" => nil,
+             "notifications_email" => nil,
+             "notifications_push" => nil
+           }
+
     assert {:ok, %{"locale" => "es", "theme" => nil}} = Preferences.update(alice, "locale", "es")
     assert {:ok, %{"locale" => nil}} = Preferences.update(alice, "locale", nil)
     assert {:ok, %{"theme" => "dark"}} = Preferences.update(alice, "theme", "dark")
