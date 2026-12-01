@@ -29,8 +29,8 @@ pub fn digest_line(locale: &str, item: &FeedItem) -> String {
         None => t!(locale, "Someone"),
     };
     let about = shortened(item.about.as_ref().and_then(|about| about.label.as_deref()));
-    let others = item.grouped.len().to_string();
-    match (item.kind.as_str(), item.grouped.len()) {
+    let others = item.others_count.to_string();
+    match (item.kind.as_str(), item.others_count) {
         ("reaction", 0) => t!(
             locale,
             "{name} reacted to “{about}”",

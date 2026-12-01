@@ -710,8 +710,8 @@ msgid "Community"
 msgstr "Comunidad"
 
 #: src/lib/feeds/FeedsSwitch.svelte:27
-msgid "Yours"
-msgstr "Tuyas"
+msgid "Personal"
+msgstr "Personal"
 
 #: src/lib/feeds/FeedsList.svelte:74
 msgid ""
@@ -2266,6 +2266,9 @@ msgstr "Este pago caducó y no se cobró nada."
 msgctxt "verb"
 msgid "Post"
 msgstr "Publicar"
+
+#~ msgid "Yours"
+#~ msgstr "Tuyas"
 
 #~ msgid "Search emojis and files"
 #~ msgstr "Buscar emojis y archivos"

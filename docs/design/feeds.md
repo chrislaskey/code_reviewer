@@ -220,7 +220,7 @@ Pages, one per URL:
 
 Both share `svelte/src/lib/feeds/FeedsList.svelte`, shared across
 folders, and a switch between the feeds, `FeedsSwitch.svelte` beside
-it, labeled Community and Yours. They load with `loaded()`, `{ reloadOnSync: true }`, and load more
+it, labeled Community and Personal. They load with `loaded()`, `{ reloadOnSync: true }`, and load more
 with a button.
 
 **Later feeds follow the same rule.** The friends feed is a view of the

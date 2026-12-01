@@ -151,6 +151,9 @@ pub struct FeedItem {
     /// first, shown with it, when its kind is grouped.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub grouped: Vec<FeedItem>,
+    /// How many people besides its own did the items grouped with it.
+    #[serde(default)]
+    pub others_count: usize,
     /// Whether it is after the feed's marker, so the person has not seen
     /// it; never before their first view.
     #[serde(default)]
@@ -161,6 +164,7 @@ impl FeedItem {
     /// The item and those grouped with it, each on its own.
     pub fn ungrouped(mut self) -> Vec<FeedItem> {
         let grouped = std::mem::take(&mut self.grouped);
+        self.others_count = 0;
         let mut items = vec![self];
         items.extend(grouped.into_iter().flat_map(FeedItem::ungrouped));
         items
@@ -348,6 +352,7 @@ pub async fn items_with_users(
             about: row.about,
             fields: row.fields,
             grouped: Vec::new(),
+            others_count: 0,
             unseen: false,
         })
         .collect())
@@ -435,7 +440,25 @@ pub fn grouped(rows: Vec<FeedItem>, grouped_kinds: &[&str]) -> Vec<FeedItem> {
             _ => items.push(row),
         }
     }
+    for item in &mut items {
+        item.others_count = others_count(item);
+    }
     items
+}
+
+/// The people besides the item's own among those grouped with it, each
+/// counted once, one not held counted as one more.
+fn others_count(item: &FeedItem) -> usize {
+    let own_id = item.user.as_ref().map(|user| user.id);
+    let mut other_ids: Vec<Option<Uuid>> = item
+        .grouped
+        .iter()
+        .map(|grouped| grouped.user.as_ref().map(|user| user.id))
+        .filter(|user_id| *user_id != own_id)
+        .collect();
+    other_ids.sort();
+    other_ids.dedup();
+    other_ids.len()
 }
 
 /// The query string of a page's filter, for a device asking the server.
@@ -570,6 +593,7 @@ mod tests {
             about: None,
             fields: Map::new(),
             grouped: Vec::new(),
+            others_count: 0,
             unseen: false,
         }
     }
@@ -588,6 +612,52 @@ mod tests {
 
     fn ids(items: &[FeedItem]) -> Vec<Uuid> {
         items.iter().map(|item| item.id).collect()
+    }
+
+    fn by(user: &User, item: FeedItem) -> FeedItem {
+        FeedItem {
+            user: Some(user.clone()),
+            ..item
+        }
+    }
+
+    fn user_named(name: &str) -> User {
+        let now = crate::deployment::now();
+        User {
+            id: Uuid::now_v7(),
+            name: name.to_string(),
+            inserted_at: now,
+            updated_at: now,
+            version: 1,
+            global_sync_version: None,
+            deleted_at: None,
+            deleted_by_id: None,
+            avatar_url: None,
+        }
+    }
+
+    #[test]
+    fn feeds_grouped_counts_each_other_person_once() {
+        let now = crate::deployment::now();
+        let roses = Uuid::now_v7();
+        let at = |minutes| now - Duration::minutes(minutes);
+        let (alice, bob) = (user_named("Alice"), user_named("Bob"));
+        let rows = vec![
+            by(&alice, reaction_to(roses, at(1))),
+            by(&alice, reaction_to(roses, at(2))),
+            by(&alice, reaction_to(roses, at(3))),
+        ];
+        let items = grouped(rows.clone(), &["reaction"]);
+        assert_eq!(items[0].grouped.len(), 2);
+        assert_eq!(items[0].others_count, 0, "one person's three reactions");
+
+        let mut rows = rows;
+        rows.push(by(&bob, reaction_to(roses, at(4))));
+        rows.push(by(&bob, reaction_to(roses, at(5))));
+        let items = grouped(rows.clone(), &["reaction"]);
+        assert_eq!(items[0].others_count, 1, "Bob, once");
+        let back: Vec<FeedItem> = items.into_iter().flat_map(FeedItem::ungrouped).collect();
+        assert_eq!(back, rows, "ungrouped as read");
     }
 
     #[test]

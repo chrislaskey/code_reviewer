@@ -35,10 +35,17 @@ Commits: this one. See `docs/design/reactions.md`, Pages, and
     community's page, behind a dialog, `CommunitiesLeaveDialog`.
     `CommunitiesMembershipButton` is now `CommunitiesJoinButton`, for
     people not in the community, beside `CommunitiesCurrentButton`.
+  - A grouped feed item counts the other people in its group once each,
+    `FeedItem.others_count`, so one person's three reactions read as
+    theirs alone, not "and 2 others". The personal feed's tab reads
+    Personal, not Yours.
 - **What an app does**.
   - Optional: for a resource of the app's own with reactions, take a
     community in its list and keep only that community's rows before
     `reactions::count`, as `posts_reactions::list` does.
+  - Optional: a feed kind of the app's own that says "and N others" in
+    `feeds_kinds.js` or `notifications_kinds.rs` reads `others_count`,
+    not the length of `grouped`.
   - Required, for an app with a `[[divergence]]` on
     `CommunitiesMembershipButton.svelte`: move its change to
     `CommunitiesJoinButton.svelte` or `CommunitiesCurrentButton.svelte`.

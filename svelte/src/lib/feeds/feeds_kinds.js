@@ -10,7 +10,7 @@ const LABEL_LENGTH = 80;
 
 /**
  * @typedef {{kind: string, id: string, label: string | null}} FeedAbout
- * @typedef {{kind: string, id: string, at: string, community_id: string, user: {name: string, avatar_url?: string | null} | null, about: FeedAbout | null, fields: Record<string, any>, grouped?: FeedItem[], unseen: boolean}} FeedItem
+ * @typedef {{kind: string, id: string, at: string, community_id: string, user: {name: string, avatar_url?: string | null} | null, about: FeedAbout | null, fields: Record<string, any>, grouped?: FeedItem[], others_count: number, unseen: boolean}} FeedItem
  */
 
 /**
@@ -21,7 +21,7 @@ const LABEL_LENGTH = 80;
 export function feedsItemSentence(item) {
   const name = item.user?.name ?? t`Someone`;
   const label = shortened(item.about?.label ?? t`something deleted`);
-  const others = item.grouped?.length ?? 0;
+  const others = item.others_count;
   switch (item.kind) {
     case "post":
       return t`${name} posted “${label}”`;

@@ -716,7 +716,7 @@ msgid "Community"
 msgstr ""
 
 #: src/lib/feeds/FeedsSwitch.svelte:27
-msgid "Yours"
+msgid "Personal"
 msgstr ""
 
 #: src/lib/feeds/FeedsList.svelte:74

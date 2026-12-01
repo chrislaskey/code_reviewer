@@ -1,6 +1,6 @@
 # The SHA-256 of each framework file as the template ships it, see
 # framework.toml. Written by `cargo run -p framework_check -- lock`.
-23a086d65470850e4cfb72b2f36b6c35f2e1b87ad1e77caf41299597b7a1c54f  FRAMEWORK_CHANGELOG.md
+fb49d53bd0a877cd72e5ad3921a3085bb31f2c6b84b2834b27b3f84c7e2bc55d  FRAMEWORK_CHANGELOG.md
 8eb07b6753c6f1922e352fa0a1dd8aae716a428eefbb055bb55778360dfa491f  axum/src/accounts.rs
 dfdf353a942c730f3c0cea40c9e89a737bcf5fbf06960b91baab16578564a327  axum/src/accounts/app_store_notifications.rs
 4440725170bdb3eeda5a1257a241671c748cb8069a42809f37f289bacef91187  axum/src/accounts/checkouts.rs
@@ -145,7 +145,7 @@ a5d955a34b2d84f785aebeb0b3f090c2ff6d59c799d85dd2ec3a25b0caa79d99  core/src/accou
 c16a73ee3b6c48fcb1e7b5da11620949268b78a4f57f9bbbe1ef1225f71f2be1  core/src/app/communities.rs
 c6e5b10e2fd25471cc1a65610e86d32554a336265a68ad94f992220ac8301b33  core/src/app/communities_feed.rs
 7ad56460d150ab7fb0328bc5f0919f2182e62111e0bb214cbf233eeac5492699  core/src/app/current_community.rs
-eda26c0433b134636fb4603a5f9ad0fc15a9034ac68da2063cd85f6dd643d1fa  core/src/app/feeds.rs
+d43e4181133911103325e167e889860def34d2ea0678962ffb0dfff1dbe7a29a  core/src/app/feeds.rs
 3deba7916ad7164dd306494839a23263dd4583d81de6633585110eb57b2bbc8f  core/src/app/feeds_viewed.rs
 b08894651db0d31ef0f8a1f627f1131ba13a4947cef5fffd05e02d8384e7db55  core/src/app/last_visited_page.rs
 5b44ffe0f1582f22d7d3b696aa73f0cc306419d8184a3f9402bc5beec7d81cb1  core/src/app/local_users.rs
@@ -384,7 +384,7 @@ b57f85d1ab3acca3359fa823737f3fe3cb7626c3c39a78ce2929eab667270664  svelte/src/lib
 22731020d7c0ed2838475a2c6f31fb6510e28fbc548e01f1c460fe87a71a5a56  svelte/src/lib/current_user.svelte.js
 13339c22f0c9f3f30d1e4fcda1c09359dd8b2a3aea12e3635a17116e0867f843  svelte/src/lib/error_message.js
 3e6425faa23858b087b5ab48cfcc2438dc730f8fc080e4da53803c7273f6e805  svelte/src/lib/feeds/FeedsList.svelte
-75caae8ffcd445fec005ad0f52ae5b1c4802791184cb5993581ae8e408ec97d9  svelte/src/lib/feeds/FeedsSwitch.svelte
+5851cf77e5618e74529bb6a05185a6bddce84b7a551adaf628cf3fed6488fced  svelte/src/lib/feeds/FeedsSwitch.svelte
 399c3d2d0952a2d7ac2ff58a22366b55105f2bf4731beadcc02f1e82f24b87b4  svelte/src/lib/feeds/feeds_unseen.svelte.js
 0ec07fe0e422c3b79786a677207b67bd4d5f999143e5a3b5efa47091b93ac3a1  svelte/src/lib/flash_messages.svelte.js
 5f060d545ab72e04848e9ba62e82f44c6f9da5fced846415be73c96389882490  svelte/src/lib/formats.js

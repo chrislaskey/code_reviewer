@@ -39,7 +39,7 @@
     href={usersCurrentFeedShowUrl()}
     aria-current={current === "personal" ? "page" : undefined}
   >
-    {t`Yours`}
+    {t`Personal`}
     {#if feedsUnseenLabel(feedsUnseen.value.personal)}
       <Badge>{feedsUnseenLabel(feedsUnseen.value.personal)}</Badge>
     {/if}
