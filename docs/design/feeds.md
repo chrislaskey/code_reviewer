@@ -272,4 +272,7 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
    `svelte/src/lib/feeds/feeds_kinds.js`. An item says whether it is
    `unseen`, worked out in Rust. A server with a single community keeps
    its community's feed page.
-7. **The Elixir backend**: the two routes, or 501 until then.
+7. **The Elixir backend**: the two routes, or 501 until then. **Done,
+   2026-12-01**: 501, the operations named in `backend-protocol.md`.
+   The sample rejects a pushed `app_feeds_viewed` event as
+   `unknown_table` until it serves the table.

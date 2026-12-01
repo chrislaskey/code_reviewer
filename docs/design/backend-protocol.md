@@ -609,6 +609,29 @@ community.
 A pushed `app_files_reactions` event is applied as these are, and a
 membership left or joined again takes its reactions with it.
 
+### Feeds
+
+See `feeds.md`. None is in the sample yet, which answers them `501
+not_implemented`.
+
+**`communities_feed/get`**. `{"actor_id", "community_id", "filter":
+FeedFilter} → FeedPage`: a page of the community's feed for a live
+member of it, newest first, its kinds merged and grouped as
+`app::feeds::page` does. Not a member is `forbidden`.
+
+**`personal_feed/get`**. `{"actor_id", "filter": FeedFilter} →
+FeedPage`: a page of what others did with what the actor made.
+
+**`feeds_viewed/get`**. `{"actor_id", "feed", "community_id"} →
+FeedViewed | null`.
+
+**`feeds_viewed/update`**. `{"actor_id", "feed", "community_id",
+"viewed_until"} → FeedViewed`: moves the marker forward, never back.
+
+A pushed `app_feeds_viewed` event keeps the later `viewed_until` and is
+never a conflict, see `feeds_viewed::apply_in`. The sample rejects it
+`unknown_table` until it serves the table.
+
 ## Conformance
 
 The sample is checked by its own tests, against these rules, and by

@@ -18,6 +18,41 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-01: feeds
+
+Commits: ed22a9b, 2378a63, 5978e8a, 1b55a25, b341493, b162b49 and this
+one. See `docs/design/feeds.md`.
+
+- **What changed**.
+  - A community's feed, `/communities/:id/feed`, and the person's own,
+    `/users/current/feed`: what is happening, newest first, a page at
+    a time, with a switch between them and a Feed tab in the nav with
+    how many items the person has not seen.
+  - `app_feeds_viewed`, a new synced table in `own` mode: how far each
+    person has seen each feed, on all their devices. Two devices keep
+    the later time and never conflict.
+  - Each kind of item is a resource's: a `CommunityFeedKind` or a
+    `PersonalFeedKind` (`core/src/app/feeds.rs`), listed in the new seam
+    `core/src/app/feeds_kinds.rs`. How each kind reads on the page, and
+    where it links, is the new seam
+    `svelte/src/lib/feeds/feeds_kinds.js`. The posts, files, reactions
+    and comments examples are kinds.
+  - The router no longer redirects a community's feed to Home on a
+    server with a single community.
+  - The sample Elixir backend answers the feed operations `501`, and
+    rejects a pushed `app_feeds_viewed` event as `unknown_table`.
+- **What an app does**.
+  - Required, for an app that deleted the posts or files example:
+    remove the example's kinds from `core/src/app/feeds_kinds.rs`, and
+    its sentences and links from `svelte/src/lib/feeds/feeds_kinds.js`,
+    as it did its lines in the other seams.
+  - Required, for an app on a remote backend: serve the four
+    `communities_feed/*`, `personal_feed/*` and `feeds_viewed/*`
+    operations and the `app_feeds_viewed` table, see
+    `backend-protocol.md`, or the feed pages show the backend's 501.
+  - Optional: add the app's own resources to the feeds, with a kind in
+    each seam, as `posts_reactions.rs` does.
+
 ## 2026-12-01: comments go with their writer's membership
 
 Commits: this one. See step 7 of the build order in

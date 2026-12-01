@@ -26,7 +26,7 @@ pub async fn get(
     #[cfg(feature = "remote-backend")]
     if let Some(backend) = &deployment.remote_backend {
         let request = json!({ "user_id": user.id, "community_id": community_id, "filter": filter });
-        return Ok(backend.call("app/communities_feed/get", &request).await?);
+        return Ok(backend.call("communities_feed/get", &request).await?);
     }
     let grouped_kinds = feeds::grouped_names(&kinds);
     let (here, from_server) = feeds::split(kinds, filter, deployment.role);

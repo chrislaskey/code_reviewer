@@ -59,7 +59,7 @@ pub async fn get(
     #[cfg(feature = "remote-backend")]
     if let Some(backend) = &deployment.remote_backend {
         let request = json!({ "user_id": user.id, "feed": feed, "community_id": community_id });
-        return Ok(backend.call("app/feeds_viewed/get", &request).await?);
+        return Ok(backend.call("feeds_viewed/get", &request).await?);
     }
     let mut tx = deployment.begin().await?;
     let row = app_feeds_viewed::get_by_user_and_feed(&mut tx, user.id, feed, community_id).await?;
@@ -87,7 +87,7 @@ pub async fn update(
             "community_id": community_id,
             "viewed_until": viewed_until,
         });
-        return Ok(backend.call("app/feeds_viewed/update", &request).await?);
+        return Ok(backend.call("feeds_viewed/update", &request).await?);
     }
     let mut tx = deployment.begin().await?;
     let event =
