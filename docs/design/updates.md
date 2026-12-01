@@ -139,11 +139,16 @@ same read.
 
 ## The clients
 
-**The web**, `svelte/src/lib/core/http-api.js`: an `EventSource` on the
-route. Each update fires the `onSynced` callbacks, with a short
-debounce. The stream closes while the tab is hidden, so an idle tab
-keeps no machine awake, and on showing again the callbacks fire once.
-The browser reconnects by itself, and fires them once when it does.
+**The web**, `svelte/src/lib/core/updates.js`, behind `onSynced` in
+`http-api.js`: an `EventSource` on the route. Each update fires the
+`onSynced` callbacks, `{online: true}`, a burst within 300 ms as one
+call. The stream is open only while someone is signed in, as
+`currentUserGet` last found, which every page asks; while a callback
+listens; and while the tab is shown, so an idle tab keeps no machine
+awake. Opening again after a hidden tab or a lost connection fires the
+callbacks once, for what was missed. The browser opens a lost connection
+again by itself. A stream the server refused, a 401 or a deploy's 502,
+is opened again after 5 seconds, then 30, then every 5 minutes.
 
 **The app**, Tauri's Rust: a task holds the stream with the bearer
 token, through reqwest. Each update calls `sync::spawn`, which already
@@ -192,7 +197,8 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
    `SyncedTable::own_user_column` names an `own` table's user, the
    owner's column by default, and `PersonalFeedKind` adds `table` and
    `users_of_row`.
-4. **The web**: the `EventSource` behind `onSynced`.
+4. **The web**: the `EventSource` behind `onSynced`. **Done,
+   2026-12-01**: `svelte/src/lib/core/updates.js`.
 5. **The app**: the parser and the task that syncs on an update.
 6. **The Elixir backend**: 501, named in `backend-protocol.md`; the
    changelog entry.

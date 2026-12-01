@@ -7,6 +7,7 @@ import { t } from "ttag";
 import { FormError } from "./form_error.js";
 import { sha256Of } from "./checksums.js";
 import { putFile } from "./uploads.js";
+import { updatesListen, updatesSignedIn } from "./updates.js";
 
 /**
  * @param {string} method
@@ -48,13 +49,21 @@ async function errorWithMessageOf(response) {
 /** @param {string} id */
 const postPath = (id) => `/api/posts/${encodeURIComponent(id)}`;
 
-/** The user signed in, whom the server takes the request to be from; null when nobody is. */
+/**
+ * The user signed in, whom the server takes the request to be from; null
+ * when nobody is. The stream of updates follows it, see `updates.js`.
+ */
 export async function currentUserGet() {
   try {
-    return await send("GET", "/api/users/current");
+    const user = await send("GET", "/api/users/current");
+    updatesSignedIn(true);
+    return user;
   } catch (problem) {
     // 410: the account of this browser's cookie was deleted
-    if ([401, 410].includes(/** @type {{status?: number}} */ (problem).status ?? 0)) return null;
+    if ([401, 410].includes(/** @type {{status?: number}} */ (problem).status ?? 0)) {
+      updatesSignedIn(false);
+      return null;
+    }
     throw problem;
   }
 }
@@ -910,11 +919,13 @@ export function syncModesList() {
 }
 
 /**
- * @param {(outcome: unknown) => void} _callback
+ * Calls back after every update the server sends, `{online: true}`: the
+ * web's sync is reading again, see `updates.js`.
+ * @param {(outcome: unknown) => void} callback
  * @returns {() => void} stops listening
  */
-export function onSynced(_callback) {
-  return () => {};
+export function onSynced(callback) {
+  return updatesListen(callback);
 }
 
 export function conflictsList() {
