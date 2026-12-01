@@ -18,7 +18,7 @@ use tower_http::trace::TraceLayer;
 
 use crate::accounts::{
     app_store_notifications, checkouts, deletions, password, preferences, products, purchases,
-    store_transactions, stripe_events, subscriptions, trial_users,
+    store_transactions, stripe_events, subscriptions, trial_users, unsubscribes,
 };
 use crate::api_error::ApiError;
 use crate::app::{
@@ -259,6 +259,7 @@ fn accounts_api(state: &AppState) -> Router<AppState> {
             "/api/accounts/trial",
             get(trial_users::get).post(trial_users::create),
         )
+        .route("/api/accounts/unsubscribes", post(unsubscribes::create))
         .layer(rate_limits::per_ip_layer(state.trust_proxy_headers));
     let purchasing = Router::new()
         .route("/api/accounts/webhooks/stripe", post(stripe_events::create))

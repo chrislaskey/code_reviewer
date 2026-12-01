@@ -241,12 +241,12 @@ msgstr ""
 msgid "Delete this comment?"
 msgstr ""
 
-#: src/lib/router.js:79
+#: src/lib/router.js:80
 #, javascript-format
 msgid "Could not check who is signed in: ${ reason }"
 msgstr ""
 
-#: src/lib/router.js:100
+#: src/lib/router.js:101
 #, javascript-format
 msgid "This page could not load: ${ reason }"
 msgstr ""
@@ -729,24 +729,24 @@ msgstr ""
 msgid "The upload could not reach the storage; try again"
 msgstr ""
 
-#: src/lib/core/http-api.js:665
+#: src/lib/core/http-api.js:667
 #, javascript-format
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:1026
+#: src/lib/core/http-api.js:1037
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:1030
+#: src/lib/core/http-api.js:1041
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:1034
+#: src/lib/core/http-api.js:1045
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
-#: src/lib/core/http-api.js:684
+#: src/lib/core/http-api.js:686
 msgid "Could not copy the image"
 msgstr ""
 
@@ -1486,6 +1486,26 @@ msgstr ""
 
 #: src/accounts/AccountsBackToAppPage.svelte:8
 msgid "You can close this tab."
+msgstr ""
+
+#: src/accounts/unsubscribes/AccountsUnsubscribesNewPage.svelte:26
+msgid "Stop the emails of what you missed"
+msgstr ""
+
+#: src/accounts/unsubscribes/AccountsUnsubscribesNewPage.svelte:27
+msgid ""
+"Done: you will not get these emails. You can turn them on again on your "
+"profile page."
+msgstr ""
+
+#: src/accounts/unsubscribes/AccountsUnsubscribesNewPage.svelte:28
+msgid ""
+"You get an email at most once a day when there is something you have not "
+"seen."
+msgstr ""
+
+#: src/accounts/unsubscribes/AccountsUnsubscribesNewPage.svelte:32
+msgid "Stop these emails"
 msgstr ""
 
 #: src/accounts/subscriptions/subscription_status.js:10

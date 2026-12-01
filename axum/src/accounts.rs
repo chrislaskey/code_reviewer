@@ -35,6 +35,7 @@ pub mod store_transactions;
 pub mod stripe_events;
 pub mod subscriptions;
 pub mod trial_users;
+pub mod unsubscribes;
 
 use std::sync::Arc;
 

@@ -231,12 +231,12 @@ msgstr "Comentar"
 msgid "Delete this comment?"
 msgstr "¿Eliminar este comentario?"
 
-#: src/lib/router.js:79
+#: src/lib/router.js:80
 #, javascript-format
 msgid "Could not check who is signed in: ${ reason }"
 msgstr "No se pudo comprobar quién inició sesión: ${ reason }"
 
-#: src/lib/router.js:100
+#: src/lib/router.js:101
 #, javascript-format
 msgid "This page could not load: ${ reason }"
 msgstr "Esta página no se pudo cargar: ${ reason }"
@@ -725,24 +725,24 @@ msgstr "La subida falló con ${ request.status }; inténtalo de nuevo"
 msgid "The upload could not reach the storage; try again"
 msgstr "La subida no pudo llegar al almacenamiento; inténtalo de nuevo"
 
-#: src/lib/core/http-api.js:665
+#: src/lib/core/http-api.js:667
 #, javascript-format
 msgid "Could not read the image (${ response.status })"
 msgstr "No se pudo leer la imagen (${ response.status })"
 
-#: src/lib/core/http-api.js:1026
+#: src/lib/core/http-api.js:1037
 msgid "On the web, plans and products are bought through Stripe"
 msgstr "En la web, los planes y productos se compran a través de Stripe"
 
-#: src/lib/core/http-api.js:1030
+#: src/lib/core/http-api.js:1041
 msgid "Restoring purchases is in the iPhone app"
 msgstr "Restaurar compras está en la app de iPhone"
 
-#: src/lib/core/http-api.js:1034
+#: src/lib/core/http-api.js:1045
 msgid "A plan from a phone's store is managed on the phone"
 msgstr "Un plan de la tienda de un teléfono se administra en el teléfono"
 
-#: src/lib/core/http-api.js:684
+#: src/lib/core/http-api.js:686
 msgid "Could not copy the image"
 msgstr "No se pudo copiar la imagen"
 
@@ -1508,6 +1508,28 @@ msgstr "Vuelve a la app. Mostrará lo que cambió cuando lo hagas."
 #: src/accounts/AccountsBackToAppPage.svelte:8
 msgid "You can close this tab."
 msgstr "Puedes cerrar esta pestaña."
+
+#: src/accounts/unsubscribes/AccountsUnsubscribesNewPage.svelte:26
+msgid "Stop the emails of what you missed"
+msgstr "Dejar de recibir los correos de lo que te perdiste"
+
+#: src/accounts/unsubscribes/AccountsUnsubscribesNewPage.svelte:27
+msgid ""
+"Done: you will not get these emails. You can turn them on again on your "
+"profile page."
+msgstr ""
+"Listo: no recibirás estos correos. Puedes volver a activarlos en tu página de perfil."
+
+#: src/accounts/unsubscribes/AccountsUnsubscribesNewPage.svelte:28
+msgid ""
+"You get an email at most once a day when there is something you have not "
+"seen."
+msgstr ""
+"Recibes un correo como mucho una vez al día cuando hay algo que no has visto."
+
+#: src/accounts/unsubscribes/AccountsUnsubscribesNewPage.svelte:32
+msgid "Stop these emails"
+msgstr "Dejar de recibir estos correos"
 
 #: src/accounts/subscriptions/subscription_status.js:10
 msgid "In its free days"

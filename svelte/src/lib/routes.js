@@ -14,6 +14,7 @@ export const ACCOUNTS_TRIAL_PATH = "/accounts/trial";
 export const ACCOUNTS_CURRENT_SHOW_PATH = "/accounts/current";
 export const ACCOUNTS_CURRENT_PASSWORD_EDIT_PATH = "/accounts/current/password/edit";
 export const ACCOUNTS_DELETIONS_NEW_PATH = "/accounts/deletions/new";
+export const ACCOUNTS_UNSUBSCRIBES_NEW_PATH = "/accounts/unsubscribes/new";
 export const ACCOUNTS_PRODUCTS_INDEX_PATH = "/accounts/products";
 export const ACCOUNTS_PRODUCTS_SHOW_PATH = "/accounts/products/:id";
 export const ACCOUNTS_CHECKOUTS_SHOW_PATH = "/accounts/checkouts/:id";
@@ -53,6 +54,7 @@ export const OPEN_PATHS = [
   ACCOUNTS_SIGN_IN_PATH,
   ACCOUNTS_TRIAL_PATH,
   ACCOUNTS_BACK_TO_APP_PATH,
+  ACCOUNTS_UNSUBSCRIBES_NEW_PATH,
 ];
 
 export function homeUrl() {

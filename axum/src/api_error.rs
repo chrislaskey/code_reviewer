@@ -22,6 +22,7 @@ use app_core::accounts::store_transactions::StoreTransactionError;
 use app_core::accounts::stripe_events::StripeEventError;
 use app_core::accounts::subscriptions::SubscriptionError;
 use app_core::accounts::suspensions::SuspensionError;
+use app_core::accounts::unsubscribes::UnsubscribeError;
 use app_core::accounts::user_product_grants::UserProductGrantError;
 use app_core::accounts::user_roles::UserRoleError;
 use app_core::app::avatars::AvatarError;
@@ -377,6 +378,18 @@ impl From<UserError> for ApiError {
             UserError::ServerOnly | UserError::DeviceSettings(_) | UserError::Database(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<UnsubscribeError> for ApiError {
+    fn from(error: UnsubscribeError) -> Self {
+        let status = match error {
+            UnsubscribeError::UnknownToken => StatusCode::NOT_FOUND,
+            UnsubscribeError::Preference(error) => return error.into(),
+            UnsubscribeError::Backend(error) => return ApiError::from_backend(&error),
+            UnsubscribeError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())
     }

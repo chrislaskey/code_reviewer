@@ -37,6 +37,8 @@ macro_rules! query {
 pub const API_VALIDITY_DAYS: i64 = 365;
 /// How long the browser's token works, as Phoenix's sessions do.
 pub const SESSION_VALIDITY_DAYS: i64 = 60;
+/// How long the link in an email digest that turns it off works.
+pub const UNSUBSCRIBE_VALIDITY_DAYS: i64 = 90;
 /// How long a sign-in waits for its code.
 pub const SIGN_IN_CODE_VALIDITY_MINUTES: i64 = 10;
 /// How long a device has to collect its code.
@@ -59,17 +61,21 @@ pub enum Context {
     DeviceCode,
     /// The emailed code that confirms deleting the account, ten minutes.
     DeleteCode,
+    /// The link in an email digest that turns the digest off, with no
+    /// sign-in, see `accounts::unsubscribes`; ninety days.
+    Unsubscribe,
 }
 
 impl Context {
     /// Every context.
-    pub const ALL: [Context; 6] = [
+    pub const ALL: [Context; 7] = [
         Context::Api,
         Context::Session,
         Context::SignInCode,
         Context::SignInConfirm,
         Context::DeviceCode,
         Context::DeleteCode,
+        Context::Unsubscribe,
     ];
 
     /// The context as the column keeps it.
@@ -81,6 +87,7 @@ impl Context {
             Context::SignInConfirm => "sign_in_confirm",
             Context::DeviceCode => "device_code",
             Context::DeleteCode => "delete_code",
+            Context::Unsubscribe => "unsubscribe",
         }
     }
 
@@ -100,6 +107,7 @@ impl Context {
                 Duration::minutes(SIGN_IN_CODE_VALIDITY_MINUTES)
             }
             Context::DeviceCode => Duration::minutes(DEVICE_CODE_VALIDITY_MINUTES),
+            Context::Unsubscribe => Duration::days(UNSUBSCRIBE_VALIDITY_DAYS),
         }
     }
 

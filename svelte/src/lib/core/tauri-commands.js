@@ -972,6 +972,14 @@ export function accountsDeletionsCreate(code) {
   return invoke("accounts_deletions_create", { code: code ?? "" });
 }
 
+/**
+ * A digest's link opens in the browser, never in the app.
+ * @param {string} _token
+ */
+export function accountsUnsubscribesCreate(_token) {
+  return Promise.reject(new Error("an email's link is opened in the browser"));
+}
+
 // A phone's store (../../../../tauri/src/store_transactions.rs): its
 // sheet, then the server records the proof, then the store's
 // transaction is finished.

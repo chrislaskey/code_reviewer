@@ -53,6 +53,7 @@ pub mod stripe_reconcile;
 pub mod subscriptions;
 pub mod suspensions;
 pub mod trial_users;
+pub mod unsubscribes;
 pub mod user_content;
 pub mod user_product_grants;
 pub mod user_roles;

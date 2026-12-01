@@ -12,19 +12,19 @@ msgstr "Alguien"
 msgid "{name} reacted to “{about}”"
 msgstr "{name} reaccionó a «{about}»"
 
-#: core/src/app/notifications_kinds.rs:35
+#: core/src/app/notifications_kinds.rs:40
 msgid "{name} and one other reacted to “{about}”"
 msgstr "{name} y una persona más reaccionaron a «{about}»"
 
-#: core/src/app/notifications_kinds.rs:41
+#: core/src/app/notifications_kinds.rs:46
 msgid "{name} and {others} others reacted to “{about}”"
 msgstr "{name} y {others} personas más reaccionaron a «{about}»"
 
-#: core/src/app/notifications_kinds.rs:48
+#: core/src/app/notifications_kinds.rs:53
 msgid "{name} commented on “{about}”"
 msgstr "{name} comentó en «{about}»"
 
-#: core/src/app/notifications_kinds.rs:49
+#: core/src/app/notifications_kinds.rs:59
 msgid "{name}, on “{about}”"
 msgstr "{name}, en «{about}»"
 
@@ -42,11 +42,11 @@ msgstr ""
 "\n"
 "Si no lo pediste, ignora este correo."
 
-#: core/src/services/mailer/mails.rs:43
+#: core/src/services/mailer/mails.rs:44
 msgid "No {app} account for this email"
 msgstr "No hay ninguna cuenta de {app} con este correo"
 
-#: core/src/services/mailer/mails.rs:44
+#: core/src/services/mailer/mails.rs:45
 msgid ""
 "Someone, likely you, tried to log in to {app} with this email. There is no "
 "account for it, and {app} is not taking new sign-ups right now: log in with "
@@ -60,11 +60,11 @@ msgstr ""
 "\n"
 "Si no fuiste tú, ignora este correo."
 
-#: core/src/services/mailer/mails.rs:61
+#: core/src/services/mailer/mails.rs:63
 msgid "Your code to delete your {app} account"
 msgstr "Tu código para eliminar tu cuenta de {app}"
 
-#: core/src/services/mailer/mails.rs:66
+#: core/src/services/mailer/mails.rs:68
 msgid ""
 "Your code is {code}. It expires in ten minutes. Entering it deletes your "
 "account and everything in it, and cannot be undone.\n"
@@ -78,11 +78,11 @@ msgstr ""
 "Si no lo pediste, alguien tiene la sesión iniciada en tu cuenta: inicia "
 "sesión y cambia tu contraseña."
 
-#: core/src/services/mailer/mails.rs:82
+#: core/src/services/mailer/mails.rs:85
 msgid "Your {app} account was deleted"
 msgstr "Tu cuenta de {app} se eliminó"
 
-#: core/src/services/mailer/mails.rs:83
+#: core/src/services/mailer/mails.rs:86
 msgid ""
 "Your {app} account and everything in it were deleted, as you asked. A plan "
 "bought in the App Store is billed by Apple until you cancel it in your Apple "
@@ -96,11 +96,11 @@ msgstr ""
 "\n"
 "Puedes volver a registrarte con este correo cuando quieras."
 
-#: core/src/services/mailer/mails.rs:100
+#: core/src/services/mailer/mails.rs:104
 msgid "Your password was changed"
 msgstr "Tu contraseña se cambió"
 
-#: core/src/services/mailer/mails.rs:101
+#: core/src/services/mailer/mails.rs:105
 msgid ""
 "The password of your {app} account was just set.\n"
 "\n"
@@ -112,11 +112,11 @@ msgstr ""
 "Si no fuiste tú, inicia sesión con un código enviado a este correo y "
 "cámbiala; después revisa quién más puede leer tu correo."
 
-#: core/src/services/mailer/mails.rs:117
+#: core/src/services/mailer/mails.rs:122
 msgid "{inviter} invited you to {community} on {app}"
 msgstr "{inviter} te invitó a {community} en {app}"
 
-#: core/src/services/mailer/mails.rs:124
+#: core/src/services/mailer/mails.rs:129
 msgid ""
 "{inviter} invited you to join {community} on {app}. To accept, open this "
 "link, then log in or sign up with this email:\n"
@@ -133,15 +133,15 @@ msgstr ""
 "El enlace funciona durante siete días. Si no quieres unirte, ignora este "
 "correo."
 
-#: core/src/services/mailer/mails.rs:144
+#: core/src/services/mailer/mails.rs:167
 msgid "And more."
 msgstr "Y más."
 
-#: core/src/services/mailer/mails.rs:149
+#: core/src/services/mailer/mails.rs:172
 msgid "What you missed on {app}"
 msgstr "Lo que te perdiste en {app}"
 
-#: core/src/services/mailer/mails.rs:150
+#: core/src/services/mailer/mails.rs:173
 msgid ""
 "While you were away:\n"
 "\n"
@@ -149,11 +149,11 @@ msgid ""
 "See it all: {link}\n"
 "\n"
 "You get this email at most once a day, when there is something you have not "
-"seen. To stop it, choose Never for email on your profile page."
+"seen. To stop it: {unsubscribe_link}"
 msgstr ""
 "Mientras no estabas:\n"
 "\n"
 "{listed}\n"
 "Velo todo: {link}\n"
 "\n"
-"Recibes este correo como mucho una vez al día, cuando hay algo que no has visto. Para dejar de recibirlo, elige Nunca para el correo en tu página de perfil."
+"Recibes este correo como mucho una vez al día, cuando hay algo que no has visto. Para dejar de recibirlo: {unsubscribe_link}"

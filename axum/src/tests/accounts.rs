@@ -1551,3 +1551,25 @@ async fn accounts_current_user_from_cookie_takes_the_cookie_and_never_the_header
     let (status, _) = ask(None, Some("token=not-a-token")).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
+
+#[tokio::test]
+async fn accounts_unsubscribes_create_needs_no_sign_in_and_takes_a_mail_clients_post() {
+    let router = test_router().await;
+    let request = Request::builder()
+        .method(Method::POST)
+        .uri("/api/accounts/unsubscribes?token=not-a-token")
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .body(Body::from("List-Unsubscribe=One-Click"))
+        .expect("a request");
+    let response = router
+        .router
+        .clone()
+        .oneshot(request)
+        .await
+        .expect("a response");
+    assert_eq!(
+        response.status(),
+        StatusCode::NOT_FOUND,
+        "no sign-in asked for; the token is unknown"
+    );
+}

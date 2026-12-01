@@ -14,14 +14,16 @@
 //!
 //! The digest is logged, `mails::FEED_DIGEST`, with the person's email as
 //! its recipient and their id as its subject, and checked against the
-//! limits as every email is.
+//! limits as every email is. Its link to stop it, and the one-click
+//! unsubscribe headers, carry a token of their own, see
+//! `accounts::unsubscribes`.
 
 use chrono::{DateTime, Duration, Utc};
 use serde::Serialize;
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::accounts::preferences;
+use crate::accounts::{preferences, unsubscribes};
 use crate::app::feeds::{FeedError, FeedFilter, FeedItem};
 use crate::app::{notifications_kinds, personal_feed};
 use crate::data::accounts_preferences::{self, NOTIFICATIONS_EMAIL, NOTIFICATIONS_EMAIL_OFF};
@@ -44,6 +46,10 @@ pub const ITEMS_MAX: usize = 10;
 
 /// The path of the personal feed's page, which a digest links to.
 const FEED_PATH: &str = "/users/current/feed";
+/// The page that turns the digest off, see `accounts::unsubscribes`.
+const UNSUBSCRIBE_PAGE_PATH: &str = "/accounts/unsubscribes/new";
+/// The route a mail client posts to, to turn it off at once.
+const UNSUBSCRIBE_ROUTE_PATH: &str = "/api/accounts/unsubscribes";
 
 #[derive(Debug, Error)]
 pub enum DigestError {
@@ -154,14 +160,18 @@ async fn due(
         .take(ITEMS_MAX)
         .map(|item| notifications_kinds::digest_line(locale, item))
         .collect();
-    let link = format!("{}{FEED_PATH}", mailing.server_url);
-    Ok(Some(mails::feed_digest(
-        locale,
-        &account.email,
-        &lines,
-        missed.len() > ITEMS_MAX,
-        &link,
-    )))
+    let mut tx = deployment.begin().await?;
+    let token = unsubscribes::token_create_in(&mut tx, user_id).await?;
+    tx.commit().await?;
+    let server_url = &mailing.server_url;
+    let digest = mails::FeedDigest {
+        lines: &lines,
+        more: missed.len() > ITEMS_MAX,
+        link: &format!("{server_url}{FEED_PATH}"),
+        unsubscribe_link: &format!("{server_url}{UNSUBSCRIBE_PAGE_PATH}?token={token}"),
+        unsubscribe_post_url: &format!("{server_url}{UNSUBSCRIBE_ROUTE_PATH}?token={token}"),
+    };
+    Ok(Some(mails::feed_digest(locale, &account.email, &digest)))
 }
 
 /// The newest items of the person's personal feed after the time, one
@@ -230,7 +240,7 @@ mod tests {
     #[tokio::test]
     async fn digests_email_what_a_person_missed_once_a_day_unless_they_chose_never() {
         with_each_database(|database| async move {
-            let (server, mailer, [_, bob, carol], community_id) =
+            let (server, mailer, [alice, bob, carol], community_id) =
                 server_with_members(database).await;
             preferences::update(&server, &carol, NOTIFICATIONS_EMAIL, json!("off"))
                 .await
@@ -258,6 +268,27 @@ mod tests {
                 mail.text
                     .contains("https://example.test/users/current/feed")
             );
+            assert!(
+                mail.text
+                    .contains("https://example.test/accounts/unsubscribes/new?token=")
+            );
+            let post_url = mail.list_unsubscribe.clone().expect("one-click");
+            let token = post_url.split("token=").nth(1).expect("a token");
+            crate::accounts::unsubscribes::create(&server, token)
+                .await
+                .expect("turned off");
+            crate::accounts::unsubscribes::create(&server, token)
+                .await
+                .expect("again, with the same link");
+            let chosen = preferences::get(&server, &alice).await.expect("read");
+            assert_eq!(chosen.notifications_email.as_deref(), Some("off"));
+            let error = crate::accounts::unsubscribes::create(&server, "not-a-token")
+                .await
+                .expect_err("unknown");
+            assert!(matches!(
+                error,
+                crate::accounts::unsubscribes::UnsubscribeError::UnknownToken
+            ));
             assert!(mailer.last_sent_to("bob@example.com").is_none());
             assert!(mailer.last_sent_to("carol@example.com").is_none());
 

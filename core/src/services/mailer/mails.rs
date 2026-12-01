@@ -30,6 +30,7 @@ pub fn sign_in_code(locale: &str, to: &str, code: &str) -> Mail {
              If you did not ask for it, ignore this email.",
             code = code,
         ),
+        list_unsubscribe: None,
     }
 }
 
@@ -49,6 +50,7 @@ pub fn no_account(locale: &str, to: &str) -> Mail {
              If this was not you, ignore this email.",
             app = APP_NAME,
         ),
+        list_unsubscribe: None,
     }
 }
 
@@ -71,6 +73,7 @@ pub fn delete_code(locale: &str, to: &str, code: &str) -> Mail {
              log in and change your password.",
             code = code,
         ),
+        list_unsubscribe: None,
     }
 }
 
@@ -88,6 +91,7 @@ pub fn account_deleted(locale: &str, to: &str) -> Mail {
              You can sign up again with this email at any time.",
             app = APP_NAME,
         ),
+        list_unsubscribe: None,
     }
 }
 
@@ -105,6 +109,7 @@ pub fn password_changed(locale: &str, to: &str) -> Mail {
              change it, then check who else can read your email.",
             app = APP_NAME,
         ),
+        list_unsubscribe: None,
     }
 }
 
@@ -132,15 +137,33 @@ pub fn invite(locale: &str, to: &str, inviter: &str, community: &str, link: &str
             app = APP_NAME,
             link = link,
         ),
+        list_unsubscribe: None,
     }
 }
 
 /// What a person missed in their personal feed, see
 /// `notifications::digests`: a line for each item, whether there were
-/// more than the lines, and the link to the feed.
-pub fn feed_digest(locale: &str, to: &str, lines: &[String], more: bool, link: &str) -> Mail {
+/// more than the lines, and the links to the feed, to the page that
+/// stops the digest, and to the route a mail client posts to for it.
+pub struct FeedDigest<'a> {
+    pub lines: &'a [String],
+    pub more: bool,
+    pub link: &'a str,
+    pub unsubscribe_link: &'a str,
+    pub unsubscribe_post_url: &'a str,
+}
+
+/// The digest of `FeedDigest`.
+pub fn feed_digest(locale: &str, to: &str, digest: &FeedDigest) -> Mail {
+    let FeedDigest {
+        lines,
+        more,
+        link,
+        unsubscribe_link,
+        unsubscribe_post_url,
+    } = digest;
     let mut listed: String = lines.iter().map(|line| format!("- {line}\n")).collect();
-    if more {
+    if *more {
         listed.push_str(&format!("- {}\n", t!(locale, "And more.")));
     }
     Mail {
@@ -151,11 +174,12 @@ pub fn feed_digest(locale: &str, to: &str, lines: &[String], more: bool, link: &
             locale,
             "While you were away:\n\n{listed}\nSee it all: {link}\n\n\
              You get this email at most once a day, when there is something \
-             you have not seen. To stop it, choose Never for email on your \
-             profile page.",
+             you have not seen. To stop it: {unsubscribe_link}",
             listed = &listed,
             link = link,
+            unsubscribe_link = unsubscribe_link,
         ),
+        list_unsubscribe: Some(unsubscribe_post_url.to_string()),
     }
 }
 

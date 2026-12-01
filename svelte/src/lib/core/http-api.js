@@ -1018,6 +1018,15 @@ export function accountsDeletionsCreate(code) {
   return send("POST", "/api/accounts/deletions", { code });
 }
 
+/**
+ * Turns off the email digest of the person the link in it was for, with
+ * no sign-in, see docs/design/notifications.md.
+ * @param {string} token the link's
+ */
+export function accountsUnsubscribesCreate(token) {
+  return send("POST", `/api/accounts/unsubscribes?token=${encodeURIComponent(token)}`);
+}
+
 /** The store this app sells through: on the web, Stripe. */
 export function accountsStoreGet() {
   return Promise.resolve("stripe");

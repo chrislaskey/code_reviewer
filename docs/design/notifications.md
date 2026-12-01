@@ -118,8 +118,19 @@ as the feed groups them, in the person's language, with a link to the
 feed. It is logged as kind `feed_digest`, with a limit of its own.
 
 Every digest has a link to turn it off, and the one-click unsubscribe
-header (RFC 8058). The link carries a signed token, so it works without
-signing in.
+headers (RFC 8058), `List-Unsubscribe` and `List-Unsubscribe-Post`,
+which the mailer sends from `Mail::list_unsubscribe`. Both carry a token
+of their own, `accounts_tokens::Context::Unsubscribe`, made for each
+digest and good for ninety days. It signs nobody in.
+
+- The link opens `/accounts/unsubscribes/new?token=...`, open to anyone.
+  Opening it changes nothing, since mail scanners open links too. Its
+  button does.
+- The button, and a mail client's one-click, post to `POST
+  /api/accounts/unsubscribes?token=...`, rate limited with the accounts
+  routes, `accounts::unsubscribes::create`. It sets `notifications_email`
+  to `off`, and works any number of times. An unknown or expired token
+  is a 404.
 
 ## Push
 
@@ -145,5 +156,5 @@ signing in.
 2. **Notification kinds, the logger and the email digest**, with the
    preferences and the unsubscribe link. **The kinds and the logger
    done, 2026-12-01**: every push is skipped until step 3. **The digest
-   done, 2026-12-01**, with its preference; the unsubscribe link next.
+   done, 2026-12-01**, with its preference and the unsubscribe link.
 3. **iOS push**: tokens, the sender, the plugin.
