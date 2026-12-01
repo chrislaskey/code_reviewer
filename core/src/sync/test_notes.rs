@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedRow};
+use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedKind, FeedRow, PersonalFeedKind};
 use crate::data::app_communities::Community;
 use crate::data::app_events::{self, Conflicts, Event, EventKind, EventSource, Fields};
 use crate::data::app_users::User;
@@ -784,13 +784,12 @@ pub static COMMUNITY_FEED_KINDS: [&dyn CommunityFeedKind; 2] = [
     &CommunityFeed { online: true },
 ];
 
-/// Notes in a community's feed.
+/// Notes in a community's feed and in the personal feed.
 pub struct CommunityFeed {
     online: bool,
 }
 
-#[async_trait]
-impl CommunityFeedKind for CommunityFeed {
+impl FeedKind for CommunityFeed {
     fn kind(&self) -> &'static str {
         if self.online { "online_note" } else { "note" }
     }
@@ -798,7 +797,10 @@ impl CommunityFeedKind for CommunityFeed {
     fn online(&self) -> bool {
         self.online
     }
+}
 
+#[async_trait]
+impl CommunityFeedKind for CommunityFeed {
     async fn list_in_community_before(
         &self,
         tx: &mut Transaction,
@@ -810,19 +812,47 @@ impl CommunityFeedKind for CommunityFeed {
             tx,
             list_live_in_community_before(community_id, before, limit, self.online)
         )?;
-        Ok(notes
-            .into_iter()
-            .map(|note| FeedRow {
-                id: note.id,
-                at: note.inserted_at,
-                user_id: note.user_id,
-                about: Some(FeedAbout {
-                    kind: "note".to_string(),
-                    id: note.id,
-                    label: Some(note.body),
-                }),
-                fields: serde_json::Map::new(),
-            })
-            .collect())
+        Ok(notes.into_iter().map(feed_row).collect())
+    }
+}
+
+/// The kinds of the personal feed the test notes are, see `app::feeds`:
+/// the notes of others in the user's communities, split as
+/// `COMMUNITY_FEED_KINDS` are.
+pub static PERSONAL_FEED_KINDS: [&dyn PersonalFeedKind; 2] = [
+    &CommunityFeed { online: false },
+    &CommunityFeed { online: true },
+];
+
+#[async_trait]
+impl PersonalFeedKind for CommunityFeed {
+    async fn list_of_user_before(
+        &self,
+        tx: &mut Transaction,
+        user_id: Uuid,
+        before: Option<Before>,
+        limit: usize,
+    ) -> Result<Vec<FeedRow>, TableError> {
+        let notes = query!(
+            tx,
+            list_live_by_others_before(user_id, before, limit, self.online)
+        )?;
+        Ok(notes.into_iter().map(feed_row).collect())
+    }
+}
+
+/// The note as a feed row, about itself.
+fn feed_row(note: Note) -> FeedRow {
+    FeedRow {
+        id: note.id,
+        at: note.inserted_at,
+        community_id: note.community_id.unwrap_or_default(),
+        user_id: note.user_id,
+        about: Some(FeedAbout {
+            kind: "note".to_string(),
+            id: note.id,
+            label: Some(note.body),
+        }),
+        fields: serde_json::Map::new(),
     }
 }

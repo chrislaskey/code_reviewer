@@ -283,3 +283,29 @@ pub async fn list_live_in_community_before(
     .await?;
     Ok(rows.into_iter().map(Note::from).collect())
 }
+
+/// The live notes of others in the communities the user is a live
+/// member of, before the cursor, newest first: those whose body starts
+/// `online:`, or the others.
+pub async fn list_live_by_others_before(
+    connection: &mut PgConnection,
+    user_id: Uuid,
+    before: Option<Before>,
+    limit: usize,
+    online: bool,
+) -> Result<Vec<Note>, sqlx::Error> {
+    let rows: Vec<NoteRow> = sqlx::query_as(select!(
+        "WHERE deleted_at IS NULL AND user_id <> $1 AND (body LIKE 'online:%') = $5
+           AND community_id IN (SELECT community_id FROM app_users_communities WHERE user_id = $1 AND deleted_at IS NULL)
+           AND ($2 IS NULL OR inserted_at < $2 OR (inserted_at = $2 AND id < $3))
+         ORDER BY inserted_at DESC, id DESC LIMIT $4"
+    ))
+    .bind(user_id)
+    .bind(before.map(|before| before.at))
+    .bind(before.map(|before| before.id))
+    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+    .bind(online)
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(Note::from).collect())
+}

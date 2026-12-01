@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedRow};
+use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedKind, FeedRow};
 use crate::app::memberships::{self, id_field};
 use crate::app::posts::PostWithOwnerAndCommunities;
 use crate::app::{communities, posts};
@@ -858,12 +858,14 @@ impl SyncedTableServer for Synced {
 /// Posts put in a community, in its feed, see `app::feeds`.
 pub struct CommunityFeed;
 
-#[async_trait]
-impl CommunityFeedKind for CommunityFeed {
+impl FeedKind for CommunityFeed {
     fn kind(&self) -> &'static str {
         "post"
     }
+}
 
+#[async_trait]
+impl CommunityFeedKind for CommunityFeed {
     async fn list_in_community_before(
         &self,
         tx: &mut Transaction,
@@ -883,6 +885,7 @@ impl CommunityFeedKind for CommunityFeed {
                 Some(FeedRow {
                     id: row.id,
                     at: row.inserted_at,
+                    community_id,
                     user_id: post.user_id,
                     about: Some(FeedAbout {
                         kind: "post".to_string(),

@@ -162,8 +162,9 @@ files, and from the `community_id` of reactions and comments.
 
 ### The personal feed
 
-Other people's reactions and comments on the user's posts and files, in
-every community the user sees them in. The user's own reactions and
+Other people's reactions and comments on the user's posts and on the
+files they created, in every community the user is a live member of,
+while the post or file is in it. The user's own reactions and
 comments are not in it. An app adds more, such as a reply to a comment.
 
 ## Where it runs
@@ -246,7 +247,12 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
    through; no Tauri command yet, it comes with the pages.
 3. **The grouping of reactions**, a pure function, with tests. **Done,
    2026-12-01.**
-4. **The personal feed**, its queries on the same merge.
+4. **The personal feed**, its queries on the same merge. **Done,
+   2026-12-01**: `personal_feed::get` and `GET /api/users/current/feed`.
+   Its kinds are `PersonalFeedKind`s, listed in
+   `feeds_kinds::personal_list`: others' reactions to the user's posts
+   and to the files they created, and others' comments on their posts.
+   Each kind and each feed share `FeedKind`: a name, `online`, `grouped`.
 5. **Unseen counts** and the marker written as a feed is shown.
 6. **The pages**: the two feeds, the switch, the counts in the nav.
 7. **The Elixir backend**: the two routes, or 501 until then.

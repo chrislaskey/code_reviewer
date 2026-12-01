@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedRow};
+use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedKind, FeedRow, PersonalFeedKind};
 use crate::app::memberships;
 use crate::app::users::{self, UserError};
 use crate::data::app_comments::{self, AcceptedComment, Comment, CommentInvalid, TABLE};
@@ -687,8 +687,7 @@ impl EventTable for Online {
 /// the server alone, so a device asks for them.
 pub struct CommunityFeed;
 
-#[async_trait]
-impl CommunityFeedKind for CommunityFeed {
+impl FeedKind for CommunityFeed {
     fn kind(&self) -> &'static str {
         "comment"
     }
@@ -696,7 +695,10 @@ impl CommunityFeedKind for CommunityFeed {
     fn online(&self) -> bool {
         true
     }
+}
 
+#[async_trait]
+impl CommunityFeedKind for CommunityFeed {
     async fn list_in_community_before(
         &self,
         tx: &mut Transaction,
@@ -706,26 +708,62 @@ impl CommunityFeedKind for CommunityFeed {
     ) -> Result<Vec<FeedRow>, TableError> {
         let rows =
             app_comments::list_live_in_community_before(tx, community_id, before, limit).await?;
-        let post_ids: Vec<Uuid> = rows.iter().map(|row| row.post_id).collect();
-        let posts = app_posts::list_live_by_ids(tx, &post_ids).await?;
-        Ok(rows
-            .into_iter()
-            .map(|row| FeedRow {
-                id: row.id,
-                at: row.inserted_at,
-                user_id: row.user_id,
-                about: Some(FeedAbout {
-                    kind: "post".to_string(),
-                    id: row.post_id,
-                    label: posts
-                        .iter()
-                        .find(|post| post.id == row.post_id)
-                        .map(|post| post.body.clone()),
-                }),
-                fields: json::object_fields(json!({ "body": row.body })),
-            })
-            .collect())
+        feed_rows(tx, rows).await
     }
+}
+
+/// Others' comments on the user's posts, in the personal feed, see
+/// `app::feeds`: on the server alone, so a device asks for them.
+pub struct PersonalFeed;
+
+impl FeedKind for PersonalFeed {
+    fn kind(&self) -> &'static str {
+        "comment"
+    }
+
+    fn online(&self) -> bool {
+        true
+    }
+}
+
+#[async_trait]
+impl PersonalFeedKind for PersonalFeed {
+    async fn list_of_user_before(
+        &self,
+        tx: &mut Transaction,
+        user_id: Uuid,
+        before: Option<Before>,
+        limit: usize,
+    ) -> Result<Vec<FeedRow>, TableError> {
+        let rows =
+            app_comments::list_live_by_others_on_posts_of_user_before(tx, user_id, before, limit)
+                .await?;
+        feed_rows(tx, rows).await
+    }
+}
+
+/// The comments as feed rows, each about its post.
+async fn feed_rows(tx: &mut Transaction, rows: Vec<Comment>) -> Result<Vec<FeedRow>, TableError> {
+    let post_ids: Vec<Uuid> = rows.iter().map(|row| row.post_id).collect();
+    let posts = app_posts::list_live_by_ids(tx, &post_ids).await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| FeedRow {
+            id: row.id,
+            at: row.inserted_at,
+            community_id: row.community_id,
+            user_id: row.user_id,
+            about: Some(FeedAbout {
+                kind: "post".to_string(),
+                id: row.post_id,
+                label: posts
+                    .iter()
+                    .find(|post| post.id == row.post_id)
+                    .map(|post| post.body.clone()),
+            }),
+            fields: json::object_fields(json!({ "body": row.body })),
+        })
+        .collect())
 }
 
 #[cfg(test)]
@@ -1239,6 +1277,16 @@ mod community_feed_tests {
             .expect("the feed")
     }
 
+    async fn personal_of(server: &Deployment, user: &User, kind: &str) -> FeedPage {
+        let filter = FeedFilter {
+            kinds: vec![kind.to_string()],
+            ..FeedFilter::default()
+        };
+        crate::app::personal_feed::get(server, user, &filter)
+            .await
+            .expect("the personal feed")
+    }
+
     #[tokio::test]
     async fn comments_community_feed_lists_a_live_comment_on_a_post_in_the_community() {
         with_each_database(|database| async move {
@@ -1279,6 +1327,42 @@ mod community_feed_tests {
                 .expect("the post taken out");
             assert!(
                 feed_of(&server, &alice, community_id, "comment")
+                    .await
+                    .rows
+                    .is_empty()
+            );
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn comments_personal_feed_lists_others_comments_on_the_users_posts() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, _) = user_with_token(&server, "bob@example.com").await;
+            let community_id = community_of(&server, &alice, &bob).await;
+            let post = posts::create(&server, &alice, "Roses", &[community_id])
+                .await
+                .expect("a post");
+            let comment = comments::create(&server, &bob, post.id, community_id, "Lovely")
+                .await
+                .expect("bob's comment");
+            comments::create(&server, &alice, post.id, community_id, "Thanks")
+                .await
+                .expect("her own");
+
+            let page = personal_of(&server, &alice, "comment").await;
+            assert_eq!(page.rows.len(), 1, "bob's alone");
+            assert_eq!(page.rows[0].id, comment.id);
+            assert_eq!(page.rows[0].fields["body"], "Lovely");
+            assert!(personal_of(&server, &bob, "comment").await.rows.is_empty());
+
+            comments::delete(&server, &bob, comment.id)
+                .await
+                .expect("deleted");
+            assert!(
+                personal_of(&server, &alice, "comment")
                     .await
                     .rows
                     .is_empty()

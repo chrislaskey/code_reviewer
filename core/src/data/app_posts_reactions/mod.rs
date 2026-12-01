@@ -134,6 +134,20 @@ pub async fn list_live_in_community_before(
     )
 }
 
+/// The live reactions of others to the user's live posts, in the communities the user is a live member of while the post is in them, newest first, before the cursor, at most `limit`: a page of
+/// the user's personal feed, see `docs/design/feeds.md`.
+pub async fn list_live_by_others_to_posts_of_user_before(
+    tx: &mut Transaction,
+    user_id: Uuid,
+    before: Option<Before>,
+    limit: usize,
+) -> Result<Vec<PostReaction>, sqlx::Error> {
+    query!(
+        tx,
+        list_live_by_others_to_posts_of_user_before(user_id, before, limit)
+    )
+}
+
 /// Inserts a new row. On the server this publishes it: the row gets the
 /// next global sync version, recorded in `app_sync_changes` in this
 /// transaction. On a device the row keeps the version it has.

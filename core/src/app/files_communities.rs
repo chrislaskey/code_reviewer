@@ -20,7 +20,7 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::app::communities;
-use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedRow};
+use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedKind, FeedRow};
 use crate::app::files;
 use crate::app::memberships::{self, id_field};
 use crate::data::app_communities::Community;
@@ -1467,12 +1467,14 @@ mod tests {
 /// Files put in a community, in its feed, see `app::feeds`.
 pub struct CommunityFeed;
 
-#[async_trait]
-impl CommunityFeedKind for CommunityFeed {
+impl FeedKind for CommunityFeed {
     fn kind(&self) -> &'static str {
         "file"
     }
+}
 
+#[async_trait]
+impl CommunityFeedKind for CommunityFeed {
     async fn list_in_community_before(
         &self,
         tx: &mut Transaction,
@@ -1492,6 +1494,7 @@ impl CommunityFeedKind for CommunityFeed {
                 Some(FeedRow {
                     id: row.id,
                     at: row.inserted_at,
+                    community_id,
                     user_id: row.created_by_id,
                     about: Some(FeedAbout {
                         kind: "file".to_string(),

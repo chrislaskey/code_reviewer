@@ -22,7 +22,7 @@ use serde_json::{Value, json};
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedRow};
+use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedKind, FeedRow, PersonalFeedKind};
 use crate::app::memberships::{self, id_field};
 use crate::app::reactions::{self, ReactionCount, ReactionNew};
 use crate::app::{communities, files_communities, users};
@@ -818,8 +818,7 @@ impl SyncedTableServer for Synced {
 /// `app::feeds`.
 pub struct CommunityFeed;
 
-#[async_trait]
-impl CommunityFeedKind for CommunityFeed {
+impl FeedKind for CommunityFeed {
     fn kind(&self) -> &'static str {
         "reaction"
     }
@@ -827,7 +826,10 @@ impl CommunityFeedKind for CommunityFeed {
     fn grouped(&self) -> bool {
         true
     }
+}
 
+#[async_trait]
+impl CommunityFeedKind for CommunityFeed {
     async fn list_in_community_before(
         &self,
         tx: &mut Transaction,
@@ -838,28 +840,68 @@ impl CommunityFeedKind for CommunityFeed {
         let rows =
             app_files_reactions::list_live_in_community_before(tx, community_id, before, limit)
                 .await?;
-        let file_ids: Vec<Uuid> = rows.iter().map(|row| row.file_id).collect();
-        let files = app_files::list_live_by_ids(tx, &file_ids).await?;
-        Ok(rows
-            .into_iter()
-            .map(|row| FeedRow {
-                id: row.id,
-                at: row.inserted_at,
-                user_id: row.user_id,
-                about: Some(FeedAbout {
-                    kind: "file".to_string(),
-                    id: row.file_id,
-                    label: files
-                        .iter()
-                        .find(|file| file.id == row.file_id)
-                        .map(|file| file.name.clone()),
-                }),
-                fields: json::object_fields(
-                    json!({ "emoji": row.emoji, "reaction_file_id": row.reaction_file_id }),
-                ),
-            })
-            .collect())
+        feed_rows(tx, rows).await
     }
+}
+
+/// Others' reactions to the files the user created, in the personal
+/// feed, see `app::feeds`.
+pub struct PersonalFeed;
+
+impl FeedKind for PersonalFeed {
+    fn kind(&self) -> &'static str {
+        "reaction"
+    }
+
+    fn grouped(&self) -> bool {
+        true
+    }
+}
+
+#[async_trait]
+impl PersonalFeedKind for PersonalFeed {
+    async fn list_of_user_before(
+        &self,
+        tx: &mut Transaction,
+        user_id: Uuid,
+        before: Option<Before>,
+        limit: usize,
+    ) -> Result<Vec<FeedRow>, TableError> {
+        let rows = app_files_reactions::list_live_by_others_to_files_created_by_user_before(
+            tx, user_id, before, limit,
+        )
+        .await?;
+        feed_rows(tx, rows).await
+    }
+}
+
+/// The reactions as feed rows, each about its file.
+async fn feed_rows(
+    tx: &mut Transaction,
+    rows: Vec<FileReaction>,
+) -> Result<Vec<FeedRow>, TableError> {
+    let file_ids: Vec<Uuid> = rows.iter().map(|row| row.file_id).collect();
+    let files = app_files::list_live_by_ids(tx, &file_ids).await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| FeedRow {
+            id: row.id,
+            at: row.inserted_at,
+            community_id: row.community_id,
+            user_id: row.user_id,
+            about: Some(FeedAbout {
+                kind: "file".to_string(),
+                id: row.file_id,
+                label: files
+                    .iter()
+                    .find(|file| file.id == row.file_id)
+                    .map(|file| file.name.clone()),
+            }),
+            fields: json::object_fields(
+                json!({ "emoji": row.emoji, "reaction_file_id": row.reaction_file_id }),
+            ),
+        })
+        .collect())
 }
 
 #[cfg(test)]
@@ -1068,6 +1110,16 @@ mod community_feed_tests {
             .expect("the feed")
     }
 
+    async fn personal_of(server: &Deployment, user: &User, kind: &str) -> FeedPage {
+        let filter = FeedFilter {
+            kinds: vec![kind.to_string()],
+            ..FeedFilter::default()
+        };
+        crate::app::personal_feed::get(server, user, &filter)
+            .await
+            .expect("the personal feed")
+    }
+
     #[tokio::test]
     async fn files_reactions_community_feed_lists_a_reaction_while_the_file_is_in_the_community() {
         with_each_database(|database| async move {
@@ -1106,6 +1158,40 @@ mod community_feed_tests {
                     .rows
                     .is_empty()
             );
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn files_reactions_personal_feed_lists_others_reactions_to_the_files_the_user_created() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, _) = user_with_token(&server, "bob@example.com").await;
+            let community_id = community_of(&server, &alice, &bob).await;
+            let new = FileNew {
+                id: Uuid::now_v7(),
+                name: "notes.txt".to_string(),
+                content_type: "text/plain".to_string(),
+                size: 0,
+                sha256: String::new(),
+                content: Some("roses".to_string()),
+                community_ids: vec![community_id],
+            };
+            let file = files::create(&server, &alice, &new).await.expect("a file");
+            let given = ReactionNew::Emoji("🌹".to_string());
+            files_reactions::create(&server, &bob, file.id, community_id, &given)
+                .await
+                .expect("bob's reaction");
+            files_reactions::create(&server, &alice, file.id, community_id, &given)
+                .await
+                .expect("her own");
+
+            let page = personal_of(&server, &alice, "reaction").await;
+            assert_eq!(page.rows.len(), 1, "bob's alone");
+            let about = page.rows[0].about.clone().expect("about the file");
+            assert_eq!((about.kind.as_str(), about.id), ("file", file.id));
+            assert!(personal_of(&server, &bob, "reaction").await.rows.is_empty());
         })
         .await;
     }

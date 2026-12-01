@@ -22,6 +22,7 @@ pub mod local_users;
 pub mod locales;
 pub mod memberships;
 pub mod online_tables;
+pub mod personal_feed;
 pub mod posts;
 pub mod posts_communities;
 pub mod posts_reactions;

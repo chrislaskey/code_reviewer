@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedRow};
+use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedKind, FeedRow, PersonalFeedKind};
 use crate::app::memberships::{self, id_field};
 use crate::app::reactions::{self, ReactionCount, ReactionNew};
 use crate::app::{communities, posts_communities, users};
@@ -816,8 +816,7 @@ impl SyncedTableServer for Synced {
 /// `app::feeds`.
 pub struct CommunityFeed;
 
-#[async_trait]
-impl CommunityFeedKind for CommunityFeed {
+impl FeedKind for CommunityFeed {
     fn kind(&self) -> &'static str {
         "reaction"
     }
@@ -825,7 +824,10 @@ impl CommunityFeedKind for CommunityFeed {
     fn grouped(&self) -> bool {
         true
     }
+}
 
+#[async_trait]
+impl CommunityFeedKind for CommunityFeed {
     async fn list_in_community_before(
         &self,
         tx: &mut Transaction,
@@ -836,28 +838,68 @@ impl CommunityFeedKind for CommunityFeed {
         let rows =
             app_posts_reactions::list_live_in_community_before(tx, community_id, before, limit)
                 .await?;
-        let post_ids: Vec<Uuid> = rows.iter().map(|row| row.post_id).collect();
-        let posts = app_posts::list_live_by_ids(tx, &post_ids).await?;
-        Ok(rows
-            .into_iter()
-            .map(|row| FeedRow {
-                id: row.id,
-                at: row.inserted_at,
-                user_id: row.user_id,
-                about: Some(FeedAbout {
-                    kind: "post".to_string(),
-                    id: row.post_id,
-                    label: posts
-                        .iter()
-                        .find(|post| post.id == row.post_id)
-                        .map(|post| post.body.clone()),
-                }),
-                fields: json::object_fields(
-                    json!({ "emoji": row.emoji, "reaction_file_id": row.file_id }),
-                ),
-            })
-            .collect())
+        feed_rows(tx, rows).await
     }
+}
+
+/// Others' reactions to the user's posts, in the personal feed, see
+/// `app::feeds`.
+pub struct PersonalFeed;
+
+impl FeedKind for PersonalFeed {
+    fn kind(&self) -> &'static str {
+        "reaction"
+    }
+
+    fn grouped(&self) -> bool {
+        true
+    }
+}
+
+#[async_trait]
+impl PersonalFeedKind for PersonalFeed {
+    async fn list_of_user_before(
+        &self,
+        tx: &mut Transaction,
+        user_id: Uuid,
+        before: Option<Before>,
+        limit: usize,
+    ) -> Result<Vec<FeedRow>, TableError> {
+        let rows = app_posts_reactions::list_live_by_others_to_posts_of_user_before(
+            tx, user_id, before, limit,
+        )
+        .await?;
+        feed_rows(tx, rows).await
+    }
+}
+
+/// The reactions as feed rows, each about its post.
+async fn feed_rows(
+    tx: &mut Transaction,
+    rows: Vec<PostReaction>,
+) -> Result<Vec<FeedRow>, TableError> {
+    let post_ids: Vec<Uuid> = rows.iter().map(|row| row.post_id).collect();
+    let posts = app_posts::list_live_by_ids(tx, &post_ids).await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| FeedRow {
+            id: row.id,
+            at: row.inserted_at,
+            community_id: row.community_id,
+            user_id: row.user_id,
+            about: Some(FeedAbout {
+                kind: "post".to_string(),
+                id: row.post_id,
+                label: posts
+                    .iter()
+                    .find(|post| post.id == row.post_id)
+                    .map(|post| post.body.clone()),
+            }),
+            fields: json::object_fields(
+                json!({ "emoji": row.emoji, "reaction_file_id": row.file_id }),
+            ),
+        })
+        .collect())
 }
 
 #[cfg(test)]
@@ -1303,6 +1345,16 @@ mod community_feed_tests {
             .expect("the feed")
     }
 
+    async fn personal_of(server: &Deployment, user: &User, kind: &str) -> FeedPage {
+        let filter = FeedFilter {
+            kinds: vec![kind.to_string()],
+            ..FeedFilter::default()
+        };
+        crate::app::personal_feed::get(server, user, &filter)
+            .await
+            .expect("the personal feed")
+    }
+
     #[tokio::test]
     async fn posts_reactions_community_feed_lists_a_reaction_while_the_post_is_in_the_community() {
         with_each_database(|database| async move {
@@ -1343,6 +1395,50 @@ mod community_feed_tests {
                 .expect("the post taken out");
             assert!(
                 feed_of(&server, &alice, community_id, "reaction")
+                    .await
+                    .rows
+                    .is_empty()
+            );
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn posts_reactions_personal_feed_lists_others_reactions_to_the_users_posts() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, _) = user_with_token(&server, "bob@example.com").await;
+            let community_id = community_of(&server, &alice, &bob).await;
+            let post = posts::create(&server, &alice, "Roses", &[community_id])
+                .await
+                .expect("a post");
+            let bobs = posts::create(&server, &bob, "Tulips", &[community_id])
+                .await
+                .expect("bob's post");
+            let given = ReactionNew::Emoji("👍".to_string());
+            posts_reactions::create(&server, &bob, post.id, community_id, &given)
+                .await
+                .expect("bob's reaction");
+            posts_reactions::create(&server, &alice, post.id, community_id, &given)
+                .await
+                .expect("her own");
+            posts_reactions::create(&server, &alice, bobs.id, community_id, &given)
+                .await
+                .expect("hers to bob's post");
+
+            let page = personal_of(&server, &alice, "reaction").await;
+            assert_eq!(page.rows.len(), 1, "bob's alone");
+            assert_eq!(page.rows[0].user.as_ref().map(|user| user.id), Some(bob.id));
+            let about = page.rows[0].about.clone().expect("about the post");
+            assert_eq!((about.kind.as_str(), about.id), ("post", post.id));
+            assert_eq!(personal_of(&server, &bob, "reaction").await.rows.len(), 1);
+
+            posts_communities::remove(&server, &alice, post.id, community_id)
+                .await
+                .expect("the post taken out");
+            assert!(
+                personal_of(&server, &alice, "reaction")
                     .await
                     .rows
                     .is_empty()

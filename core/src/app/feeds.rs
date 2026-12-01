@@ -11,22 +11,22 @@ use serde_json::{Map, Value};
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::app::users::UserError;
+use crate::app::users::{self, UserError};
 use crate::data::app_users::User;
 use crate::database::Transaction;
+use crate::deployment::{Deployment, Role};
 use crate::helpers::field_errors::FieldErrors;
 use crate::helpers::search::{self, Before};
-use crate::sync::online_reads::OnlineReadError;
+use crate::sync::online_reads::{self, OnlineReadError};
 use crate::sync::synced_table::TableError;
 
 /// The items a page holds when the filter names no limit.
 pub const DEFAULT_LIMIT: u32 = 50;
 
-/// One kind of item in a community's feed, read from its resource's own
-/// tables: a post put in the community, a reaction given there. Several
-/// may share a name, as the reactions to two resources do.
-#[async_trait]
-pub trait CommunityFeedKind: Send + Sync {
+/// One kind of item in a feed, read from its resource's own tables: a
+/// post put in a community, a reaction given there. Several may share a
+/// name, as the reactions to two resources do.
+pub trait FeedKind: Send + Sync {
     /// The kind's name, as an item and a filter carry it.
     fn kind(&self) -> &'static str;
 
@@ -41,13 +41,34 @@ pub trait CommunityFeedKind: Send + Sync {
     fn grouped(&self) -> bool {
         false
     }
+}
 
+/// A kind of item in a community's feed, listed in
+/// `feeds_kinds::community_list`.
+#[async_trait]
+pub trait CommunityFeedKind: FeedKind {
     /// Its newest live rows in the community before the cursor, at most
     /// `limit`, newest first.
     async fn list_in_community_before(
         &self,
         tx: &mut Transaction,
         community_id: Uuid,
+        before: Option<Before>,
+        limit: usize,
+    ) -> Result<Vec<FeedRow>, TableError>;
+}
+
+/// A kind of item in the personal feed, what others did with what the
+/// user made, listed in `feeds_kinds::personal_list`.
+#[async_trait]
+pub trait PersonalFeedKind: FeedKind {
+    /// Its newest live rows of others' about what the user made, in the
+    /// communities the user is a live member of, before the cursor, at
+    /// most `limit`, newest first.
+    async fn list_of_user_before(
+        &self,
+        tx: &mut Transaction,
+        user_id: Uuid,
         before: Option<Before>,
         limit: usize,
     ) -> Result<Vec<FeedRow>, TableError>;
@@ -68,6 +89,21 @@ pub fn community_kinds() -> Vec<&'static dyn CommunityFeedKind> {
     kinds
 }
 
+/// Every kind the personal feed reads: the app's, and in tests the
+/// framework's own test notes.
+#[cfg(not(test))]
+pub fn personal_kinds() -> Vec<&'static dyn PersonalFeedKind> {
+    crate::app::feeds_kinds::personal_list().to_vec()
+}
+
+/// Every kind the personal feed reads, the test notes last.
+#[cfg(test)]
+pub fn personal_kinds() -> Vec<&'static dyn PersonalFeedKind> {
+    let mut kinds = crate::app::feeds_kinds::personal_list().to_vec();
+    kinds.extend(crate::sync::test_notes::PERSONAL_FEED_KINDS);
+    kinds
+}
+
 /// What an item is about: a post, a file.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FeedAbout {
@@ -85,6 +121,8 @@ pub struct FeedRow {
     pub id: Uuid,
     /// When it happened: the row's `inserted_at`.
     pub at: DateTime<Utc>,
+    /// The community it happened in.
+    pub community_id: Uuid,
     pub user_id: Uuid,
     pub about: Option<FeedAbout>,
     /// What else the kind tells, as a reaction's emoji.
@@ -158,9 +196,9 @@ impl FeedFilter {
 
 /// Refuses a page of no items or more than `search::MAX_LIMIT`, or a
 /// kind none of `kinds` has.
-pub fn checked_filter(
+pub fn checked_filter<Kind: FeedKind + ?Sized>(
     filter: &FeedFilter,
-    kinds: &[&'static dyn CommunityFeedKind],
+    kinds: &[&Kind],
 ) -> Result<(), FieldErrors> {
     if filter.limit == 0 {
         return Err(FieldErrors::one("limit", "at least 1".to_string()));
@@ -214,6 +252,106 @@ impl From<FieldErrors> for FeedError {
     fn from(errors: FieldErrors) -> FeedError {
         FeedError::Invalid(errors)
     }
+}
+
+/// The kinds the filter reads, split: those read from this deployment's
+/// database, and the names of those a device asks the server for, its
+/// online ones.
+pub fn split<Kind: FeedKind + ?Sized>(
+    kinds: Vec<&'static Kind>,
+    filter: &FeedFilter,
+    role: Role,
+) -> (Vec<&'static Kind>, Vec<String>) {
+    let (from_server, here): (Vec<_>, Vec<_>) = kinds
+        .into_iter()
+        .filter(|kind| filter.reads(kind.kind()))
+        .partition(|kind| role == Role::Device && kind.online());
+    let mut names: Vec<String> = from_server
+        .iter()
+        .map(|kind| kind.kind().to_string())
+        .collect();
+    names.sort();
+    names.dedup();
+    (here, names)
+}
+
+/// The names of the kinds whose items are grouped.
+pub fn grouped_names<Kind: FeedKind + ?Sized>(kinds: &[&Kind]) -> Vec<&'static str> {
+    kinds
+        .iter()
+        .filter(|kind| kind.grouped())
+        .map(|kind| kind.kind())
+        .collect()
+}
+
+/// The page read up to one more than its limit for each kind, so the
+/// merge knows whether more follow.
+pub fn limit_with_one_more(filter: &FeedFilter) -> usize {
+    usize::try_from(filter.limit)
+        .unwrap_or(usize::MAX)
+        .saturating_add(1)
+}
+
+/// Each kind's rows as items, with who did each.
+pub async fn items_with_users(
+    tx: &mut Transaction,
+    rows: Vec<(&'static str, FeedRow)>,
+) -> Result<Vec<FeedItem>, FeedError> {
+    let mut user_ids: Vec<Uuid> = rows.iter().map(|(_, row)| row.user_id).collect();
+    user_ids.sort();
+    user_ids.dedup();
+    let users = users::list_by_ids(tx, &user_ids).await?;
+    Ok(rows
+        .into_iter()
+        .map(|(kind, row)| FeedItem {
+            kind: kind.to_string(),
+            id: row.id,
+            at: row.at,
+            community_id: row.community_id,
+            user: users.iter().find(|user| user.id == row.user_id).cloned(),
+            about: row.about,
+            fields: row.fields,
+            grouped: Vec::new(),
+        })
+        .collect())
+}
+
+/// The page of the rows read here and, on a device, the kinds asked of
+/// the server at `path`, the feed's route: merged, newest first, and
+/// grouped. Offline, or for a local user with no server, the page has
+/// the rest.
+pub async fn page(
+    deployment: &Deployment,
+    mut rows: Vec<FeedItem>,
+    path: &str,
+    from_server: Vec<String>,
+    filter: &FeedFilter,
+    grouped_kinds: &[&str],
+    viewed_until: Option<DateTime<Utc>>,
+) -> Result<FeedPage, FeedError> {
+    let mut more_on_server = false;
+    if !from_server.is_empty() {
+        let asked = FeedFilter {
+            kinds: from_server,
+            ..filter.clone()
+        };
+        let path = format!("{path}?{}", query_string(&asked));
+        match online_reads::get::<FeedPage>(deployment, &path).await {
+            Ok(page) => {
+                more_on_server = page.next.is_some();
+                rows.extend(page.rows.into_iter().flat_map(FeedItem::ungrouped));
+            }
+            Err(OnlineReadError::NotConnected) => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+    let limit = usize::try_from(filter.limit).unwrap_or(usize::MAX);
+    let (rows, next) = merged(rows, limit, more_on_server);
+    Ok(FeedPage {
+        rows: grouped(rows, grouped_kinds),
+        viewed_until,
+        next,
+    })
 }
 
 /// Each kind's newest items merged into one page of `limit`, newest
@@ -270,6 +408,107 @@ pub fn query_string(filter: &FeedFilter) -> String {
         parts.push(format!("before_id={}", before.id));
     }
     parts.join("&")
+}
+
+/// What the feeds' tests share: the server's feed routes as a device
+/// reaches them, and test notes made at a time.
+#[cfg(test)]
+pub(crate) mod test_support {
+    use async_trait::async_trait;
+    use chrono::{DateTime, Utc};
+    use serde_json::{Value, json};
+    use uuid::Uuid;
+
+    use crate::app::feeds::FeedFilter;
+    use crate::app::{communities_feed, personal_feed, users};
+    use crate::data::app_events::Event;
+    use crate::data::app_users::User;
+    use crate::deployment::Deployment;
+    use crate::helpers::json;
+    use crate::helpers::search::Before;
+    use crate::services::web_server::OnlineRequests;
+    use crate::sync::test_notes::{self, Note};
+    use crate::sync::{self, SyncError};
+
+    /// The server in this process with the feed routes a device reads,
+    /// as the web server answers them.
+    pub(crate) struct ServerWithFeedRoutes(pub(crate) Deployment);
+
+    #[async_trait]
+    impl OnlineRequests for ServerWithFeedRoutes {
+        async fn push(
+            &self,
+            token: &str,
+            request: sync::PushRequest,
+        ) -> Result<sync::PushResponse, SyncError> {
+            OnlineRequests::push(&self.0, token, request).await
+        }
+
+        async fn get(&self, token: &str, path: &str) -> Result<Value, SyncError> {
+            let server = &self.0;
+            let user = users::get_by_token(server, token)
+                .await
+                .map_err(|_| SyncError::Unauthorized)?;
+            let malformed = |error: String| SyncError::Malformed(error);
+            let (path, query) = path.split_once('?').unwrap_or((path, ""));
+            let mut filter = FeedFilter::default();
+            let mut before_at = None;
+            let mut before_id = None;
+            for pair in query.split('&').filter(|pair| !pair.is_empty()) {
+                let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
+                match name {
+                    "limit" => filter.limit = value.parse().map_err(|_| malformed(pair.into()))?,
+                    "kinds" => filter.kinds = value.split(',').map(str::to_string).collect(),
+                    "before_at" => {
+                        let at = DateTime::parse_from_rfc3339(value)
+                            .map_err(|error| malformed(error.to_string()))?;
+                        before_at = Some(at.with_timezone(&Utc));
+                    }
+                    "before_id" => {
+                        let id =
+                            Uuid::parse_str(value).map_err(|error| malformed(error.to_string()))?;
+                        before_id = Some(id);
+                    }
+                    _ => return Err(malformed(pair.into())),
+                }
+            }
+            filter.before = before_at.zip(before_id).map(|(at, id)| Before { at, id });
+            let parts: Vec<&str> = path.trim_start_matches('/').split('/').collect();
+            let page = match parts.as_slice() {
+                ["api", "communities", community_id, "feed"] => {
+                    let community_id = Uuid::parse_str(community_id)
+                        .map_err(|error| malformed(error.to_string()))?;
+                    communities_feed::get(server, &user, community_id, &filter).await
+                }
+                ["api", "users", "current", "feed"] => {
+                    personal_feed::get(server, &user, &filter).await
+                }
+                _ => return Err(SyncError::Transport(format!("no route {path}"))),
+            }
+            .map_err(|error| SyncError::Refused(error.to_string()))?;
+            serde_json::to_value(page).map_err(|error| malformed(error.to_string()))
+        }
+    }
+
+    /// A note of the user's in the community, made at the time.
+    pub(crate) async fn note_at(
+        server: &Deployment,
+        user: &User,
+        community_id: Uuid,
+        body: &str,
+        at: DateTime<Utc>,
+    ) -> Note {
+        let event = Event::create(
+            test_notes::TABLE,
+            Uuid::now_v7(),
+            json::object_fields(json!({ "body": body, "community_id": community_id })),
+            at,
+        );
+        let answer = test_notes::apply_event(server, user, &event)
+            .await
+            .expect("answered");
+        serde_json::from_value(answer.server.expect("its row").row).expect("a note")
+    }
 }
 
 #[cfg(test)]

@@ -1294,3 +1294,40 @@ async fn communities_feed_get_pages_by_kind_and_cursor() {
     let (status, _) = get(&router, &format!("/api/communities/{MISSING_ID}/feed")).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
+
+#[tokio::test]
+async fn personal_feed_get_lists_others_comments_on_the_users_posts() {
+    let router = test_router().await;
+    let deployment = &router.deployment;
+    let alice = app_core::app::users::get_by_token(deployment, &router.token)
+        .await
+        .expect("alice");
+    let bob = app_core::app::users::create(deployment, "bob@example.com", "bob")
+        .await
+        .expect("bob");
+    let community = app_core::app::communities::create(
+        deployment,
+        &alice,
+        &app_core::app::communities::CommunityNew::public_open("Garden"),
+    )
+    .await
+    .expect("a community");
+    app_core::app::memberships::create(deployment, &bob, community.id)
+        .await
+        .expect("joined");
+    let post = app_core::app::posts::create(deployment, &alice, "roses", &[community.id])
+        .await
+        .expect("a post");
+    app_core::app::comments::create(deployment, &bob, post.id, community.id, "lovely")
+        .await
+        .expect("bob's comment");
+
+    let (status, page) = get(&router, "/api/users/current/feed").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(page["rows"].as_array().unwrap().len(), 1);
+    assert_eq!(page["rows"][0]["kind"], json!("comment"));
+    assert_eq!(page["rows"][0]["user"]["name"], json!("bob"));
+    assert_eq!(page["viewed_until"], json!(null));
+    let (status, _) = get(&router, "/api/users/current/feed?limit=0").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}

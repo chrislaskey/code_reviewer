@@ -352,3 +352,26 @@ pub async fn list_live_in_community_before(
     .await?;
     Ok(rows.into_iter().map(PostReaction::from).collect())
 }
+
+/// The live reactions of others to the user's live posts, in the communities the user is a live member of while the post is in them, newest first, before the cursor, at most `limit`.
+pub async fn list_live_by_others_to_posts_of_user_before(
+    connection: &mut PgConnection,
+    user_id: Uuid,
+    before: Option<Before>,
+    limit: usize,
+) -> Result<Vec<PostReaction>, sqlx::Error> {
+    let rows: Vec<PostReactionRow> = sqlx::query_as(select!(
+        "WHERE deleted_at IS NULL AND user_id <> $1
+           AND community_id IN (SELECT community_id FROM app_users_communities WHERE user_id = $1 AND deleted_at IS NULL)
+           AND EXISTS (SELECT 1 FROM app_posts_communities pc JOIN app_posts p ON p.id = pc.post_id WHERE pc.post_id = app_posts_reactions.post_id AND pc.community_id = app_posts_reactions.community_id AND pc.deleted_at IS NULL AND p.deleted_at IS NULL AND p.user_id = $1)
+           AND ($2 IS NULL OR inserted_at < $2 OR (inserted_at = $2 AND id < $3))
+         ORDER BY inserted_at DESC, id DESC LIMIT $4"
+    ))
+    .bind(user_id)
+    .bind(before.map(|before| before.at))
+    .bind(before.map(|before| before.id))
+    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(PostReaction::from).collect())
+}

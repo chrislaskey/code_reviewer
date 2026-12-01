@@ -365,3 +365,26 @@ pub async fn list_live_in_community_before(
     .await?;
     Ok(rows.into_iter().map(FileReaction::from).collect())
 }
+
+/// The live reactions of others to the live files the user created, in the communities the user is a live member of while the file is in them, newest first, before the cursor, at most `limit`.
+pub async fn list_live_by_others_to_files_created_by_user_before(
+    connection: &mut SqliteConnection,
+    user_id: Uuid,
+    before: Option<Before>,
+    limit: usize,
+) -> Result<Vec<FileReaction>, sqlx::Error> {
+    let rows: Vec<FileReactionRow> = sqlx::query_as(select!(
+        "WHERE deleted_at IS NULL AND user_id <> $1
+           AND community_id IN (SELECT community_id FROM app_users_communities WHERE user_id = $1 AND deleted_at IS NULL)
+           AND EXISTS (SELECT 1 FROM app_files_communities fc JOIN app_files f ON f.id = fc.file_id WHERE fc.file_id = app_files_reactions.file_id AND fc.community_id = app_files_reactions.community_id AND fc.deleted_at IS NULL AND f.deleted_at IS NULL AND f.created_by_id = $1)
+           AND ($2 IS NULL OR inserted_at < $2 OR (inserted_at = $2 AND id < $3))
+         ORDER BY inserted_at DESC, id DESC LIMIT $4"
+    ))
+    .bind(user_id.hyphenated())
+    .bind(before.map(|before| before.at))
+    .bind(before.map(|before| before.id).map(Uuid::hyphenated))
+    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(FileReaction::from).collect())
+}

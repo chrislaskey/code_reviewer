@@ -23,7 +23,7 @@ use crate::accounts::{
 use crate::api_error::ApiError;
 use crate::app::{
     avatars, comments, communities, communities_feed, current_community, current_user, files,
-    files_reactions, invites, join_requests, memberships, posts, posts_communities,
+    files_reactions, invites, join_requests, memberships, personal_feed, posts, posts_communities,
     posts_reactions,
 };
 use crate::state::AppState;
@@ -62,6 +62,7 @@ fn app_api() -> Router<AppState> {
             "/api/feature-flags/current",
             get(feature_flags::list_current),
         )
+        .route("/api/users/current/feed", get(personal_feed::get))
         .route("/api/users/current/avatar", put(avatars::update))
         .route(
             "/api/users/current/avatar/uploads",
