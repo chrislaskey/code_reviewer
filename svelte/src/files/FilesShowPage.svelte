@@ -3,7 +3,8 @@
      an image in place, a text or PDF file in a frame, anything else by
      its name and size; with Download, Edit and Delete, which takes it
      out of the person's communities. A click on an image copies it to
-     the clipboard, where the device can. -->
+     the clipboard, where the device can. An admin of its communities
+     makes it a reaction there. -->
 <script>
   import { t } from "ttag";
   import { dateTimeFormat } from "../lib/formats.js";
@@ -25,6 +26,7 @@
   import { fileSize } from "../lib/file_size.js";
   import { currentServerHasSingleCommunity } from "../lib/current_server.svelte.js";
   import { Button, ErrorMessage, Heading, Link, Page, Text } from "../lib/components/index.js";
+  import FilesReactionsSwitches from "./components/FilesReactionsSwitches.svelte";
 
   const id = pathParams().id;
   const file = loaded(() => filesGet(id), { reloadOnSync: true });
@@ -121,6 +123,9 @@
         <Text as="span" tone="muted">{saved}</Text>
       {/if}
     </div>
+    {#key shown.communities.map((community) => community.id).join()}
+      <FilesReactionsSwitches fileId={id} communityIds={shown.communities.map((community) => community.id)} />
+    {/key}
   {/if}
 
   <Link href={filesIndexUrl()}>{t`Back to files`}</Link>

@@ -1,10 +1,29 @@
 //! What every reactions table shares, see `docs/design/reactions.md`: a
 //! reaction is a row of its resource's own table, `app_posts_reactions`
-//! say, an emoji or a file, given in a community. This module counts
-//! them for a page; each table keeps its rows, events and sync.
+//! say, an emoji or a file, given in a community. This module says which
+//! reactions a community allows, and counts them for a page; each table
+//! keeps its rows, events and sync.
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+
+use crate::app::community_settings::CommunitySettings;
+use crate::helpers::emojis;
+
+/// Whether the community's settings allow the reaction, an emoji as it
+/// is kept or a file: every emoji unless they list some, and the files
+/// they list.
+pub fn allows(settings: &CommunitySettings, emoji: Option<&str>, file_id: Option<Uuid>) -> bool {
+    match (emoji, file_id) {
+        (Some(emoji), None) => settings.reactions_emojis.as_ref().is_none_or(|listed| {
+            listed
+                .iter()
+                .any(|allowed| emojis::one_as_kept(allowed) == Some(emoji))
+        }),
+        (None, Some(file_id)) => settings.reactions_file_ids.contains(&file_id),
+        _ => false,
+    }
+}
 
 /// A row of any reactions table, as counting reads it.
 pub trait Reaction {
@@ -126,6 +145,35 @@ mod tests {
         assert_eq!(counts[1].emoji.as_deref(), Some("❤️"));
         assert_eq!(counts[1].mine, None);
         assert_eq!(counts[2].file_id, Some(file));
+    }
+
+    #[test]
+    fn reactions_allows_every_emoji_and_no_file_by_default() {
+        let settings = CommunitySettings::default();
+        assert!(allows(&settings, Some("🔥"), None));
+        assert!(!allows(&settings, None, Some(Uuid::now_v7())));
+    }
+
+    #[test]
+    fn reactions_allows_the_emojis_and_files_listed() {
+        let file = Uuid::now_v7();
+        let settings = CommunitySettings {
+            reactions_emojis: Some(vec!["❤".to_string(), "🔥".to_string()]),
+            reactions_file_ids: vec![file],
+        };
+        assert!(allows(&settings, Some("❤️"), None), "as kept");
+        assert!(allows(&settings, Some("🔥"), None));
+        assert!(!allows(&settings, Some("😂"), None));
+        assert!(allows(&settings, None, Some(file)));
+        assert!(!allows(&settings, None, Some(Uuid::now_v7())));
+        let none = CommunitySettings {
+            reactions_emojis: Some(Vec::new()),
+            ..CommunitySettings::default()
+        };
+        assert!(
+            !allows(&none, Some("🔥"), None),
+            "an empty list allows none"
+        );
     }
 
     #[test]

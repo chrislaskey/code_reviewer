@@ -21,7 +21,7 @@ use uuid::Uuid;
 
 use crate::app::memberships::{self, id_field};
 use crate::app::reactions::{self, ReactionCount};
-use crate::app::{posts_communities, users};
+use crate::app::{communities, posts_communities, users};
 use crate::data::app_events::{self, Conflicts, Event, EventKind};
 use crate::data::app_posts_communities;
 use crate::data::app_posts_reactions::{self, AcceptedPostReaction, PostReaction, TABLE};
@@ -501,6 +501,16 @@ async fn apply_in(
                 Ok(accepted) => accepted,
                 Err(invalid) => return rejected(event, invalid.reason(), None),
             };
+            let Some(community) = communities::get_in(tx, community_id)
+                .await
+                .map_err(|error| PostReactionError::Invalid(error.to_string()))?
+            else {
+                return rejected(event, "unknown_community", None);
+            };
+            let row = accepted.row();
+            if !reactions::allows(&community.settings, row.emoji.as_deref(), row.file_id) {
+                return rejected(event, "reaction_not_allowed", None);
+            }
             match app_posts_reactions::replication::get_same(&mut *tx, accepted.row()).await? {
                 Some(existing) if existing.deleted_at.is_none() => existing,
                 Some(taken_back) => give_again(tx, role, taken_back, &membership).await?,
@@ -927,7 +937,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn posts_reactions_refused_outside_the_community_and_unless_one_emoji_or_a_file() {
+    async fn posts_reactions_refused_outside_the_community_unless_one_emoji_or_a_file_allowed() {
         with_each_database(|database| async move {
             let deployment = server(database);
             let Garden {
@@ -964,16 +974,46 @@ mod tests {
                     "{text:?}: {error:?}"
                 );
             }
+            let file_id = Uuid::now_v7();
+            let error = create(
+                &deployment,
+                &alice,
+                roses.id,
+                gardening.id,
+                &ReactionNew::File(file_id),
+            )
+            .await
+            .expect_err("no file is allowed by default");
+            assert!(
+                matches!(error, PostReactionError::Rejected(reason) if reason == "reaction_not_allowed")
+            );
+            communities::update_settings(
+                &deployment,
+                &alice,
+                gardening.id,
+                &json!({ "reactions_emojis": ["🔥"], "reactions_file_ids": [file_id] }),
+            )
+            .await
+            .expect("the settings");
             let file = create(
                 &deployment,
                 &alice,
                 roses.id,
                 gardening.id,
-                &ReactionNew::File(Uuid::now_v7()),
+                &ReactionNew::File(file_id),
             )
             .await
-            .expect("a file");
+            .expect("a file the community allows");
             assert_eq!(file.emoji, None);
+            create(&deployment, &bob, roses.id, gardening.id, &emoji("🔥"))
+                .await
+                .expect("an emoji the community allows");
+            let error = create(&deployment, &bob, roses.id, gardening.id, &emoji("😂"))
+                .await
+                .expect_err("not in the community's list");
+            assert!(
+                matches!(error, PostReactionError::Rejected(reason) if reason == "reaction_not_allowed")
+            );
 
             let both = Event::create(
                 TABLE,

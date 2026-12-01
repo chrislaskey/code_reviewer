@@ -1,6 +1,6 @@
 <!-- A search over every reaction in one grid: those of `customList`, such
-     as a community's files, then the emojis. A pick is answered through
-     `onpick` -->
+     as a community's files, then the emojis, every one or only those of
+     `emojis`. A pick is answered through `onpick` -->
 <script>
   import { t } from "ttag";
   import { Button, ErrorMessage, Input, Text } from "../components/index.js";
@@ -16,17 +16,18 @@
   /**
    * @type {{
    *   customList?: import("./reactions.js").ReactionsCustomList,
+   *   emojis?: string[] | null,
    *   onpick?: (visual: import("./reactions.js").ReactionVisual) => void,
    * }}
    */
-  let { customList, onpick = () => {} } = $props();
+  let { customList, emojis = null, onpick = () => {} } = $props();
   let query = $state("");
   let shownEmojis = $state(EMOJIS_SHOWN_AT_ONCE);
   const catalog = loaded(async () => {
-    const { default: emojis } = translationsShown() === "es"
+    const { default: catalogEmojis } = translationsShown() === "es"
       ? await import("emojibase-data/es/compact.json")
       : await import("emojibase-data/en/compact.json");
-    return emojis.flatMap((emoji) => [emoji, ...(emoji.skins ?? [])]);
+    return catalogEmojis.flatMap((emoji) => [emoji, ...(emoji.skins ?? [])]);
   });
 
   const custom = new PagedSearch((offset, limit) =>
@@ -34,6 +35,7 @@
   );
   let emojiFilter = $derived(query.trim().toLocaleLowerCase());
   let matchingEmojis = $derived((catalog.value ?? [])
+    .filter(({ unicode }) => !emojis || emojis.includes(unicode))
     .filter(({ label, tags, unicode }) =>
       !emojiFilter || `${label} ${tags?.join(" ") ?? ""} ${unicode}`.toLocaleLowerCase().includes(emojiFilter))
     .map(({ label, unicode }) => ({ emoji: unicode, label })));

@@ -157,16 +157,23 @@ checks them offline:
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `reactions_emojis` | `"all"` | `"all"`, or a list of emojis |
+| `reactions_emojis` | `null` | a list of emojis, or `null` for every emoji |
 | `reactions_file_ids` | `[]` | the community's files given as reactions |
 
-`reactions::allowed(community)` answers the set, and both the event's
-check and the picker use it. A file in the list that has left the
-community is skipped. The picker shows the allowed files first, then
-the emojis, in one grid.
+`reactions::allows(settings, emoji, file_id)` is the check of a
+reaction given, on the server and on a device: an emoji compared as
+it is kept, and a file by its id. The picker offers the same: the
+community's files first, then its emojis, in one grid. A file in the
+list that has left the community is not offered. The settings' values
+are not checked when they are saved; an emoji that is not one is
+never matched.
 
 Changing them is a settings update, so it needs
-`app:communities:update`, an admin.
+`app:communities:update`, an admin, and a connection. The emojis are
+chosen on the community's Edit page. A file is made a reaction from
+its own page, in each of its communities the person is an admin of:
+the community pages name no example, so an app may delete the files
+example.
 
 ## Checking an emoji
 
@@ -235,7 +242,7 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
    /api/posts/:id/reactions/:reaction_id`, and the post's page using
    them. Summaries in the post list. Done.
 4. **Allowed reactions.** The two settings keys, their check, and their
-   section of a community's settings page.
+   section of a community's settings page. Done.
 5. **File reactions**, `app_files_reactions`, the second resource, which
    shows what an app copies for its own.
 6. **The Elixir backend**, `core_elixir`, serves the reactions tables.

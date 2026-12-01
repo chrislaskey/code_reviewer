@@ -3,7 +3,7 @@
 // files example.
 import { postsReactionsCreate, postsReactionsList } from "../lib/core/index.js";
 import { currentCommunity } from "../lib/current_community.svelte.js";
-import { filesReactionVisuals } from "../files/files_reactions.js";
+import { filesReactionVisuals, filesReactionsListOf } from "../files/files_reactions.js";
 
 /** @typedef {import("../lib/reactions/reactions.js").ReactionVisual} ReactionVisual */
 /** @typedef {{emoji: string | null, file_id: string | null}} ReactionGiven */
@@ -42,25 +42,39 @@ export async function postsReactionsShown(postId) {
 }
 
 /**
- * Gives the reaction to the post in the community it is reacted in, see
- * `postsReactionsCommunityId`.
+ * Gives the reaction to the post in the community, see
+ * `postsReactionsCommunity`.
  * @param {string} postId
- * @param {{id: string}[]} communities the post's
+ * @param {{id: string}} community
  * @param {ReactionVisual} visual
  */
-export function postsReactionsGive(postId, communities, visual) {
+export function postsReactionsGive(postId, community, visual) {
   const reaction = visual.fileId ? { file: visual.fileId } : { emoji: visual.emoji ?? "" };
-  return postsReactionsCreate(postId, postsReactionsCommunityId(communities) ?? "", reaction);
+  return postsReactionsCreate(postId, community.id, reaction);
 }
 
 /**
  * The community a reaction to the post is given in: the current one
  * when the post is in it, else its first; none for a post in none.
- * @param {{id: string}[]} communities the post's
+ * @template {{id: string}} Community
+ * @param {Community[]} communities the post's
+ * @returns {Community | undefined}
  */
-export function postsReactionsCommunityId(communities) {
-  const current = communities.find((community) => community.id === currentCommunity.value?.id);
-  return (current ?? communities[0])?.id;
+export function postsReactionsCommunity(communities) {
+  return communities.find((community) => community.id === currentCommunity.value?.id) ?? communities[0];
+}
+
+/**
+ * What the reactions control offers in the community: its emojis, every
+ * one when null, and its files.
+ * @param {{id: string, settings?: Record<string, any>} | undefined} community
+ */
+export function postsReactionsAllowed(community) {
+  const settings = community?.settings ?? {};
+  return {
+    emojis: /** @type {string[] | null} */ (settings.reactions_emojis ?? null),
+    customList: filesReactionsListOf(settings.reactions_file_ids ?? []),
+  };
 }
 
 /**

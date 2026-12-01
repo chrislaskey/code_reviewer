@@ -10,8 +10,7 @@
   import { postsNewUrl, postsShowUrl } from "../lib/routes.js";
   import { Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
   import ReactionsButton from "../lib/reactions/ReactionsButton.svelte";
-  import { filesReactionsList } from "../files/files_reactions.js";
-  import { postsReactionsCountedOf, postsReactionsGive } from "./posts_reactions.js";
+  import { postsReactionsAllowed, postsReactionsCommunity, postsReactionsCountedOf, postsReactionsGive } from "./posts_reactions.js";
 
   const posts = loaded(async () => {
     const listed = await postsList();
@@ -48,6 +47,7 @@
 
   <ul class="flex flex-col gap-3">
     {#each posts.value?.rows ?? [] as { post, owner, communities }, index (post.id)}
+      {@const reactedIn = postsReactionsCommunity(communities)}
       <Panel as="li">
         <Text tone="muted">
           {owner.name} · {dateTimeFormat(post.inserted_at)}
@@ -60,9 +60,9 @@
         <div class="flex items-center gap-2">
           <ReactionsButton
             counts={posts.value?.counted[index]}
-            customList={filesReactionsList}
-            disabled={communities.length === 0}
-            onpick={(visual) => changeReactions(() => postsReactionsGive(post.id, communities, visual))}
+            {...postsReactionsAllowed(reactedIn)}
+            disabled={!reactedIn}
+            onpick={(visual) => reactedIn && changeReactions(() => postsReactionsGive(post.id, reactedIn, visual))}
             ontakeback={(reactionId) => changeReactions(() => postsReactionsDelete(post.id, reactionId))}
           />
           <Link href={postsShowUrl(post.id)}>{t`Show`}</Link>

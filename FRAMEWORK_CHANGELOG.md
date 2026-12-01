@@ -18,6 +18,27 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: a community's allowed reactions
+
+Commits: this one. See "Which reactions a community allows" in
+`docs/design/reactions.md`.
+
+- **What changed**.
+  - `CommunitySettings` has `reactions_emojis`, `null` for every emoji,
+    and `reactions_file_ids`, none by default. `reactions::allows`
+    checks a reaction against them, and a post reaction it refuses is
+    `reaction_not_allowed`.
+  - The community Edit page chooses the emojis, `CommunitiesReactionsForm`.
+    A file's page makes it a reaction in a community the person is an
+    admin of.
+  - `ReactionsButton` and `ReactionsPicker` take `emojis`, the ones
+    offered, every one when null.
+- **What an app does**.
+  - Required: add the two keys to the app's
+    `core/src/app/community_settings.rs`, as the template has them.
+  - Optional: an app with reactions of its own checks them with
+    `reactions::allows`.
+
 ## 2026-11-30: post reactions on the pages
 
 Commits: this one. See "Pages" in `docs/design/reactions.md`.

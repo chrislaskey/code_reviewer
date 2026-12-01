@@ -346,7 +346,11 @@ async fn communities_show_update_and_delete() {
     )
     .await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(body["settings"], json!({}));
+    assert_eq!(
+        body["settings"],
+        json!({ "reactions_emojis": null, "reactions_file_ids": [] }),
+        "each key with its default"
+    );
     let (status, body) = send(
         &router,
         Method::PUT,

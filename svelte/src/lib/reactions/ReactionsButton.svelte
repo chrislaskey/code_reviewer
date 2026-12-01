@@ -1,7 +1,8 @@
 <!-- A resource's reactions: a face with none, else the two most given and
      the total. It opens a sheet, a bottom sheet on a phone, with the
      reactions given, quick reactions, a picker and who reacted. The
-     picker shows `customList`'s reactions beside the emojis. A pick of a
+     picker shows `customList`'s reactions beside the emojis, every one or
+     only those of `emojis`. A pick of a
      reaction the person gave already takes it back, `ontakeback`; any
      other is `onpick`. See docs/design/reactions.md -->
 <script>
@@ -19,12 +20,15 @@
    *   counts?: import("./reactions.js").ReactionCounted[],
    *   rows?: import("./reactions.js").Reaction[],
    *   customList?: import("./reactions.js").ReactionsCustomList,
+   *   emojis?: string[] | null,
    *   onpick?: (visual: ReactionVisual) => void,
    *   ontakeback?: (id: string) => void,
    *   disabled?: boolean,
    * }}
    */
-  let { counts = [], rows = [], customList, onpick = () => {}, ontakeback = () => {}, disabled = false } = $props();
+  let {
+    counts = [], rows = [], customList, emojis = null, onpick = () => {}, ontakeback = () => {}, disabled = false,
+  } = $props();
 
   /** @type {HTMLDialogElement | undefined} */
   let sheet = $state();
@@ -33,12 +37,14 @@
   /** @type {number | undefined} */
   let swipeStart;
 
-  let quickReactions = $derived([
-    { emoji: "❤️", label: t`Heart` },
-    { emoji: "🔥", label: t`Fire` },
-    { emoji: "🙌", label: t`Raised hands` },
-    { emoji: "😂", label: t`Laugh` },
-  ]);
+  let quickReactions = $derived(emojis
+    ? emojis.slice(0, 4).map((emoji) => ({ emoji, label: emoji }))
+    : [
+      { emoji: "❤️", label: t`Heart` },
+      { emoji: "🔥", label: t`Fire` },
+      { emoji: "🙌", label: t`Raised hands` },
+      { emoji: "😂", label: t`Laugh` },
+    ]);
 
   let total = $derived(counts.reduce((sum, counted) => sum + counted.count, 0));
   let mostGiven = $derived(counts.slice(0, 2));
@@ -142,7 +148,7 @@
       </Button>
     </div>
     {#if picking}
-      <ReactionsPicker {customList} onpick={pick} />
+      <ReactionsPicker {customList} {emojis} onpick={pick} />
     {:else}
       {#if counts.length}
         <div class="flex flex-wrap gap-1" aria-label={t`Reactions given`} role="group">

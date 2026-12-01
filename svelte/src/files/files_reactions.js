@@ -1,17 +1,23 @@
-// Files as reactions, for the reactions control's picker, see
+// Files as reactions, for the reactions control, see
 // docs/design/reactions.md.
 import { t } from "ttag";
-import { filesContentUrl, filesGet, filesList } from "../lib/core/index.js";
+import { filesContentUrl, filesGet } from "../lib/core/index.js";
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 /**
- * The files whose names contain `name`, a page at a time, as reactions.
- * @type {import("../lib/reactions/reactions.js").ReactionsCustomList}
+ * The files a community gives as reactions, as the picker searches them:
+ * those whose names contain `name`, a page at a time.
+ * @param {string[]} fileIds the community's `reactions_file_ids`
+ * @returns {import("../lib/reactions/reactions.js").ReactionsCustomList}
  */
-export async function filesReactionsList(name, offset, limit) {
-  const { total, rows } = await filesList({ name, offset, limit });
-  return { total, rows: rows.map(filesReactionVisual) };
+export function filesReactionsListOf(fileIds) {
+  return async (name, offset, limit) => {
+    const visuals = await filesReactionVisuals(fileIds);
+    const query = name.toLocaleLowerCase();
+    const matching = [...visuals.values()].filter((visual) => visual.label.toLocaleLowerCase().includes(query));
+    return { total: matching.length, rows: matching.slice(offset, offset + limit) };
+  };
 }
 
 /**
@@ -22,7 +28,7 @@ export async function filesReactionsList(name, offset, limit) {
  */
 export async function filesReactionVisuals(fileIds) {
   const visuals = await Promise.all([...new Set(fileIds)].map((fileId) =>
-    filesGet(fileId).then(({ row }) => filesReactionVisual(row), () => ({ fileId, label: t`A file` }))));
+    filesGet(fileId).then(filesReactionVisual, () => ({ fileId, label: t`A file` }))));
   return new Map(visuals.map((visual) => [visual.fileId ?? "", visual]));
 }
 

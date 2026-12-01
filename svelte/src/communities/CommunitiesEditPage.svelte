@@ -1,7 +1,8 @@
 <!-- Editing a community, at /communities/:id/edit: its name, who finds
      it and how others join; done, it shows the community. Making it
-     private hides it from all but its members. It needs a connection in
-     the app, so the form waits for one. -->
+     private hides it from all but its members. Its reactions are saved
+     on their own. It needs a connection in the app, so the forms wait
+     for one. -->
 <script>
   import { t } from "ttag";
   import { FormError, communitiesGet, communitiesUpdate } from "../lib/core/index.js";
@@ -10,6 +11,7 @@
   import { communitiesShowUrl } from "../lib/routes.js";
   import { writableNow } from "../lib/sync_modes.svelte.js";
   import CommunitiesForm from "./components/CommunitiesForm.svelte";
+  import CommunitiesReactionsForm from "./components/CommunitiesReactionsForm.svelte";
   import { ErrorMessage, Heading, Link, Page, Text } from "../lib/components/index.js";
 
   const id = pathParams().id;
@@ -73,6 +75,7 @@
     {#if community.visibility === "public" && visibility === "private"}
       <Text tone="muted">{t`Once private, only its members see it. Invite others to join.`}</Text>
     {/if}
+    <CommunitiesReactionsForm {community} disabled={!changeable} />
   {:else if error}
     <ErrorMessage message={error} />
   {/if}

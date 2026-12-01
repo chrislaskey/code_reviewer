@@ -16,8 +16,7 @@
   import { Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
   import AccountsNeeded from "../lib/AccountsNeeded.svelte";
   import ReactionsButton from "../lib/reactions/ReactionsButton.svelte";
-  import { filesReactionsList } from "../files/files_reactions.js";
-  import { postsReactionsGive, postsReactionsShown } from "./posts_reactions.js";
+  import { postsReactionsAllowed, postsReactionsCommunity, postsReactionsGive, postsReactionsShown } from "./posts_reactions.js";
   import PostsComments from "./components/PostsComments.svelte";
 
   const id = pathParams().id;
@@ -67,6 +66,7 @@
   {#if shown.value}
     {@const { post, owner, communities } = shown.value.row}
     {@const permittedIds = shown.value.permitted_ids}
+    {@const reactedIn = postsReactionsCommunity(communities)}
     <Panel as="article">
       <Text tone="muted">
         {owner.name} · {dateTimeFormat(post.inserted_at)}
@@ -81,9 +81,9 @@
       <ReactionsButton
         counts={reactions.value?.counts}
         rows={reactions.value?.rows}
-        customList={filesReactionsList}
-        disabled={communities.length === 0}
-        onpick={(visual) => changeReactions(() => postsReactionsGive(post.id, communities, visual))}
+        {...postsReactionsAllowed(reactedIn)}
+        disabled={!reactedIn}
+        onpick={(visual) => reactedIn && changeReactions(() => postsReactionsGive(post.id, reactedIn, visual))}
         ontakeback={(reactionId) => changeReactions(() => postsReactionsDelete(post.id, reactionId))}
       />
       {#if permits(permittedIds, "update", post.id)}
