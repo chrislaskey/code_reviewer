@@ -291,6 +291,23 @@ pub(crate) async fn set_in(
     Ok(())
 }
 
+/// The live rows of the posts in the communities the user is a live
+/// member of.
+pub(crate) async fn list_visible_of_posts(
+    tx: &mut Transaction,
+    user: &User,
+    post_ids: &[Uuid],
+) -> Result<Vec<PostCommunity>, PostCommunityError> {
+    Ok(app_posts_communities::list(
+        tx,
+        app_posts_communities::Filter::PostsVisibleTo {
+            user_id: user.id,
+            post_ids,
+        },
+    )
+    .await?)
+}
+
 /// The live rows of the posts.
 pub(crate) async fn list_live_of_posts(
     tx: &mut Transaction,
@@ -1077,7 +1094,7 @@ mod tests {
                 .iter()
                 .map(|community| community.name.as_str())
                 .collect();
-            assert_eq!(names, vec!["Gardening", "Cooking"]);
+            assert_eq!(names, vec!["Gardening"], "never a community bob is not in");
         })
         .await;
     }

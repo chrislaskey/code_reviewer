@@ -49,7 +49,14 @@ macro_rules! query {
 
 /// A required relationship scope for internal association reads.
 pub enum Filter<'a> {
+    /// Every live row of the posts, in every community.
     Posts(&'a [Uuid]),
+    /// The live rows of the posts in the communities the user is a live
+    /// member of.
+    PostsVisibleTo {
+        user_id: Uuid,
+        post_ids: &'a [Uuid],
+    },
     Membership(Uuid),
 }
 
@@ -59,8 +66,11 @@ pub async fn list(
     filter: Filter<'_>,
 ) -> Result<Vec<PostCommunity>, sqlx::Error> {
     match filter {
-        Filter::Posts([]) => Ok(Vec::new()),
+        Filter::Posts([]) | Filter::PostsVisibleTo { post_ids: [], .. } => Ok(Vec::new()),
         Filter::Posts(ids) => query!(tx, list_live_of_posts(ids)),
+        Filter::PostsVisibleTo { user_id, post_ids } => {
+            query!(tx, list_live_in_communities_of_member(user_id, post_ids))
+        }
         Filter::Membership(id) => query!(tx, list_live_of_membership(id)),
     }
 }

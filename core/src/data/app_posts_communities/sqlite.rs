@@ -101,6 +101,26 @@ pub async fn list_live_of_posts(
     Ok(rows.into_iter().map(PostCommunity::from).collect())
 }
 
+/// The live rows of the posts in the communities the user, `$1`, is a
+/// live member of: where a page shows the post, never another's
+/// community.
+pub async fn list_live_in_communities_of_member(
+    connection: &mut SqliteConnection,
+    user_id: Uuid,
+    ids: &[Uuid],
+) -> Result<Vec<PostCommunity>, sqlx::Error> {
+    let rows: Vec<PostCommunityRow> = sqlx::query_as(select!(
+        "WHERE deleted_at IS NULL AND post_id IN (SELECT value FROM json_each($2)) AND ",
+        "community_id IN (SELECT community_id FROM app_users_communities WHERE user_id = $1 AND deleted_at IS NULL)",
+        " ORDER BY inserted_at, id"
+    ))
+    .bind(user_id.hyphenated())
+    .bind(Json(ids.iter().map(|id| id.hyphenated().to_string()).collect::<Vec<String>>()))
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(PostCommunity::from).collect())
+}
+
 /// The live rows under the membership: the member's own posts in the
 /// community.
 pub async fn list_live_of_membership(

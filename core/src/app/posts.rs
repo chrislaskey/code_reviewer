@@ -262,8 +262,9 @@ pub fn table_row(post: &Post) -> Result<TableRow, PostError> {
     })
 }
 
-/// The posts with their owners, live communities and the user's view of
-/// their reactions, in the order given.
+/// The posts with their owners, the live communities of theirs the user
+/// is a member of, and the user's view of their reactions, in the order
+/// given.
 async fn with_owners_and_communities(
     tx: &mut Transaction,
     user: &User,
@@ -274,7 +275,7 @@ async fn with_owners_and_communities(
         .await
         .map_err(|error| PostError::Invalid(error.to_string()))?;
     let post_ids: Vec<Uuid> = posts.iter().map(|post| post.id).collect();
-    let rows = posts_communities::list_live_of_posts(tx, &post_ids).await?;
+    let rows = posts_communities::list_visible_of_posts(tx, user, &post_ids).await?;
     let community_ids: Vec<Uuid> = rows.iter().map(|row| row.community_id).collect();
     let communities = communities::list_by_ids(tx, &community_ids)
         .await
@@ -945,6 +946,47 @@ mod tests {
                     .post,
                 post
             );
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn posts_list_and_get_name_only_the_communities_the_user_is_in() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let alice = user(&deployment, "alice@example.com").await;
+            let bob = user(&deployment, "bob@example.com").await;
+            let hello = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Hello"),
+            )
+            .await
+            .expect("a community");
+            let secret = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::private_invite("Secret"),
+            )
+            .await
+            .expect("a community");
+            crate::app::memberships::create(&deployment, &bob, hello.id)
+                .await
+                .expect("joined");
+            let roses = create(&deployment, &alice, "roses", &[hello.id, secret.id])
+                .await
+                .expect("a post");
+
+            let names = |row: &PostWithOwnerAndCommunities| -> Vec<String> {
+                row.communities.iter().map(|c| c.name.clone()).collect()
+            };
+            let listed = list(&deployment, &bob).await.expect("bob's posts");
+            assert_eq!(names(&listed[0]), ["Hello"], "never the private one");
+            assert_eq!(listed[0].reactions.len(), 1);
+            let shown = get(&deployment, &bob, roses.id).await.expect("the post");
+            assert_eq!(names(&shown), ["Hello"]);
+            let shown = get(&deployment, &alice, roses.id).await.expect("the post");
+            assert_eq!(names(&shown), ["Hello", "Secret"], "the author is in both");
         })
         .await;
     }
