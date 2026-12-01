@@ -18,6 +18,45 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-01: updates
+
+Commits: 6138b17, da04fad, 78b4159, ae3a3ed, 4f0353e and this one. See
+`docs/design/updates.md`.
+
+- **What changed**.
+  - The server tells a signed-in client at once that something it shows
+    changed: `GET /api/users/current/updates`, server-sent events, each
+    a hint to read again, never the data. On the web each one fires
+    `onSynced`, as a sync does in the app. In the app each one starts a
+    sync. Pages loaded with `{ reloadOnSync: true }` are live on both.
+  - What is sent: `sync` to the user of a row of an `own` table, such as
+    preferences or a feed marker, and `notification` to whose personal
+    feed shows a new row. Nothing for a community's rows.
+  - The template's first server task, `updates::ChangesReader`, reads
+    the change log, `app_sync_changes`. Online tables now record their
+    writes there too; the pull never reads them.
+  - `SyncedTable::own_user_column` names an `own` table's user, the
+    owner's column by default. `PersonalFeedKind` has two new required
+    methods, `table` and `users_of_row`.
+  - `AppState` holds the streams open, `updates: Updates`.
+  - On Fly with `min_machines_running = 0`, an open stream keeps a
+    machine running: a web tab while it is shown, the app while it is in
+    the foreground.
+- **What an app does**.
+  - Required, for an app with its own `PersonalFeedKind`: implement
+    `table` and `users_of_row`, as `posts_reactions.rs` does.
+  - Required, for an app with its own `own` table that its user does not
+    own: implement `own_user_column`, as `user_roles.rs` does. A test
+    fails for one that names none.
+  - Required, for an app whose own code builds an `AppState`: add
+    `updates: Updates::default()`.
+  - Optional, for an app with its own online table that a personal feed
+    reads: record each write with `app_sync_changes::record`, as
+    `data/app_comments` does, so its rows send updates.
+  - Optional, for an app on a remote backend: serve
+    `updates/list_after`, see `backend-protocol.md`. Until then the
+    streams stay silent.
+
 ## 2026-12-01: feeds
 
 Commits: ed22a9b, 2378a63, 5978e8a, 1b55a25, b341493, b162b49 and this

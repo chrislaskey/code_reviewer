@@ -180,7 +180,9 @@ syncs, as it does today, and opens the stream again.
 
 Clients only talk to Axum, so the stream stays in Axum. A backend in
 another language holds the log, so it answers the reader's question in
-the protocol, or 501 until it does, see `backend-seam.md`.
+the protocol, `updates/list_after`, see `backend-protocol.md`. The
+sample answers 501: the reader logs it once and stops, and the streams
+stay open and silent.
 
 ## Later
 
@@ -218,4 +220,5 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
    **Done, 2026-12-01**: `helpers::server_sent_events`,
    `Http::updates_open` and `tauri/src/updates.rs`.
 6. **The Elixir backend**: 501, named in `backend-protocol.md`; the
-   changelog entry.
+   changelog entry. **Done, 2026-12-01**: `updates/list_after`, which
+   the reader asks a remote backend.

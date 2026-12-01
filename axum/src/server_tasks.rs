@@ -17,13 +17,17 @@ use app_core::updates::{ChangesReader, Updates};
 const RESTART_AFTER: Duration = Duration::from_secs(10);
 
 /// Starts the reader of the change log, which sends to `updates`, and
-/// every task the app lists.
+/// every task the app lists. The app's work on its database, so none
+/// runs when a remote backend owns it; the reader asks the backend.
 pub fn spawn(deployment: Deployment, state: Arc<ServerState>, updates: Updates) {
     let reader = ChangesReader { updates };
     let (reader_deployment, reader_state) = (deployment.clone(), Arc::clone(&state));
     tokio::spawn(async move {
         run_restarting(&reader, &reader_deployment, &reader_state, RESTART_AFTER).await
     });
+    if deployment.has_remote_backend() {
+        return;
+    }
     for task in app_core::app::server_tasks::list() {
         let deployment = deployment.clone();
         let state = Arc::clone(&state);

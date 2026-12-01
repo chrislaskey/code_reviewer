@@ -89,6 +89,8 @@ defmodule CoreWeb.BackendApiTest do
     assert %{"error" => %{"code" => "not_implemented"}} = json_response(conn, 501)
     conn = call("/backend/communities_feed/get", %{"actor_id" => Core.Helpers.Ids.new()})
     assert %{"error" => %{"code" => "not_implemented"}} = json_response(conn, 501)
+    conn = call("/backend/updates/list_after", %{"after" => nil, "limit" => 500})
+    assert %{"error" => %{"code" => "not_implemented"}} = json_response(conn, 501)
   end
 
   test "backend_answers_a_file_it_cannot_find_not_found" do

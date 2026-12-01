@@ -7,7 +7,9 @@
 //! `ChangesReader` finds what to send: it reads the change log,
 //! `app_sync_changes`, as it grows. A change to a row of an `own` table
 //! sends `Sync` to the row's user; a change to a row a personal feed
-//! kind reads sends `Notification` to whose feed shows it.
+//! kind reads sends `Notification` to whose feed shows it. A remote
+//! backend, which holds the log, answers the same reading,
+//! `updates/list_after`, see `docs/design/backend-protocol.md`.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -166,6 +168,10 @@ impl ServerTask for ChangesReader {
         deployment: &Deployment,
         _state: &Arc<ServerState>,
     ) -> Result<(), TaskFailure> {
+        #[cfg(feature = "remote-backend")]
+        if let Some(backend) = &deployment.remote_backend {
+            return read_from_backend(backend, &self.updates).await;
+        }
         let mut after = head(deployment).await?;
         loop {
             let read = read_after(deployment, &self.updates, after).await?;
@@ -174,6 +180,52 @@ impl ServerTask for ChangesReader {
             }
             after = read;
         }
+    }
+}
+
+/// What a remote backend answers for `updates/list_after`: the updates
+/// of the changes after the version asked, each to its user, and the
+/// version of the last change read.
+#[cfg(feature = "remote-backend")]
+#[derive(Debug, Deserialize)]
+struct ListedByBackend {
+    updates: Vec<SentByBackend>,
+    last: i64,
+}
+
+#[cfg(feature = "remote-backend")]
+#[derive(Debug, Deserialize)]
+struct SentByBackend {
+    user_id: Uuid,
+    update: Update,
+}
+
+/// Reads the updates of a remote backend's changes as `ChangesReader`
+/// reads its own, starting from its head: `after` null. A backend that
+/// answers `not_implemented` sends none, which is logged once; the task
+/// is then done, and the streams stay open and silent.
+#[cfg(feature = "remote-backend")]
+async fn read_from_backend(
+    backend: &crate::services::backend::RemoteBackend,
+    updates: &Updates,
+) -> Result<(), TaskFailure> {
+    let mut after: Option<i64> = None;
+    loop {
+        let request = serde_json::json!({ "after": after, "limit": CHANGES_PER_READ });
+        let listed: ListedByBackend = match backend.call("updates/list_after", &request).await {
+            Err(error) if error.code() == Some("not_implemented") => {
+                tracing::warn!("the backend sends no updates: {error}");
+                return Ok(());
+            }
+            listed => listed?,
+        };
+        for sent in listed.updates {
+            updates.send(sent.user_id, sent.update);
+        }
+        if after == Some(listed.last) {
+            tokio::time::sleep(READ_EVERY).await;
+        }
+        after = Some(listed.last);
     }
 }
 
@@ -412,5 +464,66 @@ pub(crate) mod tests {
         );
         let sent = serde_json::to_value(Update::Sync).expect("serialized");
         assert_eq!(sent, serde_json::json!({ "kind": "sync" }));
+    }
+}
+
+#[cfg(all(test, feature = "remote-backend"))]
+mod remote_backend_tests {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    use super::*;
+    use crate::services::backend::RemoteBackend;
+
+    /// A backend on a free port answering each request with the next of
+    /// `answers`, a status and a JSON body; its base URL.
+    async fn backend_answering(answers: Vec<(u16, String)>) -> String {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("a port");
+        let url = format!("http://{}", listener.local_addr().expect("its address"));
+        tokio::spawn(async move {
+            for (status, body) in answers {
+                let (mut socket, _) = listener.accept().await.expect("a request");
+                let mut request = [0; 8192];
+                let _ = socket.read(&mut request).await;
+                let answer = format!(
+                    "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                socket.write_all(answer.as_bytes()).await.expect("answered");
+            }
+        });
+        url
+    }
+
+    #[tokio::test]
+    async fn updates_reader_sends_a_backends_updates_until_it_answers_not_implemented() {
+        let alice = Uuid::now_v7();
+        let url = backend_answering(vec![
+            (
+                200,
+                serde_json::json!({
+                    "updates": [{ "user_id": alice, "update": { "kind": "sync" } }],
+                    "last": 7
+                })
+                .to_string(),
+            ),
+            (
+                501,
+                serde_json::json!({
+                    "error": { "code": "not_implemented", "message": "not in the sample" }
+                })
+                .to_string(),
+            ),
+        ])
+        .await;
+        let backend = RemoteBackend::new(&url, "service".to_string().into()).expect("a backend");
+        let updates = Updates::default();
+        let mut alices = updates.open(alice);
+
+        read_from_backend(&backend, &updates)
+            .await
+            .expect("done, not failed");
+        assert_eq!(tests::taken(&mut alices), [Update::Sync]);
     }
 }

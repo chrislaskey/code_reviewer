@@ -632,6 +632,27 @@ A pushed `app_feeds_viewed` event keeps the later `viewed_until` and is
 never a conflict, see `feeds_viewed::apply_in`. The sample rejects it
 `unknown_table` until it serves the table.
 
+### Updates
+
+See `updates.md`. Axum holds the clients' streams; the backend, which
+holds the change log, says what to send on them. Not in the sample yet,
+which answers it `501 not_implemented`.
+
+**`updates/list_after`**. `{"after": version | null, "limit"} →
+{"updates": [{"user_id", "update": Update}], "last": version}`: the
+updates of the changes after the version, each to its user, at most
+`limit` changes, and the version of the last one read, else `after`.
+`after` null asks where to start: no updates, and the head as `last`.
+Axum asks again at once while there are more, and every half second
+when there are none. An `Update` is `{"kind": "sync"}` for the user of
+a row of an `own` table, or `{"kind": "notification", "feed":
+"personal"}` for whose personal feed shows the row, never its own
+maker, as `updates::ChangesReader` reads them.
+
+Answered `not_implemented`, Axum logs it once and sends nothing: the
+streams stay open and silent, and the clients read on their own
+schedule.
+
 ## Conformance
 
 The sample is checked by its own tests, against these rules, and by
