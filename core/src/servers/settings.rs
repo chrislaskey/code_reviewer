@@ -20,6 +20,9 @@ use crate::app::server_settings::ServerSettings;
 /// in, so a device whose copy differs fetches the document again.
 pub const SETTINGS_VERSION_HEADER: &str = "x-settings-version";
 
+/// The least time between two of an app's background syncs.
+pub const SYNC_EVERY_SECONDS_MIN: u64 = 5;
+
 impl ServerSettings {
     /// The server's own settings, from its config: JSON whose every key
     /// is known; blank, the defaults.
@@ -40,6 +43,11 @@ impl ServerSettings {
         }
         if settings.accounts_sign_up && !settings.accounts_sign_in_code {
             return Err(SettingsError::SignUpNeedsSignInCode);
+        }
+        if settings.sync_every_seconds_with_updates_stream < SYNC_EVERY_SECONDS_MIN
+            || settings.sync_every_seconds_without_updates_stream < SYNC_EVERY_SECONDS_MIN
+        {
+            return Err(SettingsError::SyncTooOften);
         }
         if let Some((key, _)) = settings
             .feature_flags
@@ -105,6 +113,8 @@ pub enum SettingsError {
     SignUpNeedsSignInCode,
     #[error("the server's settings give feature flag {key} a percent over 100")]
     FeatureFlagPercent { key: String },
+    #[error("the server's settings sync more often than every {SYNC_EVERY_SECONDS_MIN} seconds")]
+    SyncTooOften,
 }
 
 #[cfg(test)]
@@ -168,6 +178,21 @@ mod tests {
         )
         .expect("parsed");
         assert!(!password_only.accounts_sign_in_code);
+    }
+
+    #[test]
+    fn servers_settings_the_background_sync_is_never_more_often_than_the_least() {
+        let settings = ServerSettings::parse_strict("").expect("the defaults");
+        assert_eq!(settings.sync_every_seconds_with_updates_stream, 120);
+        assert_eq!(settings.sync_every_seconds_without_updates_stream, 30);
+        assert_eq!(
+            ServerSettings::parse_strict(r#"{"sync_every_seconds_without_updates_stream": 1}"#),
+            Err(SettingsError::SyncTooOften)
+        );
+        let tuned =
+            ServerSettings::parse_strict(r#"{"sync_every_seconds_with_updates_stream": 600}"#)
+                .expect("parsed");
+        assert_eq!(tuned.sync_every_seconds_with_updates_stream, 600);
     }
 
     #[test]

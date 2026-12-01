@@ -53,6 +53,8 @@ async fn servers_settings_get_answers_the_settings_with_their_version_to_anyone(
                 "forum": true,
                 "communities": "multiple",
                 "feature_flags": {},
+                "sync_every_seconds_with_updates_stream": 120,
+                "sync_every_seconds_without_updates_stream": 30,
             },
         })
     );

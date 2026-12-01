@@ -9,6 +9,7 @@
 //! its own. A stream that would not open is tried again later, longer
 //! each time; the half-minute sync is the net under it.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use tauri::{App, AppHandle, Manager};
@@ -31,7 +32,23 @@ const RETRY_AFTER: [Duration; 4] = [
     Duration::from_secs(120),
 ];
 
+/// Whether the app holds its stream of updates now, which the
+/// background sync's interval depends on, see `sync`.
+#[derive(Default)]
+pub struct UpdatesStreamOpen(AtomicBool);
+
+impl UpdatesStreamOpen {
+    pub fn get(&self) -> bool {
+        self.0.load(Ordering::SeqCst)
+    }
+
+    fn set(&self, open: bool) {
+        self.0.store(open, Ordering::SeqCst);
+    }
+}
+
 pub fn setup(app: &App) {
+    app.manage(UpdatesStreamOpen::default());
     let app = app.handle().clone();
     tauri::async_runtime::spawn(async move { follow(&app).await });
 }
@@ -63,7 +80,11 @@ async fn follow(app: &AppHandle) {
             crate::sync::spawn(app.clone());
         }
         opened_before = true;
-        match read(app, account_id, &mut stream).await {
+        let open = app.state::<UpdatesStreamOpen>();
+        open.set(true);
+        let ended = read(app, account_id, &mut stream).await;
+        open.set(false);
+        match ended {
             Ok(()) => log::info!("the stream of updates ended"),
             Err(error) => {
                 log::info!("the stream of updates was lost: {error}");

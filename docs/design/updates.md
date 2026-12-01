@@ -171,7 +171,9 @@ again after the stream ended syncs once, for what was missed.
   sends only `data:` lines and comments, and the reconnect must be the
   sync's, not a library's.
 
-The half-minute sync stays, a net under a dropped stream.
+The timer's sync stays, a net under a dropped stream: every 2 minutes
+while the stream is open and 30 seconds while it is not, both server
+settings, see `notifications.md`.
 
 On iOS the stream ends when the app goes to the background. Coming back
 syncs, as it does today, and opens the stream again.

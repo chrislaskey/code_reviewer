@@ -413,8 +413,11 @@ design, carried over from the Phoenix version, is
   edit.
 
 The app (`tauri/src/sync.rs`) syncs when it starts, when it comes to the
-foreground, after every write, from the Sync now button in the nav, and
-every half minute, unless the
+foreground, after every write, from the Sync now button in the nav, on
+each update the server sends (`docs/design/updates.md`), and on a timer:
+every 2 minutes while the stream of updates is open, every 30 seconds
+while it is not, both server settings (`docs/design/notifications.md`),
+unless the
 person chose to work offline from the nav, a choice kept in the device's
 database (`device_settings`, one JSON value per key for what a person
 chooses on a device, every one declared with its first value in

@@ -452,7 +452,8 @@ Steps 0, 5 and 6 are `offline-files-decisions.md`.
 A push that fails as a whole changes nothing on the device, and the pull
 still runs. One sync runs at a time. A sync runs when the app starts,
 when it comes to the foreground, after every local write, from the Sync
-now button, and every half minute.
+now button, on each update the server sends, see `updates.md`, and on a
+timer.
 
 The device keeps its cursor in `app_sync_state`, one row, which the server has
 too and leaves empty, since every deployment has the same tables.
@@ -460,9 +461,13 @@ too and leaves empty, since every deployment has the same tables.
 ### How a sync is started and run
 
 A sync is a task, not a job in a queue. The app (`tauri/src/sync.rs`)
-starts one on five triggers: when the app starts, when it comes to the
-foreground, after every local write, from the Sync now button, and from
-a timer every half minute. Foreground is the window gaining focus on the
+starts one on six triggers: when the app starts, when it comes to the
+foreground, after every local write, from the Sync now button, on each
+update, and from a timer: every 2 minutes while the stream of updates
+is open, every 30 seconds while it is not, as the server's settings
+`sync_every_seconds_with_updates_stream` and
+`sync_every_seconds_without_updates_stream` say, see
+`notifications.md`. Foreground is the window gaining focus on the
 desktop and the app resuming on a phone, which Tauri reports as window
 events; since a resume is followed by a focus, and a click back into a
 desktop window is not news, a foreground sync is skipped when one

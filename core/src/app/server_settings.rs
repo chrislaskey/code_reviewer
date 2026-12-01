@@ -31,6 +31,11 @@ pub struct ServerSettings {
     pub communities: Communities,
     /// New code on for some people first, see `feature_flags`.
     pub feature_flags: FeatureFlags,
+    /// How often the app syncs while it holds its stream of updates,
+    /// which tells it of the person's own changes at once.
+    pub sync_every_seconds_with_updates_stream: u64,
+    /// How often the app syncs while it holds no stream of updates.
+    pub sync_every_seconds_without_updates_stream: u64,
 }
 
 impl Default for ServerSettings {
@@ -43,6 +48,8 @@ impl Default for ServerSettings {
             forum: true,
             communities: Communities::Multiple,
             feature_flags: FeatureFlags::new(),
+            sync_every_seconds_with_updates_stream: 120,
+            sync_every_seconds_without_updates_stream: 30,
         }
     }
 }

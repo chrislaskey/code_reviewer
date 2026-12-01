@@ -244,6 +244,11 @@ each path to the setting its pages require. Both apps are placeholder
 pages for now, with no routes; their first route must refuse requests
 while its setting is false.
 
+Two keys say how often the app syncs on its timer:
+`sync_every_seconds_with_updates_stream`, 120 by default, and
+`sync_every_seconds_without_updates_stream`, 30. Each is at least 5, or
+the server stops at start. See `notifications.md`.
+
 The first key that is not a boolean is `communities`, `"multiple"` by
 default. `"single"` is for an app with no need for several groups of
 people (multi-tenancy). Each person still gets a community of their

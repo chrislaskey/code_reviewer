@@ -56,8 +56,9 @@ pub fn run() {
             device_accounts::open_and_manage(app)?;
             #[cfg(desktop)]
             app.manage(accounts::sign_in_loopback::AccountsLoopback::default());
-            sync::setup(app)?;
+            // Before the sync, whose timer reads whether the stream is open
             updates::setup(app);
+            sync::setup(app)?;
             accounts::store_transactions::spawn_send_unfinished(app.handle().clone());
             quick_picker::register(app.handle())?;
             Ok(())
