@@ -1,0 +1,26 @@
+// The shapes the reactions control draws, see docs/design/reactions.md.
+
+/**
+ * One reaction as drawn: an emoji, or a file, shown as its image at
+ * `imageUrl` when it is one.
+ * @typedef {{emoji?: string, fileId?: string, imageUrl?: string, label: string}} ReactionVisual
+ */
+
+/**
+ * One person's reaction, for "who reacted".
+ * @typedef {{id: string, name: string, insertedAt: string, visual: ReactionVisual}} Reaction
+ */
+
+/**
+ * The reactions beside the emojis, such as a community's files, whose
+ * names contain `name`, a page at a time.
+ * @typedef {(name: string, offset: number, limit: number) => Promise<{total: number, rows: ReactionVisual[]}>} ReactionsCustomList
+ */
+
+/**
+ * The key two of the same reaction share, to count them.
+ * @param {ReactionVisual} visual
+ */
+export function reactionsKey(visual) {
+  return visual.fileId ? `file:${visual.fileId}` : `emoji:${visual.emoji}`;
+}

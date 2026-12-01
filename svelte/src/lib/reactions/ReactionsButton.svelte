@@ -1,0 +1,187 @@
+<!-- A resource's reactions: a face with none, else the two most given and
+     the total. It opens a sheet, a bottom sheet on a phone, with quick
+     reactions, a picker and who reacted. The picker shows `customList`'s
+     reactions beside the emojis. A pick is answered through `onpick`;
+     see docs/design/reactions.md -->
+<script>
+  import { tick } from "svelte";
+  import { msgid, ngettext, t } from "ttag";
+  import { Button, Dialog, Heading, Icon, Text } from "../components/index.js";
+  import { dateTimeFormat } from "../formats.js";
+  import { reactionsKey } from "./reactions.js";
+  import ReactionsPicker from "./ReactionsPicker.svelte";
+  import ReactionsVisual from "./ReactionsVisual.svelte";
+
+  /** @typedef {import("./reactions.js").ReactionVisual} ReactionVisual */
+  /**
+   * @type {{
+   *   reactions?: import("./reactions.js").Reaction[],
+   *   customList?: import("./reactions.js").ReactionsCustomList,
+   *   onpick?: (visual: ReactionVisual) => void,
+   * }}
+   */
+  let { reactions = [], customList, onpick = () => {} } = $props();
+
+  /** @type {HTMLDialogElement | undefined} */
+  let sheet = $state();
+  let open = $state(false);
+  let picking = $state(false);
+  /** @type {number | undefined} */
+  let swipeStart;
+
+  let quickReactions = $derived([
+    { emoji: "❤️", label: t`Heart` },
+    { emoji: "🔥", label: t`Fire` },
+    { emoji: "🙌", label: t`Raised hands` },
+    { emoji: "😂", label: t`Laugh` },
+  ]);
+
+  let mostGiven = $derived.by(() => {
+    /** @type {Map<string, { visual: ReactionVisual, count: number }>} */
+    const groups = new Map();
+    for (const { visual } of reactions) {
+      const group = groups.get(reactionsKey(visual));
+      if (group) group.count += 1;
+      else groups.set(reactionsKey(visual), { visual, count: 1 });
+    }
+    return [...groups.values()].sort((left, right) => right.count - left.count).slice(0, 2);
+  });
+
+  function close() {
+    open = false;
+    picking = false;
+    swipeStart = undefined;
+  }
+
+  /** @param {ReactionVisual} visual */
+  function pick(visual) {
+    onpick(visual);
+    sheet?.close();
+  }
+
+  /** @param {PointerEvent & {currentTarget: HTMLButtonElement}} event */
+  function startSwipe(event) {
+    swipeStart = event.clientY;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  /** @param {PointerEvent} event */
+  function finishSwipe(event) {
+    if (swipeStart !== undefined && event.clientY - swipeStart > 45) sheet?.close();
+    swipeStart = undefined;
+  }
+
+  async function openSheet() {
+    open = true;
+    await tick();
+    sheet?.showModal();
+  }
+
+  async function openPicker() {
+    picking = true;
+    await tick();
+    const back = sheet?.querySelector("[data-picker-back]");
+    if (back instanceof HTMLElement) back.focus();
+  }
+
+  async function closePicker() {
+    picking = false;
+    await tick();
+    const picker = sheet?.querySelector("[data-reaction-picker]");
+    if (picker instanceof HTMLElement) picker.focus();
+  }
+</script>
+
+<Button
+  variant="ghost"
+  class="min-w-11 gap-0.5 px-2 text-base-content/75 !border-transparent !bg-transparent !shadow-none"
+  aria-label={reactions.length ? ngettext(msgid`${reactions.length} reaction`, `${reactions.length} reactions`, reactions.length) : t`Reactions`}
+  title={t`Reactions`}
+  aria-haspopup="dialog"
+  onclick={openSheet}
+>
+  {#if mostGiven.length}
+    {#each mostGiven as { visual } (reactionsKey(visual))}
+      <ReactionsVisual {visual} small />
+    {/each}
+    <Text as="span" class="ml-1 text-xs">{reactions.length}</Text>
+  {:else}
+    <Icon name="hero-face-smile" class="size-5" />
+  {/if}
+</Button>
+
+<Dialog
+  bind:element={sheet}
+  placement="bottom-on-mobile"
+  label={picking ? t`Pick a reaction` : t`Reactions`}
+  closeOnBackdrop
+  onclose={close}
+  class="max-h-[min(85dvh,42rem)] gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] text-start max-sm:max-h-[85dvh] max-sm:px-4 max-sm:pt-1"
+>
+  {#if open}
+    <Button
+      variant="ghost"
+      size="xs"
+      class="w-full touch-none sm:hidden !border-transparent !bg-transparent !shadow-none"
+      aria-label={t`Dismiss reaction sheet`}
+      onclick={() => sheet?.close()}
+      onpointerdown={startSwipe}
+      onpointerup={finishSwipe}
+      onpointercancel={() => (swipeStart = undefined)}
+    >
+      <span class="h-1 w-9 rounded-full bg-base-content/25" aria-hidden="true"></span>
+    </Button>
+    <div class="flex items-center gap-1">
+      {#if picking}
+        <Button variant="ghost" class="btn-square" data-picker-back aria-label={t`Back to reactions`} onclick={closePicker}>
+          <Icon name="hero-chevron-left" class="size-5" />
+        </Button>
+      {/if}
+      <Heading class="grow">{picking ? t`Pick a reaction` : t`Reactions`}</Heading>
+      <Button variant="ghost" class="btn-square" aria-label={t`Close reactions`} onclick={() => sheet?.close()}>
+        <Icon name="hero-x-mark" class="size-5" />
+      </Button>
+    </div>
+    {#if picking}
+      <ReactionsPicker {customList} onpick={pick} />
+    {:else}
+      <div class="flex flex-wrap gap-1">
+        <Button
+          variant="ghost"
+          class="btn-square"
+          data-reaction-picker
+          aria-label={t`Open reaction picker`}
+          title={t`Open reaction picker`}
+          onclick={openPicker}
+        >
+          <Icon name="lucide-smile-plus" class="size-5" />
+        </Button>
+        {#each quickReactions as visual (visual.emoji)}
+          <Button
+            variant="ghost"
+            class="btn-square !border-transparent !bg-transparent !shadow-none"
+            aria-label={visual.label}
+            title={visual.label}
+            onclick={() => pick(visual)}
+          >
+            <ReactionsVisual {visual} />
+          </Button>
+        {/each}
+      </div>
+      {#if reactions.length}
+        <ol class="divide-y divide-base-300" aria-label={t`Reaction history`}>
+          {#each reactions as reaction (reaction.id)}
+            <li class="flex items-center gap-2 py-2">
+              <ReactionsVisual visual={reaction.visual} small />
+              <span class="sr-only">{reaction.visual.label}</span>
+              <Text as="span" size="sm" class="min-w-0 grow wrap-anywhere">{reaction.name}</Text>
+              <Text as="span" tone="muted" class="text-xs">{dateTimeFormat(reaction.insertedAt)}</Text>
+            </li>
+          {/each}
+        </ol>
+      {:else}
+        <Text tone="muted" size="sm">{t`No reactions yet.`}</Text>
+      {/if}
+    {/if}
+  {/if}
+</Dialog>

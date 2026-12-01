@@ -18,6 +18,24 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: the reactions control, and a dialog as a bottom sheet
+
+Commits: this one. See `docs/design/reactions.md`.
+
+- **What changed**.
+  - `Dialog` takes `placement="bottom-on-mobile"`, a bottom sheet on a
+    phone, and `label`, its accessible name.
+  - `svelte/src/lib/reactions/` holds the reactions control from Emoji
+    Status: `ReactionsButton`, `ReactionsPicker` and `ReactionsVisual`.
+    A page gives it the files to offer, `customList`, and gets a pick
+    through `onpick`. It saves nothing yet. A post's page shows it.
+  - The pages depend on `emojibase-data`, the picker's emojis.
+- **What an app does**.
+  - Optional: an app that changed `Dialog` the same way removes its
+    `[[divergence]]` for `svelte/src/lib/components/Dialog.svelte`.
+  - Optional: an app with its own reactions control, such as Emoji
+    Status's `StatusesReactions`, may use `ReactionsButton` instead.
+
 ## 2026-11-30: deleting a suspended account and blocking its email
 
 Commits: this one. See "Deleting the account and blocking the email" in

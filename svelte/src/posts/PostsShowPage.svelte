@@ -1,6 +1,7 @@
-<!-- One post, at /posts/:id, with its Edit and Delete where the person
-     may, a Remove from each community an admin may take another's post
-     out of, and its comments, which a local user has none of -->
+<!-- One post, at /posts/:id, with its reactions, its Edit and Delete
+     where the person may, a Remove from each community an admin may take
+     another's post out of, and its comments, which a local user has none
+     of -->
 <script>
   import { t } from "ttag";
   import { dateTimeFormat } from "../lib/formats.js";
@@ -14,11 +15,22 @@
   import { postsEditUrl, postsIndexUrl } from "../lib/routes.js";
   import { Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
   import AccountsNeeded from "../lib/AccountsNeeded.svelte";
+  import ReactionsButton from "../lib/reactions/ReactionsButton.svelte";
+  import { filesReactionsList } from "../files/files_reactions.js";
   import PostsComments from "./components/PostsComments.svelte";
 
   const id = pathParams().id;
   const shown = loaded(() => postsGet(id), { reloadOnSync: true });
   let error = $state("");
+  // Held on the page alone until reactions are saved, docs/design/reactions.md
+  /** @type {import("../lib/reactions/reactions.js").Reaction[]} */
+  let reactions = $state([]);
+
+  /** @param {import("../lib/reactions/reactions.js").ReactionVisual} visual */
+  function react(visual) {
+    const name = currentUser.value?.name ?? "";
+    reactions = [{ id: crypto.randomUUID(), name, insertedAt: new Date().toISOString(), visual }, ...reactions];
+  }
 
   /** @param {{id: string, name: string}} community */
   async function removeFromCommunity(community) {
@@ -61,7 +73,8 @@
       </Text>
       <Text class="whitespace-pre-wrap">{post.body}</Text>
     </Panel>
-    <div class="flex gap-2">
+    <div class="flex items-center gap-2">
+      <ReactionsButton {reactions} customList={filesReactionsList} onpick={react} />
       {#if permits(permittedIds, "update", post.id)}
         <Button size="sm" href={postsEditUrl(post.id)}>{t`Edit`}</Button>
       {/if}

@@ -165,6 +165,7 @@ framework = [
     "svelte/src/lib/formats.js",
     "svelte/src/lib/loaded.svelte.js",
     "svelte/src/lib/paged_search.svelte.js",
+    "svelte/src/lib/reactions/**",
     "svelte/src/lib/PublicPagesLinks.svelte",
     "svelte/src/lib/router.js",
     "svelte/src/lib/sync_modes.svelte.js",

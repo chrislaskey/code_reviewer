@@ -111,47 +111,47 @@ msgstr "Foto"
 msgid "Save picture"
 msgstr "Guardar foto"
 
-#: src/posts/PostsShowPage.svelte:44 src/posts/components/PostsForm.svelte:48
+#: src/posts/PostsShowPage.svelte:55 src/posts/components/PostsForm.svelte:48
 msgid "Post"
 msgstr "Publicación"
 
 #: src/files/FilesIndexPage.svelte:94 src/files/FilesShowPage.svelte:66
-#: src/posts/PostsIndexPage.svelte:20 src/posts/PostsShowPage.svelte:48
+#: src/posts/PostsIndexPage.svelte:20 src/posts/PostsShowPage.svelte:59
 #, javascript-format
 msgid "in ${ communityNames }"
 msgstr "en ${ communityNames }"
 
 #: src/communities/CommunitiesShowPage.svelte:57
-#: src/files/FilesShowPage.svelte:90 src/posts/PostsShowPage.svelte:51
+#: src/files/FilesShowPage.svelte:90 src/posts/PostsShowPage.svelte:64
 msgid "Edit"
 msgstr "Editar"
 
 #: src/communities/CommunitiesShowPage.svelte:60
-#: src/files/FilesShowPage.svelte:92 src/posts/PostsShowPage.svelte:53
+#: src/files/FilesShowPage.svelte:92 src/posts/PostsShowPage.svelte:66
 #: src/posts/components/PostsComments.svelte:56
 msgid "Delete"
 msgstr "Eliminar"
 
-#: src/posts/PostsShowPage.svelte:55
+#: src/posts/PostsShowPage.svelte:68
 #, javascript-format
 msgid "Remove from ${ name }"
 msgstr "Quitar de ${ name }"
 
-#: src/posts/PostsShowPage.svelte:56
+#: src/posts/PostsShowPage.svelte:69
 #: src/posts/components/PostsComments.svelte:48
 msgid "Comments"
 msgstr "Comentarios"
 
-#: src/posts/PostsNewPage.svelte:47 src/posts/PostsShowPage.svelte:59
+#: src/posts/PostsNewPage.svelte:47 src/posts/PostsShowPage.svelte:72
 msgid "Back to posts"
 msgstr "Volver a las publicaciones"
 
-#: src/posts/PostsShowPage.svelte:23
+#: src/posts/PostsShowPage.svelte:34
 #, javascript-format
 msgid "Remove this post from ${ name }?"
 msgstr "¿Quitar esta publicación de ${ name }?"
 
-#: src/posts/PostsShowPage.svelte:34
+#: src/posts/PostsShowPage.svelte:45
 msgid "Delete this post?"
 msgstr "¿Eliminar esta publicación?"
 
@@ -315,6 +315,81 @@ msgstr ""
 "Tu visita como invitado terminó. Regístrate antes de ${ deletedAt } para "
 "conservar lo que hiciste."
 
+#: src/lib/reactions/ReactionsPicker.svelte:56
+#: src/lib/reactions/ReactionsPicker.svelte:57
+msgid "Search reactions"
+msgstr "Buscar reacciones"
+
+#: src/lib/reactions/ReactionsPicker.svelte:59
+msgid "No matching reactions."
+msgstr "No se encontraron reacciones."
+
+#: src/communities/CommunitiesIndexPage.svelte:71
+#: src/files/FilesIndexPage.svelte:99
+#: src/lib/reactions/ReactionsPicker.svelte:64
+msgid "Show more"
+msgstr "Mostrar más"
+
+#: src/lib/reactions/ReactionsButton.svelte:28
+msgid "Heart"
+msgstr "Corazón"
+
+#: src/lib/reactions/ReactionsButton.svelte:29
+msgid "Fire"
+msgstr "Fuego"
+
+#: src/lib/reactions/ReactionsButton.svelte:30
+msgid "Raised hands"
+msgstr "Manos levantadas"
+
+#: src/lib/reactions/ReactionsButton.svelte:31
+msgid "Laugh"
+msgstr "Risa"
+
+#: src/lib/reactions/ReactionsButton.svelte:89
+#, javascript-format
+msgid "${ reactions.length } reaction"
+msgid_plural "${ reactions.length } reactions"
+msgstr[0] "${ reactions.length } reacción"
+msgstr[1] "${ reactions.length } reacciones"
+
+#: src/lib/reactions/ReactionsButton.svelte:89
+#: src/lib/reactions/ReactionsButton.svelte:90
+#: src/lib/reactions/ReactionsButton.svelte:93
+#: src/lib/reactions/ReactionsButton.svelte:102
+msgid "Reactions"
+msgstr "Reacciones"
+
+#: src/lib/reactions/ReactionsButton.svelte:93
+#: src/lib/reactions/ReactionsButton.svelte:102
+msgid "Pick a reaction"
+msgstr "Elegir una reacción"
+
+#: src/lib/reactions/ReactionsButton.svelte:95
+msgid "Dismiss reaction sheet"
+msgstr "Cerrar panel de reacciones"
+
+#: src/lib/reactions/ReactionsButton.svelte:100
+msgid "Back to reactions"
+msgstr "Volver a las reacciones"
+
+#: src/lib/reactions/ReactionsButton.svelte:103
+msgid "Close reactions"
+msgstr "Cerrar reacciones"
+
+#: src/lib/reactions/ReactionsButton.svelte:106
+#: src/lib/reactions/ReactionsButton.svelte:107
+msgid "Open reaction picker"
+msgstr "Abrir selector de reacciones"
+
+#: src/lib/reactions/ReactionsButton.svelte:112
+msgid "Reaction history"
+msgstr "Historial de reacciones"
+
+#: src/lib/reactions/ReactionsButton.svelte:117
+msgid "No reactions yet."
+msgstr "Aún no hay reacciones."
+
 #: src/lib/layouts/ThemeMenu.svelte:27
 #, javascript-format
 msgid "Theme: ${ current }"
@@ -388,7 +463,7 @@ msgstr "Sincronizar ahora"
 msgid "Work offline"
 msgstr "Trabajar sin conexión"
 
-#: src/lib/components/Dialog.svelte:18
+#: src/lib/components/Dialog.svelte:25
 #: src/lib/layouts/CurrentCommunityMenu.svelte:65
 #: src/lib/layouts/FlashMessages.svelte:10
 #: src/lib/layouts/FlashMessages.svelte:11
@@ -772,11 +847,6 @@ msgstr "Esperando para subirse"
 #: src/files/FilesIndexPage.svelte:97 src/files/components/FilesGrid.svelte:24
 msgid "Not saved on the server"
 msgstr "Sin guardar en el servidor"
-
-#: src/communities/CommunitiesIndexPage.svelte:71
-#: src/files/FilesIndexPage.svelte:99
-msgid "Show more"
-msgstr "Mostrar más"
 
 #: src/files/FilesIndexPage.svelte:100
 #, javascript-format
@@ -1983,6 +2053,21 @@ msgstr "Este pago caducó y no se cobró nada."
 msgctxt "verb"
 msgid "Post"
 msgstr "Publicar"
+
+#~ msgid "Search emojis and files"
+#~ msgstr "Buscar emojis y archivos"
+
+#~ msgid "No matching files."
+#~ msgstr "No se encontraron archivos."
+
+#~ msgid "Show more files"
+#~ msgstr "Mostrar más archivos"
+
+#~ msgid "Emojis"
+#~ msgstr "Emojis"
+
+#~ msgid "Show more emojis"
+#~ msgstr "Mostrar más emojis"
 
 #~ msgid ""
 #~ "Every member leaves it, and the posts in it are taken out of it. The "

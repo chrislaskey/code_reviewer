@@ -4,11 +4,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
 
-#: core/src/services/mailer/mails.rs:15
+#: core/src/services/mailer/mails.rs:25
 msgid "Your {app} code"
 msgstr "Tu código de {app}"
 
-#: core/src/services/mailer/mails.rs:16
+#: core/src/services/mailer/mails.rs:26
 msgid ""
 "Your code is {code}. It expires in ten minutes.\n"
 "\n"
@@ -18,11 +18,11 @@ msgstr ""
 "\n"
 "Si no lo pediste, ignora este correo."
 
-#: core/src/services/mailer/mails.rs:31
+#: core/src/services/mailer/mails.rs:42
 msgid "No {app} account for this email"
 msgstr "No hay ninguna cuenta de {app} con este correo"
 
-#: core/src/services/mailer/mails.rs:32
+#: core/src/services/mailer/mails.rs:43
 msgid ""
 "Someone, likely you, tried to log in to {app} with this email. There is no "
 "account for it, and {app} is not taking new sign-ups right now: log in with "
@@ -36,11 +36,11 @@ msgstr ""
 "\n"
 "Si no fuiste tú, ignora este correo."
 
-#: core/src/services/mailer/mails.rs:48
+#: core/src/services/mailer/mails.rs:60
 msgid "Your code to delete your {app} account"
 msgstr "Tu código para eliminar tu cuenta de {app}"
 
-#: core/src/services/mailer/mails.rs:53
+#: core/src/services/mailer/mails.rs:65
 msgid ""
 "Your code is {code}. It expires in ten minutes. Entering it deletes your "
 "account and everything in it, and cannot be undone.\n"
@@ -54,11 +54,11 @@ msgstr ""
 "Si no lo pediste, alguien tiene la sesión iniciada en tu cuenta: inicia "
 "sesión y cambia tu contraseña."
 
-#: core/src/services/mailer/mails.rs:68
+#: core/src/services/mailer/mails.rs:81
 msgid "Your {app} account was deleted"
 msgstr "Tu cuenta de {app} se eliminó"
 
-#: core/src/services/mailer/mails.rs:69
+#: core/src/services/mailer/mails.rs:82
 msgid ""
 "Your {app} account and everything in it were deleted, as you asked. A plan "
 "bought in the App Store is billed by Apple until you cancel it in your Apple "
@@ -72,11 +72,11 @@ msgstr ""
 "\n"
 "Puedes volver a registrarte con este correo cuando quieras."
 
-#: core/src/services/mailer/mails.rs:85
+#: core/src/services/mailer/mails.rs:99
 msgid "Your password was changed"
 msgstr "Tu contraseña se cambió"
 
-#: core/src/services/mailer/mails.rs:86
+#: core/src/services/mailer/mails.rs:100
 msgid ""
 "The password of your {app} account was just set.\n"
 "\n"
@@ -88,11 +88,11 @@ msgstr ""
 "Si no fuiste tú, inicia sesión con un código enviado a este correo y "
 "cámbiala; después revisa quién más puede leer tu correo."
 
-#: core/src/services/mailer/mails.rs:101
+#: core/src/services/mailer/mails.rs:116
 msgid "{inviter} invited you to {community} on {app}"
 msgstr "{inviter} te invitó a {community} en {app}"
 
-#: core/src/services/mailer/mails.rs:108
+#: core/src/services/mailer/mails.rs:123
 msgid ""
 "{inviter} invited you to join {community} on {app}. To accept, open this "
 "link, then log in or sign up with this email:\n"
