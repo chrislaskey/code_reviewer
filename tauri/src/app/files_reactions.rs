@@ -22,9 +22,10 @@ use crate::user_auth::signed_in;
 pub async fn files_reactions_list(
     device: State<'_, DeviceAccounts>,
     file_id: Uuid,
+    community_id: Uuid,
 ) -> Result<FileReactionsListed, CommandError> {
     let (deployment, user) = signed_in(&device).await?;
-    let reactions = files_reactions::list(&deployment, &user, file_id).await?;
+    let reactions = files_reactions::list(&deployment, &user, file_id, community_id).await?;
     let access = permissions::of_user(&deployment, &user)
         .await
         .map_err(FileReactionError::from)?;

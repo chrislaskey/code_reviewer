@@ -1,5 +1,5 @@
-<!-- Every community, at /communities, each to show, join or leave: the
-     invites to the person first, then the current one as a row to its
+<!-- Every community, at /communities, each to show, to join, or for a
+     member to make current: the invites to the person first, then the current one as a row to its
      page, then a search by name of all of them or only the person's own,
      a page at a time, see docs/design/search.md -->
 <script>
@@ -10,7 +10,8 @@
   import { communitiesNewUrl, communitiesShowUrl } from "../lib/routes.js";
   import CommunitiesCurrentRow from "./components/CommunitiesCurrentRow.svelte";
   import CommunitiesInvites from "./components/CommunitiesInvites.svelte";
-  import CommunitiesMembershipButton from "./components/CommunitiesMembershipButton.svelte";
+  import CommunitiesCurrentButton from "./components/CommunitiesCurrentButton.svelte";
+  import CommunitiesJoinButton from "./components/CommunitiesJoinButton.svelte";
   import { joinRequestFor, joinRequestsOfPerson } from "./join_requests.js";
   import { Badge, Button, ErrorMessage, Heading, Input, Link, Page, Panel, Text } from "../lib/components/index.js";
 
@@ -101,14 +102,17 @@
             <Text as="span" tone="muted">· {t`member`}</Text>
           {/if}
         </span>
-        <CommunitiesMembershipButton
-          communityId={community.id}
-          joinPolicy={community.join_policy}
-          {membership}
-          joinRequest={joinRequestFor(joinRequests.value, community.id)}
-          onchange={reload}
-          onerror={(problem) => (error = problem)}
-        />
+        {#if membership}
+          <CommunitiesCurrentButton communityId={community.id} onerror={(problem) => (error = problem)} />
+        {:else}
+          <CommunitiesJoinButton
+            communityId={community.id}
+            joinPolicy={community.join_policy}
+            joinRequest={joinRequestFor(joinRequests.value, community.id)}
+            onchange={reload}
+            onerror={(problem) => (error = problem)}
+          />
+        {/if}
       </Panel>
     {/each}
   </ul>

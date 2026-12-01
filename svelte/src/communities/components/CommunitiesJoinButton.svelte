@@ -1,14 +1,14 @@
-<!-- Join or Leave, for the community, by whether the person is a member.
-     Where the community takes requests, Ask to join, or Cancel request
-     once asked; where it takes invites only, nothing. `onchange` runs
-     once the membership or the request changed. -->
+<!-- Join, for a person not in the community, which makes it their current
+     one. Where the community takes requests, Ask to join, or Cancel
+     request once asked; where it takes invites only, nothing. `onchange`
+     runs once the membership or the request changed. -->
 <script>
   import { t } from "ttag";
   import {
+    currentCommunityUpdate,
     joinRequestsCancel,
     joinRequestsCreate,
     membershipsCreate,
-    membershipsDelete,
   } from "../../lib/core/index.js";
   import { errorMessageOf } from "../../lib/error_message.js";
   import { currentCommunity, currentCommunityLoad } from "../../lib/current_community.svelte.js";
@@ -18,14 +18,13 @@
    * @typedef {Object} Props
    * @property {string} communityId
    * @property {string} joinPolicy the community's: `open`, `request` or `invite`
-   * @property {object | null} membership the person's, when they are in it
    * @property {{id: string} | null} [joinRequest] the person's request waiting, when they asked
    * @property {() => void} onchange
    * @property {(error: string) => void} onerror
    */
 
   /** @type {Props} */
-  let { communityId, joinPolicy, membership, joinRequest = null, onchange, onerror } = $props();
+  let { communityId, joinPolicy, joinRequest = null, onchange, onerror } = $props();
 
   let busy = $state(false);
 
@@ -42,18 +41,17 @@
     }
   }
 
-  function toggleMembership() {
+  function join() {
     return run(async () => {
-      await (membership ? membershipsDelete(communityId) : membershipsCreate(communityId));
+      await membershipsCreate(communityId);
+      await currentCommunityUpdate(communityId);
       currentCommunityLoad().catch(() => (currentCommunity.value = null));
     });
   }
 </script>
 
-{#if membership || joinPolicy === "open"}
-  <Button size="sm" variant={membership ? "ghost" : "default"} onclick={toggleMembership} disabled={busy}>
-    {membership ? t`Leave` : t`Join`}
-  </Button>
+{#if joinPolicy === "open"}
+  <Button size="sm" onclick={join} disabled={busy}>{t`Join`}</Button>
 {:else if joinPolicy === "request" && joinRequest}
   <Button size="sm" variant="ghost" onclick={() => run(() => joinRequestsCancel(joinRequest.id))} disabled={busy}>
     {t`Cancel request`}

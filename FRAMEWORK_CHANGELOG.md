@@ -18,6 +18,31 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-01: reactions of one community, and joining makes it current
+
+Commits: this one. See `docs/design/reactions.md`, Pages, and
+`docs/design/communities-visibility-and-joining.md`.
+
+- **What changed**.
+  - A page shows a resource's reactions in one community, the one a
+    reaction is given in, not every community's. `posts_reactions::list`
+    and `files_reactions::list` take a `community_id`, and so do their
+    routes, `?community_id=`, and commands. The posts list's
+    `reactions` are counted per community,
+    `reactions::ReactionCountsInCommunity`.
+  - Join on the communities pages makes the community the current one.
+    A member sees Current community, or Switch to. Leave is only on a
+    community's page, behind a dialog, `CommunitiesLeaveDialog`.
+    `CommunitiesMembershipButton` is now `CommunitiesJoinButton`, for
+    people not in the community, beside `CommunitiesCurrentButton`.
+- **What an app does**.
+  - Optional: for a resource of the app's own with reactions, take a
+    community in its list and keep only that community's rows before
+    `reactions::count`, as `posts_reactions::list` does.
+  - Required, for an app with a `[[divergence]]` on
+    `CommunitiesMembershipButton.svelte`: move its change to
+    `CommunitiesJoinButton.svelte` or `CommunitiesCurrentButton.svelte`.
+
 ## 2026-12-01: notifications, by push and email
 
 Commits: c162c5a, 6cbd5b0, d1ad730, 2666082, f2cef8c and this one. See

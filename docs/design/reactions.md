@@ -219,6 +219,15 @@ it back through `ontakeback`; any other pick is `onpick`. A reaction is
 given in the current community when the post is in it, else in the
 post's first.
 
+A page shows the reactions of that one community, the one a reaction
+is given in, not those of every community the person sees the post in.
+A resource's list takes the community, `GET
+/api/posts/:id/reactions?community_id=`, and Rust counts only its rows.
+The posts list counts each post's reactions in each of its
+communities, `ReactionCountsInCommunity`, and the page draws the one
+it reacts in. Every community's reactions stay on the device; a view
+of them all, for a post's author say, is a later addition.
+
 The control calls no core function, so an app may delete the files
 example. A resource's page gives it the reactions, the files to offer
 as `customList`, and sends the pick, `onpick`. The files example draws

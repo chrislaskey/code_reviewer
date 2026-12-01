@@ -21,7 +21,7 @@ use uuid::Uuid;
 
 use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedKind, FeedRow, PersonalFeedKind};
 use crate::app::memberships::{self, id_field};
-use crate::app::reactions::{self, ReactionCount, ReactionNew};
+use crate::app::reactions::{self, ReactionCount, ReactionCountsInCommunity, ReactionNew};
 use crate::app::{communities, posts_communities, users};
 use crate::data::app_events::{self, Conflicts, Event, EventKind};
 use crate::data::app_posts;
@@ -137,22 +137,26 @@ impl PostReactionsListed {
     }
 }
 
-/// The post's reactions the user sees: in each community they are a
-/// live member of, while the post is in it.
+/// The post's reactions in the community, when the user is a live
+/// member of it and the post is in it.
 pub async fn list(
     deployment: &Deployment,
     user: &User,
     post_id: Uuid,
+    community_id: Uuid,
 ) -> Result<PostReactions, PostReactionError> {
     let mut tx = deployment.begin().await?;
-    let rows = app_posts_reactions::list(
+    let rows: Vec<PostReaction> = app_posts_reactions::list(
         &mut tx,
         app_posts_reactions::Filter::PostsVisibleTo {
             user_id: user.id,
             post_ids: &[post_id],
         },
     )
-    .await?;
+    .await?
+    .into_iter()
+    .filter(|row| row.community_id == community_id)
+    .collect();
     let mut user_ids: Vec<Uuid> = rows.iter().map(|row| row.user_id).collect();
     user_ids.sort();
     user_ids.dedup();
@@ -172,26 +176,38 @@ pub async fn list(
     Ok(PostReactions { counts, rows })
 }
 
-/// Counts each post's reactions the user sees, in the order given.
+/// Counts each post's reactions the user sees in each of its
+/// communities given, `(post_id, community_ids)`, in the order given.
 pub(crate) async fn count_of_posts_in(
     tx: &mut Transaction,
     user: &User,
-    post_ids: &[Uuid],
-) -> Result<Vec<Vec<ReactionCount>>, PostReactionError> {
+    posts: &[(Uuid, Vec<Uuid>)],
+) -> Result<Vec<Vec<ReactionCountsInCommunity>>, PostReactionError> {
+    let post_ids: Vec<Uuid> = posts.iter().map(|(post_id, _)| *post_id).collect();
     let rows = app_posts_reactions::list(
         tx,
         app_posts_reactions::Filter::PostsVisibleTo {
             user_id: user.id,
-            post_ids,
+            post_ids: &post_ids,
         },
     )
     .await?;
-    Ok(post_ids
+    Ok(posts
         .iter()
-        .map(|post_id| {
-            let of_post: Vec<&PostReaction> =
-                rows.iter().filter(|row| row.post_id == *post_id).collect();
-            reactions::count(&of_post, user.id)
+        .map(|(post_id, community_ids)| {
+            community_ids
+                .iter()
+                .map(|community_id| {
+                    let in_community: Vec<&PostReaction> = rows
+                        .iter()
+                        .filter(|row| row.post_id == *post_id && row.community_id == *community_id)
+                        .collect();
+                    ReactionCountsInCommunity {
+                        community_id: *community_id,
+                        counts: reactions::count(&in_community, user.id),
+                    }
+                })
+                .collect()
         })
         .collect())
 }
@@ -959,9 +975,15 @@ mod tests {
         ReactionNew::Emoji(text.to_string())
     }
 
-    /// Each reaction the user sees on the post, as "emoji count".
-    async fn counts(deployment: &Deployment, user: &User, post_id: Uuid) -> Vec<String> {
-        list(deployment, user, post_id)
+    /// Each reaction the user sees on the post in the community, as
+    /// "emoji count".
+    async fn counts(
+        deployment: &Deployment,
+        user: &User,
+        post_id: Uuid,
+        community_id: Uuid,
+    ) -> Vec<String> {
+        list(deployment, user, post_id, community_id)
             .await
             .expect("the reactions")
             .counts
@@ -1036,8 +1058,13 @@ mod tests {
                 .await
                 .expect("the same one");
             assert_eq!(again.id, fire.id, "one row per reaction");
-            assert_eq!(counts(&deployment, &bob, roses.id).await, ["🔥 2", "❤️ 1"]);
-            let shown = list(&deployment, &bob, roses.id).await.expect("shown");
+            assert_eq!(
+                counts(&deployment, &bob, roses.id, gardening.id).await,
+                ["🔥 2", "❤️ 1"]
+            );
+            let shown = list(&deployment, &bob, roses.id, gardening.id)
+                .await
+                .expect("shown");
             assert_eq!(shown.counts[0].mine, Some(fire.id));
             assert_eq!(shown.rows.len(), 3);
             assert_eq!(
@@ -1048,12 +1075,18 @@ mod tests {
             delete(&deployment, &bob, fire.id)
                 .await
                 .expect("taken back");
-            assert_eq!(counts(&deployment, &bob, roses.id).await, ["🔥 1", "❤️ 1"]);
+            assert_eq!(
+                counts(&deployment, &bob, roses.id, gardening.id).await,
+                ["🔥 1", "❤️ 1"]
+            );
             let given_again = create(&deployment, &bob, roses.id, gardening.id, &emoji("🔥"))
                 .await
                 .expect("given again");
             assert_eq!(given_again.id, fire.id, "the same row, revived");
-            assert_eq!(counts(&deployment, &bob, roses.id).await, ["🔥 2", "❤️ 1"]);
+            assert_eq!(
+                counts(&deployment, &bob, roses.id, gardening.id).await,
+                ["🔥 2", "❤️ 1"]
+            );
         })
         .await;
     }
@@ -1171,7 +1204,9 @@ mod tests {
                 .await
                 .expect("a reaction");
 
-            let shown = list(&deployment, &bob, roses.id).await.expect("shown");
+            let shown = list(&deployment, &bob, roses.id, gardening.id)
+                .await
+                .expect("shown");
             let access = permissions::of_user(&deployment, &bob)
                 .await
                 .expect("access");
@@ -1190,7 +1225,10 @@ mod tests {
             delete(&deployment, &alice, bobs.id)
                 .await
                 .expect("taken back by the admin");
-            assert_eq!(counts(&deployment, &bob, roses.id).await, ["🔥 1"]);
+            assert_eq!(
+                counts(&deployment, &bob, roses.id, gardening.id).await,
+                ["🔥 1"]
+            );
         })
         .await;
     }
@@ -1218,13 +1256,17 @@ mod tests {
             memberships::delete(&deployment, &bob, gardening.id)
                 .await
                 .expect("left");
-            assert!(counts(&deployment, &alice, roses.id).await.is_empty());
+            assert!(
+                counts(&deployment, &alice, roses.id, gardening.id)
+                    .await
+                    .is_empty()
+            );
 
             memberships::create(&deployment, &bob, gardening.id)
                 .await
                 .expect("rejoined");
             assert_eq!(
-                counts(&deployment, &alice, roses.id).await,
+                counts(&deployment, &alice, roses.id, gardening.id).await,
                 ["🔥 1"],
                 "only what left with him"
             );
@@ -1249,7 +1291,11 @@ mod tests {
             posts_communities::remove(&deployment, &alice, roses.id, gardening.id)
                 .await
                 .expect("taken out");
-            assert!(counts(&deployment, &alice, roses.id).await.is_empty());
+            assert!(
+                counts(&deployment, &alice, roses.id, gardening.id)
+                    .await
+                    .is_empty()
+            );
             let error = create(&deployment, &bob, roses.id, gardening.id, &emoji("😂"))
                 .await
                 .expect_err("not in the community now");
@@ -1260,7 +1306,10 @@ mod tests {
             posts_communities::add(&deployment, &alice, roses.id, gardening.id)
                 .await
                 .expect("put back");
-            assert_eq!(counts(&deployment, &alice, roses.id).await, ["🔥 1"]);
+            assert_eq!(
+                counts(&deployment, &alice, roses.id, gardening.id).await,
+                ["🔥 1"]
+            );
         })
         .await;
     }
@@ -1292,18 +1341,22 @@ mod tests {
             let fire = create(&b, &bob, roses.id, gardening.id, &emoji("🔥"))
                 .await
                 .expect("given offline");
-            assert_eq!(counts(&b, &bob, roses.id).await, ["🔥 1"]);
+            assert_eq!(counts(&b, &bob, roses.id, gardening.id).await, ["🔥 1"]);
             let report = sync(&b, &server).await;
             assert_eq!(report.pushed, 1);
             assert_eq!(report.rejected, 0);
             sync(&a, &server).await;
-            assert_eq!(counts(&a, &alice, roses.id).await, ["🔥 1"]);
+            assert_eq!(counts(&a, &alice, roses.id, gardening.id).await, ["🔥 1"]);
 
             delete(&b, &bob, fire.id).await.expect("taken back offline");
             sync(&b, &server).await;
             sync(&a, &server).await;
-            assert!(counts(&a, &alice, roses.id).await.is_empty());
-            assert!(counts(&server, &alice, roses.id).await.is_empty());
+            assert!(counts(&a, &alice, roses.id, gardening.id).await.is_empty());
+            assert!(
+                counts(&server, &alice, roses.id, gardening.id)
+                    .await
+                    .is_empty()
+            );
         })
         .await;
     }
@@ -1334,14 +1387,14 @@ mod tests {
                 .await
                 .expect("joined offline");
             sync(&b, &server).await;
-            assert_eq!(counts(&b, &bob, roses.id).await, ["🔥 1"]);
+            assert_eq!(counts(&b, &bob, roses.id, gardening.id).await, ["🔥 1"]);
 
             memberships::delete(&b, &bob, gardening.id)
                 .await
                 .expect("left");
             let report = sync(&b, &server).await;
             assert!(report.pruned > 0);
-            assert!(counts(&b, &bob, roses.id).await.is_empty());
+            assert!(counts(&b, &bob, roses.id, gardening.id).await.is_empty());
         })
         .await;
     }

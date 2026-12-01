@@ -82,6 +82,10 @@ also what their device holds.
     device is sent it, even in a first sync.
   - Going public again sends the whole row to everyone, as any change
     of a public community does.
+- **Joining makes the community the current one**, so the person sees
+  it at once. A member sees Current community on its row and its page,
+  or Switch to, which makes it current. Leave is on the community's
+  page only, and asks first.
 
 ## Build steps
 

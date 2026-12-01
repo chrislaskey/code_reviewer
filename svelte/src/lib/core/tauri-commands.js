@@ -766,12 +766,13 @@ export function postsCommunitiesDelete(postId, communityId) {
 }
 
 /**
- * The post's reactions the person sees, counted and each with who gave
- * it, and which they may take back.
+ * The post's reactions in the community, counted and each with who
+ * gave it, and which the person may take back.
  * @param {string} postId
+ * @param {string} communityId
  */
-export function postsReactionsList(postId) {
-  return invoke("posts_reactions_list", { postId });
+export function postsReactionsList(postId, communityId) {
+  return invoke("posts_reactions_list", { postId, communityId });
 }
 
 /**
@@ -795,12 +796,13 @@ export function postsReactionsDelete(_postId, id) {
 }
 
 /**
- * The file's reactions the person sees, counted and each with who gave
- * it, and which they may take back.
+ * The file's reactions in the community, counted and each with who
+ * gave it, and which the person may take back.
  * @param {string} fileId
+ * @param {string} communityId
  */
-export function filesReactionsList(fileId) {
-  return invoke("files_reactions_list", { fileId });
+export function filesReactionsList(fileId, communityId) {
+  return invoke("files_reactions_list", { fileId, communityId });
 }
 
 /**

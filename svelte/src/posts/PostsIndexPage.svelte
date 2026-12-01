@@ -16,9 +16,13 @@
 
   const posts = loaded(async () => {
     const listed = await postsList();
-    /** @type {{reactions: any[]}[]} */
+    /** @type {{reactions: {community_id: string, counts: any[]}[]}[]} */
     const rows = listed.rows;
-    const counted = await filesAsReactionsCountedOf(rows.map((row) => row.reactions));
+    const drawn = await filesAsReactionsCountedOf(rows.flatMap((row) => row.reactions.map(({ counts }) => counts)));
+    let next = 0;
+    // Each post's counts by community, as the page shows those of the one a reaction is given in
+    const counted = rows.map((row) =>
+      new Map(row.reactions.map(({ community_id }) => [community_id, drawn[next++]])));
     return { ...listed, counted };
   }, { reloadOnSync: true });
   let error = $state("");
@@ -61,7 +65,7 @@
         <Text class="whitespace-pre-wrap">{post.body}</Text>
         <div class="flex items-center gap-2">
           <ReactionsButton
-            counts={posts.value?.counted[index]}
+            counts={reactedIn && posts.value?.counted[index].get(reactedIn.id)}
             {...filesAsReactionsOffered(reactedIn)}
             disabled={!reactedIn}
             onpick={(visual) => reactedIn && changeReactions(() => postsReactionsCreate(post.id, reactedIn.id, reactionsGiven(visual)))}

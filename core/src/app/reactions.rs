@@ -83,6 +83,13 @@ pub struct ReactionCount {
     pub mine: Option<Uuid>,
 }
 
+/// A resource's reactions in one of its communities, counted.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReactionCountsInCommunity {
+    pub community_id: Uuid,
+    pub counts: Vec<ReactionCount>,
+}
+
 /// The rows counted by reaction, most given first, then the one given
 /// first. The rows are live, newest first, as a list answers them.
 pub fn count<R: Reaction>(rows: &[R], user_id: Uuid) -> Vec<ReactionCount> {

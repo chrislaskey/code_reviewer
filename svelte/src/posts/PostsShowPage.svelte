@@ -30,7 +30,14 @@
 
   const id = pathParams().id;
   const shown = loaded(() => postsGet(id), { reloadOnSync: true });
-  const reactions = loaded(async () => filesAsReactionsShown(await postsReactionsList(id)), { reloadOnSync: true });
+  let writtenIn = $derived(shown.value ? currentCommunityOrFirst(shown.value.row.communities) : undefined);
+  /** The community whose reactions the page shows, the one a reaction is given in. */
+  let reactedInId = $derived(writtenIn?.id);
+  const reactions = loaded(async () =>
+    reactedInId ? filesAsReactionsShown(await postsReactionsList(id, reactedInId)) : undefined, { reloadOnSync: true });
+  $effect(() => {
+    if (reactedInId) reactions.reload();
+  });
   let error = $state("");
 
   /** @param {() => Promise<unknown>} change */
@@ -75,7 +82,6 @@
   {#if shown.value}
     {@const { post, owner, communities } = shown.value.row}
     {@const permittedIds = shown.value.permitted_ids}
-    {@const writtenIn = currentCommunityOrFirst(communities)}
     <Panel as="article">
       <Text tone="muted">
         {owner.name} · {dateTimeFormat(post.inserted_at)}

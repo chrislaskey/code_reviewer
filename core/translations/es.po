@@ -8,12 +8,12 @@ msgstr ""
 msgid "{name} commented on your post"
 msgstr "{name} comentó en tu publicación"
 
-#: core/src/app/files_reactions.rs:871
+#: core/src/app/files_reactions.rs:875
 msgid "{name} reacted to your file"
 msgstr "{name} reaccionó a tu archivo"
 
 #: core/src/app/notifications_kinds.rs:29
-#: core/src/notifications/changes_logger.rs:258
+#: core/src/notifications/changes_logger.rs:259
 msgid "Someone"
 msgstr "Alguien"
 
@@ -37,7 +37,7 @@ msgstr "{name} comentó en «{about}»"
 msgid "{name}, on “{about}”"
 msgstr "{name}, en «{about}»"
 
-#: core/src/app/posts_reactions.rs:869
+#: core/src/app/posts_reactions.rs:885
 msgid "{name} reacted to your post"
 msgstr "{name} reaccionó a tu publicación"
 

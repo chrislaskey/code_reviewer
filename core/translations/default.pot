@@ -7,12 +7,12 @@ msgstr ""
 msgid "{name} commented on your post"
 msgstr ""
 
-#: core/src/app/files_reactions.rs:871
+#: core/src/app/files_reactions.rs:875
 msgid "{name} reacted to your file"
 msgstr ""
 
 #: core/src/app/notifications_kinds.rs:29
-#: core/src/notifications/changes_logger.rs:258
+#: core/src/notifications/changes_logger.rs:259
 msgid "Someone"
 msgstr ""
 
@@ -36,7 +36,7 @@ msgstr ""
 msgid "{name}, on “{about}”"
 msgstr ""
 
-#: core/src/app/posts_reactions.rs:869
+#: core/src/app/posts_reactions.rs:885
 msgid "{name} reacted to your post"
 msgstr ""
 

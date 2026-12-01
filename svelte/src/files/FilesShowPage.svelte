@@ -37,9 +37,16 @@
 
   const id = pathParams().id;
   const file = loaded(() => filesGet(id), { reloadOnSync: true });
-  const reactions = loaded(async () => filesAsReactionsShown(await filesReactionsList(id)), { reloadOnSync: true });
   const can = loaded(async () => ({ download: await filesDownloadSupported(), copy: await filesCopySupported() }));
   let shown = $derived(file.value);
+  let reactedIn = $derived(shown ? currentCommunityOrFirst(shown.communities) : undefined);
+  /** The community whose reactions the page shows, the one a reaction is given in. */
+  let reactedInId = $derived(reactedIn?.id);
+  const reactions = loaded(async () =>
+    reactedInId ? filesAsReactionsShown(await filesReactionsList(id, reactedInId)) : undefined, { reloadOnSync: true });
+  $effect(() => {
+    if (reactedInId) reactions.reload();
+  });
   let copied = $state(false);
   let saved = $state("");
   let error = $state("");
@@ -132,7 +139,6 @@
       <Text tone="muted">{t`This kind of file is not shown here.`}</Text>
     {/if}
 
-    {@const reactedIn = currentCommunityOrFirst(shown.communities)}
     <div class="flex flex-wrap items-center gap-2">
       <ReactionsButton
         counts={reactions.value?.counts}

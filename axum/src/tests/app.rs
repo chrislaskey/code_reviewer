@@ -607,10 +607,19 @@ async fn posts_reactions_create_list_count_and_delete() {
     let (_, communities) = get(&router, "/api/communities?limit=500").await;
     let community_id = communities["rows"][0]["community"]["id"].clone();
     let community = community_id.as_str().unwrap().parse().expect("an id");
-    let post = app_core::app::posts::create(&router.deployment, &alice, "roses", &[community])
-        .await
-        .expect("a post");
+    let garden = app_core::app::communities::create(
+        &router.deployment,
+        &alice,
+        &app_core::app::communities::CommunityNew::public_open("Garden"),
+    )
+    .await
+    .expect("a community");
+    let post =
+        app_core::app::posts::create(&router.deployment, &alice, "roses", &[community, garden.id])
+            .await
+            .expect("a post");
     let reactions_path = format!("/api/posts/{}/reactions", post.id);
+    let listed_path = format!("{reactions_path}?community_id={community}");
 
     let (status, created) = send(
         &router,
@@ -629,22 +638,39 @@ async fn posts_reactions_create_list_count_and_delete() {
     )
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let (status, _) = send(
+        &router,
+        Method::POST,
+        &reactions_path,
+        Some(json!({ "community_id": garden.id, "reaction": { "emoji": "🔥" } })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
 
-    let (status, listed) = get(&router, &reactions_path).await;
+    let (status, listed) = get(&router, &listed_path).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         listed["counts"],
-        json!([{ "emoji": "❤️", "file_id": null, "count": 1, "mine": created["id"] }])
+        json!([{ "emoji": "❤️", "file_id": null, "count": 1, "mine": created["id"] }]),
+        "only the community's"
     );
+    assert_eq!(listed["rows"].as_array().map(Vec::len), Some(1));
     assert_eq!(listed["rows"][0]["user"]["name"], json!("alice"));
     assert_eq!(listed["permitted_ids"]["delete"][0], created["id"]);
     let (_, shown) = get(&router, &format!("/api/posts/{}", post.id)).await;
-    assert_eq!(shown["row"]["reactions"], listed["counts"]);
+    let in_community = shown["row"]["reactions"]
+        .as_array()
+        .expect("counts in each community")
+        .iter()
+        .find(|counted| counted["community_id"] == community_id)
+        .expect("the community's counts");
+    assert_eq!(in_community["counts"], listed["counts"]);
+    assert_eq!(shown["row"]["reactions"].as_array().map(Vec::len), Some(2));
 
     let path = format!("{reactions_path}/{}", created["id"].as_str().unwrap());
     let (status, _) = send(&router, Method::DELETE, &path, None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let (_, listed) = get(&router, &reactions_path).await;
+    let (_, listed) = get(&router, &listed_path).await;
     assert_eq!(listed["counts"], json!([]));
     let (status, _) = send(&router, Method::DELETE, &path, None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
@@ -671,6 +697,10 @@ async fn files_reactions_create_list_and_delete() {
         .await
         .expect("a file");
     let reactions_path = format!("/api/files/{}/reactions", file.id);
+    let listed_path = format!(
+        "{reactions_path}?community_id={}",
+        community_id.as_str().unwrap()
+    );
 
     let (status, created) = send(
         &router,
@@ -681,7 +711,7 @@ async fn files_reactions_create_list_and_delete() {
     .await;
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(created["file_id"], json!(file.id));
-    let (status, listed) = get(&router, &reactions_path).await;
+    let (status, listed) = get(&router, &listed_path).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(listed["counts"][0]["count"], json!(1));
     assert_eq!(listed["permitted_ids"]["delete"][0], created["id"]);
@@ -689,7 +719,7 @@ async fn files_reactions_create_list_and_delete() {
     let path = format!("{reactions_path}/{}", created["id"].as_str().unwrap());
     let (status, _) = send(&router, Method::DELETE, &path, None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let (_, listed) = get(&router, &reactions_path).await;
+    let (_, listed) = get(&router, &listed_path).await;
     assert_eq!(listed["counts"], json!([]));
 }
 

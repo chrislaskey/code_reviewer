@@ -21,7 +21,7 @@ use uuid::Uuid;
 use crate::app::communities;
 use crate::app::posts_communities::{self, PostCommunityError};
 use crate::app::posts_reactions;
-use crate::app::reactions::ReactionCount;
+use crate::app::reactions::ReactionCountsInCommunity;
 use crate::app::users;
 use crate::data::app_communities::Community;
 use crate::data::app_events::{self, Conflicts, Event, EventKind, EventSource, Fields};
@@ -46,13 +46,13 @@ const CREATE_FIELDS: &[&str] = &["body"];
 const UPDATE_FIELDS: &[&str] = &["body", "deleted_at"];
 
 /// A post as the pages show it: with who wrote it, where it is, and its
-/// reactions the user sees, counted.
+/// reactions the user sees, counted in each of its communities.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PostWithOwnerAndCommunities {
     pub post: Post,
     pub owner: User,
     pub communities: Vec<Community>,
-    pub reactions: Vec<ReactionCount>,
+    pub reactions: Vec<ReactionCountsInCommunity>,
 }
 
 #[derive(Debug, Error)]
@@ -279,20 +279,10 @@ async fn with_owners_and_communities(
     let communities = communities::list_by_ids(tx, &community_ids)
         .await
         .map_err(|error| PostError::Invalid(error.to_string()))?;
-    let reactions = posts_reactions::count_of_posts_in(tx, user, &post_ids)
-        .await
-        .map_err(|error| PostError::Invalid(error.to_string()))?;
-    posts
-        .into_iter()
-        .zip(reactions)
-        .map(|(post, reactions)| {
-            let owner = owners
-                .iter()
-                .find(|owner| owner.id == post.user_id)
-                .cloned()
-                .ok_or(PostError::Invalid(format!("post {} has no owner", post.id)))?;
-            let communities = rows
-                .iter()
+    let communities_of_posts: Vec<Vec<Community>> = posts
+        .iter()
+        .map(|post| {
+            rows.iter()
                 .filter(|row| row.post_id == post.id)
                 .filter_map(|row| {
                     communities
@@ -301,7 +291,30 @@ async fn with_owners_and_communities(
                 })
                 .filter(|community| community.deleted_at.is_none())
                 .cloned()
-                .collect();
+                .collect()
+        })
+        .collect();
+    let posts_with_community_ids: Vec<(Uuid, Vec<Uuid>)> = posts
+        .iter()
+        .zip(&communities_of_posts)
+        .map(|(post, communities)| {
+            let community_ids = communities.iter().map(|community| community.id).collect();
+            (post.id, community_ids)
+        })
+        .collect();
+    let reactions = posts_reactions::count_of_posts_in(tx, user, &posts_with_community_ids)
+        .await
+        .map_err(|error| PostError::Invalid(error.to_string()))?;
+    posts
+        .into_iter()
+        .zip(communities_of_posts)
+        .zip(reactions)
+        .map(|((post, communities), reactions)| {
+            let owner = owners
+                .iter()
+                .find(|owner| owner.id == post.user_id)
+                .cloned()
+                .ok_or(PostError::Invalid(format!("post {} has no owner", post.id)))?;
             Ok(PostWithOwnerAndCommunities {
                 post,
                 owner,

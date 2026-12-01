@@ -1,21 +1,24 @@
-<!-- One community, at /communities/:id, to join, ask to join or leave,
-     its members, and for an admin the requests to join, an invite, Edit
+<!-- One community, at /communities/:id, to join or ask to join, and for
+     a member to make current or leave, asked first; its members, and for an admin the requests to join, an invite, Edit
      and Delete, which need a connection in the app -->
 <script>
   import { t } from "ttag";
   import { dateFormat } from "../lib/formats.js";
-  import { communitiesDelete, communitiesGet } from "../lib/core/index.js";
+  import { communitiesDelete, communitiesGet, membershipsDelete } from "../lib/core/index.js";
   import { loaded } from "../lib/loaded.svelte.js";
   import { errorMessageOf } from "../lib/error_message.js";
   import { permits } from "../lib/permitted_ids.js";
   import { navigateToUrl, pathParams } from "../lib/router.js";
   import { communitiesEditUrl, communitiesIndexUrl } from "../lib/routes.js";
   import { writableNow } from "../lib/sync_modes.svelte.js";
+  import { currentCommunity, currentCommunityLoad } from "../lib/current_community.svelte.js";
   import CommunitiesDeleteDialog from "./components/CommunitiesDeleteDialog.svelte";
   import CommunitiesInviteForm from "./components/CommunitiesInviteForm.svelte";
   import CommunitiesJoinRequests from "./components/CommunitiesJoinRequests.svelte";
   import CommunitiesMembers from "./components/CommunitiesMembers.svelte";
-  import CommunitiesMembershipButton from "./components/CommunitiesMembershipButton.svelte";
+  import CommunitiesCurrentButton from "./components/CommunitiesCurrentButton.svelte";
+  import CommunitiesJoinButton from "./components/CommunitiesJoinButton.svelte";
+  import CommunitiesLeaveDialog from "./components/CommunitiesLeaveDialog.svelte";
   import { joinRequestFor, joinRequestsOfPerson } from "./join_requests.js";
   import { Button, ErrorMessage, Heading, Link, Page, Text } from "../lib/components/index.js";
 
@@ -26,7 +29,23 @@
   let approvals = $state(0);
   let error = $state("");
   let deleting = $state(false);
+  let leaving = $state(false);
   let busy = $state(false);
+
+  async function leave() {
+    busy = true;
+    try {
+      await membershipsDelete(id);
+      leaving = false;
+      currentCommunityLoad().catch(() => (currentCommunity.value = null));
+      await shown.reload();
+    } catch (problem) {
+      leaving = false;
+      error = errorMessageOf(problem);
+    } finally {
+      busy = false;
+    }
+  }
 
   async function remove() {
     busy = true;
@@ -60,17 +79,21 @@
       {/if}
     </Text>
     <div class="flex flex-wrap gap-2">
-      <CommunitiesMembershipButton
-        communityId={id}
-        joinPolicy={community.join_policy}
-        {membership}
-        joinRequest={joinRequestFor(joinRequests.value, id)}
-        onchange={() => {
-          shown.reload();
-          joinRequests.reload();
-        }}
-        onerror={(problem) => (error = problem)}
-      />
+      {#if membership}
+        <CommunitiesCurrentButton communityId={id} onerror={(problem) => (error = problem)} />
+        <Button size="sm" variant="ghost" onclick={() => (leaving = true)}>{t`Leave`}</Button>
+      {:else}
+        <CommunitiesJoinButton
+          communityId={id}
+          joinPolicy={community.join_policy}
+          joinRequest={joinRequestFor(joinRequests.value, id)}
+          onchange={() => {
+            shown.reload();
+            joinRequests.reload();
+          }}
+          onerror={(problem) => (error = problem)}
+        />
+      {/if}
       {#if editable}
         <Button size="sm" href={changeable ? communitiesEditUrl(id) : undefined} disabled={!changeable}>{t`Edit`}</Button>
       {/if}
@@ -96,6 +119,12 @@
         <CommunitiesMembers communityId={id} />
       {/key}
     {/if}
+    <CommunitiesLeaveDialog
+      community={leaving ? community : null}
+      {busy}
+      onleave={leave}
+      oncancel={() => (leaving = false)}
+    />
     <CommunitiesDeleteDialog
       community={deleting ? community : null}
       {busy}

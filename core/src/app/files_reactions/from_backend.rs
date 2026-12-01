@@ -21,9 +21,14 @@ pub(super) async fn list(
     backend: &RemoteBackend,
     user: &User,
     file_id: Uuid,
+    community_id: Uuid,
 ) -> Result<FileReactions, FileReactionError> {
     let request = json!({ "actor_id": user.id, "file_id": file_id });
     let Listed { rows } = backend.call("files_reactions/list", &request).await?;
+    let rows: Vec<FileReactionWithUser> = rows
+        .into_iter()
+        .filter(|row| row.reaction.community_id == community_id)
+        .collect();
     let reactions: Vec<&FileReaction> = rows.iter().map(|row| &row.reaction).collect();
     Ok(FileReactions {
         counts: reactions::count(&reactions, user.id),

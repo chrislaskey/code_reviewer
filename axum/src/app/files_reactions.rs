@@ -3,7 +3,7 @@
 //! beside them, see `app_core::permissions`.
 
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use serde::Deserialize;
 use uuid::Uuid;
@@ -24,12 +24,19 @@ pub struct FileReactionFields {
     pub reaction: ReactionNew,
 }
 
+/// What a list asks: the community whose reactions it counts.
+#[derive(Deserialize)]
+pub struct FileReactionsQuery {
+    pub community_id: Uuid,
+}
+
 pub async fn list(
     State(deployment): State<Deployment>,
     CurrentUser(user): CurrentUser,
     Path(file_id): Path<Uuid>,
+    Query(query): Query<FileReactionsQuery>,
 ) -> Result<Json<FileReactionsListed>, ApiError> {
-    let reactions = files_reactions::list(&deployment, &user, file_id).await?;
+    let reactions = files_reactions::list(&deployment, &user, file_id, query.community_id).await?;
     let access = permissions::of_user(&deployment, &user)
         .await
         .map_err(FileReactionError::from)?;

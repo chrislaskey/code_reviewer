@@ -147,26 +147,30 @@ impl FileReactionsListed {
     }
 }
 
-/// The file's reactions the user sees: in each community they are a
-/// live member of, while the file is in it.
+/// The file's reactions in the community, when the user is a live
+/// member of it and the file is in it.
 pub async fn list(
     deployment: &Deployment,
     user: &User,
     file_id: Uuid,
+    community_id: Uuid,
 ) -> Result<FileReactions, FileReactionError> {
     #[cfg(feature = "remote-backend")]
     if let Some(backend) = &deployment.remote_backend {
-        return from_backend::list(backend, user, file_id).await;
+        return from_backend::list(backend, user, file_id, community_id).await;
     }
     let mut tx = deployment.begin().await?;
-    let rows = app_files_reactions::list(
+    let rows: Vec<FileReaction> = app_files_reactions::list(
         &mut tx,
         app_files_reactions::Filter::FilesVisibleTo {
             user_id: user.id,
             file_ids: &[file_id],
         },
     )
-    .await?;
+    .await?
+    .into_iter()
+    .filter(|row| row.community_id == community_id)
+    .collect();
     let mut user_ids: Vec<Uuid> = rows.iter().map(|row| row.user_id).collect();
     user_ids.sort();
     user_ids.dedup();
@@ -977,9 +981,15 @@ mod tests {
         files::create(deployment, user, &new).await.expect("a file")
     }
 
-    /// Each reaction the user sees on the file, as "emoji count".
-    async fn counts(deployment: &Deployment, user: &User, file_id: Uuid) -> Vec<String> {
-        list(deployment, user, file_id)
+    /// Each reaction the user sees on the file in the community, as
+    /// "emoji count".
+    async fn counts(
+        deployment: &Deployment,
+        user: &User,
+        file_id: Uuid,
+        community_id: Uuid,
+    ) -> Vec<String> {
+        list(deployment, user, file_id, community_id)
             .await
             .expect("the reactions")
             .counts
@@ -1052,12 +1062,12 @@ mod tests {
             assert_eq!(given.reaction_file_id, Some(sticker.id));
             assert_eq!(given.file_id, notes.id);
             assert_eq!(
-                counts(&deployment, &alice, notes.id).await,
+                counts(&deployment, &alice, notes.id, gardening.id).await,
                 ["🔥 1".to_string(), format!("{} 1", sticker.id)]
             );
 
             delete(&deployment, &bob, fire.id).await.expect("taken back");
-            assert_eq!(counts(&deployment, &alice, notes.id).await.len(), 1);
+            assert_eq!(counts(&deployment, &alice, notes.id, gardening.id).await.len(), 1);
             delete(&deployment, &bob, given.id)
                 .await
                 .expect("his own, taken back");
@@ -1094,18 +1104,18 @@ mod tests {
             assert_eq!(report.pushed, 1);
             assert_eq!(report.rejected, 0);
             sync(&a, &server).await;
-            assert_eq!(counts(&a, &alice, notes.id).await, ["🔥 1"]);
+            assert_eq!(counts(&a, &alice, notes.id, gardening.id).await, ["🔥 1"]);
 
             memberships::delete(&server, &bob, gardening.id)
                 .await
                 .expect("left");
             sync(&a, &server).await;
-            assert!(counts(&a, &alice, notes.id).await.is_empty());
+            assert!(counts(&a, &alice, notes.id, gardening.id).await.is_empty());
             memberships::create(&server, &bob, gardening.id)
                 .await
                 .expect("rejoined");
             sync(&a, &server).await;
-            assert_eq!(counts(&a, &alice, notes.id).await, ["🔥 1"]);
+            assert_eq!(counts(&a, &alice, notes.id, gardening.id).await, ["🔥 1"]);
         })
         .await;
     }

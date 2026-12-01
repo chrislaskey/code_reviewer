@@ -595,7 +595,8 @@ Puts the file in a community, or takes it out.
 **`files_reactions/list`** (sample). `{"actor_id", "file_id"} →
 {"rows": [{"reaction": FileReaction, "user": User | null}]}`: the
 file's live reactions the actor sees, newest first, see
-`reactions.md`. Rust counts them.
+`reactions.md`. Rust keeps those of the community the page asked for,
+and counts them.
 
 **`files_reactions/create`** (sample). `{"actor_id", "file_id",
 "community_id", "reaction": {"emoji"} | {"file"}} → FileReaction`.

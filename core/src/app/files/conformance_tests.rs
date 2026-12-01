@@ -230,7 +230,7 @@ async fn conformance_a_files_reactions_reach_another_members_device(server: Depl
     assert_eq!(report.rejected, 0, "{report:?}");
 
     sync(&a, &server).await;
-    let shown = files_reactions::list(&a, &alice.user, file.id)
+    let shown = files_reactions::list(&a, &alice.user, file.id, shared)
         .await
         .expect("the reactions");
     let given: BTreeSet<String> = shown
@@ -242,7 +242,7 @@ async fn conformance_a_files_reactions_reach_another_members_device(server: Depl
         given,
         BTreeSet::from(["\u{2764}\u{fe0f}".to_string(), "🔥".to_string()])
     );
-    let on_server = files_reactions::list(&server, &alice.user, file.id)
+    let on_server = files_reactions::list(&server, &alice.user, file.id, shared)
         .await
         .expect("the server's");
     assert_eq!(on_server.counts.len(), 2);
@@ -251,7 +251,7 @@ async fn conformance_a_files_reactions_reach_another_members_device(server: Depl
         .await
         .expect("taken back");
     sync(&a, &server).await;
-    let shown = files_reactions::list(&a, &alice.user, file.id)
+    let shown = files_reactions::list(&a, &alice.user, file.id, shared)
         .await
         .expect("the reactions");
     assert_eq!(shown.counts.len(), 1);

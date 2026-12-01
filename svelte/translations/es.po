@@ -145,63 +145,63 @@ msgstr "Foto"
 msgid "Save picture"
 msgstr "Guardar foto"
 
-#: src/posts/PostsShowPage.svelte:67 src/posts/components/PostsForm.svelte:48
+#: src/posts/PostsShowPage.svelte:74 src/posts/components/PostsForm.svelte:48
 msgid "Post"
 msgstr "Publicación"
 
-#: src/files/FilesIndexPage.svelte:94 src/files/FilesShowPage.svelte:86
-#: src/posts/PostsIndexPage.svelte:43 src/posts/PostsShowPage.svelte:71
+#: src/files/FilesIndexPage.svelte:94 src/files/FilesShowPage.svelte:93
+#: src/posts/PostsIndexPage.svelte:47 src/posts/PostsShowPage.svelte:78
 #, javascript-format
 msgid "in ${ communityNames }"
 msgstr "en ${ communityNames }"
 
-#: src/communities/CommunitiesShowPage.svelte:57
-#: src/files/FilesShowPage.svelte:115 src/posts/PostsShowPage.svelte:79
+#: src/communities/CommunitiesShowPage.svelte:80
+#: src/files/FilesShowPage.svelte:122 src/posts/PostsShowPage.svelte:86
 msgid "Edit"
 msgstr "Editar"
 
-#: src/communities/CommunitiesShowPage.svelte:60
-#: src/files/FilesShowPage.svelte:117 src/posts/PostsShowPage.svelte:81
+#: src/communities/CommunitiesShowPage.svelte:83
+#: src/files/FilesShowPage.svelte:124 src/posts/PostsShowPage.svelte:88
 #: src/posts/components/PostsComments.svelte:57
 msgid "Delete"
 msgstr "Eliminar"
 
-#: src/posts/PostsShowPage.svelte:83
+#: src/posts/PostsShowPage.svelte:90
 #, javascript-format
 msgid "Remove from ${ name }"
 msgstr "Quitar de ${ name }"
 
-#: src/posts/PostsShowPage.svelte:84
+#: src/posts/PostsShowPage.svelte:91
 #: src/posts/components/PostsComments.svelte:49
 msgid "Comments"
 msgstr "Comentarios"
 
-#: src/posts/PostsNewPage.svelte:47 src/posts/PostsShowPage.svelte:88
+#: src/posts/PostsNewPage.svelte:47 src/posts/PostsShowPage.svelte:95
 msgid "Back to posts"
 msgstr "Volver a las publicaciones"
 
-#: src/posts/PostsShowPage.svelte:46
+#: src/posts/PostsShowPage.svelte:53
 #, javascript-format
 msgid "Remove this post from ${ name }?"
 msgstr "¿Quitar esta publicación de ${ name }?"
 
-#: src/posts/PostsShowPage.svelte:57
+#: src/posts/PostsShowPage.svelte:64
 msgid "Delete this post?"
 msgstr "¿Eliminar esta publicación?"
 
-#: src/posts/PostsIndexPage.svelte:38 src/posts/PostsNewPage.svelte:43
+#: src/posts/PostsIndexPage.svelte:42 src/posts/PostsNewPage.svelte:43
 msgid "New post"
 msgstr "Nueva publicación"
 
-#: src/lib/layouts/AppNav.svelte:72 src/posts/PostsIndexPage.svelte:36
+#: src/lib/layouts/AppNav.svelte:72 src/posts/PostsIndexPage.svelte:40
 msgid "Posts"
 msgstr "Publicaciones"
 
-#: src/posts/PostsIndexPage.svelte:40
+#: src/posts/PostsIndexPage.svelte:44
 msgid "No posts yet."
 msgstr "Todavía no hay publicaciones."
 
-#: src/posts/PostsIndexPage.svelte:50
+#: src/posts/PostsIndexPage.svelte:54
 msgid "Show"
 msgstr "Ver"
 
@@ -358,7 +358,7 @@ msgstr "Buscar reacciones"
 msgid "No matching reactions."
 msgstr "No se encontraron reacciones."
 
-#: src/communities/CommunitiesIndexPage.svelte:71
+#: src/communities/CommunitiesIndexPage.svelte:74
 #: src/files/FilesIndexPage.svelte:99
 #: src/lib/reactions/ReactionsPicker.svelte:66
 msgid "Show more"
@@ -521,7 +521,7 @@ msgstr "Cerrar"
 msgid "No community"
 msgstr "Sin comunidad"
 
-#: src/communities/CommunitiesIndexPage.svelte:46
+#: src/communities/CommunitiesIndexPage.svelte:47
 #: src/lib/layouts/AppNav.svelte:74
 #: src/lib/layouts/CurrentCommunityMenu.svelte:64
 msgid "Communities"
@@ -532,7 +532,7 @@ msgstr "Comunidades"
 msgid "Filter communities"
 msgstr "Filtrar comunidades"
 
-#: src/communities/CommunitiesIndexPage.svelte:60
+#: src/communities/CommunitiesIndexPage.svelte:61
 #: src/lib/layouts/CurrentCommunityMenu.svelte:75
 msgid "You are not in a community yet."
 msgstr "Todavía no estás en ninguna comunidad."
@@ -703,7 +703,7 @@ msgstr "${ name } hizo algo nuevo"
 msgid "Feeds"
 msgstr "Novedades"
 
-#: src/communities/CommunitiesShowPage.svelte:43
+#: src/communities/CommunitiesShowPage.svelte:62
 #: src/communities/feed/CommunitiesFeedShowPage.svelte:14
 #: src/lib/feeds/FeedsSwitch.svelte:22
 msgid "Community"
@@ -742,24 +742,24 @@ msgstr "La subida falló con ${ request.status }; inténtalo de nuevo"
 msgid "The upload could not reach the storage; try again"
 msgstr "La subida no pudo llegar al almacenamiento; inténtalo de nuevo"
 
-#: src/lib/core/http-api.js:668
+#: src/lib/core/http-api.js:670
 #, javascript-format
 msgid "Could not read the image (${ response.status })"
 msgstr "No se pudo leer la imagen (${ response.status })"
 
-#: src/lib/core/http-api.js:1052
+#: src/lib/core/http-api.js:1054
 msgid "On the web, plans and products are bought through Stripe"
 msgstr "En la web, los planes y productos se compran a través de Stripe"
 
-#: src/lib/core/http-api.js:1056
+#: src/lib/core/http-api.js:1058
 msgid "Restoring purchases is in the iPhone app"
 msgstr "Restaurar compras está en la app de iPhone"
 
-#: src/lib/core/http-api.js:1060
+#: src/lib/core/http-api.js:1062
 msgid "A plan from a phone's store is managed on the phone"
 msgstr "Un plan de la tienda de un teléfono se administra en el teléfono"
 
-#: src/lib/core/http-api.js:687
+#: src/lib/core/http-api.js:689
 msgid "Could not copy the image"
 msgstr "No se pudo copiar la imagen"
 
@@ -791,13 +791,13 @@ msgid "${ inviter } invited you to join ${ community }."
 msgstr "${ inviter } te invitó a unirte a ${ community }."
 
 #: src/communities/components/CommunitiesInvites.svelte:49
-#: src/communities/components/CommunitiesMembershipButton.svelte:51
+#: src/communities/components/CommunitiesJoinButton.svelte:50
 #: src/invites/InvitesShowPage.svelte:40
 msgid "Join"
 msgstr "Unirse"
 
 #: src/communities/CommunitiesNewPage.svelte:38
-#: src/communities/CommunitiesShowPage.svelte:71
+#: src/communities/CommunitiesShowPage.svelte:97
 #: src/invites/InvitesShowPage.svelte:42
 msgid "Back to communities"
 msgstr "Volver a las comunidades"
@@ -823,57 +823,57 @@ msgstr "Inicia sesión y empieza por las ${ postsLink }."
 msgid "A file"
 msgstr "Un archivo"
 
-#: src/files/FilesShowPage.svelte:83
+#: src/files/FilesShowPage.svelte:90
 msgid "File"
 msgstr "Archivo"
 
-#: src/files/FilesShowPage.svelte:85
+#: src/files/FilesShowPage.svelte:92
 msgid "A former member"
 msgstr "Un exmiembro"
 
-#: src/files/FilesShowPage.svelte:90
+#: src/files/FilesShowPage.svelte:97
 msgid "waiting to upload"
 msgstr "esperando para subirse"
 
-#: src/files/FilesShowPage.svelte:91
+#: src/files/FilesShowPage.svelte:98
 msgid "not saved on the server"
 msgstr "sin guardar en el servidor"
 
-#: src/files/FilesShowPage.svelte:94
+#: src/files/FilesShowPage.svelte:101
 msgid "Try again or let it go"
 msgstr "Inténtalo de nuevo o descártalo"
 
-#: src/files/FilesShowPage.svelte:95
+#: src/files/FilesShowPage.svelte:102
 msgid "Copy to the clipboard"
 msgstr "Copiar al portapapeles"
 
 #: src/accounts/components/AccountsDeviceCode.svelte:28
-#: src/files/FilesShowPage.svelte:99
+#: src/files/FilesShowPage.svelte:106
 msgid "Copied"
 msgstr "Copiado"
 
-#: src/files/FilesShowPage.svelte:99
+#: src/files/FilesShowPage.svelte:106
 msgid "Click the image to copy it"
 msgstr "Haz clic en la imagen para copiarla"
 
-#: src/files/FilesShowPage.svelte:106
+#: src/files/FilesShowPage.svelte:113
 msgid "This kind of file is not shown here."
 msgstr "Este tipo de archivo no se muestra aquí."
 
-#: src/files/FilesShowPage.svelte:113
+#: src/files/FilesShowPage.svelte:120
 msgid "Download"
 msgstr "Descargar"
 
-#: src/files/FilesNewPage.svelte:365 src/files/FilesShowPage.svelte:122
+#: src/files/FilesNewPage.svelte:365 src/files/FilesShowPage.svelte:129
 msgid "Back to files"
 msgstr "Volver a los archivos"
 
-#: src/files/FilesShowPage.svelte:55
+#: src/files/FilesShowPage.svelte:62
 #, javascript-format
 msgid "Saved to ${ path }"
 msgstr "Guardado en ${ path }"
 
-#: src/files/FilesShowPage.svelte:73
+#: src/files/FilesShowPage.svelte:80
 msgid ""
 "Delete this file from your communities? A community you are not in keeps it."
 msgstr ""
@@ -1132,25 +1132,29 @@ msgstr "Descartarlo"
 msgid "Back to Home"
 msgstr "Volver a Inicio"
 
-#: src/communities/CommunitiesShowPage.svelte:45
+#: src/communities/CommunitiesShowPage.svelte:64
 #, javascript-format
 msgid "Private · created ${ createdOn }"
 msgstr "Privada · creada el ${ createdOn }"
 
-#: src/communities/CommunitiesShowPage.svelte:45
+#: src/communities/CommunitiesShowPage.svelte:64
 #, javascript-format
 msgid "Created ${ createdOn }"
 msgstr "Creada el ${ createdOn }"
 
-#: src/communities/CommunitiesShowPage.svelte:46
+#: src/communities/CommunitiesShowPage.svelte:65
 msgid "you are a member"
 msgstr "eres miembro"
 
-#: src/communities/CommunitiesShowPage.svelte:61
+#: src/communities/CommunitiesShowPage.svelte:69
+msgid "Leave"
+msgstr "Salir"
+
+#: src/communities/CommunitiesShowPage.svelte:84
 msgid "Editing or deleting a community needs a connection."
 msgstr "Editar o eliminar una comunidad necesita conexión."
 
-#: src/communities/CommunitiesIndexPage.svelte:48
+#: src/communities/CommunitiesIndexPage.svelte:49
 #: src/communities/CommunitiesNewPage.svelte:34
 msgid "New community"
 msgstr "Nueva comunidad"
@@ -1159,32 +1163,32 @@ msgstr "Nueva comunidad"
 msgid "Create"
 msgstr "Crear"
 
-#: src/communities/CommunitiesIndexPage.svelte:19
+#: src/communities/CommunitiesIndexPage.svelte:20
 msgid "All"
 msgstr "Todas"
 
-#: src/communities/CommunitiesIndexPage.svelte:20
+#: src/communities/CommunitiesIndexPage.svelte:21
 msgid "My communities"
 msgstr "Mis comunidades"
 
-#: src/communities/CommunitiesIndexPage.svelte:51
+#: src/communities/CommunitiesIndexPage.svelte:52
 msgid "No communities yet."
 msgstr "Todavía no hay comunidades."
 
-#: src/communities/CommunitiesIndexPage.svelte:53
 #: src/communities/CommunitiesIndexPage.svelte:54
+#: src/communities/CommunitiesIndexPage.svelte:55
 msgid "Search communities"
 msgstr "Buscar comunidades"
 
-#: src/communities/CommunitiesIndexPage.svelte:59
+#: src/communities/CommunitiesIndexPage.svelte:60
 msgid "No community has that in its name."
 msgstr "Ninguna comunidad tiene eso en su nombre."
 
-#: src/communities/CommunitiesIndexPage.svelte:63
+#: src/communities/CommunitiesIndexPage.svelte:64
 msgid "Private"
 msgstr "Privada"
 
-#: src/communities/CommunitiesIndexPage.svelte:64
+#: src/communities/CommunitiesIndexPage.svelte:65
 msgid "member"
 msgstr "miembro"
 
@@ -1233,18 +1237,6 @@ msgstr "Guardar reacciones"
 msgid "Saved."
 msgstr "Guardado."
 
-#: src/communities/components/CommunitiesMembershipButton.svelte:51
-msgid "Leave"
-msgstr "Salir"
-
-#: src/communities/components/CommunitiesMembershipButton.svelte:54
-msgid "Cancel request"
-msgstr "Cancelar solicitud"
-
-#: src/communities/components/CommunitiesMembershipButton.svelte:57
-msgid "Ask to join"
-msgstr "Pedir unirse"
-
 #: src/communities/components/CommunitiesMembers.svelte:34
 msgid "Members"
 msgstr "Miembros"
@@ -1269,6 +1261,23 @@ msgstr "Hacer administrador"
 msgid "Changing a role needs a connection."
 msgstr "Cambiar un rol necesita conexión."
 
+#: src/communities/components/CommunitiesLeaveDialog.svelte:25
+#, javascript-format
+msgid "Leave ${ community.name }?"
+msgstr "¿Salir de ${ community.name }?"
+
+#: src/communities/components/CommunitiesLeaveDialog.svelte:26
+msgid "Your reactions and comments in it are removed."
+msgstr "Se eliminan tus reacciones y comentarios en ella."
+
+#: src/communities/components/CommunitiesLeaveDialog.svelte:29
+msgid "Stay"
+msgstr "Quedarme"
+
+#: src/communities/components/CommunitiesLeaveDialog.svelte:32
+msgid "Leave community"
+msgstr "Salir de la comunidad"
+
 #: src/communities/components/CommunitiesJoinRequests.svelte:34
 msgid "Requests to join"
 msgstr "Solicitudes para unirse"
@@ -1281,6 +1290,14 @@ msgstr "Aprobar"
 #: src/communities/components/CommunitiesJoinRequests.svelte:42
 msgid "Decline"
 msgstr "Rechazar"
+
+#: src/communities/components/CommunitiesJoinButton.svelte:53
+msgid "Cancel request"
+msgstr "Cancelar solicitud"
+
+#: src/communities/components/CommunitiesJoinButton.svelte:56
+msgid "Ask to join"
+msgstr "Pedir unirse"
 
 #: src/communities/components/CommunitiesInvites.svelte:43
 msgid "Invites"
@@ -1350,6 +1367,14 @@ msgstr "Eliminar comunidad"
 #: src/communities/components/CommunitiesCurrentRow.svelte:9
 msgid "Your current community"
 msgstr "Tu comunidad actual"
+
+#: src/communities/components/CommunitiesCurrentButton.svelte:31
+msgid "Current community"
+msgstr "Comunidad actual"
+
+#: src/communities/components/CommunitiesCurrentButton.svelte:34
+msgid "Switch to"
+msgstr "Cambiar a esta"
 
 #: src/accounts/stores.js:13
 msgid "the App Store"
