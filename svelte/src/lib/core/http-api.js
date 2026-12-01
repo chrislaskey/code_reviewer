@@ -1019,6 +1019,20 @@ export function accountsDeletionsCreate(code) {
   return send("POST", "/api/accounts/deletions", { code });
 }
 
+/** A browser is never pushed to: no phone. */
+export function accountsPushTokensAvailable() {
+  return Promise.resolve(false);
+}
+
+export function accountsPushTokensUpdate() {
+  return Promise.reject(new Error("a browser has no phone to push to"));
+}
+
+/** @param {(path: string) => unknown} _callback */
+export function onPushTapped(_callback) {
+  return Promise.resolve();
+}
+
 /**
  * Turns off the email digest of the person the link in it was for, with
  * no sign-in, see docs/design/notifications.md.

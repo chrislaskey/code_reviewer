@@ -18,6 +18,58 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-01: notifications, by push and email
+
+Commits: c162c5a, 6cbd5b0, d1ad730, 2666082, f2cef8c and this one. See
+`docs/design/notifications.md`.
+
+- **What changed**.
+  - The app's background sync runs every 2 minutes while its stream of
+    updates is open, every 30 seconds while it is not: two new keys of
+    the server's settings, `sync_every_seconds_with_updates_stream` and
+    `sync_every_seconds_without_updates_stream`.
+  - Each change a `NotificationKind` names someone for is logged in
+    `app_notifications`, channel `push`, by a new server task,
+    `notifications::changes_logger`, which keeps its place in the new
+    table `app_notifications_cursor`. `NotificationKind` has a new
+    required method, `push_text`.
+  - iPhones are pushed what is for them: the new table
+    `accounts_push_tokens`, `PUT /api/accounts/current/push-token`, the
+    sender `services::push`, and in the app the plugin
+    `tauri-plugin-notifications`, a Notify this phone button on the
+    profile page, and the iOS entitlement `aps-environment`. With no
+    `APPLE_PUSH_*` set the server pushes nothing.
+  - Limits have a `channel`, `email` by default: two new push limits,
+    one reaction pushed a day to a person and 50 pushes of any kind.
+  - An email digest of what a person missed in their personal feed, at
+    most once a day, `jobs::NotificationsDigest`, with a link and the
+    one-click headers to stop it, `POST /api/accounts/unsubscribes`.
+    `Mail` has a new field, `list_unsubscribe`. The `Deployment` carries
+    the mailer and the server's address for jobs, `with_mailing`, and
+    the push sender, `with_push`.
+  - Two new preferences, `notifications_email` and `notifications_push`,
+    on the profile page, in Rust and in the Elixir sample.
+- **What an app does**.
+  - Required, for an app with its own `NotificationKind`: implement
+    `push_text`, as `posts_reactions.rs` does.
+  - Required, for an app whose own code builds a `Mail`: add
+    `list_unsubscribe: None`, or its unsubscribe address.
+  - Required, for an app whose own code builds a `NotificationLimit`:
+    add its `channel`.
+  - Required, for an app on iOS that changed
+    `tauri/gen/apple/app_tauri_iOS/app_tauri_iOS.entitlements`: add
+    `aps-environment` to it, and give its App ID the Push Notifications
+    capability, or its build fails to sign.
+  - Required, for an app on a remote backend: serve
+    `accounts/push_tokens/update` and `accounts/unsubscribes/create`,
+    see `backend-protocol.md`, and run its own push log and digest, or
+    the app's phones and emails get nothing.
+  - Optional: push to iPhones, as "Setting up push" in
+    `notifications.md` says.
+  - Optional: tune the push limits in `core/limits.toml`, the two sync
+    settings, and each kind's words, `push_text` and
+    `notifications_kinds::digest_line`.
+
 ## 2026-12-01: updates
 
 Commits: 6138b17, da04fad, 78b4159, ae3a3ed, 4f0353e and this one. See

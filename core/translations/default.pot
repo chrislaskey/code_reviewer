@@ -12,7 +12,7 @@ msgid "{name} reacted to your file"
 msgstr ""
 
 #: core/src/app/notifications_kinds.rs:29
-#: core/src/notifications/changes_logger.rs:254
+#: core/src/notifications/changes_logger.rs:258
 msgid "Someone"
 msgstr ""
 

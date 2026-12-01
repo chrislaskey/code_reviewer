@@ -1,5 +1,5 @@
 // app_core over the Tauri app's commands (../../../../tauri/src/).
-import { convertFileSrc, invoke as tauriInvoke } from "@tauri-apps/api/core";
+import { addPluginListener, convertFileSrc, invoke as tauriInvoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { FormError } from "./form_error.js";
 
@@ -139,6 +139,34 @@ export function accountsPreferencesGet() {
  */
 export function accountsPreferencesUpdate(key, value) {
   return invoke("accounts_preferences_update", { key, value });
+}
+
+/**
+ * Whether this device can be notified when the app is closed: an iPhone
+ * (../../../../tauri/src/accounts/push_tokens.rs).
+ * @returns {Promise<boolean>}
+ */
+export function accountsPushTokensAvailable() {
+  return invoke("accounts_push_tokens_available");
+}
+
+/** Asks the person's permission, the first time, then gives the server this phone's push token. */
+export function accountsPushTokensUpdate() {
+  return invoke("accounts_push_tokens_update");
+}
+
+/**
+ * Calls back with the page a tapped notification opens, also when the
+ * tap launched the app; nothing on a device that is not pushed to.
+ * @param {(path: string) => unknown} callback
+ */
+export async function onPushTapped(callback) {
+  if (!(await accountsPushTokensAvailable())) return;
+  await addPluginListener("notifications", "notificationClicked", (/** @type {any} */ tapped) => {
+    const path = tapped?.data?.path;
+    if (typeof path === "string" && path.startsWith("/")) callback(path);
+  });
+  await tauriInvoke("plugin:notifications|set_click_listener_active", { active: true });
 }
 
 /** @param {string} _pending */

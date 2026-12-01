@@ -4,6 +4,8 @@ import { isTauri } from "@tauri-apps/api/core";
 // Registers the pages with the router before it mounts.
 import "./lib/router.js";
 import { translationsStart } from "./lib/translations.js";
+import { onPushTapped } from "./lib/core/index.js";
+import { navigateToUrl } from "./lib/router.js";
 
 // Where the pages run, for the styles that keep clear of the window chrome
 // (styles.css): "desktop" under the Tauri window's title bar, "mobile"
@@ -22,3 +24,6 @@ if (document.documentElement.dataset.app === "mobile" || inSignInSheet) {
 
 // In the language chosen, before the first page draws its text
 translationsStart().then(() => mount(Router, { target: document.getElementById("app") }));
+
+// A tapped notification opens its page, see docs/design/notifications.md
+onPushTapped((path) => navigateToUrl(path)).catch(() => {});

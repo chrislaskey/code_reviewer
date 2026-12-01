@@ -541,6 +541,18 @@ impl Http {
         })
     }
 
+    /// Gives the server this phone's push token, as the token's user,
+    /// `accounts::push_tokens::update`.
+    pub async fn accounts_push_token_update(
+        &self,
+        token: &str,
+        push_token: &accounts::push_tokens::PushTokenNew,
+    ) -> Result<(), SyncError> {
+        let path = "/api/accounts/current/push-token";
+        self.send(reqwest::Method::PUT, Some(token), path, push_token)
+            .await
+    }
+
     /// What the server says it is, `/api/servers/current`, asked of a
     /// server before signing in to it.
     pub async fn servers_current_get(&self) -> Result<ServerDescription, SyncError> {

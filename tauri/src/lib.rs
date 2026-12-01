@@ -41,7 +41,8 @@ pub fn run() {
     #[cfg(target_os = "ios")]
     let builder = builder
         .plugin(tauri_plugin_storekit::init())
-        .plugin(tauri_plugin_web_auth_session::init());
+        .plugin(tauri_plugin_web_auth_session::init())
+        .plugin(tauri_plugin_notifications::init());
     builder
         .plugin(tauri_plugin_opener::init())
         .register_asynchronous_uri_scheme_protocol("files", |context, request, responder| {
@@ -60,6 +61,7 @@ pub fn run() {
             updates::setup(app);
             sync::setup(app)?;
             accounts::store_transactions::spawn_send_unfinished(app.handle().clone());
+            accounts::push_tokens::spawn_send_if_allowed(app.handle().clone());
             quick_picker::register(app.handle())?;
             Ok(())
         })
@@ -86,6 +88,8 @@ pub fn run() {
             accounts::password::accounts_password_update,
             accounts::preferences::accounts_preferences_get,
             accounts::preferences::accounts_preferences_update,
+            accounts::push_tokens::accounts_push_tokens_available,
+            accounts::push_tokens::accounts_push_tokens_update,
             accounts::deletions::code::accounts_deletions_code_create,
             accounts::deletions::accounts_deletions_create,
             accounts::deletions::accounts_deletions_preview,

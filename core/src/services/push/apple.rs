@@ -82,19 +82,30 @@ impl ApplePush {
         })
     }
 
-    /// Sends the push to the phone with `device_token`, of the
-    /// environment its build uses.
+    /// Sends the push to the phone with `device_token`, on the host of the
+    /// environment the app said its build uses. A token that host calls
+    /// `BadDeviceToken` is tried once on the other, since the app only
+    /// guesses its environment from how it was built.
     pub async fn send(
         &self,
         device_token: &str,
         environment: &str,
         push: &Push,
     ) -> Result<(), PushError> {
-        let host = if environment == ENVIRONMENT_SANDBOX {
-            SANDBOX_URL
+        let (host, other) = if environment == ENVIRONMENT_SANDBOX {
+            (SANDBOX_URL, PRODUCTION_URL)
         } else {
-            PRODUCTION_URL
+            (PRODUCTION_URL, SANDBOX_URL)
         };
+        match self.send_to(host, device_token, push).await {
+            Err(PushError::TokenNotValid(reason)) if reason == "BadDeviceToken" => {
+                self.send_to(other, device_token, push).await
+            }
+            sent => sent,
+        }
+    }
+
+    async fn send_to(&self, host: &str, device_token: &str, push: &Push) -> Result<(), PushError> {
         let response = self
             .client
             .post(format!("{host}/3/device/{device_token}"))

@@ -7,12 +7,15 @@
      more than one: a preference, synced, which reloads the page in it.
      How often an account is emailed what it missed, and whether its
      phones are pushed what is for it, see docs/design/notifications.md:
-     preferences too. -->
+     preferences too. On a phone, a button asks its permission to notify
+     and gives the server its token. -->
 <script>
   import { t } from "ttag";
   import {
     FormError,
     accountsPreferencesUpdate,
+    accountsPushTokensAvailable,
+    accountsPushTokensUpdate,
     avatarsUpload,
     currentUserUpdate,
   } from "../lib/core/index.js";
@@ -52,6 +55,9 @@
   let localeBusy = $state(false);
   let notificationsError = $state("");
   let notificationsBusy = $state(false);
+  let pushAvailable = $state(false);
+  let pushAllowed = $state(false);
+  accountsPushTokensAvailable().then((available) => (pushAvailable = available), () => {});
 
   const profile = loaded(async () => {
     await currentUserLoad();
@@ -88,6 +94,19 @@
     try {
       await accountsPreferencesUpdate(key, event.currentTarget.value);
       await currentUserReload();
+    } catch (problem) {
+      notificationsError = errorMessageOf(problem);
+    } finally {
+      notificationsBusy = false;
+    }
+  }
+
+  async function allowPush() {
+    notificationsBusy = true;
+    notificationsError = "";
+    try {
+      await accountsPushTokensUpdate();
+      pushAllowed = true;
     } catch (problem) {
       notificationsError = errorMessageOf(problem);
     } finally {
@@ -201,6 +220,15 @@
           <option value="off">{t`Never`}</option>
         </Select>
       </Label>
+      {#if pushAvailable && (currentUser.value.preferences?.notifications_push ?? "on") === "on"}
+        {#if pushAllowed}
+          <Text tone="muted">{t`This phone is notified.`}</Text>
+        {:else}
+          <div>
+            <Button onclick={allowPush} disabled={notificationsBusy}>{t`Notify this phone`}</Button>
+          </div>
+        {/if}
+      {/if}
       <ErrorMessage message={notificationsError} />
       <form onsubmit={save} class="flex flex-col gap-3">
         <Label text={t`Picture`}>

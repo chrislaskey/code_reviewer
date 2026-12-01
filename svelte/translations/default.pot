@@ -69,15 +69,15 @@ msgid "Copying…"
 msgstr ""
 
 #: src/lib/layouts/AccountMenu.svelte:67
-#: src/profile/ProfileEditPage.svelte:131
+#: src/profile/ProfileEditPage.svelte:149
 msgid "Profile"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:132
+#: src/profile/ProfileEditPage.svelte:150
 msgid "This account is only on this device."
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:133
+#: src/profile/ProfileEditPage.svelte:151
 msgid ""
 "Nothing is backed up: if the device is lost or reset, or the app is "
 "removed, what you made is gone. Sign up or log in to keep it safe and use "
@@ -86,55 +86,63 @@ msgstr ""
 
 #: src/accounts/AccountsIndexPage.svelte:53
 #: src/lib/AccountsNeeded.svelte:16
-#: src/profile/ProfileEditPage.svelte:135
+#: src/profile/ProfileEditPage.svelte:153
 msgid "Sign up or log in"
 msgstr ""
 
 #: src/communities/components/CommunitiesForm.svelte:55
 #: src/files/FilesEditPage.svelte:53
-#: src/profile/ProfileEditPage.svelte:140
+#: src/profile/ProfileEditPage.svelte:158
 msgid "Name"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:143
+#: src/profile/ProfileEditPage.svelte:161
 msgid "Save name"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:144
+#: src/profile/ProfileEditPage.svelte:162
 msgid "Language"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:148
+#: src/profile/ProfileEditPage.svelte:166
 #, javascript-format
 msgid "Follow the system (${ systemLanguage })"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:153
+#: src/profile/ProfileEditPage.svelte:171
 msgid "Email me what I missed"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:157
+#: src/profile/ProfileEditPage.svelte:175
 msgid "At most once a day"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:158
-#: src/profile/ProfileEditPage.svelte:164
+#: src/profile/ProfileEditPage.svelte:176
+#: src/profile/ProfileEditPage.svelte:182
 msgid "Never"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:159
+#: src/profile/ProfileEditPage.svelte:177
 msgid "Notify my phones"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:163
+#: src/profile/ProfileEditPage.svelte:181
 msgid "When something is for me"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:167
+#: src/profile/ProfileEditPage.svelte:183
+msgid "This phone is notified."
+msgstr ""
+
+#: src/profile/ProfileEditPage.svelte:186
+msgid "Notify this phone"
+msgstr ""
+
+#: src/profile/ProfileEditPage.svelte:189
 msgid "Picture"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:174
+#: src/profile/ProfileEditPage.svelte:196
 msgid "Save picture"
 msgstr ""
 
@@ -743,15 +751,15 @@ msgstr ""
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:1038
+#: src/lib/core/http-api.js:1052
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:1042
+#: src/lib/core/http-api.js:1056
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:1046
+#: src/lib/core/http-api.js:1060
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 

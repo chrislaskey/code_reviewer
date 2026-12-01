@@ -141,8 +141,9 @@ digest and good for ninety days. It signs nobody in.
   moves to them. The app gives its token at each launch, `PUT
   /api/accounts/current/push-token`, by its bearer token alone, with its
   platform, `apple`, and its environment, `production` or `sandbox`,
-  as its build is. A token Apple refuses as `Unregistered` or
-  `BadDeviceToken` is forgotten.
+  as its build is: a debug build's is `sandbox`. A token Apple calls
+  `BadDeviceToken` is tried once on the other host, since that is a
+  guess. One refused as `Unregistered`, or bad on both, is forgotten.
 - **Apple**: `services::push::apple`, behind the `apple-push` feature:
   one HTTP/2 POST per push to the host of the token's environment, with
   `reqwest`, signed by an ES256 token from `jsonwebtoken`, with
@@ -164,8 +165,30 @@ digest and good for ninety days. It signs nobody in.
   feed, its `path`.
 - **The preference** `notifications_push`, `on` by default, or `off`,
   on the profile page.
-- **The app**: `tauri-plugin-notifications`, pinned, asks permission
-  and gets the token; step 3b.
+- **The app**: `tauri/src/accounts/push_tokens.rs`, with
+  `tauri-plugin-notifications`, pinned to the version Code Reviewer
+  runs, on iOS alone. The profile page's Notify this phone asks the
+  person's permission and gives the server the token; after that the
+  app gives it again at each launch and sign-in, asking nothing. A
+  tapped notification opens its `path`, `onPushTapped` in `main.js`,
+  through the capability `tauri/capabilities/ios-notifications.json`.
+  The iOS app's entitlement `aps-environment` is `development`; an
+  archive for the App Store makes it `production`. One phone's token is
+  the last signed-in account's: switching accounts on it moves it at the
+  next launch or sign-in.
+
+### Setting up push
+
+1. In the Apple Developer account, give the app's App ID the Push
+   Notifications capability. Xcode's automatic signing does this when
+   it builds with the entitlement.
+2. Make an APNs key, Keys → +, Apple Push Notifications service. Keep its
+   `.p8`, its Key ID and the Team ID.
+3. Set the server's `APPLE_PUSH_KEY` (the `.p8`'s text, newlines as `\n`
+   if need be), `APPLE_PUSH_KEY_ID`, `APPLE_PUSH_TEAM_ID` and
+   `APPLE_PUSH_TOPIC`, the bundle id of `tauri/tauri.conf.json`, as
+   secrets.
+4. On the phone, sign in, then Profile → Notify this phone.
 - Android, through FCM, comes later.
 
 ## Build steps
@@ -177,6 +200,7 @@ digest and good for ninety days. It signs nobody in.
    preferences and the unsubscribe link. **The kinds and the logger
    done, 2026-12-01**: every push is skipped until step 3. **The digest
    done, 2026-12-01**, with its preference and the unsubscribe link.
-3. **iOS push**: tokens, the sender, the plugin. **The server done,
-   2026-12-01**: the tokens, the sender, the logger's decisions and the
-   push limits; the app next.
+3. **iOS push**: tokens, the sender, the plugin. **Done, 2026-12-01**:
+   the tokens, the sender, the logger's decisions and the push limits
+   on the server; the plugin, the token at launch and sign-in, the
+   button and the taps in the app. Not yet run on a phone.

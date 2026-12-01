@@ -145,6 +145,7 @@ framework = [
 
     "tauri/src/accounts.rs",
     "tauri/src/accounts/**",
+    "tauri/capabilities/ios-notifications.json",
     "tauri/src/device_accounts.rs",
     "tauri/src/device_accounts/**",
     "tauri/src/keyboard_accessory_bar.rs",

@@ -19,7 +19,8 @@
 //! The accounts app's other commands are its submodules, each named as
 //! the web server's route module for the same resource. A phone buys in
 //! its store, `store_transactions` through `store_sheet`; the desktop on
-//! Stripe's pages, `stripe_pages`.
+//! Stripe's pages, `stripe_pages`. A phone gives the server its push
+//! token, `push_tokens`.
 
 pub mod checkouts;
 pub mod deletions;
@@ -28,6 +29,7 @@ pub mod plans;
 pub mod preferences;
 pub mod products;
 pub mod purchases;
+pub mod push_tokens;
 #[cfg(desktop)]
 pub mod sign_in_loopback;
 #[cfg(target_os = "ios")]
@@ -205,6 +207,7 @@ pub async fn sign_in_finish(app: &AppHandle, code: &str) -> Result<SignInFinishe
         .map_err(|error| error.to_string())?;
     stop_loopback(app);
     crate::accounts::store_transactions::spawn_send_unfinished(app.clone());
+    crate::accounts::push_tokens::spawn_send_if_allowed(app.clone());
     sync::spawn(app.clone());
     Ok(finished)
 }

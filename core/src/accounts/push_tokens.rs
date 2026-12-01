@@ -5,7 +5,7 @@
 //! under the app's sign-in that gave it, an `accounts_tokens` row, so a
 //! sign-out, a suspension or the account's delete takes it.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 
@@ -15,7 +15,7 @@ use crate::data::app_users::User;
 use crate::deployment::{Deployment, now};
 
 /// A phone's token, as the app gives it.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PushTokenNew {
     /// `apple`, later `google`.
     pub platform: String,
