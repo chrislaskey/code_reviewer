@@ -3,12 +3,17 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
 
-#: src/lib/layouts/AppNav.svelte:42
+#: src/users/current/feed/UsersCurrentFeedShowPage.svelte:9
+msgid "Your feed"
+msgstr ""
+
+#: src/lib/layouts/AppNav.svelte:75
 #: src/support/SupportIndexPage.svelte:9
 msgid "Support"
 msgstr ""
 
 #: src/forum/ForumIndexPage.svelte:11
+#: src/lib/feeds/FeedsList.svelte:75
 #: src/support/SupportIndexPage.svelte:11
 msgid "Nothing here yet."
 msgstr ""
@@ -112,71 +117,71 @@ msgstr ""
 msgid "Save picture"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:66
+#: src/posts/PostsShowPage.svelte:67
 #: src/posts/components/PostsForm.svelte:48
 msgid "Post"
 msgstr ""
 
 #: src/files/FilesIndexPage.svelte:94
-#: src/files/FilesShowPage.svelte:85
-#: src/posts/PostsIndexPage.svelte:42
-#: src/posts/PostsShowPage.svelte:70
+#: src/files/FilesShowPage.svelte:86
+#: src/posts/PostsIndexPage.svelte:43
+#: src/posts/PostsShowPage.svelte:71
 #, javascript-format
 msgid "in ${ communityNames }"
 msgstr ""
 
 #: src/communities/CommunitiesShowPage.svelte:57
-#: src/files/FilesShowPage.svelte:114
-#: src/posts/PostsShowPage.svelte:78
+#: src/files/FilesShowPage.svelte:115
+#: src/posts/PostsShowPage.svelte:79
 msgid "Edit"
 msgstr ""
 
 #: src/communities/CommunitiesShowPage.svelte:60
-#: src/files/FilesShowPage.svelte:116
-#: src/posts/PostsShowPage.svelte:80
-#: src/posts/components/PostsComments.svelte:56
+#: src/files/FilesShowPage.svelte:117
+#: src/posts/PostsShowPage.svelte:81
+#: src/posts/components/PostsComments.svelte:57
 msgid "Delete"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:82
+#: src/posts/PostsShowPage.svelte:83
 #, javascript-format
 msgid "Remove from ${ name }"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:83
-#: src/posts/components/PostsComments.svelte:48
+#: src/posts/PostsShowPage.svelte:84
+#: src/posts/components/PostsComments.svelte:49
 msgid "Comments"
 msgstr ""
 
 #: src/posts/PostsNewPage.svelte:47
-#: src/posts/PostsShowPage.svelte:86
+#: src/posts/PostsShowPage.svelte:88
 msgid "Back to posts"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:45
+#: src/posts/PostsShowPage.svelte:46
 #, javascript-format
 msgid "Remove this post from ${ name }?"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:56
+#: src/posts/PostsShowPage.svelte:57
 msgid "Delete this post?"
 msgstr ""
 
-#: src/posts/PostsIndexPage.svelte:37
+#: src/posts/PostsIndexPage.svelte:38
 #: src/posts/PostsNewPage.svelte:43
 msgid "New post"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:39
-#: src/posts/PostsIndexPage.svelte:35
+#: src/lib/layouts/AppNav.svelte:72
+#: src/posts/PostsIndexPage.svelte:36
 msgid "Posts"
 msgstr ""
 
-#: src/posts/PostsIndexPage.svelte:39
+#: src/posts/PostsIndexPage.svelte:40
 msgid "No posts yet."
 msgstr ""
 
-#: src/posts/PostsIndexPage.svelte:49
+#: src/posts/PostsIndexPage.svelte:50
 msgid "Show"
 msgstr ""
 
@@ -203,33 +208,33 @@ msgstr ""
 msgid "In"
 msgstr ""
 
-#: src/posts/components/PostsComments.svelte:49
+#: src/posts/components/PostsComments.svelte:50
 msgid "Comments need a connection."
 msgstr ""
 
-#: src/posts/components/PostsComments.svelte:57
+#: src/posts/components/PostsComments.svelte:58
 msgid "No comments yet."
 msgstr ""
 
-#: src/posts/components/PostsComments.svelte:59
 #: src/posts/components/PostsComments.svelte:60
+#: src/posts/components/PostsComments.svelte:61
 msgid "Add a comment"
 msgstr ""
 
-#: src/posts/components/PostsComments.svelte:62
+#: src/posts/components/PostsComments.svelte:63
 msgid "Comment"
 msgstr ""
 
-#: src/posts/components/PostsComments.svelte:38
+#: src/posts/components/PostsComments.svelte:39
 msgid "Delete this comment?"
 msgstr ""
 
-#: src/lib/router.js:77
+#: src/lib/router.js:80
 #, javascript-format
 msgid "Could not check who is signed in: ${ reason }"
 msgstr ""
 
-#: src/lib/router.js:98
+#: src/lib/router.js:101
 #, javascript-format
 msgid "This page could not load: ${ reason }"
 msgstr ""
@@ -413,7 +418,7 @@ msgstr ""
 msgid "Theme: ${ current }"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:39
+#: src/lib/layouts/BottomBar.svelte:41
 #: src/lib/layouts/ThemeMenu.svelte:28
 msgid "Theme"
 msgstr ""
@@ -494,7 +499,7 @@ msgid "No community"
 msgstr ""
 
 #: src/communities/CommunitiesIndexPage.svelte:46
-#: src/lib/layouts/AppNav.svelte:41
+#: src/lib/layouts/AppNav.svelte:74
 #: src/lib/layouts/CurrentCommunityMenu.svelte:64
 msgid "Communities"
 msgstr ""
@@ -517,51 +522,56 @@ msgstr ""
 msgid "Join / Manage Communities"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:31
+#: src/lib/layouts/BottomBar.svelte:32
 msgid "Close menu"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:33
-#: src/lib/layouts/BottomBar.svelte:55
+#: src/lib/layouts/BottomBar.svelte:34
+#: src/lib/layouts/BottomBar.svelte:57
 msgid "Menu"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:83
-#: src/lib/layouts/BottomBar.svelte:41
+#: src/lib/layouts/AppNav.svelte:118
+#: src/lib/layouts/BottomBar.svelte:43
 msgid "Main"
 msgstr ""
 
 #: src/lib/layouts/AppHeader.svelte:19
 #: src/lib/layouts/AppHeader.svelte:20
-#: src/lib/layouts/BottomBar.svelte:48
+#: src/lib/layouts/BottomBar.svelte:50
 msgid "Back"
 msgstr ""
 
 #: src/lib/layouts/AppHeader.svelte:23
 #: src/lib/layouts/AppHeader.svelte:24
-#: src/lib/layouts/BottomBar.svelte:51
+#: src/lib/layouts/BottomBar.svelte:53
 msgid "Forward"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:36
+#: src/lib/layouts/AppNav.svelte:68
 #. * @type {Link[]} 
 msgid "Home"
 msgstr ""
 
+#: src/lib/layouts/AppNav.svelte:71
+#. * @type {Link[]} 
+msgid "Feed"
+msgstr ""
+
 #: src/files/FilesIndexPage.svelte:71
 #: src/files/FilesNewPage.svelte:334
-#: src/lib/layouts/AppNav.svelte:40
+#: src/lib/layouts/AppNav.svelte:73
 #. * @type {Link[]} 
 msgid "Files"
 msgstr ""
 
 #: src/forum/ForumIndexPage.svelte:9
-#: src/lib/layouts/AppNav.svelte:43
+#: src/lib/layouts/AppNav.svelte:76
 #. * @type {Link[]} 
 msgid "Forum"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:47
+#: src/lib/layouts/AppNav.svelte:80
 #. * @type {Link[]} 
 msgid "Ops"
 msgstr ""
@@ -626,6 +636,78 @@ msgstr ""
 msgid "Could not switch accounts: ${ reason }"
 msgstr ""
 
+#: src/lib/feeds/feeds_kinds.js:22
+msgid "Someone"
+msgstr ""
+
+#: src/lib/feeds/feeds_kinds.js:23
+msgid "something deleted"
+msgstr ""
+
+#: src/lib/feeds/feeds_kinds.js:27
+#, javascript-format
+msgid "${ name } posted “${ label }”"
+msgstr ""
+
+#: src/lib/feeds/feeds_kinds.js:29
+#, javascript-format
+msgid "${ name } added the file ${ label }"
+msgstr ""
+
+#: src/lib/feeds/feeds_kinds.js:33
+#, javascript-format
+msgid "${ name } and ${ others } other reacted ${ reactions } to “${ label }”"
+msgid_plural "${ name } and ${ others } others reacted ${ reactions } to “${ label }”"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/lib/feeds/feeds_kinds.js:39
+#, javascript-format
+msgid "${ name } reacted ${ reactions } to “${ label }”"
+msgstr ""
+
+#: src/lib/feeds/feeds_kinds.js:43
+#, javascript-format
+msgid "${ name } commented on “${ label }”: ${ body }"
+msgstr ""
+
+#: src/lib/feeds/feeds_kinds.js:46
+#, javascript-format
+msgid "${ name } did something new"
+msgstr ""
+
+#: src/lib/feeds/FeedsSwitch.svelte:18
+msgid "Feeds"
+msgstr ""
+
+#: src/communities/CommunitiesShowPage.svelte:43
+#: src/communities/feed/CommunitiesFeedShowPage.svelte:14
+#: src/lib/feeds/FeedsSwitch.svelte:22
+msgid "Community"
+msgstr ""
+
+#: src/lib/feeds/FeedsSwitch.svelte:27
+msgid "Yours"
+msgstr ""
+
+#: src/lib/feeds/FeedsList.svelte:74
+msgid ""
+"Working offline: the items kept on the server alone show again once you are "
+"back online."
+msgstr ""
+
+#: src/lib/feeds/FeedsList.svelte:79
+msgid "New"
+msgstr ""
+
+#: src/lib/feeds/FeedsList.svelte:80
+msgid "Open"
+msgstr ""
+
+#: src/lib/feeds/FeedsList.svelte:83
+msgid "Load more"
+msgstr ""
+
 #: src/lib/core/uploads.js:24
 #, javascript-format
 msgid "The upload failed with ${ request.status }; try again"
@@ -635,24 +717,24 @@ msgstr ""
 msgid "The upload could not reach the storage; try again"
 msgstr ""
 
-#: src/lib/core/http-api.js:654
+#: src/lib/core/http-api.js:656
 #, javascript-format
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:956
+#: src/lib/core/http-api.js:1015
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:960
+#: src/lib/core/http-api.js:1019
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:964
+#: src/lib/core/http-api.js:1023
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
-#: src/lib/core/http-api.js:673
+#: src/lib/core/http-api.js:675
 msgid "Could not copy the image"
 msgstr ""
 
@@ -715,58 +797,58 @@ msgstr ""
 msgid "A file"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:82
+#: src/files/FilesShowPage.svelte:83
 msgid "File"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:84
+#: src/files/FilesShowPage.svelte:85
 msgid "A former member"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:89
+#: src/files/FilesShowPage.svelte:90
 msgid "waiting to upload"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:90
+#: src/files/FilesShowPage.svelte:91
 msgid "not saved on the server"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:93
+#: src/files/FilesShowPage.svelte:94
 msgid "Try again or let it go"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:94
+#: src/files/FilesShowPage.svelte:95
 msgid "Copy to the clipboard"
 msgstr ""
 
 #: src/accounts/components/AccountsDeviceCode.svelte:28
-#: src/files/FilesShowPage.svelte:98
+#: src/files/FilesShowPage.svelte:99
 msgid "Copied"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:98
+#: src/files/FilesShowPage.svelte:99
 msgid "Click the image to copy it"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:105
+#: src/files/FilesShowPage.svelte:106
 msgid "This kind of file is not shown here."
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:112
+#: src/files/FilesShowPage.svelte:113
 msgid "Download"
 msgstr ""
 
 #: src/files/FilesNewPage.svelte:365
-#: src/files/FilesShowPage.svelte:121
+#: src/files/FilesShowPage.svelte:122
 msgid "Back to files"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:54
+#: src/files/FilesShowPage.svelte:55
 #, javascript-format
 msgid "Saved to ${ path }"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:72
+#: src/files/FilesShowPage.svelte:73
 msgid "Delete this file from your communities? A community you are not in keeps it."
 msgstr ""
 
@@ -1009,10 +1091,6 @@ msgstr ""
 
 #: src/conflicts/ConflictsIndexPage.svelte:67
 msgid "Back to Home"
-msgstr ""
-
-#: src/communities/CommunitiesShowPage.svelte:43
-msgid "Community"
 msgstr ""
 
 #: src/communities/CommunitiesShowPage.svelte:45

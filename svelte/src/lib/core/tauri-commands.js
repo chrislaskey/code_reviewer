@@ -560,6 +560,48 @@ export function communitiesGet(id) {
 }
 
 /**
+ * A page of the community's feed, newest first: `{rows, viewed_until, next}`.
+ * Offline, the kinds this device holds.
+ * @param {string} communityId
+ * @param {{before?: {at: string, id: string} | null, kinds?: string[], limit?: number}} [filter]
+ */
+export function communitiesFeedGet(communityId, { before = null, kinds = [], limit = 50 } = {}) {
+  return invoke("communities_feed_get", { communityId, filter: { before, kinds, limit } });
+}
+
+/**
+ * How many of the community's newest items the person has not seen, `{count}`.
+ * @param {string} communityId
+ */
+export function communitiesFeedUnseenCount(communityId) {
+  return invoke("communities_feed_unseen_count", { communityId });
+}
+
+/**
+ * A page of the person's own feed, what others did with what they made.
+ * @param {{before?: {at: string, id: string} | null, kinds?: string[], limit?: number}} [filter]
+ */
+export function personalFeedGet({ before = null, kinds = [], limit = 50 } = {}) {
+  return invoke("personal_feed_get", { filter: { before, kinds, limit } });
+}
+
+/** How many of the newest items of the person's own feed they have not seen, `{count}`. */
+export function personalFeedUnseenCount() {
+  return invoke("personal_feed_unseen_count");
+}
+
+/**
+ * Moves how far the person has seen a feed to the newest item shown: their
+ * own, so offline.
+ * @param {"community" | "personal"} feed
+ * @param {string | null} communityId the community of a community's feed
+ * @param {string} viewedUntil
+ */
+export function feedsViewedUpdate(feed, communityId, viewedUntil) {
+  return invoke("feeds_viewed_update", { feed, communityId, viewedUntil });
+}
+
+/**
  * A community: its name, who sees it, `public` or `private`, and how
  * others join, `open`, `request` or `invite`.
  * @param {{name: string, visibility: string, join_policy: string}} community

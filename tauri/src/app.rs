@@ -5,8 +5,10 @@
 pub mod avatars;
 pub mod comments;
 pub mod communities;
+pub mod communities_feed;
 pub mod current_community;
 pub mod current_user;
+pub mod feeds_viewed;
 pub mod files;
 pub mod files_reactions;
 pub mod invites;
@@ -14,6 +16,7 @@ pub mod join_requests;
 pub mod last_visited_page;
 pub mod local_users;
 pub mod memberships;
+pub mod personal_feed;
 pub mod posts;
 pub mod posts_communities;
 pub mod posts_reactions;

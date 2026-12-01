@@ -710,6 +710,63 @@ export function communitiesGet(id) {
 }
 
 /**
+ * A feed's filter as its route's query: the cursor, the kinds and the limit.
+ * @param {{before?: {at: string, id: string} | null, kinds?: string[], limit?: number}} filter
+ */
+function feedQuery({ before = null, kinds = [], limit } = {}) {
+  const query = new URLSearchParams();
+  if (limit !== undefined) query.set("limit", String(limit));
+  if (kinds.length > 0) query.set("kinds", kinds.join(","));
+  if (before) {
+    query.set("before_at", before.at);
+    query.set("before_id", before.id);
+  }
+  const text = query.toString();
+  return text ? `?${text}` : "";
+}
+
+/**
+ * A page of the community's feed, newest first: `{rows, viewed_until, next}`.
+ * @param {string} communityId
+ * @param {{before?: {at: string, id: string} | null, kinds?: string[], limit?: number}} [filter]
+ */
+export function communitiesFeedGet(communityId, filter = {}) {
+  return send("GET", `${communityPath(communityId)}/feed${feedQuery(filter)}`);
+}
+
+/**
+ * How many of the community's newest items the person has not seen, `{count}`.
+ * @param {string} communityId
+ */
+export function communitiesFeedUnseenCount(communityId) {
+  return send("GET", `${communityPath(communityId)}/feed/unseen`);
+}
+
+/**
+ * A page of the person's own feed, what others did with what they made.
+ * @param {{before?: {at: string, id: string} | null, kinds?: string[], limit?: number}} [filter]
+ */
+export function personalFeedGet(filter = {}) {
+  return send("GET", `/api/users/current/feed${feedQuery(filter)}`);
+}
+
+/** How many of the newest items of the person's own feed they have not seen, `{count}`. */
+export function personalFeedUnseenCount() {
+  return send("GET", "/api/users/current/feed/unseen");
+}
+
+/**
+ * Moves how far the person has seen a feed to the newest item shown.
+ * @param {"community" | "personal"} feed
+ * @param {string | null} communityId the community of a community's feed
+ * @param {string} viewedUntil
+ */
+export function feedsViewedUpdate(feed, communityId, viewedUntil) {
+  const path = feed === "community" ? `${communityPath(communityId ?? "")}/feed/viewed` : "/api/users/current/feed/viewed";
+  return send("PUT", path, { viewed_until: viewedUntil });
+}
+
+/**
  * A community: its name, who sees it, `public` or `private`, and how
  * others join, `open`, `request` or `invite`.
  * @param {{name: string, visibility: string, join_policy: string}} community

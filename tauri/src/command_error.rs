@@ -18,6 +18,8 @@ use app_core::app::avatars::AvatarError;
 use app_core::app::comments::CommentError;
 use app_core::app::communities::CommunityError;
 use app_core::app::current_community::CurrentCommunityError;
+use app_core::app::feeds::FeedError;
+use app_core::app::feeds_viewed::FeedViewedError;
 use app_core::app::files::FileError;
 use app_core::app::files_reactions::FileReactionError;
 use app_core::app::invites::InviteError;
@@ -85,6 +87,15 @@ impl From<&str> for CommandError {
     }
 }
 
+impl From<FeedError> for CommandError {
+    fn from(error: FeedError) -> CommandError {
+        match error {
+            FeedError::Invalid(errors) => CommandError::of_fields(errors),
+            error => CommandError::from(error.to_string()),
+        }
+    }
+}
+
 /// Errors the pages show as their message alone.
 macro_rules! from_message {
     ($($error:ty),* $(,)?) => {
@@ -104,6 +115,7 @@ from_message!(
     ConflictError,
     CurrentCommunityError,
     DeviceAccountsError,
+    FeedViewedError,
     FileReactionError,
     InviteError,
     JoinRequestError,

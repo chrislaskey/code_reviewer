@@ -220,7 +220,7 @@ Pages, one per URL:
 
 Both share `svelte/src/lib/feeds/FeedsList.svelte`, shared across
 folders, and a switch between the feeds, `FeedsSwitch.svelte` beside
-it. They load with `loaded()`, `{ reloadOnSync: true }`, and load more
+it, labeled Community and Yours. They load with `loaded()`, `{ reloadOnSync: true }`, and load more
 with a button.
 
 **Later feeds follow the same rule.** The friends feed is a view of the
@@ -264,4 +264,12 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
    2026-12-01**: `unseen_count` of each feed and the four routes above;
    the commands and the pages' part come with the pages.
 6. **The pages**: the two feeds, the switch, the counts in the nav.
+   **Done, 2026-12-01**: the commands, `lib/core`, the two pages,
+   `lib/feeds/FeedsList.svelte` and `FeedsSwitch.svelte`, the counts in
+   `lib/feeds/feeds_unseen.svelte.js`, and the nav's Feed tab: the
+   current community's feed, else the person's own, with its count. How
+   each kind reads and where it links is the seam
+   `svelte/src/lib/feeds/feeds_kinds.js`. An item says whether it is
+   `unseen`, worked out in Rust. A server with a single community keeps
+   its community's feed page.
 7. **The Elixir backend**: the two routes, or 501 until then.

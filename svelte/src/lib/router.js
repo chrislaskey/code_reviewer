@@ -11,10 +11,10 @@
 // and a navigation closes the flash messages shown before it. The template's own pages are
 // listed here, the app's in pages.js. A page whose required setting is
 // false on the server (APP_PAGES_REQUIRED_SETTINGS) redirects to Home,
-// as do the communities pages on a server with a single community. In the
-// app, each page loaded is kept as the active account's last visited page,
-// which a switch back to that account opens; the device's own pages, such
-// as the accounts page, are not kept.
+// as do the communities pages on a server with a single community, but
+// for a community's feed. In the app, each page loaded is kept as the
+// active account's last visited page, which a switch back to that account
+// opens; the device's own pages, such as the accounts page, are not kept.
 import { Navigation, createRouter } from "sv-router";
 import { t } from "ttag";
 import AppLayout from "./layouts/AppLayout.svelte";
@@ -40,10 +40,12 @@ import {
   ACCOUNTS_SIGN_IN_PATH,
   ACCOUNTS_TRIAL_PATH,
   COMMUNITIES_EDIT_PATH,
+  COMMUNITIES_FEED_SHOW_PATH,
   COMMUNITIES_INDEX_PATH,
   COMMUNITIES_NEW_PATH,
   COMMUNITIES_SHOW_PATH,
   CONFLICTS_INDEX_PATH,
+  USERS_CURRENT_FEED_SHOW_PATH,
   HOME_PATH,
   INVITES_SHOW_PATH,
   OPEN_PATHS,
@@ -106,6 +108,8 @@ const { navigate, route } = createRouter({
   [COMMUNITIES_NEW_PATH]: () => import("../communities/CommunitiesNewPage.svelte"),
   [COMMUNITIES_SHOW_PATH]: () => import("../communities/CommunitiesShowPage.svelte"),
   [COMMUNITIES_EDIT_PATH]: () => import("../communities/CommunitiesEditPage.svelte"),
+  [COMMUNITIES_FEED_SHOW_PATH]: () => import("../communities/feed/CommunitiesFeedShowPage.svelte"),
+  [USERS_CURRENT_FEED_SHOW_PATH]: () => import("../users/current/feed/UsersCurrentFeedShowPage.svelte"),
   [INVITES_SHOW_PATH]: () => import("../invites/InvitesShowPage.svelte"),
   [CONFLICTS_INDEX_PATH]: () => import("../conflicts/ConflictsIndexPage.svelte"),
   [ACCOUNTS_CURRENT_SHOW_PATH]: () => import("../accounts/current/AccountsCurrentShowPage.svelte"),
@@ -145,8 +149,13 @@ async function settingEnabled(setting) {
   }
 }
 
-/** @param {string} pathname */
+/**
+ * Whether the path is one of the communities pages a server with a single
+ * community has none of; a community's feed it has.
+ * @param {string} pathname
+ */
 function isCommunitiesPath(pathname) {
+  if (pathname.endsWith("/feed")) return false;
   return pathname === COMMUNITIES_INDEX_PATH || pathname.startsWith(`${COMMUNITIES_INDEX_PATH}/`);
 }
 

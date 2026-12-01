@@ -151,6 +151,10 @@ pub struct FeedItem {
     /// first, shown with it, when its kind is grouped.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub grouped: Vec<FeedItem>,
+    /// Whether it is after the feed's marker, so the person has not seen
+    /// it; never before their first view.
+    #[serde(default)]
+    pub unseen: bool,
 }
 
 impl FeedItem {
@@ -250,10 +254,7 @@ pub fn unseen_filter() -> FeedFilter {
 /// None before the person's first view: a first look is not a page of new
 /// items.
 pub fn unseen(page: &FeedPage) -> FeedUnseen {
-    let count = match page.viewed_until {
-        Some(viewed_until) => page.rows.iter().filter(|row| row.at > viewed_until).count(),
-        None => 0,
-    };
+    let count = page.rows.iter().filter(|row| row.unseen).count();
     FeedUnseen {
         count: u32::try_from(count)
             .unwrap_or(UNSEEN_LIMIT)
@@ -347,6 +348,7 @@ pub async fn items_with_users(
             about: row.about,
             fields: row.fields,
             grouped: Vec::new(),
+            unseen: false,
         })
         .collect())
 }
@@ -382,8 +384,15 @@ pub async fn page(
     }
     let limit = usize::try_from(filter.limit).unwrap_or(usize::MAX);
     let (rows, next) = merged(rows, limit, more_on_server);
+    let rows = grouped(rows, grouped_kinds)
+        .into_iter()
+        .map(|row| FeedItem {
+            unseen: viewed_until.is_some_and(|viewed_until| row.at > viewed_until),
+            ..row
+        })
+        .collect();
     Ok(FeedPage {
-        rows: grouped(rows, grouped_kinds),
+        rows,
         viewed_until,
         next,
     })
@@ -561,6 +570,7 @@ mod tests {
             about: None,
             fields: Map::new(),
             grouped: Vec::new(),
+            unseen: false,
         }
     }
 
@@ -608,28 +618,21 @@ mod tests {
     }
 
     #[test]
-    fn feeds_unseen_counts_the_items_after_the_marker_a_group_as_one() {
+    fn feeds_unseen_counts_the_items_marked_unseen() {
         let now = crate::deployment::now();
-        let at = |minutes| now - Duration::minutes(minutes);
-        let post_id = Uuid::now_v7();
-        let rows = grouped(
-            vec![
-                reaction_to(post_id, at(1)),
-                reaction_to(post_id, at(2)),
-                item(at(3), Uuid::now_v7()),
-                item(at(5), Uuid::now_v7()),
-            ],
-            &["reaction"],
-        );
-        let page = |viewed_until| FeedPage {
-            rows: rows.clone(),
-            viewed_until,
+        let rows: Vec<FeedItem> = [true, false, true]
+            .into_iter()
+            .map(|unseen| FeedItem {
+                unseen,
+                ..item(now, Uuid::now_v7())
+            })
+            .collect();
+        let page = FeedPage {
+            rows,
+            viewed_until: Some(now),
             next: None,
         };
-        assert_eq!(unseen(&page(None)).count, 0, "never viewed");
-        assert_eq!(unseen(&page(Some(at(4)))).count, 2);
-        assert_eq!(unseen(&page(Some(at(3)))).count, 1, "not the one viewed");
-        assert_eq!(unseen(&page(Some(at(0)))).count, 0);
+        assert_eq!(unseen(&page).count, 2);
     }
 
     #[test]
