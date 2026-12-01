@@ -31,6 +31,11 @@ pub async fn get(
         let request = json!({ "user_id": user.id, "community_id": community_id, "filter": filter });
         return Ok(backend.call("app/communities_feed/get", &request).await?);
     }
+    let grouped_kinds: Vec<&str> = kinds
+        .iter()
+        .filter(|kind| kind.grouped())
+        .map(|kind| kind.kind())
+        .collect();
     let on_device = deployment.role == Role::Device;
     let (from_server, here): (Vec<_>, Vec<_>) = kinds
         .into_iter()
@@ -73,7 +78,7 @@ pub async fn get(
         match online_reads::get::<FeedPage>(deployment, &path).await {
             Ok(page) => {
                 more_on_server = page.next.is_some();
-                rows.extend(page.rows);
+                rows.extend(page.rows.into_iter().flat_map(FeedItem::ungrouped));
             }
             // Offline, or a local user with no server: the rest still shows
             Err(OnlineReadError::NotConnected) => {}
@@ -82,7 +87,7 @@ pub async fn get(
     }
     let (rows, next) = feeds::merged(rows, limit, more_on_server);
     Ok(FeedPage {
-        rows,
+        rows: feeds::grouped(rows, &grouped_kinds),
         viewed_until: viewed.map(|viewed| viewed.viewed_until),
         next,
     })
@@ -122,6 +127,7 @@ async fn list_here(
             user: users.iter().find(|user| user.id == row.user_id).cloned(),
             about: row.about,
             fields: row.fields,
+            grouped: Vec::new(),
         })
         .collect())
 }

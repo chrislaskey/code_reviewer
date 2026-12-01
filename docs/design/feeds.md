@@ -63,8 +63,12 @@ use the test notes, as the sync's do, see `examples-delete.md`.
 
 **Reactions are grouped.** Several reactions on one post in a row
 become one item: "Ana and 3 others reacted to …". The grouping is a
-pure function in Rust, run on the merged page, as
-`posts_reactions::summary` sums a post's reactions. The pages only draw.
+pure function in Rust, `feeds::grouped`, run on the merged page: a
+kind says it groups, `CommunityFeedKind::grouped`, and a run of its
+items about the same thing becomes the newest one, with the others in
+its `grouped`. A device ungroups the items it asks the server for
+before it merges them. A run cut by a page's end is grouped on each
+page. The pages only draw.
 
 Deleted rows are never items. Neither is a row whose post or file has
 left the community, since every read already skips it.
@@ -240,7 +244,8 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
    2026-12-01**: `communities_feed::get` and `GET
    /api/communities/:id/feed`, the route a device reads comments
    through; no Tauri command yet, it comes with the pages.
-3. **The grouping of reactions**, a pure function, with tests.
+3. **The grouping of reactions**, a pure function, with tests. **Done,
+   2026-12-01.**
 4. **The personal feed**, its queries on the same merge.
 5. **Unseen counts** and the marker written as a feed is shown.
 6. **The pages**: the two feeds, the switch, the counts in the nav.

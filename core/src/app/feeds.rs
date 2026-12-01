@@ -36,6 +36,12 @@ pub trait CommunityFeedKind: Send + Sync {
         false
     }
 
+    /// Whether its items next to each other about the same thing show
+    /// as one, as several reactions to one post do.
+    fn grouped(&self) -> bool {
+        false
+    }
+
     /// Its newest live rows in the community before the cursor, at most
     /// `limit`, newest first.
     async fn list_in_community_before(
@@ -99,9 +105,21 @@ pub struct FeedItem {
     pub about: Option<FeedAbout>,
     /// What else its kind tells.
     pub fields: Map<String, Value>,
+    /// The items of its kind about the same thing just after it, newest
+    /// first, shown with it, when its kind is grouped.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub grouped: Vec<FeedItem>,
 }
 
 impl FeedItem {
+    /// The item and those grouped with it, each on its own.
+    pub fn ungrouped(mut self) -> Vec<FeedItem> {
+        let grouped = std::mem::take(&mut self.grouped);
+        let mut items = vec![self];
+        items.extend(grouped.into_iter().flat_map(FeedItem::ungrouped));
+        items
+    }
+
     /// The cursor of the page after this item.
     pub fn before(&self) -> Before {
         Before {
@@ -218,6 +236,26 @@ pub fn merged(
     (rows, next)
 }
 
+/// A page's items with each run of a grouped kind's items about the
+/// same thing as one: the newest, with the others in its `grouped`.
+pub fn grouped(rows: Vec<FeedItem>, grouped_kinds: &[&str]) -> Vec<FeedItem> {
+    let mut items: Vec<FeedItem> = Vec::new();
+    for row in rows {
+        let joins_last = items.last().is_some_and(|last| {
+            last.kind == row.kind
+                && grouped_kinds.contains(&row.kind.as_str())
+                && row.about.is_some()
+                && last.about.as_ref().map(|about| (&about.kind, about.id))
+                    == row.about.as_ref().map(|about| (&about.kind, about.id))
+        });
+        match items.last_mut() {
+            Some(last) if joins_last => last.grouped.push(row),
+            _ => items.push(row),
+        }
+    }
+    items
+}
+
 /// The query string of a page's filter, for a device asking the server.
 pub fn query_string(filter: &FeedFilter) -> String {
     let mut parts = vec![format!("limit={}", filter.limit)];
@@ -248,7 +286,60 @@ mod tests {
             user: None,
             about: None,
             fields: Map::new(),
+            grouped: Vec::new(),
         }
+    }
+
+    fn reaction_to(post_id: Uuid, at: DateTime<Utc>) -> FeedItem {
+        FeedItem {
+            kind: "reaction".to_string(),
+            about: Some(FeedAbout {
+                kind: "post".to_string(),
+                id: post_id,
+                label: None,
+            }),
+            ..item(at, Uuid::now_v7())
+        }
+    }
+
+    fn ids(items: &[FeedItem]) -> Vec<Uuid> {
+        items.iter().map(|item| item.id).collect()
+    }
+
+    #[test]
+    fn feeds_grouped_joins_a_run_of_a_grouped_kind_about_one_thing() {
+        let now = crate::deployment::now();
+        let (roses, tulips) = (Uuid::now_v7(), Uuid::now_v7());
+        let at = |minutes| now - Duration::minutes(minutes);
+        let rows = vec![
+            reaction_to(roses, at(1)),
+            reaction_to(roses, at(2)),
+            reaction_to(roses, at(3)),
+            reaction_to(tulips, at(4)),
+            item(at(5), Uuid::now_v7()),
+            reaction_to(tulips, at(6)),
+        ];
+        let items = grouped(rows.clone(), &["reaction"]);
+        assert_eq!(items.len(), 4);
+        assert_eq!(items[0].id, rows[0].id, "the newest leads");
+        assert_eq!(ids(&items[0].grouped), ids(&rows[1..3]));
+        assert!(items[1].grouped.is_empty(), "another post");
+        assert!(items[3].grouped.is_empty(), "not next to the others");
+        let back: Vec<FeedItem> = items.into_iter().flat_map(FeedItem::ungrouped).collect();
+        assert_eq!(back, rows, "ungrouped as read");
+
+        assert_eq!(grouped(rows.clone(), &[]), rows, "a kind not grouped");
+        let notes = vec![item(at(1), Uuid::now_v7()), item(at(2), Uuid::now_v7())];
+        assert_eq!(grouped(notes.clone(), &["note"]), notes, "about nothing");
+    }
+
+    #[test]
+    fn feeds_item_with_nothing_grouped_serializes_without_the_field() {
+        let row = item(crate::deployment::now(), Uuid::now_v7());
+        let value = serde_json::to_value(&row).expect("json");
+        assert!(value.get("grouped").is_none());
+        let back: FeedItem = serde_json::from_value(value).expect("read back");
+        assert_eq!(back, row);
     }
 
     #[test]

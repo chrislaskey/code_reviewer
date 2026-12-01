@@ -822,6 +822,10 @@ impl CommunityFeedKind for CommunityFeed {
         "reaction"
     }
 
+    fn grouped(&self) -> bool {
+        true
+    }
+
     async fn list_in_community_before(
         &self,
         tx: &mut Transaction,
@@ -1320,6 +1324,19 @@ mod community_feed_tests {
             assert_eq!(page.rows[0].user.as_ref().map(|user| user.id), Some(bob.id));
             let about = page.rows[0].about.clone().expect("about the post");
             assert_eq!((about.kind.as_str(), about.id), ("post", post.id));
+
+            let another = ReactionNew::Emoji("❤".to_string());
+            posts_reactions::create(&server, &alice, post.id, community_id, &another)
+                .await
+                .expect("another reaction");
+            let page = feed_of(&server, &alice, community_id, "reaction").await;
+            assert_eq!(page.rows.len(), 1, "two reactions to one post as one");
+            assert_eq!(
+                page.rows[0].user.as_ref().map(|user| user.id),
+                Some(alice.id)
+            );
+            assert_eq!(page.rows[0].grouped.len(), 1);
+            assert_eq!(page.rows[0].grouped[0].fields["emoji"], "👍");
 
             posts_communities::remove(&server, &alice, post.id, community_id)
                 .await

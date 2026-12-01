@@ -824,6 +824,10 @@ impl CommunityFeedKind for CommunityFeed {
         "reaction"
     }
 
+    fn grouped(&self) -> bool {
+        true
+    }
+
     async fn list_in_community_before(
         &self,
         tx: &mut Transaction,
