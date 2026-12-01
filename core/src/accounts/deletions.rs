@@ -46,6 +46,7 @@ use crate::accounts::user_product_grants;
 use crate::accounts::user_roles;
 use crate::accounts::{AccountError, MAX_CODE_ATTEMPTS};
 use crate::app::communities::{self, CommunityError};
+use crate::app::feeds_viewed;
 use crate::app::memberships::{self, MembershipError};
 use crate::app::users::{self, UserError};
 use crate::data::accounts_tokens;
@@ -318,6 +319,7 @@ async fn delete_in(
     user_content::delete_in(tx, user, now(), source).await?;
     users::delete_in(tx, user.id).await?;
     preferences::delete_of_user_in(tx, user.id).await?;
+    feeds_viewed::delete_of_user_in(tx, user.id).await?;
     user_roles::delete_of_user_in(tx, user.id).await?;
     user_product_grants::delete_of_user_in(tx, user.id).await?;
     accounts_users::delete(tx, user.id).await?;

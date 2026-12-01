@@ -27,6 +27,7 @@ pub mod accounts_users_roles;
 pub mod app_comments;
 pub mod app_communities;
 pub mod app_events;
+pub mod app_feeds_viewed;
 pub mod app_files;
 pub mod app_files_communities;
 pub mod app_files_reactions;

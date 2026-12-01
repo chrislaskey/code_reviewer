@@ -6,6 +6,7 @@ pub mod comments;
 pub mod communities;
 pub mod community_settings;
 pub mod current_community;
+pub mod feeds_viewed;
 pub mod files;
 pub mod files_communities;
 pub mod files_reactions;
