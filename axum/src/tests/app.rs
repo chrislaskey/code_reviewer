@@ -1244,3 +1244,53 @@ async fn communities_list_searches_by_name_and_membership_a_page_at_a_time() {
     let (status, _) = get(&router, "/api/communities?limit=501").await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[tokio::test]
+async fn communities_feed_get_pages_by_kind_and_cursor() {
+    let router = test_router().await;
+    let alice = app_core::app::users::get_by_token(&router.deployment, &router.token)
+        .await
+        .expect("alice");
+    let (_, communities) = get(&router, "/api/communities?limit=500").await;
+    let community_id = communities["rows"][0]["community"]["id"].clone();
+    let community = community_id.as_str().unwrap().parse().expect("an id");
+    let post = app_core::app::posts::create(&router.deployment, &alice, "roses", &[community])
+        .await
+        .expect("a post");
+    app_core::app::comments::create(&router.deployment, &alice, post.id, community, "lovely")
+        .await
+        .expect("a comment");
+    let feed_path = format!("/api/communities/{}/feed", community_id.as_str().unwrap());
+
+    let (status, page) = get(&router, &feed_path).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(page["rows"][0]["kind"], json!("comment"));
+    assert_eq!(page["rows"][0]["fields"]["body"], json!("lovely"));
+    assert_eq!(page["rows"][0]["about"]["label"], json!("roses"));
+    assert_eq!(page["rows"][0]["user"]["name"], json!("alice"));
+    assert_eq!(page["rows"][1]["kind"], json!("post"));
+    assert_eq!(page["next"], json!(null));
+
+    let (status, first) = get(&router, &format!("{feed_path}?limit=1")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(first["rows"].as_array().unwrap().len(), 1);
+    let next = &first["next"];
+    let (status, second) = get(
+        &router,
+        &format!(
+            "{feed_path}?limit=1&before_at={}&before_id={}",
+            next["at"].as_str().unwrap(),
+            next["id"].as_str().unwrap()
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(second["rows"][0]["kind"], json!("post"));
+
+    let (_, posts_only) = get(&router, &format!("{feed_path}?kinds=post")).await;
+    assert_eq!(posts_only["rows"].as_array().unwrap().len(), 1);
+    let (status, _) = get(&router, &format!("{feed_path}?kinds=poem")).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let (status, _) = get(&router, &format!("/api/communities/{MISSING_ID}/feed")).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}

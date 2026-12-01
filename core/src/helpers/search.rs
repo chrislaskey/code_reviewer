@@ -3,7 +3,9 @@
 //! holds; and the name match, one macro per database. Each resource keeps
 //! its own filter and its own SQL.
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::helpers::field_errors::FieldErrors;
 
@@ -16,6 +18,15 @@ pub const MAX_LIMIT: u32 = 500;
 pub struct Found<Row> {
     pub total: u64,
     pub rows: Vec<Row>,
+}
+
+/// Where a page newest first starts: the rows before this time, and at
+/// this time those before this id. A feed's cursor, see
+/// `docs/design/feeds.md`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Before {
+    pub at: DateTime<Utc>,
+    pub id: Uuid,
 }
 
 /// Refuses a page of more than `MAX_LIMIT` rows.

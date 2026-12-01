@@ -4,8 +4,11 @@
 pub mod avatars;
 pub mod comments;
 pub mod communities;
+pub mod communities_feed;
 pub mod community_settings;
 pub mod current_community;
+pub mod feeds;
+pub mod feeds_kinds;
 pub mod feeds_viewed;
 pub mod files;
 pub mod files_communities;

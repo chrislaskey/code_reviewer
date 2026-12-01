@@ -13,6 +13,7 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::database::Transaction;
+use crate::helpers::search::Before;
 
 pub const TABLE: &str = "app_comments";
 /// The longest body, in characters.
@@ -145,6 +146,20 @@ pub async fn list_of_membership_deleted_at(
     at: DateTime<Utc>,
 ) -> Result<Vec<Comment>, sqlx::Error> {
     query!(tx, list_of_membership_deleted_at(membership_id, at))
+}
+
+/// The live comments written in the community on live posts still in it, newest first, before the cursor, at most `limit`: a page of
+/// its feed, see `docs/design/feeds.md`.
+pub async fn list_live_in_community_before(
+    tx: &mut Transaction,
+    community_id: Uuid,
+    before: Option<Before>,
+    limit: usize,
+) -> Result<Vec<Comment>, sqlx::Error> {
+    query!(
+        tx,
+        list_live_in_community_before(community_id, before, limit)
+    )
 }
 
 /// Inserts a new row.

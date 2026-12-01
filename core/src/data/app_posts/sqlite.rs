@@ -3,6 +3,7 @@
 //! What a user sees is one predicate, `visible_to!`, for every read.
 
 use chrono::{DateTime, Utc};
+use sqlx::types::Json;
 use sqlx::{FromRow, SqliteConnection};
 use uuid::Uuid;
 use uuid::fmt::Hyphenated;
@@ -231,6 +232,24 @@ pub async fn list_of_user_deleted_at(
     ))
     .bind(user_id.hyphenated())
     .bind(deleted_at)
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(Post::from).collect())
+}
+
+/// The live posts of these ids, in no order.
+pub async fn list_live_by_ids(
+    connection: &mut SqliteConnection,
+    ids: &[Uuid],
+) -> Result<Vec<Post>, sqlx::Error> {
+    let rows: Vec<PostRow> = sqlx::query_as(select!(
+        "WHERE deleted_at IS NULL AND id IN (SELECT value FROM json_each($1))"
+    ))
+    .bind(Json(
+        ids.iter()
+            .map(|id| id.hyphenated().to_string())
+            .collect::<Vec<String>>(),
+    ))
     .fetch_all(connection)
     .await?;
     Ok(rows.into_iter().map(Post::from).collect())

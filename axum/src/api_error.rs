@@ -28,6 +28,7 @@ use app_core::app::avatars::AvatarError;
 use app_core::app::comments::CommentError;
 use app_core::app::communities::CommunityError;
 use app_core::app::current_community::CurrentCommunityError;
+use app_core::app::feeds::FeedError;
 use app_core::app::files::FileError;
 use app_core::app::files_communities::FileCommunityError;
 use app_core::app::files_reactions::FileReactionError;
@@ -255,6 +256,22 @@ impl From<FileReactionError> for ApiError {
             FileReactionError::Backend(error) => return ApiError::from_backend(error),
             // An online write is a device's; the server applies its own
             FileReactionError::OnlineWrite(_) | FileReactionError::Database(_) => {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<FeedError> for ApiError {
+    fn from(error: FeedError) -> Self {
+        let status = match error {
+            FeedError::Invalid(field_errors) => return ApiError::from_field_errors(field_errors),
+            FeedError::NotAMember { .. } => StatusCode::FORBIDDEN,
+            FeedError::User(error) => return error.into(),
+            FeedError::Backend(error) => return ApiError::from_backend(&error),
+            // An online read is a device's; the server reads its own
+            FeedError::Kind(_) | FeedError::OnlineRead(_) | FeedError::Database(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
         };

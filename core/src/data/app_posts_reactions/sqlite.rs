@@ -8,6 +8,7 @@ use uuid::Uuid;
 use uuid::fmt::Hyphenated;
 
 use super::PostReaction;
+use crate::helpers::search::Before;
 use crate::sync::VersionRange;
 
 #[derive(FromRow)]
@@ -341,4 +342,26 @@ pub async fn move_rows_to_community(
     .execute(connection)
     .await?;
     Ok(())
+}
+
+/// The live reactions given in the community to live posts still in it, newest first, before the cursor, at most `limit`.
+pub async fn list_live_in_community_before(
+    connection: &mut SqliteConnection,
+    community_id: Uuid,
+    before: Option<Before>,
+    limit: usize,
+) -> Result<Vec<PostReaction>, sqlx::Error> {
+    let rows: Vec<PostReactionRow> = sqlx::query_as(select!(
+        "WHERE community_id = $1 AND deleted_at IS NULL
+           AND EXISTS (SELECT 1 FROM app_posts_communities pc JOIN app_posts p ON p.id = pc.post_id WHERE pc.post_id = app_posts_reactions.post_id AND pc.community_id = app_posts_reactions.community_id AND pc.deleted_at IS NULL AND p.deleted_at IS NULL)
+           AND ($2 IS NULL OR inserted_at < $2 OR (inserted_at = $2 AND id < $3))
+         ORDER BY inserted_at DESC, id DESC LIMIT $4"
+    ))
+    .bind(community_id.hyphenated())
+    .bind(before.map(|before| before.at))
+    .bind(before.map(|before| before.id).map(Uuid::hyphenated))
+    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(PostReaction::from).collect())
 }

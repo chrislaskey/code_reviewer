@@ -19,6 +19,7 @@ use serde_json::{Value, json};
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedRow};
 use crate::app::memberships;
 use crate::app::users::{self, UserError};
 use crate::data::app_comments::{self, AcceptedComment, Comment, CommentInvalid, TABLE};
@@ -29,6 +30,7 @@ use crate::data::app_users_communities::Membership;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
+use crate::helpers::search::Before;
 use crate::permissions::{self, Access, Listed, PermittedIds, Shown};
 use crate::sync::event_table::{EventTable, Mode, Owner};
 use crate::sync::events::{self, Answer, AnswerStatus};
@@ -681,6 +683,51 @@ impl EventTable for Online {
     }
 }
 
+/// Comments written in a community, in its feed, see `app::feeds`: on
+/// the server alone, so a device asks for them.
+pub struct CommunityFeed;
+
+#[async_trait]
+impl CommunityFeedKind for CommunityFeed {
+    fn kind(&self) -> &'static str {
+        "comment"
+    }
+
+    fn online(&self) -> bool {
+        true
+    }
+
+    async fn list_in_community_before(
+        &self,
+        tx: &mut Transaction,
+        community_id: Uuid,
+        before: Option<Before>,
+        limit: usize,
+    ) -> Result<Vec<FeedRow>, TableError> {
+        let rows =
+            app_comments::list_live_in_community_before(tx, community_id, before, limit).await?;
+        let post_ids: Vec<Uuid> = rows.iter().map(|row| row.post_id).collect();
+        let posts = app_posts::list_live_by_ids(tx, &post_ids).await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| FeedRow {
+                id: row.id,
+                at: row.inserted_at,
+                user_id: row.user_id,
+                about: Some(FeedAbout {
+                    kind: "post".to_string(),
+                    id: row.post_id,
+                    label: posts
+                        .iter()
+                        .find(|post| post.id == row.post_id)
+                        .map(|post| post.body.clone()),
+                }),
+                fields: json::object_fields(json!({ "body": row.body })),
+            })
+            .collect())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1154,6 +1201,88 @@ mod user_content_tests {
                 assert_eq!(reasons, [suspended, lifted], "events of hers, in {table}");
             }
             tx.commit().await.expect("commit");
+        })
+        .await;
+    }
+}
+
+#[cfg(test)]
+mod community_feed_tests {
+    use crate::app::communities::{self, CommunityNew};
+    use crate::app::feeds::{FeedFilter, FeedPage};
+    use crate::app::{comments, posts, posts_communities};
+    use crate::app::{communities_feed, memberships};
+    use crate::data::app_users::User;
+    use crate::database::with_each_database;
+    use crate::deployment::{Deployment, Role};
+    use crate::sync::tests::user_with_token;
+    use uuid::Uuid;
+
+    /// A community of alice's with bob in it.
+    async fn community_of(server: &Deployment, alice: &User, bob: &User) -> Uuid {
+        let community = communities::create(server, alice, &CommunityNew::public_open("Garden"))
+            .await
+            .expect("a community");
+        memberships::create(server, bob, community.id)
+            .await
+            .expect("joined");
+        community.id
+    }
+
+    async fn feed_of(server: &Deployment, user: &User, community_id: Uuid, kind: &str) -> FeedPage {
+        let filter = FeedFilter {
+            kinds: vec![kind.to_string()],
+            ..FeedFilter::default()
+        };
+        communities_feed::get(server, user, community_id, &filter)
+            .await
+            .expect("the feed")
+    }
+
+    #[tokio::test]
+    async fn comments_community_feed_lists_a_live_comment_on_a_post_in_the_community() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, _) = user_with_token(&server, "bob@example.com").await;
+            let community_id = community_of(&server, &alice, &bob).await;
+            let post = posts::create(&server, &alice, "Roses", &[community_id])
+                .await
+                .expect("a post");
+            let comment = comments::create(&server, &bob, post.id, community_id, "Lovely")
+                .await
+                .expect("a comment");
+            let kept = comments::create(&server, &bob, post.id, community_id, "Still lovely")
+                .await
+                .expect("another");
+
+            let page = feed_of(&server, &alice, community_id, "comment").await;
+            assert_eq!(page.rows.len(), 2);
+            assert_eq!(page.rows[0].id, kept.id);
+            assert_eq!(page.rows[0].fields["body"], "Still lovely");
+            let about = page.rows[0].about.clone().expect("about the post");
+            assert_eq!((about.kind.as_str(), about.id), ("post", post.id));
+            assert_eq!(about.label.as_deref(), Some("Roses"));
+
+            comments::delete(&server, &bob, comment.id)
+                .await
+                .expect("deleted");
+            assert_eq!(
+                feed_of(&server, &alice, community_id, "comment")
+                    .await
+                    .rows
+                    .len(),
+                1
+            );
+            posts_communities::remove(&server, &alice, post.id, community_id)
+                .await
+                .expect("the post taken out");
+            assert!(
+                feed_of(&server, &alice, community_id, "comment")
+                    .await
+                    .rows
+                    .is_empty()
+            );
         })
         .await;
     }

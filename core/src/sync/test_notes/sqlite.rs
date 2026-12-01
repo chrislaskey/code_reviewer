@@ -7,6 +7,7 @@ use uuid::Uuid;
 use uuid::fmt::Hyphenated;
 
 use super::Note;
+use crate::helpers::search::Before;
 use crate::sync::VersionRange;
 
 #[derive(FromRow)]
@@ -258,4 +259,28 @@ pub async fn delete_row(connection: &mut SqliteConnection, id: Uuid) -> Result<(
         .execute(connection)
         .await?;
     Ok(())
+}
+
+/// The live notes in the community before the cursor, newest first: those
+/// whose body starts `online:`, or the others.
+pub async fn list_live_in_community_before(
+    connection: &mut SqliteConnection,
+    community_id: Uuid,
+    before: Option<Before>,
+    limit: usize,
+    online: bool,
+) -> Result<Vec<Note>, sqlx::Error> {
+    let rows: Vec<NoteRow> = sqlx::query_as(select!(
+        "WHERE community_id = $1 AND deleted_at IS NULL AND (body LIKE 'online:%') = $5
+           AND ($2 IS NULL OR inserted_at < $2 OR (inserted_at = $2 AND id < $3))
+         ORDER BY inserted_at DESC, id DESC LIMIT $4"
+    ))
+    .bind(community_id.hyphenated())
+    .bind(before.map(|before| before.at))
+    .bind(before.map(|before| before.id).map(Uuid::hyphenated))
+    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+    .bind(online)
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(Note::from).collect())
 }

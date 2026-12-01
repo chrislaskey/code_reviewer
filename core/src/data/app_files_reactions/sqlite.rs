@@ -8,6 +8,7 @@ use uuid::Uuid;
 use uuid::fmt::Hyphenated;
 
 use super::FileReaction;
+use crate::helpers::search::Before;
 use crate::sync::VersionRange;
 
 #[derive(FromRow)]
@@ -341,4 +342,26 @@ pub async fn move_rows_to_community(
     .execute(connection)
     .await?;
     Ok(())
+}
+
+/// The live reactions given in the community to live files still in it, newest first, before the cursor, at most `limit`.
+pub async fn list_live_in_community_before(
+    connection: &mut SqliteConnection,
+    community_id: Uuid,
+    before: Option<Before>,
+    limit: usize,
+) -> Result<Vec<FileReaction>, sqlx::Error> {
+    let rows: Vec<FileReactionRow> = sqlx::query_as(select!(
+        "WHERE community_id = $1 AND deleted_at IS NULL
+           AND EXISTS (SELECT 1 FROM app_files_communities fc JOIN app_files f ON f.id = fc.file_id WHERE fc.file_id = app_files_reactions.file_id AND fc.community_id = app_files_reactions.community_id AND fc.deleted_at IS NULL AND f.deleted_at IS NULL)
+           AND ($2 IS NULL OR inserted_at < $2 OR (inserted_at = $2 AND id < $3))
+         ORDER BY inserted_at DESC, id DESC LIMIT $4"
+    ))
+    .bind(community_id.hyphenated())
+    .bind(before.map(|before| before.at))
+    .bind(before.map(|before| before.id).map(Uuid::hyphenated))
+    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(FileReaction::from).collect())
 }

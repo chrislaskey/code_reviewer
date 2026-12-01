@@ -320,3 +320,15 @@ pub async fn delete_for_resync(connection: &mut PgConnection) -> Result<(), sqlx
     .await?;
     Ok(())
 }
+
+/// The live files of these ids, in no order.
+pub async fn list_live_by_ids(
+    connection: &mut PgConnection,
+    ids: &[Uuid],
+) -> Result<Vec<File>, sqlx::Error> {
+    let rows: Vec<FileRow> = sqlx::query_as(select!("WHERE deleted_at IS NULL AND id = ANY($1)"))
+        .bind(ids)
+        .fetch_all(connection)
+        .await?;
+    Ok(rows.into_iter().map(File::from).collect())
+}

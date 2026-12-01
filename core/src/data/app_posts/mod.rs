@@ -115,6 +115,18 @@ pub async fn get(
     Ok(query!(tx, get_visible(user_id, id))?.filter(|post| post.deleted_at.is_none()))
 }
 
+/// The live posts of these ids, in no order. No visibility: the caller
+/// reached them through rows the user sees, as a feed does.
+pub async fn list_live_by_ids(
+    tx: &mut Transaction,
+    ids: &[Uuid],
+) -> Result<Vec<Post>, sqlx::Error> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    query!(tx, list_live_by_ids(ids))
+}
+
 /// Inserts a new row. On the server this publishes it: the row gets the
 /// next global sync version, recorded in `app_sync_changes` in this
 /// transaction. On a device the row keeps the version it has.

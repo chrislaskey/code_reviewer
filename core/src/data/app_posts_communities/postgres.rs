@@ -6,6 +6,7 @@ use sqlx::{FromRow, PgConnection};
 use uuid::Uuid;
 
 use super::PostCommunity;
+use crate::helpers::search::Before;
 use crate::sync::VersionRange;
 
 #[derive(FromRow)]
@@ -286,6 +287,28 @@ pub async fn list_of_post_deleted_at(
     ))
     .bind(post_id)
     .bind(deleted_at)
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(PostCommunity::from).collect())
+}
+
+/// The live rows of live posts in the community, newest first, before the cursor, at most `limit`.
+pub async fn list_live_in_community_before(
+    connection: &mut PgConnection,
+    community_id: Uuid,
+    before: Option<Before>,
+    limit: usize,
+) -> Result<Vec<PostCommunity>, sqlx::Error> {
+    let rows: Vec<PostCommunityRow> = sqlx::query_as(select!(
+        "WHERE community_id = $1 AND deleted_at IS NULL
+           AND EXISTS (SELECT 1 FROM app_posts p WHERE p.id = app_posts_communities.post_id AND p.deleted_at IS NULL)
+           AND ($2 IS NULL OR inserted_at < $2 OR (inserted_at = $2 AND id < $3))
+         ORDER BY inserted_at DESC, id DESC LIMIT $4"
+    ))
+    .bind(community_id)
+    .bind(before.map(|before| before.at))
+    .bind(before.map(|before| before.id))
+    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
     .fetch_all(connection)
     .await?;
     Ok(rows.into_iter().map(PostCommunity::from).collect())

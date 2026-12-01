@@ -8,6 +8,7 @@ use uuid::Uuid;
 use uuid::fmt::Hyphenated;
 
 use super::FileCommunity;
+use crate::helpers::search::Before;
 use crate::sync::VersionRange;
 
 #[derive(FromRow)]
@@ -308,6 +309,28 @@ pub async fn list_of_community_deleted_at(
     ))
     .bind(community_id.hyphenated())
     .bind(deleted_at)
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(FileCommunity::from).collect())
+}
+
+/// The live rows of live files in the community, newest first, before the cursor, at most `limit`.
+pub async fn list_live_in_community_before(
+    connection: &mut SqliteConnection,
+    community_id: Uuid,
+    before: Option<Before>,
+    limit: usize,
+) -> Result<Vec<FileCommunity>, sqlx::Error> {
+    let rows: Vec<FileCommunityRow> = sqlx::query_as(select!(
+        "WHERE community_id = $1 AND deleted_at IS NULL
+           AND EXISTS (SELECT 1 FROM app_files f WHERE f.id = app_files_communities.file_id AND f.deleted_at IS NULL)
+           AND ($2 IS NULL OR inserted_at < $2 OR (inserted_at = $2 AND id < $3))
+         ORDER BY inserted_at DESC, id DESC LIMIT $4"
+    ))
+    .bind(community_id.hyphenated())
+    .bind(before.map(|before| before.at))
+    .bind(before.map(|before| before.id).map(Uuid::hyphenated))
+    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
     .fetch_all(connection)
     .await?;
     Ok(rows.into_iter().map(FileCommunity::from).collect())

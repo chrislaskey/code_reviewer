@@ -10,6 +10,7 @@ use uuid::Uuid;
 use crate::data::app_sync_changes;
 use crate::database::Transaction;
 use crate::deployment::Role;
+use crate::helpers::search::Before;
 use crate::sync::VersionRange;
 
 pub const TABLE: &str = "app_files_communities";
@@ -70,6 +71,20 @@ pub async fn list(
         }
         Filter::Community(id) => query!(tx, list_live_of_community(id)),
     }
+}
+
+/// The live rows of live files in the community, newest first, before the cursor, at most `limit`: a page of
+/// its feed, see `docs/design/feeds.md`.
+pub async fn list_live_in_community_before(
+    tx: &mut Transaction,
+    community_id: Uuid,
+    before: Option<Before>,
+    limit: usize,
+) -> Result<Vec<FileCommunity>, sqlx::Error> {
+    query!(
+        tx,
+        list_live_in_community_before(community_id, before, limit)
+    )
 }
 
 /// Inserts a new row. On the server this publishes it: the row gets the

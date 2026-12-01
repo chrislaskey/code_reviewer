@@ -13,6 +13,7 @@ use crate::data::app_sync_changes;
 use crate::database::Transaction;
 use crate::deployment::Role;
 use crate::helpers::emojis;
+use crate::helpers::search::Before;
 use crate::sync::VersionRange;
 
 pub const TABLE: &str = "app_posts_reactions";
@@ -117,6 +118,20 @@ pub async fn list(
         }
         Filter::Membership(id) => query!(tx, list_live_of_membership(id)),
     }
+}
+
+/// The live reactions given in the community to live posts still in it, newest first, before the cursor, at most `limit`: a page of
+/// its feed, see `docs/design/feeds.md`.
+pub async fn list_live_in_community_before(
+    tx: &mut Transaction,
+    community_id: Uuid,
+    before: Option<Before>,
+    limit: usize,
+) -> Result<Vec<PostReaction>, sqlx::Error> {
+    query!(
+        tx,
+        list_live_in_community_before(community_id, before, limit)
+    )
 }
 
 /// Inserts a new row. On the server this publishes it: the row gets the

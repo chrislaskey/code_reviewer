@@ -4,6 +4,7 @@
 pub mod avatars;
 pub mod comments;
 pub mod communities;
+pub mod communities_feed;
 pub mod current_community;
 pub mod current_user;
 pub mod files;

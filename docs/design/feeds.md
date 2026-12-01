@@ -46,9 +46,20 @@ also tracks what its person has already seen, on every device at once.
 | `reaction` | `app_posts_reactions`, `app_files_reactions` | reactions given to one post or file |
 | `comment` | `app_comments` | a comment on a post |
 
-Each item has its `at` time, its `id`, the person who acted, its
-community, and what it is about: the post or file, enough to draw a
-line and link to it.
+Each item has its `kind`, its `at` time, its `id`, the person who
+acted, its community, what it is `about` (`{kind, id, label}`: the post
+or file, enough to draw a line and link to it), and the `fields` its
+kind adds: a file's `content_type`, a reaction's `emoji` or
+`reaction_file_id`, a comment's `body`.
+
+**The framework names no example.** `app::feeds` holds the item, the
+filter, the page and the merge, and the trait a kind implements,
+`CommunityFeedKind`: its name, whether it is `online`, and its newest
+rows in a community before a cursor. Each kind above is implemented in
+its example's module (`posts_communities::CommunityFeed` and the others)
+and listed in the seam `core/src/app/feeds_kinds.rs`. So an app that
+deletes an example deletes its kind with it. The framework's own tests
+use the test notes, as the sync's do, see `examples-delete.md`.
 
 **Reactions are grouped.** Several reactions on one post in a row
 become one item: "Ana and 3 others reacted to …". The grouping is a
@@ -208,8 +219,8 @@ so the routes above never move.
 
 ## An app's own resource
 
-An app adds its resource to a feed with a query of its own and a
-`FeedItem` kind, listed in `core/src/app/feeds_kinds.rs`, a seam as
+An app adds its resource to a feed with a `CommunityFeedKind` of its
+own, listed in `core/src/app/feeds_kinds.rs`, a seam as
 `synced_tables.rs` is. Its reactions join the grouping as posts' do.
 
 ## Build steps
@@ -225,7 +236,10 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
 2. **The community feed.** `FeedItem`, the four queries, the merge and
    the cursor, on the device and on the server. Comments from the
    server in the app. Tests: paging across types with equal times;
-   deleted rows and rows that left the community are skipped.
+   deleted rows and rows that left the community are skipped. **Done,
+   2026-12-01**: `communities_feed::get` and `GET
+   /api/communities/:id/feed`, the route a device reads comments
+   through; no Tauri command yet, it comes with the pages.
 3. **The grouping of reactions**, a pure function, with tests.
 4. **The personal feed**, its queries on the same merge.
 5. **Unseen counts** and the marker written as a feed is shown.

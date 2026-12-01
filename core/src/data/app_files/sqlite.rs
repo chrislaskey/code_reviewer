@@ -327,3 +327,21 @@ pub async fn delete_for_resync(connection: &mut SqliteConnection) -> Result<(), 
     .await?;
     Ok(())
 }
+
+/// The live files of these ids, in no order.
+pub async fn list_live_by_ids(
+    connection: &mut SqliteConnection,
+    ids: &[Uuid],
+) -> Result<Vec<File>, sqlx::Error> {
+    let rows: Vec<FileRow> = sqlx::query_as(select!(
+        "WHERE deleted_at IS NULL AND id IN (SELECT value FROM json_each($1))"
+    ))
+    .bind(Json(
+        ids.iter()
+            .map(|id| id.hyphenated().to_string())
+            .collect::<Vec<String>>(),
+    ))
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(File::from).collect())
+}

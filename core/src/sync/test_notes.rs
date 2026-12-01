@@ -21,6 +21,7 @@ use serde_json::{Value, json};
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedRow};
 use crate::data::app_communities::Community;
 use crate::data::app_events::{self, Conflicts, Event, EventKind, EventSource, Fields};
 use crate::data::app_users::User;
@@ -28,6 +29,7 @@ use crate::data::app_users_communities::{self, Membership};
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
+use crate::helpers::search::Before;
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
 use crate::sync::event_table::{EventTable, Mode, Owner};
@@ -771,5 +773,56 @@ impl SyncedTableServer for Synced {
     ) -> Result<Vec<TableRow>, TableError> {
         let notes = query!(tx, list_live_in_community_after(community_id, range, limit))?;
         Ok(notes.iter().map(table_row).collect::<Result<_, _>>()?)
+    }
+}
+
+/// The kinds of a community's feed the test notes are, see `app::feeds`:
+/// a note whose body starts `online:` as a kind on the server alone, so a
+/// device asks for it, and every other note as a kind a device holds.
+pub static COMMUNITY_FEED_KINDS: [&dyn CommunityFeedKind; 2] = [
+    &CommunityFeed { online: false },
+    &CommunityFeed { online: true },
+];
+
+/// Notes in a community's feed.
+pub struct CommunityFeed {
+    online: bool,
+}
+
+#[async_trait]
+impl CommunityFeedKind for CommunityFeed {
+    fn kind(&self) -> &'static str {
+        if self.online { "online_note" } else { "note" }
+    }
+
+    fn online(&self) -> bool {
+        self.online
+    }
+
+    async fn list_in_community_before(
+        &self,
+        tx: &mut Transaction,
+        community_id: Uuid,
+        before: Option<Before>,
+        limit: usize,
+    ) -> Result<Vec<FeedRow>, TableError> {
+        let notes = query!(
+            tx,
+            list_live_in_community_before(community_id, before, limit, self.online)
+        )?;
+        Ok(notes
+            .into_iter()
+            .map(|note| FeedRow {
+                id: note.id,
+                at: note.inserted_at,
+                user_id: note.user_id,
+                about: Some(FeedAbout {
+                    kind: "note".to_string(),
+                    id: note.id,
+                    label: Some(note.body),
+                }),
+                fields: serde_json::Map::new(),
+            })
+            .collect())
     }
 }

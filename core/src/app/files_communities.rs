@@ -20,6 +20,7 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::app::communities;
+use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedRow};
 use crate::app::files;
 use crate::app::memberships::{self, id_field};
 use crate::data::app_communities::Community;
@@ -30,6 +31,7 @@ use crate::data::app_users_communities::Membership;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
+use crate::helpers::search::Before;
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
 use crate::sync::event_table::{EventTable, Mode, Owner};
@@ -1457,6 +1459,120 @@ mod tests {
                     "the bytes go by the sweep, not by person"
                 );
             }
+        })
+        .await;
+    }
+}
+
+/// Files put in a community, in its feed, see `app::feeds`.
+pub struct CommunityFeed;
+
+#[async_trait]
+impl CommunityFeedKind for CommunityFeed {
+    fn kind(&self) -> &'static str {
+        "file"
+    }
+
+    async fn list_in_community_before(
+        &self,
+        tx: &mut Transaction,
+        community_id: Uuid,
+        before: Option<Before>,
+        limit: usize,
+    ) -> Result<Vec<FeedRow>, TableError> {
+        let rows =
+            app_files_communities::list_live_in_community_before(tx, community_id, before, limit)
+                .await?;
+        let file_ids: Vec<Uuid> = rows.iter().map(|row| row.file_id).collect();
+        let files = app_files::list_live_by_ids(tx, &file_ids).await?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|row| {
+                let file = files.iter().find(|file| file.id == row.file_id)?;
+                Some(FeedRow {
+                    id: row.id,
+                    at: row.inserted_at,
+                    user_id: row.created_by_id,
+                    about: Some(FeedAbout {
+                        kind: "file".to_string(),
+                        id: file.id,
+                        label: Some(file.name.clone()),
+                    }),
+                    fields: json::object_fields(json!({ "content_type": file.content_type })),
+                })
+            })
+            .collect())
+    }
+}
+
+#[cfg(test)]
+mod community_feed_tests {
+    use crate::app::communities::{self, CommunityNew};
+    use crate::app::feeds::{FeedFilter, FeedPage};
+    use crate::app::files::{self, FileNew};
+    use crate::app::files_communities;
+    use crate::app::{communities_feed, memberships};
+    use crate::data::app_users::User;
+    use crate::database::with_each_database;
+    use crate::deployment::{Deployment, Role};
+    use crate::sync::tests::user_with_token;
+    use uuid::Uuid;
+
+    /// A community of alice's with bob in it.
+    async fn community_of(server: &Deployment, alice: &User, bob: &User) -> Uuid {
+        let community = communities::create(server, alice, &CommunityNew::public_open("Garden"))
+            .await
+            .expect("a community");
+        memberships::create(server, bob, community.id)
+            .await
+            .expect("joined");
+        community.id
+    }
+
+    async fn feed_of(server: &Deployment, user: &User, community_id: Uuid, kind: &str) -> FeedPage {
+        let filter = FeedFilter {
+            kinds: vec![kind.to_string()],
+            ..FeedFilter::default()
+        };
+        communities_feed::get(server, user, community_id, &filter)
+            .await
+            .expect("the feed")
+    }
+
+    #[tokio::test]
+    async fn files_communities_community_feed_lists_a_file_while_it_is_in_the_community() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, _) = user_with_token(&server, "bob@example.com").await;
+            let community_id = community_of(&server, &alice, &bob).await;
+            let new = FileNew {
+                id: Uuid::now_v7(),
+                name: "notes.txt".to_string(),
+                content_type: "text/plain".to_string(),
+                size: 0,
+                sha256: String::new(),
+                content: Some("roses".to_string()),
+                community_ids: vec![community_id],
+            };
+            let file = files::create(&server, &alice, &new).await.expect("a file");
+
+            let page = feed_of(&server, &bob, community_id, "file").await;
+            assert_eq!(page.rows.len(), 1);
+            assert_eq!(page.rows[0].fields["content_type"], "text/plain");
+            let about = page.rows[0].about.clone().expect("about the file");
+            assert_eq!((about.kind.as_str(), about.id), ("file", file.id));
+            assert_eq!(about.label.as_deref(), Some("notes.txt"));
+
+            files_communities::delete(&server, &alice, file.id, community_id)
+                .await
+                .expect("taken out");
+            assert!(
+                feed_of(&server, &bob, community_id, "file")
+                    .await
+                    .rows
+                    .is_empty()
+            );
         })
         .await;
     }
