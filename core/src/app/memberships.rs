@@ -911,7 +911,7 @@ async fn revive_with_its_role(
     membership.deleted_at = None;
     membership.deleted_by_id = None;
     write_changed(tx, role, &mut membership).await?;
-    for table in tables::list() {
+    for table in tables::list_event_tables() {
         table
             .revive_with_membership(tx, role, &membership, left_at)
             .await?;
@@ -925,7 +925,7 @@ async fn delete_rows_with(
     role: Role,
     membership: &Membership,
 ) -> Result<(), MembershipError> {
-    for table in tables::list().iter().rev() {
+    for table in tables::list_event_tables().iter().rev() {
         table.delete_with_membership(tx, role, membership).await?;
     }
     Ok(())

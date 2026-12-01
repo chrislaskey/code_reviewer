@@ -12,7 +12,9 @@ use super::Comment;
 struct CommentRow {
     id: Hyphenated,
     post_id: Hyphenated,
+    community_id: Hyphenated,
     user_id: Hyphenated,
+    users_communities_id: Hyphenated,
     body: String,
     inserted_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
@@ -25,7 +27,9 @@ impl From<CommentRow> for Comment {
         Comment {
             id: row.id.into_uuid(),
             post_id: row.post_id.into_uuid(),
+            community_id: row.community_id.into_uuid(),
             user_id: row.user_id.into_uuid(),
+            users_communities_id: row.users_communities_id.into_uuid(),
             body: row.body,
             inserted_at: row.inserted_at,
             updated_at: row.updated_at,
@@ -38,24 +42,60 @@ impl From<CommentRow> for Comment {
 macro_rules! select {
     ($($rest:expr),+ $(,)?) => {
         concat!(
-            "SELECT id, post_id, user_id, body, inserted_at, updated_at, version, deleted_at FROM app_comments ",
+            "SELECT id, post_id, community_id, user_id, users_communities_id, body, inserted_at, updated_at, version, deleted_at FROM app_comments ",
             $($rest),+
         )
     };
 }
 
-/// The post's comments, oldest first.
-pub async fn list_of_post(
+/// The comments the user, `$1`, sees: in a community they are a live
+/// member of, while the post is in it.
+macro_rules! visible_to {
+    () => {
+        "community_id IN (SELECT community_id FROM app_users_communities WHERE user_id = $1 AND deleted_at IS NULL)
+         AND EXISTS (SELECT 1 FROM app_posts_communities
+                     WHERE app_posts_communities.post_id = app_comments.post_id
+                       AND app_posts_communities.community_id = app_comments.community_id
+                       AND app_posts_communities.deleted_at IS NULL)"
+    };
+}
+
+/// The post's comments the user sees, oldest first.
+pub async fn list_of_post_visible_to(
     connection: &mut SqliteConnection,
+    user_id: Uuid,
     post_id: Uuid,
 ) -> Result<Vec<Comment>, sqlx::Error> {
     let rows: Vec<CommentRow> = sqlx::query_as(select!(
-        "WHERE post_id = $1 AND deleted_at IS NULL ORDER BY inserted_at, id"
+        "WHERE post_id = $2 AND deleted_at IS NULL AND ",
+        visible_to!(),
+        " ORDER BY inserted_at, id"
     ))
+    .bind(user_id.hyphenated())
     .bind(post_id.hyphenated())
     .fetch_all(connection)
     .await?;
     Ok(rows.into_iter().map(Comment::from).collect())
+}
+
+/// Whether the user sees a comment on the post in the community.
+pub async fn is_visible_to(
+    connection: &mut SqliteConnection,
+    user_id: Uuid,
+    post_id: Uuid,
+    community_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let visible: bool = sqlx::query_scalar(concat!(
+        "SELECT EXISTS (SELECT 1 FROM app_comments WHERE post_id = $2 AND community_id = $3 AND ",
+        visible_to!(),
+        ")"
+    ))
+    .bind(user_id.hyphenated())
+    .bind(post_id.hyphenated())
+    .bind(community_id.hyphenated())
+    .fetch_one(connection)
+    .await?;
+    Ok(visible)
 }
 
 pub async fn get(
@@ -80,28 +120,28 @@ pub async fn get_including_deleted(
     Ok(row.map(Comment::from))
 }
 
-pub async fn list_of_user(
+pub async fn list_live_of_membership(
     connection: &mut SqliteConnection,
-    user_id: Uuid,
+    membership_id: Uuid,
 ) -> Result<Vec<Comment>, sqlx::Error> {
     let rows: Vec<CommentRow> = sqlx::query_as(select!(
-        "WHERE user_id = $1 AND deleted_at IS NULL ORDER BY inserted_at, id"
+        "WHERE users_communities_id = $1 AND deleted_at IS NULL ORDER BY inserted_at, id"
     ))
-    .bind(user_id.hyphenated())
+    .bind(membership_id.hyphenated())
     .fetch_all(connection)
     .await?;
     Ok(rows.into_iter().map(Comment::from).collect())
 }
 
-pub async fn list_of_user_deleted_at(
+pub async fn list_of_membership_deleted_at(
     connection: &mut SqliteConnection,
-    user_id: Uuid,
+    membership_id: Uuid,
     at: DateTime<Utc>,
 ) -> Result<Vec<Comment>, sqlx::Error> {
     let rows: Vec<CommentRow> = sqlx::query_as(select!(
-        "WHERE user_id = $1 AND deleted_at = $2 ORDER BY inserted_at, id"
+        "WHERE users_communities_id = $1 AND deleted_at = $2 ORDER BY inserted_at, id"
     ))
-    .bind(user_id.hyphenated())
+    .bind(membership_id.hyphenated())
     .bind(at)
     .fetch_all(connection)
     .await?;
@@ -113,12 +153,14 @@ pub async fn insert(
     comment: &Comment,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO app_comments (id, post_id, user_id, body, inserted_at, updated_at, version)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+        "INSERT INTO app_comments (id, post_id, community_id, user_id, users_communities_id, body, inserted_at, updated_at, version)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
     )
     .bind(comment.id.hyphenated())
     .bind(comment.post_id.hyphenated())
+    .bind(comment.community_id.hyphenated())
     .bind(comment.user_id.hyphenated())
+    .bind(comment.users_communities_id.hyphenated())
     .bind(&comment.body)
     .bind(comment.inserted_at)
     .bind(comment.updated_at)

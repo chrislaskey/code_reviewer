@@ -22,3 +22,15 @@ export async function currentCommunityLoad() {
   if (currentCommunity.value?.id !== before) currentFeatureFlagsReload();
   return currentCommunity.value;
 }
+
+/**
+ * The community a person writes in about a resource that is in several,
+ * a reaction or a comment on a post: the current one when the resource
+ * is in it, else its first; none for one in none.
+ * @template {{id: string}} Community
+ * @param {Community[]} communities the resource's
+ * @returns {Community | undefined}
+ */
+export function currentCommunityOrFirst(communities) {
+  return communities.find((community) => community.id === currentCommunity.value?.id) ?? communities[0];
+}

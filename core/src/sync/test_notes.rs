@@ -565,6 +565,53 @@ impl EventTable for Synced {
         }
         Ok(())
     }
+
+    /// The owner's notes in the community go with their membership, at
+    /// its moment.
+    async fn delete_with_membership(
+        &self,
+        tx: &mut Transaction,
+        role: Role,
+        membership: &Membership,
+    ) -> Result<(), TableError> {
+        let notes = query!(
+            tx,
+            list_live_of_user_in_community(membership.user_id, membership.community_id)
+        )?;
+        for note in notes {
+            write_copied(
+                tx,
+                role,
+                note,
+                membership.deleted_at,
+                membership.deleted_by_id,
+            )
+            .await?;
+        }
+        Ok(())
+    }
+
+    /// The notes that went with the membership at `left_at` come back.
+    async fn revive_with_membership(
+        &self,
+        tx: &mut Transaction,
+        role: Role,
+        membership: &Membership,
+        left_at: DateTime<Utc>,
+    ) -> Result<(), TableError> {
+        let notes = query!(
+            tx,
+            list_of_user_in_community_deleted_at(
+                membership.user_id,
+                membership.community_id,
+                left_at
+            )
+        )?;
+        for note in notes {
+            write_copied(tx, role, note, None, None).await?;
+        }
+        Ok(())
+    }
 }
 
 #[async_trait]
@@ -653,53 +700,6 @@ impl SyncedTable for Synced {
             tx,
             update_community_of_all(from_community_id, to.community_id)
         )?)
-    }
-
-    /// The owner's notes in the community go with their membership, at
-    /// its moment.
-    async fn delete_with_membership(
-        &self,
-        tx: &mut Transaction,
-        role: Role,
-        membership: &Membership,
-    ) -> Result<(), TableError> {
-        let notes = query!(
-            tx,
-            list_live_of_user_in_community(membership.user_id, membership.community_id)
-        )?;
-        for note in notes {
-            write_copied(
-                tx,
-                role,
-                note,
-                membership.deleted_at,
-                membership.deleted_by_id,
-            )
-            .await?;
-        }
-        Ok(())
-    }
-
-    /// The notes that went with the membership at `left_at` come back.
-    async fn revive_with_membership(
-        &self,
-        tx: &mut Transaction,
-        role: Role,
-        membership: &Membership,
-        left_at: DateTime<Utc>,
-    ) -> Result<(), TableError> {
-        let notes = query!(
-            tx,
-            list_of_user_in_community_deleted_at(
-                membership.user_id,
-                membership.community_id,
-                left_at
-            )
-        )?;
-        for note in notes {
-            write_copied(tx, role, note, None, None).await?;
-        }
-        Ok(())
     }
 
     /// A note in a community goes with it, at its moment.

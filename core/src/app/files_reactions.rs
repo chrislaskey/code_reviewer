@@ -654,6 +654,27 @@ impl EventTable for Synced {
     ) -> Result<Answer, TableError> {
         Ok(apply_in(tx, role, user, event).await?.answer)
     }
+
+    /// A reaction is given under its person's membership, so it leaves
+    /// with it.
+    async fn delete_with_membership(
+        &self,
+        tx: &mut Transaction,
+        role: Role,
+        membership: &Membership,
+    ) -> Result<(), TableError> {
+        Ok(delete_with_membership(tx, role, membership).await?)
+    }
+
+    async fn revive_with_membership(
+        &self,
+        tx: &mut Transaction,
+        role: Role,
+        membership: &Membership,
+        left_at: DateTime<Utc>,
+    ) -> Result<(), TableError> {
+        Ok(revive_with_membership(tx, role, membership, left_at).await?)
+    }
 }
 
 #[async_trait]
@@ -709,27 +730,6 @@ impl SyncedTable for Synced {
                 })),
             })
             .collect())
-    }
-
-    /// A reaction is given under its person's membership, so it leaves
-    /// with it.
-    async fn delete_with_membership(
-        &self,
-        tx: &mut Transaction,
-        role: Role,
-        membership: &Membership,
-    ) -> Result<(), TableError> {
-        Ok(delete_with_membership(tx, role, membership).await?)
-    }
-
-    async fn revive_with_membership(
-        &self,
-        tx: &mut Transaction,
-        role: Role,
-        membership: &Membership,
-        left_at: DateTime<Utc>,
-    ) -> Result<(), TableError> {
-        Ok(revive_with_membership(tx, role, membership, left_at).await?)
     }
 
     async fn move_rows_to_community(

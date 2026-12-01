@@ -31,7 +31,8 @@
   import { Button, ErrorMessage, Heading, Link, Page, Text } from "../lib/components/index.js";
   import FilesReactionsSwitches from "./components/FilesReactionsSwitches.svelte";
   import ReactionsButton from "../lib/reactions/ReactionsButton.svelte";
-  import { reactionsCommunity, reactionsGiven } from "../lib/reactions/reactions.js";
+  import { reactionsGiven } from "../lib/reactions/reactions.js";
+  import { currentCommunityOrFirst } from "../lib/current_community.svelte.js";
   import { filesAsReactionsOffered, filesAsReactionsShown } from "./files_as_reactions.js";
 
   const id = pathParams().id;
@@ -131,7 +132,7 @@
       <Text tone="muted">{t`This kind of file is not shown here.`}</Text>
     {/if}
 
-    {@const reactedIn = reactionsCommunity(shown.communities)}
+    {@const reactedIn = currentCommunityOrFirst(shown.communities)}
     <div class="flex flex-wrap items-center gap-2">
       <ReactionsButton
         counts={reactions.value?.counts}

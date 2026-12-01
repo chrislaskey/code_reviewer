@@ -1,5 +1,8 @@
-//! Comments: some text on a post, by its user, seen by whoever sees the
-//! post. An online table, see `docs/design/sync-modes.md`: no device
+//! Comments: some text on a post, by its user, written in a community
+//! the post is in, under their membership there, and seen by that
+//! community's live members while the post is in it. A comment goes with
+//! its writer's membership, and a rejoin brings back exactly those, as a
+//! reaction does, see `docs/design/reactions.md`. An online table, see `docs/design/sync-modes.md`: no device
 //! holds it, so a device reads comments from the server and sends each
 //! write to it at once, `sync::online_reads` and `sync::online_writes`.
 //! A local user has no server, so has no comments.
@@ -16,12 +19,13 @@ use serde_json::{Value, json};
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::app::posts::PostWithOwnerAndCommunities;
+use crate::app::memberships;
 use crate::app::users::{self, UserError};
 use crate::data::app_comments::{self, AcceptedComment, Comment, CommentInvalid, TABLE};
-use crate::data::app_events::{self, Conflicts, Event, EventKind, EventSource, Fields};
+use crate::data::app_events::{self, Conflicts, Event, EventKind, Fields};
 use crate::data::app_posts;
 use crate::data::app_users::User;
+use crate::data::app_users_communities::Membership;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
@@ -34,7 +38,7 @@ use crate::sync::synced_table::TableError;
 use crate::sync::{self, TableRow};
 
 /// The fields an event may set when it creates a comment.
-const CREATE_FIELDS: &[&str] = &["post_id", "body"];
+const CREATE_FIELDS: &[&str] = &["post_id", "community_id", "body"];
 /// The fields an event may change on a comment. Setting `deleted_at`
 /// deletes it.
 const UPDATE_FIELDS: &[&str] = &["body", "deleted_at"];
@@ -117,7 +121,7 @@ pub async fn list(
     if app_posts::get(&mut tx, user.id, post_id).await?.is_none() {
         return Err(CommentError::PostNotFound { id: post_id });
     }
-    let comments = app_comments::list_of_post(&mut tx, post_id).await?;
+    let comments = app_comments::list_of_post_visible_to(&mut tx, user.id, post_id).await?;
     let listed = with_owners(&mut tx, comments).await?;
     tx.commit().await?;
     Ok(listed)
@@ -141,18 +145,24 @@ pub async fn get(
     listed.pop().ok_or(CommentError::NotFound { id })
 }
 
-/// Writes a new comment of the user's on a post they see.
+/// Writes a new comment of the user's on a post, in a community of the
+/// post's they are a live member of.
 pub async fn create(
     deployment: &Deployment,
     user: &User,
     post_id: Uuid,
+    community_id: Uuid,
     body: &str,
 ) -> Result<Comment, CommentError> {
     let body = app_comments::checked_body(body)?;
     let event = Event::create(
         TABLE,
         Uuid::now_v7(),
-        json::object_fields(json!({ "post_id": post_id, "body": body })),
+        json::object_fields(json!({
+            "post_id": post_id,
+            "community_id": community_id,
+            "body": body,
+        })),
         now(),
     );
     written(deployment, user, event).await?.comment()
@@ -279,55 +289,27 @@ impl Written {
 }
 
 /// The comments the user may act on: `update` and `delete` of their own,
-/// and `delete` of another's, each as their roles in the post's
-/// communities allow.
-pub fn permitted_ids(
-    access: &Access,
-    user: &User,
-    post: &PostWithOwnerAndCommunities,
-    rows: &[CommentWithOwner],
-) -> PermittedIds {
-    let community_ids: Vec<Uuid> = post
-        .communities
-        .iter()
-        .map(|community| community.id)
-        .collect();
+/// and `delete` of another's, each as their role in the comment's
+/// community allows.
+pub fn permitted_ids(access: &Access, user: &User, rows: &[CommentWithOwner]) -> PermittedIds {
     let mut permitted = PermittedIds::default();
     for row in rows {
         let id = row.comment.id;
+        let community_id = row.comment.community_id;
         if row.comment.user_id == user.id {
             for (action, permission) in [
                 ("update", "app:comments:update"),
                 ("delete", "app:comments:delete"),
             ] {
-                if permissions::enabled_on_own_row(access, &community_ids, permission) {
+                if permissions::enabled(access, community_id, permission) {
                     permitted.insert(action, id);
                 }
             }
-        } else if permissions::enabled_in_any(
-            access,
-            &community_ids,
-            "app:comments:delete:community",
-        ) {
+        } else if permissions::enabled(access, community_id, "app:comments:delete:community") {
             permitted.insert("delete", id);
         }
     }
     permitted
-}
-
-/// The live communities of the post.
-async fn post_community_ids(
-    tx: &mut Transaction,
-    post_id: Uuid,
-) -> Result<Vec<Uuid>, CommentError> {
-    Ok(
-        crate::app::posts_communities::list_live_of_posts(tx, &[post_id])
-            .await
-            .map_err(|error| CommentError::Invalid(error.to_string()))?
-            .into_iter()
-            .map(|row| row.community_id)
-            .collect(),
-    )
 }
 
 /// The comment, if the user owns it.
@@ -339,15 +321,12 @@ async fn get_own(deployment: &Deployment, user: &User, id: Uuid) -> Result<Comme
     Ok(shown.comment)
 }
 
-/// The comment, if the user sees its post.
+/// The comment, if the user sees it.
 async fn get_visible(tx: &mut Transaction, user: &User, id: Uuid) -> Result<Comment, CommentError> {
     let Some(comment) = app_comments::get(tx, id).await? else {
         return Err(CommentError::NotFound { id });
     };
-    if app_posts::get(tx, user.id, comment.post_id)
-        .await?
-        .is_none()
-    {
+    if !app_comments::is_visible_to(tx, user.id, &comment).await? {
         return Err(CommentError::NotFound { id });
     }
     Ok(comment)
@@ -438,7 +417,9 @@ async fn apply_in(
             let blank = Comment {
                 id: event.row_id,
                 post_id: Uuid::nil(),
+                community_id: Uuid::nil(),
                 user_id: user.id,
+                users_communities_id: Uuid::nil(),
                 body: String::new(),
                 inserted_at: event.row_inserted_at(now),
                 updated_at: now,
@@ -448,15 +429,21 @@ async fn apply_in(
             let accepted = blank
                 .with_fields(&event.changes)
                 .and_then(|comment| Ok(AcceptedComment::new(comment)?));
-            let comment = match accepted {
-                Ok(comment) => comment,
+            let mut comment = match accepted {
+                Ok(comment) => comment.into_row(),
                 Err(error) => return rejected(event, format!("invalid: {error}"), None),
             };
-            let post_id = comment.row().post_id;
-            if app_posts::get(tx, user.id, post_id).await?.is_none() {
+            let Some(membership) = memberships::get_live_in(tx, user.id, comment.community_id)
+                .await
+                .map_err(|error| CommentError::Invalid(error.to_string()))?
+            else {
+                return rejected(event, "not_a_member", None);
+            };
+            if !post_is_in_community(tx, comment.post_id, comment.community_id).await? {
                 return rejected(event, "unknown_post", None);
             }
-            let comment = app_comments::create(tx, comment).await?;
+            comment.users_communities_id = membership.id;
+            let comment = app_comments::create(tx, AcceptedComment::new(comment)?).await?;
             finish(tx, user, event, Conflicts::new(), Some(comment)).await
         }
         EventKind::Update => {
@@ -507,19 +494,16 @@ async fn apply_in(
     }
 }
 
-/// Why the user may not make the update, if they may not: the post must
-/// be one they see, and the comment their own, as their roles allow, or
-/// anyone's delete with `app:comments:delete:community`.
+/// Why the user may not make the update, if they may not: the comment
+/// must be one they see, and their own, as their role in its community
+/// allows, or anyone's delete with `app:comments:delete:community`.
 async fn update_refusal(
     tx: &mut Transaction,
     user: &User,
     comment: &Comment,
     event: &Event,
 ) -> Result<Option<&'static str>, CommentError> {
-    if app_posts::get(tx, user.id, comment.post_id)
-        .await?
-        .is_none()
-    {
+    if !app_comments::is_visible_to(tx, user.id, comment).await? {
         return Ok(Some("unknown_comment"));
     }
     let deleting = event
@@ -527,12 +511,11 @@ async fn update_refusal(
         .get("deleted_at")
         .is_some_and(|value| !value.is_null());
     let access = permissions::of_user_in(tx, user).await?;
-    let community_ids = post_community_ids(tx, comment.post_id).await?;
     if comment.user_id != user.id {
         let permitted = deleting
-            && permissions::enabled_in_any(
+            && permissions::enabled(
                 &access,
-                &community_ids,
+                comment.community_id,
                 "app:comments:delete:community",
             );
         if !permitted {
@@ -545,10 +528,39 @@ async fn update_refusal(
     } else {
         "app:comments:update"
     };
-    if !permissions::enabled_on_own_row(&access, &community_ids, permission) {
+    if !permissions::enabled(&access, comment.community_id, permission) {
         return Ok(Some("permission_missing"));
     }
     Ok(None)
+}
+
+/// Whether the post is live in the community.
+async fn post_is_in_community(
+    tx: &mut Transaction,
+    post_id: Uuid,
+    community_id: Uuid,
+) -> Result<bool, CommentError> {
+    let row = crate::data::app_posts_communities::replication::get_by_post_and_community(
+        tx,
+        post_id,
+        community_id,
+    )
+    .await?;
+    Ok(row.is_some_and(|row| row.deleted_at.is_none()))
+}
+
+/// Writes the comment's delete, or its revive, over its row: copied down
+/// from its membership, so recorded by no event of its own.
+async fn write_deleted_at(
+    tx: &mut Transaction,
+    mut comment: Comment,
+    deleted_at: Option<DateTime<Utc>>,
+) -> Result<(), CommentError> {
+    comment.deleted_at = deleted_at;
+    comment.updated_at = now();
+    comment.version += 1;
+    app_comments::update(tx, AcceptedComment::new(comment)?).await?;
+    Ok(())
 }
 
 /// Answers an applied event and records it.
@@ -631,51 +643,31 @@ impl EventTable for Online {
         Ok(apply_in(tx, role, user, event).await?.answer)
     }
 
-    /// A comment is its writer's, so it goes with their account.
-    async fn delete_of_user(
+    /// A comment is written under its writer's membership, so it leaves
+    /// with it, a leave, a community's delete and the shared delete alike.
+    async fn delete_with_membership(
         &self,
         tx: &mut Transaction,
-        role: Role,
-        user: &User,
-        at: DateTime<Utc>,
-        source: &EventSource,
+        _role: Role,
+        membership: &Membership,
     ) -> Result<(), TableError> {
-        for comment in app_comments::list_of_user(tx, user.id).await? {
-            let event = changed_event(
-                &comment,
-                json!({ "deleted_at": null }),
-                json!({ "deleted_at": at }),
-                at,
-            )
-            .with_source(source);
-            apply_in(tx, role, user, &event)
-                .await?
-                .written()
-                .checked()?;
+        for comment in app_comments::list_live_of_membership(tx, membership.id).await? {
+            write_deleted_at(tx, comment, membership.deleted_at).await?;
         }
         Ok(())
     }
 
-    async fn revive_of_user(
+    async fn revive_with_membership(
         &self,
         tx: &mut Transaction,
-        role: Role,
-        user: &User,
-        at: DateTime<Utc>,
-        source: &EventSource,
+        _role: Role,
+        membership: &Membership,
+        left_at: DateTime<Utc>,
     ) -> Result<(), TableError> {
-        for comment in app_comments::list_of_user_deleted_at(tx, user.id, at).await? {
-            let event = changed_event(
-                &comment,
-                json!({ "deleted_at": at }),
-                json!({ "deleted_at": null }),
-                now(),
-            )
-            .with_source(source);
-            apply_in(tx, role, user, &event)
-                .await?
-                .written()
-                .checked()?;
+        for comment in
+            app_comments::list_of_membership_deleted_at(tx, membership.id, left_at).await?
+        {
+            write_deleted_at(tx, comment, None).await?;
         }
         Ok(())
     }
@@ -742,7 +734,7 @@ mod tests {
     }
 
     /// A community with alice and bob in it, and a post of alice's in it.
-    async fn post_in_a_community(server: &Deployment, alice: &User, bob: &User) -> Post {
+    async fn post_in_a_community(server: &Deployment, alice: &User, bob: &User) -> (Post, Uuid) {
         let community: Community = communities::create(
             server,
             alice,
@@ -753,9 +745,10 @@ mod tests {
         memberships::create(server, bob, community.id)
             .await
             .expect("joined");
-        posts::create(server, alice, "Roses", &[community.id])
+        let post = posts::create(server, alice, "Roses", &[community.id])
             .await
-            .expect("a post")
+            .expect("a post");
+        (post, community.id)
     }
 
     async fn events_recorded(server: &Deployment) -> i64 {
@@ -774,10 +767,10 @@ mod tests {
             let (alice, _) = user_with_token(&server, "alice@example.com").await;
             let (bob, _) = user_with_token(&server, "bob@example.com").await;
             let (carol, _) = user_with_token(&server, "carol@example.com").await;
-            let post = post_in_a_community(&server, &alice, &bob).await;
+            let (post, community_id) = post_in_a_community(&server, &alice, &bob).await;
             let recorded = events_recorded(&server).await;
 
-            let comment = create(&server, &bob, post.id, "  Lovely  ")
+            let comment = create(&server, &bob, post.id, community_id, "  Lovely  ")
                 .await
                 .expect("a comment");
             assert_eq!(comment.body, "Lovely");
@@ -793,15 +786,15 @@ mod tests {
                 .await
                 .expect_err("carol doesn't see the post");
             assert!(matches!(error, CommentError::PostNotFound { .. }));
-            let error = create(&server, &carol, post.id, "Hi")
+            let error = create(&server, &carol, post.id, community_id, "Hi")
                 .await
-                .expect_err("carol doesn't see the post");
-            assert!(matches!(error, CommentError::Rejected(reason) if reason == "unknown_post"));
+                .expect_err("carol is not a member");
+            assert!(matches!(error, CommentError::Rejected(reason) if reason == "not_a_member"));
             let error = update(&server, &alice, comment.id, "Mine now")
                 .await
                 .expect_err("bob's comment");
             assert!(matches!(error, CommentError::NotOwner));
-            let error = create(&server, &bob, post.id, "   ")
+            let error = create(&server, &bob, post.id, community_id, "   ")
                 .await
                 .expect_err("blank");
             assert!(matches!(error, CommentError::Validation(_)));
@@ -838,20 +831,17 @@ mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, _) = user_with_token(&server, "alice@example.com").await;
             let (bob, _) = user_with_token(&server, "bob@example.com").await;
-            let post = post_in_a_community(&server, &alice, &bob).await;
-            let alices = create(&server, &alice, post.id, "Thanks")
+            let (post, community_id) = post_in_a_community(&server, &alice, &bob).await;
+            let alices = create(&server, &alice, post.id, community_id, "Thanks")
                 .await
                 .expect("a comment");
-            let bobs = create(&server, &bob, post.id, "Lovely")
+            let bobs = create(&server, &bob, post.id, community_id, "Lovely")
                 .await
                 .expect("a comment");
-            let shown = posts::get(&server, &alice, post.id)
-                .await
-                .expect("the post");
             let rows = list(&server, &alice, post.id).await.expect("listed");
 
             let access = permissions::of_user(&server, &bob).await.expect("access");
-            let permitted = permitted_ids(&access, &bob, &shown, &rows);
+            let permitted = permitted_ids(&access, &bob, &rows);
             assert!(permitted.contains("delete", bobs.id));
             assert!(permitted.contains("update", bobs.id));
             assert!(!permitted.contains("delete", alices.id), "bob is a member");
@@ -861,7 +851,7 @@ mod tests {
             assert!(matches!(error, CommentError::NotOwner));
 
             let access = permissions::of_user(&server, &alice).await.expect("access");
-            let permitted = permitted_ids(&access, &alice, &shown, &rows);
+            let permitted = permitted_ids(&access, &alice, &rows);
             assert!(permitted.contains("delete", bobs.id), "alice is the admin");
             assert!(
                 !permitted.contains("update", bobs.id),
@@ -879,13 +869,54 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn comments_go_with_their_writers_membership_and_come_back_with_it() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, _) = user_with_token(&server, "bob@example.com").await;
+            let (post, community_id) = post_in_a_community(&server, &alice, &bob).await;
+            create(&server, &bob, post.id, community_id, "Lovely")
+                .await
+                .expect("a comment");
+            let deleted = create(&server, &bob, post.id, community_id, "Oops")
+                .await
+                .expect("a comment");
+            delete(&server, &bob, deleted.id)
+                .await
+                .expect("deleted before leaving");
+
+            memberships::delete(&server, &bob, community_id)
+                .await
+                .expect("left");
+            assert!(
+                list(&server, &alice, post.id)
+                    .await
+                    .expect("listed")
+                    .is_empty()
+            );
+
+            memberships::create(&server, &bob, community_id)
+                .await
+                .expect("rejoined");
+            let bodies: Vec<String> = list(&server, &alice, post.id)
+                .await
+                .expect("listed")
+                .into_iter()
+                .map(|shown| shown.comment.body)
+                .collect();
+            assert_eq!(bodies, ["Lovely"], "only what left with him");
+        })
+        .await;
+    }
+
+    #[tokio::test]
     async fn comments_keep_the_first_of_two_changes_from_one_version() {
         with_each_database(|database| async move {
             let server = Deployment::new(database, Role::Server);
             let (alice, _) = user_with_token(&server, "alice@example.com").await;
             let (bob, _) = user_with_token(&server, "bob@example.com").await;
-            let post = post_in_a_community(&server, &alice, &bob).await;
-            let comment = create(&server, &bob, post.id, "Lovely")
+            let (post, community_id) = post_in_a_community(&server, &alice, &bob).await;
+            let comment = create(&server, &bob, post.id, community_id, "Lovely")
                 .await
                 .expect("a comment");
             update(&server, &bob, comment.id, "Very lovely")
@@ -917,7 +948,7 @@ mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, _) = user_with_token(&server, "alice@example.com").await;
             let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
-            let post = post_in_a_community(&server, &alice, &bob).await;
+            let (post, community_id) = post_in_a_community(&server, &alice, &bob).await;
             let b = device_of(&bob, &bob_token)
                 .await
                 .with_web_server(WebServer::new(ServerWithCommentRoutes(server.clone())));
@@ -925,7 +956,7 @@ mod tests {
                 .await
                 .expect("a sync");
 
-            let comment = create(&b, &bob, post.id, "Lovely")
+            let comment = create(&b, &bob, post.id, community_id, "Lovely")
                 .await
                 .expect("sent to the server");
             let on_server = list(&server, &alice, post.id).await.expect("listed");
@@ -956,7 +987,9 @@ mod tests {
                 error,
                 CommentError::OnlineRead(OnlineReadError::NotConnected)
             ));
-            let error = create(&b, &bob, post.id, "Hi").await.expect_err("offline");
+            let error = create(&b, &bob, post.id, community_id, "Hi")
+                .await
+                .expect_err("offline");
             assert!(matches!(
                 error,
                 CommentError::OnlineWrite(OnlineWriteError::NotConnected)
@@ -982,7 +1015,7 @@ mod tests {
 
         let error = list(&device, &local, post.id).await.expect_err("no server");
         assert!(matches!(error, CommentError::User(UserError::LocalUser)));
-        let error = create(&device, &local, post.id, "Hi")
+        let error = create(&device, &local, post.id, Uuid::now_v7(), "Hi")
             .await
             .expect_err("no server");
         assert!(matches!(error, CommentError::User(UserError::LocalUser)));
@@ -1068,7 +1101,7 @@ mod user_content_tests {
             let bobs = posts::create(&server, &bob, "bob's", &[shared.id])
                 .await
                 .expect("a post");
-            comments::create(&server, &alice, bobs.id, "hello")
+            comments::create(&server, &alice, bobs.id, shared.id, "hello")
                 .await
                 .expect("a comment");
 
@@ -1105,11 +1138,10 @@ mod user_content_tests {
                 .find(|membership| membership.community_id == shared.id)
                 .expect("back in shared");
             assert_eq!(in_shared.role, "admin", "with the role she had");
+            // A comment goes and comes back with her membership, recorded by
+            // the membership's events, not its own
             let mut tx = server.begin().await.expect("begin");
-            for table in [
-                crate::data::app_posts::TABLE,
-                crate::data::app_comments::TABLE,
-            ] {
+            for table in [crate::data::app_posts::TABLE] {
                 let reasons: Vec<_> = app_events::list_of_table(&mut tx, table)
                     .await
                     .expect("listed")

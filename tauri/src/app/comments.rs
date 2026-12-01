@@ -3,13 +3,12 @@
 //! online: each command asks the server at once, and nothing is queued,
 //! see `docs/design/sync-modes.md`. A list answers which comments the
 //! user may act on beside them, worked out here from the device's own
-//! memberships and the post, see `app_core::permissions`.
+//! memberships, see `app_core::permissions`.
 
 use tauri::{AppHandle, State};
 use uuid::Uuid;
 
 use app_core::app::comments::{self, CommentError, CommentWithOwner};
-use app_core::app::posts;
 use app_core::data::app_comments::Comment;
 use app_core::permissions::{self, Listed};
 
@@ -28,8 +27,7 @@ pub async fn comments_list(
     let access = permissions::of_user(&deployment, &user)
         .await
         .map_err(CommentError::from)?;
-    let post = posts::get(&deployment, &user, post_id).await?;
-    let permitted_ids = comments::permitted_ids(&access, &user, &post, &rows);
+    let permitted_ids = comments::permitted_ids(&access, &user, &rows);
     Ok(Listed {
         rows,
         permitted_ids,
@@ -43,11 +41,12 @@ pub async fn comments_create(
     app: AppHandle,
     device: State<'_, DeviceAccounts>,
     post_id: Uuid,
+    community_id: Uuid,
     body: String,
 ) -> Result<Comment, CommandError> {
     let (deployment, user) = signed_in(&device).await?;
     sync::run_when_pending(&app, &deployment).await;
-    Ok(comments::create(&deployment, &user, post_id, &body).await?)
+    Ok(comments::create(&deployment, &user, post_id, community_id, &body).await?)
 }
 
 #[tauri::command]

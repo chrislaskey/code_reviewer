@@ -23,7 +23,8 @@
   import { Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
   import AccountsNeeded from "../lib/AccountsNeeded.svelte";
   import ReactionsButton from "../lib/reactions/ReactionsButton.svelte";
-  import { reactionsCommunity, reactionsGiven } from "../lib/reactions/reactions.js";
+  import { reactionsGiven } from "../lib/reactions/reactions.js";
+  import { currentCommunityOrFirst } from "../lib/current_community.svelte.js";
   import { filesAsReactionsOffered, filesAsReactionsShown } from "../files/files_as_reactions.js";
   import PostsComments from "./components/PostsComments.svelte";
 
@@ -74,7 +75,7 @@
   {#if shown.value}
     {@const { post, owner, communities } = shown.value.row}
     {@const permittedIds = shown.value.permitted_ids}
-    {@const reactedIn = reactionsCommunity(communities)}
+    {@const writtenIn = currentCommunityOrFirst(communities)}
     <Panel as="article">
       <Text tone="muted">
         {owner.name} · {dateTimeFormat(post.inserted_at)}
@@ -89,9 +90,9 @@
       <ReactionsButton
         counts={reactions.value?.counts}
         rows={reactions.value?.rows}
-        {...filesAsReactionsOffered(reactedIn)}
-        disabled={!reactedIn}
-        onpick={(visual) => reactedIn && changeReactions(() => postsReactionsCreate(post.id, reactedIn.id, reactionsGiven(visual)))}
+        {...filesAsReactionsOffered(writtenIn)}
+        disabled={!writtenIn}
+        onpick={(visual) => writtenIn && changeReactions(() => postsReactionsCreate(post.id, writtenIn.id, reactionsGiven(visual)))}
         ontakeback={(reactionId) => changeReactions(() => postsReactionsDelete(post.id, reactionId))}
       />
       {#if permits(permittedIds, "update", post.id)}
@@ -109,7 +110,7 @@
       <Heading>{t`Comments`}</Heading>
       <AccountsNeeded kind="local" />
     {:else}
-      <PostsComments postId={post.id} />
+      <PostsComments postId={post.id} communityId={writtenIn?.id} />
     {/if}
   {/if}
 

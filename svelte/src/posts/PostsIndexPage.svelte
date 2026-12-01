@@ -10,7 +10,8 @@
   import { postsNewUrl, postsShowUrl } from "../lib/routes.js";
   import { Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
   import ReactionsButton from "../lib/reactions/ReactionsButton.svelte";
-  import { reactionsCommunity, reactionsGiven } from "../lib/reactions/reactions.js";
+  import { reactionsGiven } from "../lib/reactions/reactions.js";
+  import { currentCommunityOrFirst } from "../lib/current_community.svelte.js";
   import { filesAsReactionsCountedOf, filesAsReactionsOffered } from "../files/files_as_reactions.js";
 
   const posts = loaded(async () => {
@@ -48,7 +49,7 @@
 
   <ul class="flex flex-col gap-3">
     {#each posts.value?.rows ?? [] as { post, owner, communities }, index (post.id)}
-      {@const reactedIn = reactionsCommunity(communities)}
+      {@const reactedIn = currentCommunityOrFirst(communities)}
       <Panel as="li">
         <Text tone="muted">
           {owner.name} · {dateTimeFormat(post.inserted_at)}

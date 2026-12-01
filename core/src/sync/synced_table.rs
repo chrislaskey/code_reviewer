@@ -112,30 +112,6 @@ pub trait SyncedTable: EventTable {
         Ok(())
     }
 
-    /// Deletes the live rows under the membership at its moment, when it
-    /// is left or its community deleted; nothing for a table whose rows
-    /// are not a member's.
-    async fn delete_with_membership(
-        &self,
-        _tx: &mut Transaction,
-        _role: Role,
-        _membership: &Membership,
-    ) -> Result<(), TableError> {
-        Ok(())
-    }
-
-    /// Revives the rows that left with the membership at `left_at`, when
-    /// it is joined again.
-    async fn revive_with_membership(
-        &self,
-        _tx: &mut Transaction,
-        _role: Role,
-        _membership: &Membership,
-        _left_at: DateTime<Utc>,
-    ) -> Result<(), TableError> {
-        Ok(())
-    }
-
     /// Deletes the live rows in the community at its moment, when it is
     /// deleted; nothing for a table not in communities.
     async fn delete_with_community(

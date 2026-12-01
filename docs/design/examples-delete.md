@@ -49,8 +49,10 @@ Tests: about 250 references in 14 framework files, 117 of them in
 The three calls are rules that differ by table. A post is its writer's:
 it leaves with their membership and goes with their account. A file is
 its communities': it stays when its creator leaves, and goes when its
-last community is deleted. So each is a `SyncedTable` method with a
-default that does nothing, as `move_rows_to_community` and `prune` are:
+last community is deleted. So each is a method of the table with a
+default that does nothing, as `move_rows_to_community` and `prune` are.
+The two of a membership are `EventTable`'s, so an online table such as
+comments takes part; the one of a community is `SyncedTable`'s:
 
 ```rust
 /// The rows under a membership deleted with it, at its moment.
@@ -71,8 +73,10 @@ async fn delete_with_community(&self, tx: &mut Transaction, role: Role, communit
   `revive_with_community`.
 - What goes with a user, `delete_of_user` and `revive_of_user`, are
   hooks of `EventTable`, at one moment, each row an event with the
-  given source, see `suspensions.md`. Posts and comments implement
-  them.
+  given source, see `suspensions.md`. Posts implement them. Comments
+  and reactions go with a membership instead, through
+  `delete_with_membership` and `revive_with_membership`, which are
+  `EventTable` hooks too.
 - A table's error reaches its caller as a `Table` variant, a boxed
   source, as in `SyncError`.
 - A trial user's delete needs no hook. It deletes their `app_users` and

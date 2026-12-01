@@ -761,11 +761,13 @@ export function commentsList(postId) {
 }
 
 /**
+ * Writes a comment on the post, in one of its communities.
  * @param {string} postId
+ * @param {string} communityId
  * @param {string} body
  */
-export function commentsCreate(postId, body) {
-  return invoke("comments_create", { postId, body });
+export function commentsCreate(postId, communityId, body) {
+  return invoke("comments_create", { postId, communityId, body });
 }
 
 /**

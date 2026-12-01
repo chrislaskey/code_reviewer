@@ -549,14 +549,22 @@ async fn posts_delete() {
 
 #[tokio::test]
 async fn comments_create_list_update_and_delete() {
-    let (router, post) = test_router_with_a_post().await;
-    let post_id = post["post"]["id"].as_str().unwrap();
-    let comments_path = format!("/api/posts/{post_id}/comments");
+    let router = test_router().await;
+    let alice = app_core::app::users::get_by_token(&router.deployment, &router.token)
+        .await
+        .expect("alice");
+    let (_, communities) = get(&router, "/api/communities?limit=500").await;
+    let community_id = communities["rows"][0]["community"]["id"].clone();
+    let community = community_id.as_str().unwrap().parse().expect("an id");
+    let post = app_core::app::posts::create(&router.deployment, &alice, "roses", &[community])
+        .await
+        .expect("a post");
+    let comments_path = format!("/api/posts/{}/comments", post.id);
     let (status, created) = send(
         &router,
         Method::POST,
         &comments_path,
-        Some(json!({ "body": "a comment" })),
+        Some(json!({ "community_id": community_id, "body": "a comment" })),
     )
     .await;
     assert_eq!(status, StatusCode::CREATED);

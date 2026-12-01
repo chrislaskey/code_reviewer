@@ -1,8 +1,9 @@
 //! Comment records: the `Comment` schema, its baseline validation, and
 //! the reads and writes of `app_comments`. An online table: no device
 //! holds it. A delete sets `deleted_at`, every read skips the row, and
-//! the purge removes it after 90 days. Who sees a comment is who
-//! sees its post, which `app::comments` checks. Callers own and commit
+//! the purge removes it after 90 days. A comment is written in a
+//! community, under its writer's membership: its members see it while
+//! the post is in it. Callers own and commit
 //! the transaction. Writes are crate-private: each is an event applied
 //! by `app::comments`.
 
@@ -22,13 +23,16 @@ pub const MAX_BODY_LENGTH: usize = 2_000;
 pub struct Comment {
     pub id: Uuid,
     pub post_id: Uuid,
+    pub community_id: Uuid,
     pub user_id: Uuid,
+    /// The writer's membership it was written under, which it goes with.
+    pub users_communities_id: Uuid,
     pub body: String,
     pub inserted_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub version: i64,
     /// When it was deleted; every read but `get_including_deleted` and
-    /// `list_of_user_deleted_at` skips a deleted comment.
+    /// `list_of_membership_deleted_at` skips a deleted comment.
     pub deleted_at: Option<DateTime<Utc>>,
 }
 
@@ -88,12 +92,28 @@ macro_rules! query {
     };
 }
 
-/// The post's comments, oldest first, with an ID tie-breaker.
-pub async fn list_of_post(
+/// The post's comments the user sees, oldest first, with an ID
+/// tie-breaker: in a community they are a live member of, while the post
+/// is in it.
+pub async fn list_of_post_visible_to(
     tx: &mut Transaction,
+    user_id: Uuid,
     post_id: Uuid,
 ) -> Result<Vec<Comment>, sqlx::Error> {
-    query!(tx, list_of_post(post_id))
+    query!(tx, list_of_post_visible_to(user_id, post_id))
+}
+
+/// Whether the user sees the comment: a live member of its community,
+/// while its post is in it.
+pub async fn is_visible_to(
+    tx: &mut Transaction,
+    user_id: Uuid,
+    comment: &Comment,
+) -> Result<bool, sqlx::Error> {
+    query!(
+        tx,
+        is_visible_to(user_id, comment.post_id, comment.community_id)
+    )
 }
 
 /// The row by its id, whoever sees it.
@@ -109,21 +129,22 @@ pub async fn get_including_deleted(
     query!(tx, get_including_deleted(id))
 }
 
-/// The user's live comments, oldest first.
-pub async fn list_of_user(
+/// The live comments written under the membership, oldest first.
+pub async fn list_live_of_membership(
     tx: &mut Transaction,
-    user_id: Uuid,
+    membership_id: Uuid,
 ) -> Result<Vec<Comment>, sqlx::Error> {
-    query!(tx, list_of_user(user_id))
+    query!(tx, list_live_of_membership(membership_id))
 }
 
-/// The user's comments deleted at the time, oldest first.
-pub async fn list_of_user_deleted_at(
+/// The comments under the membership deleted at the moment it was: what
+/// left the community with the writer.
+pub async fn list_of_membership_deleted_at(
     tx: &mut Transaction,
-    user_id: Uuid,
+    membership_id: Uuid,
     at: DateTime<Utc>,
 ) -> Result<Vec<Comment>, sqlx::Error> {
-    query!(tx, list_of_user_deleted_at(user_id, at))
+    query!(tx, list_of_membership_deleted_at(membership_id, at))
 }
 
 /// Inserts a new row.

@@ -1,6 +1,7 @@
 <!-- A post's comments, on its page: each with who wrote it, Delete where
-     the person may, and a field to add one. Comments are online, so in
-     the app they need a connection, see docs/design/sync-modes.md. -->
+     the person may, and a field to write one in `communityId`, one of the
+     post's; none for a post in none. Comments are online, so in the app
+     they need a connection, see docs/design/sync-modes.md. -->
 <script>
   import { t } from "ttag";
   import { dateTimeFormat } from "../../lib/formats.js";
@@ -11,8 +12,8 @@
   import { writableNow } from "../../lib/sync_modes.svelte.js";
   import { Button, ErrorMessage, Heading, Panel, Text, Textarea } from "../../lib/components/index.js";
 
-  /** @type {{ postId: string }} */
-  let { postId } = $props();
+  /** @type {{ postId: string, communityId?: string }} */
+  let { postId, communityId } = $props();
 
   const shown = loaded(() => commentsList(postId), { table: "app_comments" });
   let text = $state("");
@@ -25,7 +26,8 @@
     event.preventDefault();
     busy = true;
     try {
-      await commentsCreate(postId, text);
+      if (!communityId) return;
+      await commentsCreate(postId, communityId, text);
       text = "";
       error = "";
       await shown.reload();
@@ -73,7 +75,7 @@
     <form onsubmit={create} class="flex flex-col gap-3">
       <Textarea bind:value={text} rows="2" aria-label={t`Add a comment`} placeholder={t`Add a comment`} maxlength="2000" />
       <div>
-        <Button variant="primary" type="submit" disabled={busy || !writable}>{t`Comment`}</Button>
+        <Button variant="primary" type="submit" disabled={busy || !writable || !communityId}>{t`Comment`}</Button>
       </div>
     </form>
   {/if}

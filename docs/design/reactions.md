@@ -253,4 +253,8 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
    reactions either. Rust sends an emoji as it is kept, so the backend
    checks only that it is one grapheme with an emoji in it.
 7. **Comments go when their person leaves**, as reactions do. History
-   that matters is kept later by quoting it.
+   that matters is kept later by quoting it. A comment is written in a
+   community, `community_id` and `users_communities_id`, seen by that
+   community's members while the post is in it.
+   `delete_with_membership` and `revive_with_membership` are hooks of
+   `EventTable`, so an online table such as comments takes part. Done.

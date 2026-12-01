@@ -18,6 +18,37 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-01: comments go with their writer's membership
+
+Commits: this one. See step 7 of the build order in
+`docs/design/reactions.md`.
+
+- **What changed**.
+  - `delete_with_membership` and `revive_with_membership` moved from
+    `SyncedTable` to `EventTable`, so an online table takes part.
+    Memberships call them on every table, synced and online.
+  - A comment is written in a community: `app_comments` has
+    `community_id` and `users_communities_id`. Its community's live
+    members see it while the post is in it, and it goes and comes back
+    with its writer's membership. The migration makes the table again,
+    so the template's comments are dropped.
+  - `comments::create` takes the community, as do the route's body
+    (`community_id`), the Tauri command and `commentsCreate` in
+    `svelte/src/lib/core/`. `comments::permitted_ids` no longer takes
+    the post: a comment's community decides. Comments no longer
+    implement `delete_of_user` and `revive_of_user`.
+  - `currentCommunityOrFirst` in
+    `svelte/src/lib/current_community.svelte.js` picks the community a
+    person writes in about a resource in several; `reactionsCommunity`
+    is gone.
+- **What an app does**.
+  - Required: move any `delete_with_membership` and
+    `revive_with_membership` of the app's own tables from their
+    `impl SyncedTable` block to their `impl EventTable` block.
+  - Required, for an app that keeps the posts example: pass the
+    community to `comments::create` and `commentsCreate`, as the
+    template's posts pages do.
+
 ## 2026-11-30: file reactions on the Elixir backend
 
 Commits: this one. See `files_reactions/*` in

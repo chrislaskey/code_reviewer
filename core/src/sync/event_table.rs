@@ -9,6 +9,7 @@ use serde::Serialize;
 
 use crate::data::app_events::{Event, EventSource};
 use crate::data::app_users::User;
+use crate::data::app_users_communities::Membership;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role};
 use crate::sync::events::Answer;
@@ -83,6 +84,30 @@ pub trait EventTable: Send + Sync {
         let answer = self.apply_in(&mut tx, deployment.role, user, event).await?;
         tx.commit().await?;
         Ok(answer)
+    }
+
+    /// Deletes the live rows under the membership at its moment, when it
+    /// is left or its community deleted; nothing for a table whose rows
+    /// are not a member's. A synced or an online table's alike.
+    async fn delete_with_membership(
+        &self,
+        _tx: &mut Transaction,
+        _role: Role,
+        _membership: &Membership,
+    ) -> Result<(), TableError> {
+        Ok(())
+    }
+
+    /// Revives the rows that left with the membership at `left_at`, when
+    /// it is joined again.
+    async fn revive_with_membership(
+        &self,
+        _tx: &mut Transaction,
+        _role: Role,
+        _membership: &Membership,
+        _left_at: DateTime<Utc>,
+    ) -> Result<(), TableError> {
+        Ok(())
     }
 
     /// Soft-deletes the user's live rows at `at`, when their content goes

@@ -74,13 +74,12 @@ is step 3 of `limits.md`.
 delete and by a suspension, in one transaction:
 
 1. Each table's `delete_of_user(tx, role, user, at, source)`, children
-   first: posts and comments, while the person's memberships still let
-   them write.
+   first: posts, while the person's memberships still let them write.
 2. Each community whose only live member is the user is deleted at
    `at`, which takes its memberships, posts' community rows, files'
    community rows and files with it, as a community delete does.
 3. Each other live membership is left at `at`, which takes their posts'
-   rows in it.
+   rows, comments and reactions in it.
 
 `user_content::revive_in(tx, user, at, source)` undoes it in reverse:
 each community deleted at `at` with the user's membership comes back,
@@ -88,9 +87,13 @@ with its memberships and files; then each membership left at `at`, with
 the role it had and the rows that left with it; then each table's
 `revive_of_user` revives the rows deleted at `at`.
 
-`delete_of_user` and `revive_of_user` are hooks of `EventTable`, so an
-online table such as comments takes part. An app's table of content
-owned by a person implements both.
+`delete_of_user` and `revive_of_user` are hooks of `EventTable`. An
+app's table of content owned by a person implements both. Content
+written in a community under a membership, as comments and reactions
+are, implements `delete_with_membership` and `revive_with_membership`
+instead, also hooks of `EventTable`, so an online table takes part: it
+goes and comes back with the membership, recorded by the membership's
+events.
 
 ## Every write is an event
 

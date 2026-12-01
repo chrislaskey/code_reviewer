@@ -10,7 +10,6 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use app_core::app::comments::{self, CommentError, CommentWithOwner};
-use app_core::app::posts::{self, PostWithOwnerAndCommunities};
 use app_core::data::app_comments::Comment;
 use app_core::data::app_users::User;
 use app_core::deployment::Deployment;
@@ -25,14 +24,22 @@ pub struct CommentFields {
     pub body: String,
 }
 
+/// What a new comment's request writes: its body, and the community of
+/// the post's it is written in.
+#[derive(Deserialize)]
+pub struct CommentNewFields {
+    pub community_id: Uuid,
+    pub body: String,
+}
+
 pub async fn list(
     State(deployment): State<Deployment>,
     CurrentUser(user): CurrentUser,
     Path(post_id): Path<Uuid>,
 ) -> Result<Json<Listed<CommentWithOwner>>, ApiError> {
     let rows = comments::list(&deployment, &user, post_id).await?;
-    let (access, post) = access_and_post(&deployment, &user, post_id).await?;
-    let permitted_ids = comments::permitted_ids(&access, &user, &post, &rows);
+    let access = access_of(&deployment, &user).await?;
+    let permitted_ids = comments::permitted_ids(&access, &user, &rows);
     Ok(Json(Listed {
         rows,
         permitted_ids,
@@ -45,32 +52,33 @@ pub async fn get(
     Path(id): Path<Uuid>,
 ) -> Result<Json<Shown<CommentWithOwner>>, ApiError> {
     let row = comments::get(&deployment, &user, id).await?;
-    let (access, post) = access_and_post(&deployment, &user, row.comment.post_id).await?;
-    let permitted_ids = comments::permitted_ids(&access, &user, &post, std::slice::from_ref(&row));
+    let access = access_of(&deployment, &user).await?;
+    let permitted_ids = comments::permitted_ids(&access, &user, std::slice::from_ref(&row));
     Ok(Json(Shown { row, permitted_ids }))
 }
 
-/// What `comments::permitted_ids` needs: the user's access, and the post
-/// whose communities decide.
-async fn access_and_post(
-    deployment: &Deployment,
-    user: &User,
-    post_id: Uuid,
-) -> Result<(Access, PostWithOwnerAndCommunities), ApiError> {
-    let access = permissions::of_user(deployment, user)
+/// What `comments::permitted_ids` needs: the user's access in each
+/// comment's community.
+async fn access_of(deployment: &Deployment, user: &User) -> Result<Access, ApiError> {
+    Ok(permissions::of_user(deployment, user)
         .await
-        .map_err(CommentError::from)?;
-    let post = posts::get(deployment, user, post_id).await?;
-    Ok((access, post))
+        .map_err(CommentError::from)?)
 }
 
 pub async fn create(
     State(deployment): State<Deployment>,
     CurrentUser(user): CurrentUser,
     Path(post_id): Path<Uuid>,
-    Json(fields): Json<CommentFields>,
+    Json(fields): Json<CommentNewFields>,
 ) -> Result<(StatusCode, Json<Comment>), ApiError> {
-    let comment = comments::create(&deployment, &user, post_id, &fields.body).await?;
+    let comment = comments::create(
+        &deployment,
+        &user,
+        post_id,
+        fields.community_id,
+        &fields.body,
+    )
+    .await?;
     Ok((StatusCode::CREATED, Json(comment)))
 }
 
