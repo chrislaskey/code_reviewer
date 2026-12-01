@@ -64,6 +64,11 @@ Server settings:
                    when there is none), so an
                    app's dev server runs as it does in production. See
                    core/src/servers/settings.rs.
+  APPLE_PUSH_*     The web server's key to push to iPhones, from the
+                   environment or else from .env: APPLE_PUSH_KEY,
+                   APPLE_PUSH_KEY_ID, APPLE_PUSH_TEAM_ID, APPLE_PUSH_TOPIC.
+                   None set, it pushes nothing. See
+                   docs/design/notifications.md.
 
 The tailnet:
   Off unless TAILSCALE_SERVE=true, from the environment or else from .env.
@@ -355,6 +360,15 @@ wait_for_backend() {
 # the dev service token, and opens no database of its own.
 web_backend_env=(BACKEND=rust)
 web_env_unset=()
+# The web server's push to iPhones, from the environment or else from .env,
+# each passed only when set, see docs/design/notifications.md.
+web_push_env=()
+for name in APPLE_PUSH_KEY APPLE_PUSH_KEY_ID APPLE_PUSH_TEAM_ID APPLE_PUSH_TOPIC; do
+  value="$(read_setting "$name")"
+  if [ -n "$value" ]; then
+    web_push_env+=("$name=$value")
+  fi
+done
 if [ "$starts_web" = true ] && [ "$backend" = elixir ]; then
   command -v mix > /dev/null || fail "BACKEND=elixir needs Elixir; \`brew install elixir\`"
   backend_database_url="$(read_setting BACKEND_DATABASE_URL)"
@@ -406,7 +420,7 @@ for target in "${targets[@]}"; do
   case "$target" in
     web)
       echo "bin/dev: the web server on http://localhost:$web_port"
-      (cd "$ROOT" && exec env ${web_env_unset[@]+"${web_env_unset[@]}"} ${storage_env[@]+"${storage_env[@]}"} "${web_backend_env[@]}" PORT="$web_port" PAGES_DEV_URL="http://localhost:$vite_port" TRIAL_USERS_MAX="${TRIAL_USERS_MAX:-100}" SERVER_SETTINGS="$(read_setting SERVER_SETTINGS)" cargo run -p app_web) &
+      (cd "$ROOT" && exec env ${web_env_unset[@]+"${web_env_unset[@]}"} ${storage_env[@]+"${storage_env[@]}"} ${web_push_env[@]+"${web_push_env[@]}"} "${web_backend_env[@]}" PORT="$web_port" PAGES_DEV_URL="http://localhost:$vite_port" TRIAL_USERS_MAX="${TRIAL_USERS_MAX:-100}" SERVER_SETTINGS="$(read_setting SERVER_SETTINGS)" cargo run -p app_web) &
       pids+=($!)
       ;;
     desktop)

@@ -188,15 +188,9 @@ stay open and silent.
 
 ## Later
 
-- **Push**, when the user has no stream open: logged in
-  `app_notifications` with the post or file as `subject_id`, which
-  de-duplicates repeats, and checked against limits. Needs the app's
-  APNs and FCM keys, see `multi-server.md`.
-- **An email digest** of personal feed items still unseen after some
-  hours, compared to `app_feeds_viewed`, by a recurring job.
-- **A community's updates**, opted into by a table, rate-limited.
-- **Waking the reader at once** after a commit on the same server, in
-  place of the half-second poll.
+Push and the email digest are built, see `notifications.md`. What else
+was left out, waking the reader at once and a community's updates among
+it, is `docs/suggestions/updates.md`.
 
 ## Build steps
 

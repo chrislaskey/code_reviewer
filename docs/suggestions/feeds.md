@@ -10,5 +10,6 @@ Left for later, on purpose, from `docs/design/feeds.md`.
   posts, see `docs/suggestions/sync-modes.md`.
 - **Large public communities.** Once a device holds only recent rows,
   the community feed reads older pages from the server.
-- **Notifications.** The personal feed is close to them. An email or a
-  push for a response would go through `core/src/notifications.rs`.
+- **Notifications.** Built since: pushes and an email digest of the
+  personal feed, see `docs/design/notifications.md`, and what was left
+  out of them, `docs/suggestions/notifications.md`.

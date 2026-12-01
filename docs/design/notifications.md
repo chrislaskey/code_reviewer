@@ -192,6 +192,11 @@ digest and good for ninety days. It signs nobody in.
 4. On the phone, sign in, then Profile → Notify this phone.
 - Android, through FCM, comes later.
 
+## Later
+
+What was left out, the badge's clearing and Android among it, is
+`docs/suggestions/notifications.md`.
+
 ## Build steps
 
 1. **The background sync's intervals**, as the server's settings.
