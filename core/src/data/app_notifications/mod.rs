@@ -30,8 +30,14 @@ pub struct Notification {
     pub kind: String,
     /// How it went: `notifications::CHANNEL_EMAIL` or `CHANNEL_PUSH`.
     pub channel: String,
-    /// Who it went to: the address, lowercased; for a push, the user's id.
-    pub recipient: String,
+    /// The address an email went to, lowercased; none for a push, which
+    /// goes to its person's phones.
+    #[serde(default)]
+    pub recipient: Option<String>,
+    /// The person it went to, when it went to an account: every push,
+    /// and a digest.
+    #[serde(default)]
+    pub user_id: Option<Uuid>,
     /// The person who caused it; none when nobody was signed in.
     pub actor_id: Option<Uuid>,
     /// What it is about, such as the community of an invite.
@@ -45,7 +51,10 @@ pub struct Notification {
 /// Whose notifications a count is of.
 #[derive(Clone, Copy, Debug)]
 pub enum Counted<'a> {
+    /// Those to the address.
     Recipient(&'a str),
+    /// Those to the person.
+    User(Uuid),
     Actor(Uuid),
     Server,
 }
@@ -84,6 +93,8 @@ pub enum Filter<'a> {
     All,
     /// Those to the address, newest first.
     Recipient(&'a str),
+    /// Those to the person, newest first.
+    User(Uuid),
 }
 
 /// The notifications, newest first, at most `limit`.
@@ -95,26 +106,27 @@ pub async fn list(
     match filter {
         Filter::All => query!(tx, list_all(limit)),
         Filter::Recipient(recipient) => query!(tx, list_to_recipient(recipient, limit)),
+        Filter::User(user_id) => query!(tx, list_to_user(user_id, limit)),
     }
 }
 
-/// The recipients of the channel's notifications since the time, each
+/// The people the channel's notifications went to since the time, each
 /// once, in no order.
-pub(crate) async fn list_recipients_of_channel_since(
+pub(crate) async fn list_users_of_channel_since(
     tx: &mut Transaction,
     channel: &str,
     since: DateTime<Utc>,
-) -> Result<Vec<String>, sqlx::Error> {
-    query!(tx, list_recipients_of_channel_since(channel, since))
+) -> Result<Vec<Uuid>, sqlx::Error> {
+    query!(tx, list_users_of_channel_since(channel, since))
 }
 
-/// The newest notification of the kind to the recipient, sent or not.
-pub(crate) async fn get_latest_to_recipient_of_kind(
+/// The newest notification of the kind to the person, sent or not.
+pub(crate) async fn get_latest_to_user_of_kind(
     tx: &mut Transaction,
-    recipient: &str,
+    user_id: Uuid,
     kind: &str,
 ) -> Result<Option<Notification>, sqlx::Error> {
-    query!(tx, get_latest_to_recipient_of_kind(recipient, kind))
+    query!(tx, get_latest_to_user_of_kind(user_id, kind))
 }
 
 /// Sets the row's outcome, as when the service it was sent through

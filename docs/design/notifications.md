@@ -76,8 +76,8 @@ the change log,
 `app_sync_changes`, as the updates' reader does. It keeps its place in
 the database, so a restart catches up rather than skipping. For each
 row a kind names someone for, it writes one row to `app_notifications`,
-channel `push`, with the kind, the recipient's user id, the actor, and
-the row as its subject:
+channel `push`, with the kind, the person in `user_id`, no `recipient`
+since a push has no address, the actor, and the row as its subject:
 
 - **Skipped** when the person has a stream open on this server, has no
   phone registered for push, or turned push off; or when the change is
@@ -115,7 +115,8 @@ line until it adds its own words.
 
 The email lists the unseen items, at most 10 and how many more, grouped
 as the feed groups them, in the person's language, with a link to the
-feed. It is logged as kind `feed_digest`, with a limit of its own.
+feed. It is logged as kind `feed_digest`, to the address with the
+person's `user_id`, with a limit of its own.
 
 Every digest has a link to turn it off, and the one-click unsubscribe
 headers (RFC 8058), `List-Unsubscribe` and `List-Unsubscribe-Post`,

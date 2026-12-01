@@ -49,7 +49,14 @@ Commits: c162c5a, 6cbd5b0, d1ad730, 2666082, f2cef8c and this one. See
     the push sender, `with_push`.
   - Two new preferences, `notifications_email` and `notifications_push`,
     on the profile page, in Rust and in the Elixir sample.
+  - `app_notifications` has a `user_id`, the person a notification went
+    to, and its `recipient`, the address, may be null: a push has none.
+    Its create migration was edited in place.
 - **What an app does**.
+  - Required: `bin/reset` each database, since a migration changed in
+    place.
+  - Required, for an app whose own code reads a `Notification`'s
+    `recipient`: it is an `Option` now.
   - Required, for an app with its own `NotificationKind`: implement
     `push_text`, as `posts_reactions.rs` does.
   - Required, for an app whose own code builds a `Mail`: add

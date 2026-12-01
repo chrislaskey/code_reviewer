@@ -3,7 +3,7 @@
 
 /**
  * @typedef {{id: string, user_id: string, email: string, reason: string, notes: string | null, source: string, created_by_id: string | null, ended_at: string | null, ended_by_id: string | null, end_notes: string | null, account_deleted_at: string | null, account_deleted_by_id: string | null, inserted_at: string}} Suspension
- * @typedef {{id: string, kind: string, channel: string, recipient: string, actor_id: string | null, subject_id: string | null, outcome: string, inserted_at: string}} Notification
+ * @typedef {{id: string, kind: string, channel: string, recipient: string | null, user_id: string | null, actor_id: string | null, subject_id: string | null, outcome: string, inserted_at: string}} Notification
  */
 
 /** The reasons a suspension gives, as `accounts_suspensions::REASONS`. */

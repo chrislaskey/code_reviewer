@@ -13,7 +13,7 @@
 //!   `DIGEST_EVERY` ago.
 //!
 //! The digest is logged, `mails::FEED_DIGEST`, with the person's email as
-//! its recipient and their id as its subject, and checked against the
+//! its recipient and their id as its `user_id`, and checked against the
 //! limits as every email is. Its link to stop it, and the one-click
 //! unsubscribe headers, carry a token of their own, see
 //! `accounts::unsubscribes`.
@@ -32,7 +32,7 @@ use crate::data::app_notifications;
 use crate::data::app_users::User;
 use crate::data::{accounts_suspensions, accounts_users, app_users};
 use crate::deployment::{Deployment, Mailing};
-use crate::notifications::{self, CHANNEL_PUSH, Cause, NotificationError};
+use crate::notifications::{self, CHANNEL_PUSH, NotificationError};
 use crate::services::mailer::{Mail, mails};
 
 /// The least time between two digests to one person.
@@ -83,19 +83,16 @@ pub async fn send_due(
         return Ok(report);
     };
     let mut tx = deployment.begin().await?;
-    let recipients = app_notifications::list_recipients_of_channel_since(
-        &mut tx,
-        CHANNEL_PUSH,
-        now - DIGEST_EVERY,
-    )
-    .await?;
+    let user_ids =
+        app_notifications::list_users_of_channel_since(&mut tx, CHANNEL_PUSH, now - DIGEST_EVERY)
+            .await?;
     tx.commit().await?;
-    for user_id in recipients.iter().filter_map(|id| Uuid::parse_str(id).ok()) {
+    for user_id in user_ids {
         report.considered += 1;
         let Some(mail) = due(deployment, mailing, user_id, now).await? else {
             continue;
         };
-        match notifications::create(deployment, mail, Cause::subject(user_id)).await {
+        match notifications::create_for_user(deployment, mail, user_id).await {
             Ok(Some(mail)) => match mailing.mailer.send(mail).await {
                 Ok(()) => report.sent += 1,
                 Err(_) => report.not_sent += 1,
@@ -132,13 +129,10 @@ async fn due(
     if !reachable || chosen.as_deref() == Some(NOTIFICATIONS_EMAIL_OFF) {
         return Ok(None);
     }
-    let last_digest = app_notifications::get_latest_to_recipient_of_kind(
-        &mut tx,
-        &account.email,
-        mails::FEED_DIGEST,
-    )
-    .await?
-    .map(|digest| digest.inserted_at);
+    let last_digest =
+        app_notifications::get_latest_to_user_of_kind(&mut tx, user_id, mails::FEED_DIGEST)
+            .await?
+            .map(|digest| digest.inserted_at);
     if last_digest.is_some_and(|at| now - at < DIGEST_EVERY) {
         return Ok(None);
     }

@@ -218,7 +218,8 @@ account_suspended`. Not in the sample.
 
 **`notifications/list`**. `{"actor_id", "recipient": "…" | null} →
 [Notification]`: the log, newest first, as `notifications::list`, for
-staff holding `ops:notifications:list:all`. Not in the sample.
+staff holding `ops:notifications:list:all`. A row's `recipient` and
+`user_id` may each be null: a push has no address. Not in the sample.
 
 **`notifications/create`** (sample).
 `{"kind": "sign_in_code", "channel": "email", "recipient": "…", "actor_id": "…" | null, "subject_id": "…" | null}

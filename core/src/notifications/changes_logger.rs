@@ -175,7 +175,8 @@ async fn log_change(
                 id: notification_id,
                 kind: kind.name().to_string(),
                 channel: CHANNEL_PUSH.to_string(),
-                recipient: user_id.to_string(),
+                recipient: None,
+                user_id: Some(user_id),
                 actor_id: Some(notified.actor_id),
                 subject_id: Some(change.row_id),
                 outcome: outcome.to_string(),
@@ -239,11 +240,11 @@ async fn decided_push(
     if tokens.is_empty() {
         return Ok(Decided::Skipped);
     }
-    let recipient = user_id.to_string();
     let sent = Sent {
         channel: CHANNEL_PUSH,
         kind: kind.name(),
-        recipient: &recipient,
+        recipient: None,
+        user_id: Some(user_id),
         actor_id: Some(notified.actor_id),
     };
     if !notifications::reached_in(tx, limits::notifications(), &sent, now)
@@ -323,13 +324,9 @@ mod tests {
 
     async fn pushes_to(deployment: &Deployment, user_id: Uuid) -> Vec<Notification> {
         let mut tx = deployment.begin().await.expect("begin");
-        let rows = app_notifications::list(
-            &mut tx,
-            app_notifications::Filter::Recipient(&user_id.to_string()),
-            100,
-        )
-        .await
-        .expect("listed");
+        let rows = app_notifications::list(&mut tx, app_notifications::Filter::User(user_id), 100)
+            .await
+            .expect("listed");
         tx.commit().await.expect("commit");
         rows
     }

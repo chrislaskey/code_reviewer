@@ -45,9 +45,12 @@ record of who did what, for staff to look at.
   counts, so asking and cancelling in a loop stops at the limit.
 - **Every email goes through `notifications`.** It writes a row to
   `app_notifications`: the kind (`mails::INVITE` and the rest), the
-  channel, the recipient, who caused it (`actor_id`, none when nobody
+  channel, the recipient, the address, and the person, `user_id`, when
+  it went to an account, who caused it (`actor_id`, none when nobody
   was signed in), what it is about (`subject_id`, such as the
-  community) and its outcome, `sent` or `suppressed`. Then it checks
+  community) and its outcome, `sent` or `suppressed`. A push has a
+  person and no address, and a limit `per = "recipient"` counts a
+  push's by its person. Then it checks
   the notification limits. The kind is part of each `Mail`, set by the
   function in `mails` that composes it.
 - **The row is written in the action's transaction.** `create_in` is

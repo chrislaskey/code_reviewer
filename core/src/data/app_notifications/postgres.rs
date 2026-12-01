@@ -11,7 +11,8 @@ struct NotificationRow {
     id: Uuid,
     kind: String,
     channel: String,
-    recipient: String,
+    recipient: Option<String>,
+    user_id: Option<Uuid>,
     actor_id: Option<Uuid>,
     subject_id: Option<Uuid>,
     outcome: String,
@@ -25,6 +26,7 @@ impl From<NotificationRow> for Notification {
             kind: row.kind,
             channel: row.channel,
             recipient: row.recipient,
+            user_id: row.user_id,
             actor_id: row.actor_id,
             subject_id: row.subject_id,
             outcome: row.outcome,
@@ -64,6 +66,16 @@ pub async fn count_sent_since(
                 .fetch_one(connection)
                 .await
         }
+        Counted::User(user_id) => {
+            sqlx::query_scalar(count_sent!(" AND user_id = $4 AND channel = $5"))
+                .bind(since)
+                .bind(every_kind)
+                .bind(kinds)
+                .bind(user_id)
+                .bind(channel)
+                .fetch_one(connection)
+                .await
+        }
         Counted::Actor(actor_id) => {
             sqlx::query_scalar(count_sent!(" AND actor_id = $4 AND channel = $5"))
                 .bind(since)
@@ -99,13 +111,14 @@ pub async fn update_outcome(
     Ok(())
 }
 
-pub async fn list_recipients_of_channel_since(
+pub async fn list_users_of_channel_since(
     connection: &mut PgConnection,
     channel: &str,
     since: DateTime<Utc>,
-) -> Result<Vec<String>, sqlx::Error> {
+) -> Result<Vec<Uuid>, sqlx::Error> {
     sqlx::query_scalar(
-        "SELECT DISTINCT recipient FROM app_notifications WHERE channel = $1 AND inserted_at > $2",
+        "SELECT DISTINCT user_id FROM app_notifications
+         WHERE channel = $1 AND inserted_at > $2 AND user_id IS NOT NULL",
     )
     .bind(channel)
     .bind(since)
@@ -113,21 +126,37 @@ pub async fn list_recipients_of_channel_since(
     .await
 }
 
-pub async fn get_latest_to_recipient_of_kind(
+pub async fn get_latest_to_user_of_kind(
     connection: &mut PgConnection,
-    recipient: &str,
+    user_id: Uuid,
     kind: &str,
 ) -> Result<Option<Notification>, sqlx::Error> {
     let row: Option<NotificationRow> = sqlx::query_as(
-        "SELECT id, kind, channel, recipient, actor_id, subject_id, outcome, inserted_at
-         FROM app_notifications WHERE recipient = $1 AND kind = $2
+        "SELECT id, kind, channel, recipient, user_id, actor_id, subject_id, outcome, inserted_at
+         FROM app_notifications WHERE user_id = $1 AND kind = $2
          ORDER BY inserted_at DESC, id DESC LIMIT 1",
     )
-    .bind(recipient)
+    .bind(user_id)
     .bind(kind)
     .fetch_optional(connection)
     .await?;
     Ok(row.map(Notification::from))
+}
+
+pub async fn list_to_user(
+    connection: &mut PgConnection,
+    user_id: Uuid,
+    limit: i64,
+) -> Result<Vec<Notification>, sqlx::Error> {
+    let rows: Vec<NotificationRow> = sqlx::query_as(
+        "SELECT id, kind, channel, recipient, user_id, actor_id, subject_id, outcome, inserted_at
+         FROM app_notifications WHERE user_id = $1 ORDER BY inserted_at DESC, id DESC LIMIT $2",
+    )
+    .bind(user_id)
+    .bind(limit)
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(Notification::from).collect())
 }
 
 pub async fn list_to_recipient(
@@ -136,7 +165,7 @@ pub async fn list_to_recipient(
     limit: i64,
 ) -> Result<Vec<Notification>, sqlx::Error> {
     let rows: Vec<NotificationRow> = sqlx::query_as(
-        "SELECT id, kind, channel, recipient, actor_id, subject_id, outcome, inserted_at
+        "SELECT id, kind, channel, recipient, user_id, actor_id, subject_id, outcome, inserted_at
          FROM app_notifications WHERE recipient = $1 ORDER BY inserted_at DESC, id DESC LIMIT $2",
     )
     .bind(recipient)
@@ -151,7 +180,7 @@ pub async fn list_all(
     limit: i64,
 ) -> Result<Vec<Notification>, sqlx::Error> {
     let rows: Vec<NotificationRow> = sqlx::query_as(
-        "SELECT id, kind, channel, recipient, actor_id, subject_id, outcome, inserted_at
+        "SELECT id, kind, channel, recipient, user_id, actor_id, subject_id, outcome, inserted_at
          FROM app_notifications ORDER BY inserted_at DESC, id DESC LIMIT $1",
     )
     .bind(limit)
@@ -165,13 +194,15 @@ pub async fn insert(
     notification: &Notification,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO app_notifications (id, kind, channel, recipient, actor_id, subject_id, outcome, inserted_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        "INSERT INTO app_notifications
+           (id, kind, channel, recipient, user_id, actor_id, subject_id, outcome, inserted_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
     )
     .bind(notification.id)
     .bind(&notification.kind)
     .bind(&notification.channel)
     .bind(&notification.recipient)
+    .bind(notification.user_id)
     .bind(notification.actor_id)
     .bind(notification.subject_id)
     .bind(&notification.outcome)

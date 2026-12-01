@@ -145,15 +145,6 @@ impl Cause {
             subject_id: None,
         }
     }
-
-    /// About the thing, caused by nobody, as a digest is about its
-    /// person.
-    pub fn subject(subject_id: Uuid) -> Cause {
-        Cause {
-            actor_id: None,
-            subject_id: Some(subject_id),
-        }
-    }
 }
 
 /// Logs the mail in the transaction and checks its limits: the mail to
@@ -164,7 +155,7 @@ pub async fn create_in(
     mail: Mail,
     cause: Cause,
 ) -> Result<Option<Mail>, NotificationError> {
-    create_with_limits_in(tx, mail, cause, limits::notifications()).await
+    create_with_limits_in(tx, mail, cause, None, limits::notifications()).await
 }
 
 /// `create_in` in a transaction of its own, for a mail sent after its
@@ -180,6 +171,30 @@ pub async fn create(
     }
     let mut tx = deployment.begin().await?;
     let mail = create_in(&mut tx, mail, cause).await?;
+    tx.commit().await?;
+    Ok(mail)
+}
+
+/// `create` of a mail to the person, whose id the log keeps beside the
+/// address, as a digest's is.
+pub async fn create_for_user(
+    deployment: &Deployment,
+    mail: Mail,
+    user_id: Uuid,
+) -> Result<Option<Mail>, NotificationError> {
+    #[cfg(feature = "remote-backend")]
+    if let Some(backend) = &deployment.remote_backend {
+        return create_on_backend(backend, mail, Cause::default()).await;
+    }
+    let mut tx = deployment.begin().await?;
+    let mail = create_with_limits_in(
+        &mut tx,
+        mail,
+        Cause::default(),
+        Some(user_id),
+        limits::notifications(),
+    )
+    .await?;
     tx.commit().await?;
     Ok(mail)
 }
@@ -255,11 +270,13 @@ pub async fn delete_old(
     Ok(rows)
 }
 
-/// A notification about to be sent, as its limits count it.
+/// A notification about to be sent, as its limits count it: an email
+/// to its address, a push to its person.
 pub(crate) struct Sent<'a> {
     pub channel: &'a str,
     pub kind: &'a str,
-    pub recipient: &'a str,
+    pub recipient: Option<&'a str>,
+    pub user_id: Option<Uuid>,
     pub actor_id: Option<Uuid>,
 }
 
@@ -276,11 +293,13 @@ pub(crate) async fn reached_in<'l>(
         .iter()
         .filter(|limit| limit.counts(sent.channel, sent.kind))
     {
-        let counted = match (limit.per, sent.actor_id) {
-            (Per::Recipient, _) => Counted::Recipient(sent.recipient),
-            (Per::Actor, Some(actor_id)) => Counted::Actor(actor_id),
-            (Per::Actor, None) => continue,
-            (Per::Server, _) => Counted::Server,
+        let counted = match (limit.per, sent.recipient, sent.user_id, sent.actor_id) {
+            (Per::Recipient, Some(recipient), _, _) => Counted::Recipient(recipient),
+            (Per::Recipient, None, Some(user_id), _) => Counted::User(user_id),
+            (Per::Recipient, None, None, _) => continue,
+            (Per::Actor, _, _, Some(actor_id)) => Counted::Actor(actor_id),
+            (Per::Actor, _, _, None) => continue,
+            (Per::Server, ..) => Counted::Server,
         };
         let count = app_notifications::count_sent_since(
             tx,
@@ -308,6 +327,7 @@ async fn create_with_limits_in(
     tx: &mut Transaction,
     mail: Mail,
     cause: Cause,
+    user_id: Option<Uuid>,
     limits: &[NotificationLimit],
 ) -> Result<Option<Mail>, NotificationError> {
     let recipient = mail.to.trim().to_lowercase();
@@ -316,7 +336,8 @@ async fn create_with_limits_in(
     let sent = Sent {
         channel: CHANNEL_EMAIL,
         kind: mail.kind,
-        recipient: &recipient,
+        recipient: Some(&recipient),
+        user_id,
         actor_id: cause.actor_id,
     };
     for limit in reached_in(tx, limits, &sent, now).await? {
@@ -339,7 +360,8 @@ async fn create_with_limits_in(
         id: Uuid::now_v7(),
         kind: mail.kind.to_string(),
         channel: CHANNEL_EMAIL.to_string(),
-        recipient,
+        recipient: Some(recipient),
+        user_id,
         actor_id: cause.actor_id,
         subject_id: cause.subject_id,
         outcome: outcome.to_string(),
@@ -375,7 +397,7 @@ mod tests {
         limits: &[NotificationLimit],
     ) -> Result<Option<Mail>, NotificationError> {
         let mut tx = deployment.begin().await.expect("begin");
-        let mail = create_with_limits_in(&mut tx, mail, cause, limits).await;
+        let mail = create_with_limits_in(&mut tx, mail, cause, None, limits).await;
         tx.commit().await.expect("commit");
         mail
     }
