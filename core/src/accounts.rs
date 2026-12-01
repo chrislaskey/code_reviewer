@@ -150,6 +150,9 @@ pub enum AccountError {
     TrialsFull,
     #[error("This account is suspended")]
     Suspended,
+    /// A live suspension blocks the email, see `suspensions::email_blocked_in`.
+    #[error("the email {email} is blocked by a suspension")]
+    EmailBlocked { email: String },
     #[error("no account has the email {email}")]
     NoAccount { email: String },
     #[error(transparent)]
@@ -235,7 +238,8 @@ pub async fn sign_in(
                 pending,
             )
         }
-        None if sign_up_enabled => {
+        // A blocked email is answered as when the server takes no sign-ups
+        None if sign_up_enabled && !suspensions::email_blocked_in(&mut tx, &email).await? => {
             // Only a sign-up writes a synced row: its user
             crate::data::app_sync_versions::lock(&mut tx).await?;
             let account = accounts_users::create(&mut tx, Uuid::now_v7(), &email, false).await?;
@@ -305,6 +309,8 @@ pub async fn sign_in_from_trial(
                 pending,
             )
         }
+        // A blocked email is mailed nothing, as a trial's made-up one is
+        _ if suspensions::email_blocked_in(&mut tx, &email).await? => (None, random::hex(32)),
         _ => {
             let name = crate::app::users::name_from_email_in(&mut tx, &email, trial.id).await?;
             crate::app::users::update_name_in(&mut tx, trial.id, &name).await?;

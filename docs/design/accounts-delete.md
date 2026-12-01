@@ -9,7 +9,9 @@ iOS release (guideline 5.1.1(v)), and `purchasing.md`'s P12 and
 
 Since 2026-11-23 the server's command line deletes an account too,
 `app_web accounts users delete <email>`: the same delete, with no code
-and no mail, see `accounts-sign-in.md`.
+and no mail, see `accounts-sign-in.md`. It refuses a suspended account,
+which goes only with its email blocked, `accounts users
+delete_and_block <email>`, see `suspensions.md`.
 
 ## In one paragraph
 

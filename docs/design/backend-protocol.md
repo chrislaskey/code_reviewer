@@ -209,7 +209,9 @@ mail.
 **`accounts/sign_out`** (sample). `{"token": "…"} → {}`. Forgets the token.
 
 **`accounts/suspensions/create`**, **`accounts/suspensions/end`**,
-**`accounts/suspensions/list`**. As `accounts::suspensions` does, see
+**`accounts/suspensions/list`**,
+**`accounts/suspensions/delete_account_and_block_email`**. As
+`accounts::suspensions` does, see
 `suspensions.md`, with `"actor_id"` null from the command line. While a
 suspension is live, each sign-in step that finishes one answers `403
 account_suspended`. Not in the sample.

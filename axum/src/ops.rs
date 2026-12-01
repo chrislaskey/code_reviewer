@@ -40,6 +40,10 @@ pub fn api(state: AppState) -> Router<AppState> {
             get(suspensions::list).post(suspensions::create),
         )
         .route("/api/ops/suspensions/end", post(suspensions::end))
+        .route(
+            "/api/ops/suspensions/delete-account-and-block-email",
+            post(suspensions::delete_account_and_block_email),
+        )
         .route("/api/ops/notifications", get(notifications::list))
         .route_layer(middleware::from_fn_with_state(state, api_for_staff))
 }

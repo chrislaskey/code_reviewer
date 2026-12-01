@@ -28,9 +28,10 @@ pub async fn run(deployment: &Deployment, words: &[&str]) -> Result<(), String> 
 
 /// One suspension on a line: whose, when, why, and whether it ended.
 fn line_of(suspension: &Suspension) -> String {
-    let ended = match suspension.ended_at {
-        Some(at) => format!("ended {}", at.format("%Y-%m-%d %H:%M")),
-        None => "live".to_string(),
+    let ended = match (suspension.ended_at, suspension.account_deleted_at) {
+        (Some(at), _) => format!("ended {}", at.format("%Y-%m-%d %H:%M")),
+        (None, Some(_)) => "live, account deleted, email blocked".to_string(),
+        (None, None) => "live".to_string(),
     };
     let notes = suspension.notes.as_deref().unwrap_or("");
     format!(

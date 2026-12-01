@@ -63,7 +63,10 @@ this.
   confirmed or not; registers an email with none, unconfirmed and named
   from the email, and mails it a code, when the server takes sign-ups;
   and, when it does not, answers the same and mails that address that
-  it has no account. Every answer is the same 202 `{ pending }`, so the
+  it has no account. An email a live suspension blocks is answered as
+  when the server takes no sign-ups, see "Deleting the account and
+  blocking the email" in `suspensions.md`; from a trial, it is mailed
+  nothing. Every answer is the same 202 `{ pending }`, so the
   page tells nobody whether an email has an account. From a trial
   user's browser, `accounts::sign_in_from_trial`: an address with a
   confirmed account gets a code for that account, and the trial is

@@ -133,6 +133,35 @@ async fn ops_suspends_and_unsuspends_and_lists_the_notifications_log() {
     .await;
     assert_eq!(status, StatusCode::CONFLICT, "nothing live");
 
+    let (status, body) = send(
+        &router,
+        Method::POST,
+        "/api/ops/suspensions/delete-account-and-block-email",
+        Some(json!({ "email": "bob@example.com" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "not suspended: {body}");
+    send(
+        &router,
+        Method::POST,
+        "/api/ops/suspensions",
+        Some(json!({ "email": "bob@example.com", "reason": "spam" })),
+    )
+    .await;
+    let (status, blocked) = send(
+        &router,
+        Method::POST,
+        "/api/ops/suspensions/delete-account-and-block-email",
+        Some(json!({ "email": "bob@example.com" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{blocked}");
+    assert_eq!(blocked["account_deleted_by_id"], json!(role.user_id));
+    assert!(
+        blocked["ended_at"].is_null(),
+        "live, so the email stays blocked"
+    );
+
     let (status, logged) = get(&router, "/api/ops/notifications?recipient=bob@example.com").await;
     assert_eq!(status, StatusCode::OK);
     assert!(

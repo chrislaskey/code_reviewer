@@ -447,6 +447,7 @@ impl From<AccountError> for ApiError {
             | AccountError::UnknownDeviceCode => StatusCode::UNAUTHORIZED,
             AccountError::NotATrial => StatusCode::UNPROCESSABLE_ENTITY,
             AccountError::NoAccount { .. } => StatusCode::NOT_FOUND,
+            AccountError::EmailBlocked { .. } => StatusCode::FORBIDDEN,
             AccountError::TrialsFull => StatusCode::SERVICE_UNAVAILABLE,
             AccountError::LimitReached(_) => StatusCode::TOO_MANY_REQUESTS,
             AccountError::Suspended => {
@@ -481,7 +482,7 @@ impl From<DeletionError> for ApiError {
                 StatusCode::UNPROCESSABLE_ENTITY
             }
             DeletionError::Mail(_) => StatusCode::SERVICE_UNAVAILABLE,
-            DeletionError::LastAdmin => StatusCode::CONFLICT,
+            DeletionError::LastAdmin | DeletionError::Suspended => StatusCode::CONFLICT,
             DeletionError::LimitReached(_) => StatusCode::TOO_MANY_REQUESTS,
             DeletionError::Backend(error) => return ApiError::from_backend(&error),
             DeletionError::NoAccount { .. } => StatusCode::NOT_FOUND,
@@ -682,6 +683,7 @@ impl From<SuspensionError> for ApiError {
             SuspensionError::Invalid(_) => StatusCode::UNPROCESSABLE_ENTITY,
             SuspensionError::AccountUser(error) => return error.into(),
             SuspensionError::Backend(error) => return ApiError::from_backend(&error),
+            SuspensionError::Deletion(error) => return error.into(),
             SuspensionError::ServerOnly
             | SuspensionError::User(_)
             | SuspensionError::UserContent(_)

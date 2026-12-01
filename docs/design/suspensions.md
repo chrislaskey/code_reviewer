@@ -1,7 +1,7 @@
 # Suspensions
 
-**Status: agreed in discussion 2026-11-30. Steps 1 to 3 built
-2026-11-30; step 4 agreed the same day.**
+**Status: agreed in discussion 2026-11-30. All five steps built
+2026-11-30.**
 See "Build order".
 
 Staff suspend a person who abuses the app, such as one flooding others
@@ -66,6 +66,7 @@ is step 3 of `limits.md`.
 | `created_by_id` | the staff member; none from the command line or the server |
 | `inserted_at` | when; the moment their content was deleted at |
 | `ended_at`, `ended_by_id`, `end_notes` | when it was lifted, by whom, why |
+| `account_deleted_at`, `account_deleted_by_id` | when staff deleted the account and blocked the email, and who |
 
 ## The shared delete
 
@@ -138,17 +139,50 @@ An account delete then does what only it does: renames the user
 "Deleted user", removes their picture, preferences, roles and grants,
 frees the email, ends a Stripe plan.
 
+## Deleting the account and blocking the email
+
+The final decision, when staff decide a suspended person stays out:
+`suspensions::delete_account_and_block_email`.
+
+- **Only for a suspended account.** It deletes the account as any
+  delete by staff does, its events `staff` and `account_delete`. Their
+  content went with the suspension already, and the purge removes it.
+- **The suspension stays live**, with `account_deleted_at` and
+  `account_deleted_by_id` set. A live suspension blocks its email, so
+  the email cannot get an account again until the suspension ends.
+- **A plain delete refuses a suspended account**, `accounts users
+  delete`, so the email is never freed by accident.
+- **The block covers the mailbox**: the email lowercased, with any
+  `+tag` taken off, on both sides. So `alice+2@example.com` is blocked
+  with `alice@example.com`, while she is suspended too. Other ways to
+  write one address, such as Gmail's dots, are not caught.
+- **Where it is checked**: every place an account gets an email, on the
+  server: a sign-up, `accounts::sign_in`; a trial signing up,
+  `sign_in_from_trial`; and the command line's `accounts users create`.
+  Sync never makes an account; a device's local user signs up through
+  `sign_in`.
+- **What the blocked person sees**: a sign-up is answered as when the
+  server takes no sign-ups, with the mail that the email has no account,
+  so nobody learns it is blocked. A trial signing up with it is mailed
+  nothing. The command line says it is blocked.
+- **Unblocking is ending the suspension**, from the ops page or
+  `accounts users unsuspend`. Nothing comes back: the account stays
+  deleted, and the email may sign up as a new account.
+- **A remote backend** answers 501 for every suspension call, so it has
+  no suspensions and blocks nothing.
+
 ## Names
 
 | Layer | Names |
 | --- | --- |
-| Core | `accounts::user_content::{delete_in, revive_in}`, each with the `EventSource`; `accounts::suspensions::{create, end, list}`, each with an actor, none from the command line |
+| Core | `accounts::user_content::{delete_in, revive_in}`, each with the `EventSource`; `accounts::suspensions::{create, end, list, delete_account_and_block_email}`, each with an actor, none from the command line; `suspensions::email_blocked_in` |
 | Data | `data::accounts_suspensions` |
-| Command line | `app_web accounts users suspend <email> <reason> [<notes>]`, `app_web accounts users unsuspend <email> [<notes>]`, `app_web accounts suspensions list [<email>]` |
-| API | `GET /api/ops/suspensions?email=`, `POST /api/ops/suspensions`, `POST /api/ops/suspensions/end`, each by email; `GET /api/ops/notifications?recipient=` |
-| Permissions | `ops:suspensions:list:all`, `ops:suspensions:create:all`, `ops:suspensions:update:all`, `ops:notifications:list:all` |
+| Command line | `app_web accounts users suspend <email> <reason> [<notes>]`, `app_web accounts users unsuspend <email> [<notes>]`, `app_web accounts users delete_and_block <email>`, `app_web accounts suspensions list [<email>]` |
+| API | `GET /api/ops/suspensions?email=`, `POST /api/ops/suspensions`, `POST /api/ops/suspensions/end`, `POST /api/ops/suspensions/delete-account-and-block-email`, each by email; `GET /api/ops/notifications?recipient=` |
+| Permissions | `ops:suspensions:list:all`, `ops:suspensions:create:all`, `ops:suspensions:update:all` (ending one, and deleting the account and blocking the email), `ops:notifications:list:all` |
 | Pages | `/ops/suspensions`, `/ops/suspensions/new`, `/ops/notifications`: `OpsSuspensionsIndexPage`, `OpsSuspensionsNewPage`, `OpsNotificationsIndexPage` |
 | Remote backend | `accounts/suspensions/*` and `notifications/list`, answered 501 by the sample |
+| Columns | `accounts_suspensions.account_deleted_at`, `account_deleted_by_id` |
 
 ## Build order
 
@@ -165,11 +199,15 @@ frees the email, ends a Stripe plan.
    loads its page whole.
 4. **Every write an event.** The shared delete and revive as events,
    with `source`, `source_id` and `source_reason` on `app_events`.
-   Agreed 2026-11-30.
+   Built 2026-11-30.
+5. **Deleting the account and blocking the email.** The final
+   decision, checked wherever an account gets an email, with an ops
+   button and a command. Built 2026-11-30.
 
 ## Left out
 
 - Suspending automatically. `source` is there for it.
 - Telling the person why, by email or on the page.
-- Banning an email for good after a final decision, which needs the
-  list of addresses never to mail of `limits.md` step 4.
+- Catching other ways to write one address, such as Gmail's dots, or
+  new addresses of the same person: reports and the list of addresses
+  never to mail of `limits.md` step 4.

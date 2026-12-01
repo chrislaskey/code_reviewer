@@ -1,5 +1,6 @@
 //! `app_web accounts users ...`: accounts made, their passwords reset,
-//! deleted, suspended and unsuspended from the server's command line,
+//! deleted, suspended, unsuspended, and deleted with their email
+//! blocked from the server's command line,
 //! see `app_core::accounts::users::create`,
 //! `accounts::password::update_from_command_line`,
 //! `accounts::deletions::create_from_command_line` and
@@ -17,10 +18,12 @@ use app_core::deployment::Deployment;
 const COMMANDS: &str = "commands: accounts users create <email>, accounts users password <email>, \
                         accounts users delete <email>, \
                         accounts users suspend <email> <reason> [<notes>], \
-                        accounts users unsuspend <email> [<notes>]";
+                        accounts users unsuspend <email> [<notes>], \
+                        accounts users delete_and_block <email>";
 
 /// `create <email>`, `password <email>`, `delete <email>`,
-/// `suspend <email> <reason> [<notes>]` and `unsuspend <email> [<notes>]`.
+/// `suspend <email> <reason> [<notes>]`, `unsuspend <email> [<notes>]`
+/// and `delete_and_block <email>`.
 pub async fn run(deployment: &Deployment, words: &[&str]) -> Result<(), String> {
     match words {
         ["create", email] => {
@@ -71,6 +74,19 @@ pub async fn run(deployment: &Deployment, words: &[&str]) -> Result<(), String> 
                 .await
                 .map_err(|error| error.to_string())?;
             println!("{} is suspended no longer", suspension.email);
+            Ok(())
+        }
+        ["delete_and_block", email] => {
+            let question = format!(
+                "Delete suspended {email} and block the email until the suspension ends? Type yes: "
+            );
+            if !confirmed(question).await? {
+                return Err("nothing deleted".to_string());
+            }
+            suspensions::delete_account_and_block_email(deployment, None, email)
+                .await
+                .map_err(|error| error.to_string())?;
+            println!("{email} is deleted and blocked; unsuspend it to unblock");
             Ok(())
         }
         _ => Err(COMMANDS.to_string()),

@@ -31,6 +31,7 @@ pub async fn run(
             "commands: jobs run, jobs run <name>, accounts products sync, accounts users create <email>, \
              accounts users password <email>, accounts users delete <email>, \
              accounts users suspend <email> <reason> [<notes>], accounts users unsuspend <email> [<notes>], \
+             accounts users delete_and_block <email>, \
              accounts suspensions list [<email>], \
              accounts users roles create <email> <role>, accounts users roles delete <email> <role>, \
              sync feed renew"

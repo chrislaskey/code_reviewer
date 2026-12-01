@@ -18,6 +18,33 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: deleting a suspended account and blocking its email
+
+Commits: this one. See "Deleting the account and blocking the email" in
+`docs/design/suspensions.md`.
+
+- **What changed**.
+  - `accounts_suspensions` has `account_deleted_at` and
+    `account_deleted_by_id`, in the migration that creates it.
+  - `accounts::suspensions::delete_account_and_block_email` deletes a
+    suspended account and keeps the suspension live, which blocks the
+    email, and any `+tag` of it, from getting an account until the
+    suspension ends. `ops:suspensions:update:all` allows it.
+  - A sign-up of a blocked email is answered as when the server takes
+    no sign-ups; a trial signing up with one is mailed nothing;
+    `accounts users create` refuses it, `AccountError::EmailBlocked`.
+  - `accounts users delete` refuses a suspended account,
+    `DeletionError::Suspended`. `accounts users delete_and_block
+    <email>` and `POST /api/ops/suspensions/delete-account-and-block-email`
+    do it, and the ops suspensions page has a button.
+  - Ending a suspension finds it by its email, so one whose account was
+    deleted ends too: it unblocks the email and brings nothing back.
+- **What an app does**.
+  - **Required**, for an app with code of its own that makes an account:
+    refuse an email `suspensions::email_blocked_in` answers true for.
+  - **Required**, for an app on a remote backend of its own: answer
+    `accounts/suspensions/delete_account_and_block_email`.
+
 ## 2026-11-30: every write of the shared delete an event, with its source
 
 Commits: this one. See "Every write is an event" in

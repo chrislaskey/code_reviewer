@@ -18,6 +18,12 @@ pub struct SuspensionsFilter {
     pub email: Option<String>,
 }
 
+/// The email of a live suspension.
+#[derive(Deserialize)]
+pub struct SuspensionEmail {
+    pub email: String,
+}
+
 /// `GET /api/ops/suspensions?email=`: the suspensions, newest first, of
 /// the email or of everyone.
 pub async fn list(
@@ -53,5 +59,19 @@ pub async fn end(
 ) -> Result<Json<Suspension>, ApiError> {
     Ok(Json(
         suspensions::end(&deployment, Some(&user), &end).await?,
+    ))
+}
+
+/// `POST /api/ops/suspensions/delete-account-and-block-email`: deletes
+/// the suspended account with the email and blocks the email, which the
+/// suspension's end unblocks.
+pub async fn delete_account_and_block_email(
+    State(deployment): State<Deployment>,
+    CurrentUser(user): CurrentUser,
+    Json(suspension): Json<SuspensionEmail>,
+) -> Result<Json<Suspension>, ApiError> {
+    Ok(Json(
+        suspensions::delete_account_and_block_email(&deployment, Some(&user), &suspension.email)
+            .await?,
     ))
 }

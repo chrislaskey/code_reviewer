@@ -1,10 +1,10 @@
 <!-- /ops/suspensions: the suspensions, newest first, of an address or of
-     everyone, each live one with a form to end it. See
-     docs/design/suspensions.md. -->
+     everyone, each live one with a form to end it, and a button to delete
+     its account and block its email. See docs/design/suspensions.md. -->
 <script>
   import { Badge, Button, ErrorMessage, Heading, Input, Label, Link, Text, Textarea } from "../../lib/components/index.js";
   import { errorMessageOf } from "../../lib/error_message.js";
-  import { opsSuspensionsEnd, opsSuspensionsList } from "../api.js";
+  import { opsSuspensionsDeleteAccountAndBlockEmail, opsSuspensionsEnd, opsSuspensionsList } from "../api.js";
   import OpsLayout from "../layouts/OpsLayout.svelte";
   import { opsNotificationsIndexUrl, opsSuspensionsNewUrl, queryValue } from "../routes.js";
 
@@ -17,6 +17,9 @@
   /** @type {Record<string, string>} */
   let endNotes = $state({});
   let ending = $state("");
+  /** The id of the suspension whose delete is asked to be confirmed. */
+  let confirmingDelete = $state("");
+  let deleting = $state("");
 
   function load() {
     opsSuspensionsList(email).then(
@@ -40,6 +43,21 @@
       error = errorMessageOf(problem);
     } finally {
       ending = "";
+    }
+  }
+
+  /** @param {import("../api.js").Suspension} suspension */
+  async function deleteAndBlock(suspension) {
+    deleting = suspension.id;
+    error = "";
+    try {
+      await opsSuspensionsDeleteAccountAndBlockEmail(suspension.email);
+      load();
+    } catch (problem) {
+      error = errorMessageOf(problem);
+    } finally {
+      deleting = "";
+      confirmingDelete = "";
     }
   }
 
@@ -72,13 +90,16 @@
           <span class="font-semibold">{suspension.email}</span>
           <Badge tone={suspension.ended_at ? "ghost" : "warning"}>{suspension.ended_at ? "Ended" : "Live"}</Badge>
           <Badge>{suspension.reason}</Badge>
+          {#if suspension.account_deleted_at && !suspension.ended_at}
+            <Badge tone="primary">Email blocked</Badge>
+          {/if}
           <span class="grow"></span>
           <Link size="sm" href={opsNotificationsIndexUrl(suspension.email)}>Notifications to them</Link>
         </div>
         <Text size="sm" tone="muted">
           Suspended {shown(suspension.inserted_at)}{suspension.created_by_id ? "" : " from the command line"}{suspension.ended_at
             ? `, ended ${shown(suspension.ended_at)}`
-            : ""}
+            : ""}{suspension.account_deleted_at ? `, account deleted ${shown(suspension.account_deleted_at)}` : ""}
         </Text>
         {#if suspension.notes}
           <Text size="sm">{suspension.notes}</Text>
@@ -97,9 +118,30 @@
             <Label text="Why it ends" class="grow">
               <Textarea rows={1} bind:value={endNotes[suspension.id]} />
             </Label>
-            <Button type="submit" disabled={ending === suspension.id}>End the suspension</Button>
+            <Button type="submit" disabled={ending === suspension.id}>
+              {suspension.account_deleted_at ? "Unblock the email" : "End the suspension"}
+            </Button>
           </form>
-          <Text size="sm" tone="muted">Ending it brings back what they made, unless 90 days have passed.</Text>
+          {#if suspension.account_deleted_at}
+            <Text size="sm" tone="muted">Ending it lets the email sign up again. The account stays deleted.</Text>
+          {:else}
+            <Text size="sm" tone="muted">Ending it brings back what they made, unless 90 days have passed.</Text>
+            {#if confirmingDelete === suspension.id}
+              <div class="flex flex-wrap items-center gap-3">
+                <Text size="sm">
+                  Delete the account for good and block the email, and any address of it with a +tag, until the suspension ends?
+                </Text>
+                <Button variant="danger" disabled={deleting === suspension.id} onclick={() => deleteAndBlock(suspension)}>
+                  Delete and block
+                </Button>
+                <Button onclick={() => (confirmingDelete = "")}>Cancel</Button>
+              </div>
+            {:else}
+              <div>
+                <Button size="sm" onclick={() => (confirmingDelete = suspension.id)}>Delete the account and block the email</Button>
+              </div>
+            {/if}
+          {/if}
         {/if}
       </li>
     {/each}

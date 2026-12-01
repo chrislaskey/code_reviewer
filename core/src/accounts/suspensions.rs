@@ -7,7 +7,9 @@
 //! see `accounts::finish_in`. Ending a suspension revives the content
 //! deleted at that moment, `user_content::revive_in`; the 90-day purge
 //! removes it before then. Each suspension is a row of its own, kept
-//! after it ends, so a person's history shows.
+//! after it ends, so a person's history shows. The final decision,
+//! `delete_account_and_block_email`, deletes the account and keeps the
+//! suspension live, so the email cannot sign up again until it ends.
 //!
 //! Staff act from the ops pages, holding `ops:suspensions:*:all`, or
 //! from the server's command line, with no actor.
@@ -16,6 +18,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::accounts::deletions::{self, DeletionError};
 use crate::accounts::user_content::{self, UserContentError};
 use crate::app::users::{self, UserError};
 use crate::data::accounts_suspensions::{
@@ -74,6 +77,8 @@ pub enum SuspensionError {
     User(#[from] UserError),
     #[error(transparent)]
     UserContent(#[from] UserContentError),
+    #[error(transparent)]
+    Deletion(#[from] DeletionError),
     /// The remote backend failed, or answered what this error has no
     /// variant for.
     #[cfg(feature = "remote-backend")]
@@ -129,6 +134,8 @@ pub async fn create(
         ended_at: None,
         ended_by_id: None,
         end_notes: None,
+        account_deleted_at: None,
+        account_deleted_by_id: None,
         inserted_at: at,
         updated_at: at,
     })?;
@@ -158,9 +165,11 @@ pub async fn create(
     Ok(suspension)
 }
 
-/// Ends the live suspension of the account with the email, as the actor,
-/// or from the command line with none: what was deleted with it comes
-/// back, unless the purge removed it. Invites and join requests do not.
+/// Ends the live suspension of the email, as the actor, or from the
+/// command line with none: what was deleted with it comes back, unless
+/// the purge removed it. Invites and join requests do not. When staff
+/// deleted the account, nothing comes back, and the email may sign up
+/// again.
 pub async fn end(
     deployment: &Deployment,
     actor: Option<&User>,
@@ -181,9 +190,21 @@ pub async fn end(
     let mut tx = deployment.begin().await?;
     crate::data::app_sync_versions::lock(&mut tx).await?;
     permitted_in(&mut tx, actor, "ops:suspensions:update:all").await?;
-    let (_account, user) = account_and_user_in(&mut tx, &end.email).await?;
-    let Some(live) = accounts_suspensions::get_live_of_user(&mut tx, user.id).await? else {
+    let email = accounts_users::checked_email(&end.email)?;
+    let Some(live) = accounts_suspensions::list_live(&mut tx)
+        .await?
+        .into_iter()
+        .find(|live| live.email == email)
+    else {
         return Err(SuspensionError::NotSuspended);
+    };
+    let user = match live.account_deleted_at {
+        Some(_) => None,
+        None => Some(users::get_in(&mut tx, live.user_id).await?.ok_or(
+            SuspensionError::NoAccount {
+                email: email.clone(),
+            },
+        )?),
     };
     let at = now();
     let ended = AcceptedSuspension::new(Suspension {
@@ -194,11 +215,87 @@ pub async fn end(
         ..live
     })?;
     let ended = accounts_suspensions::update_ended(&mut tx, ended).await?;
-    let source = EventSource::staff(actor.map(|actor| actor.id), SOURCE_REASON_SUSPENSION_END);
-    user_content::revive_in(&mut tx, &user, ended.inserted_at, &source).await?;
+    if let Some(user) = &user {
+        let source = EventSource::staff(actor.map(|actor| actor.id), SOURCE_REASON_SUSPENSION_END);
+        user_content::revive_in(&mut tx, user, ended.inserted_at, &source).await?;
+    }
     tx.commit().await?;
-    tracing::warn!(user_id = %user.id, "suspension ended");
+    tracing::warn!(user_id = %ended.user_id, "suspension ended");
     Ok(ended)
+}
+
+/// Deletes the suspended account with the email and blocks the email, as
+/// the actor, or from the command line with none: the final decision.
+/// The suspension stays live, so no account with the email, or with it
+/// and a `+tag`, can be made until it ends, see `email_blocked_in`. The
+/// account goes as any delete by staff does.
+pub async fn delete_account_and_block_email(
+    deployment: &Deployment,
+    actor: Option<&User>,
+    email: &str,
+) -> Result<Suspension, SuspensionError> {
+    if deployment.role != Role::Server {
+        return Err(SuspensionError::ServerOnly);
+    }
+    #[cfg(feature = "remote-backend")]
+    if let Some(backend) = &deployment.remote_backend {
+        let request = serde_json::json!({
+            "actor_id": actor.map(|actor| actor.id),
+            "email": email,
+        });
+        return Ok(backend
+            .call(
+                "accounts/suspensions/delete_account_and_block_email",
+                &request,
+            )
+            .await?);
+    }
+    let mut tx = deployment.begin().await?;
+    crate::data::app_sync_versions::lock(&mut tx).await?;
+    permitted_in(&mut tx, actor, "ops:suspensions:update:all").await?;
+    let (_account, user) = account_and_user_in(&mut tx, email).await?;
+    let Some(live) = accounts_suspensions::get_live_of_user(&mut tx, user.id).await? else {
+        return Err(SuspensionError::NotSuspended);
+    };
+    let at = now();
+    let blocked = AcceptedSuspension::new(Suspension {
+        account_deleted_at: Some(at),
+        account_deleted_by_id: actor.map(|actor| actor.id),
+        updated_at: at,
+        ..live
+    })?;
+    let blocked = accounts_suspensions::update_account_deleted(&mut tx, blocked).await?;
+    deletions::delete_suspended_and_commit(deployment, tx, &user, actor.map(|actor| actor.id))
+        .await?;
+    tracing::warn!(user_id = %user.id, "suspended account deleted and its email blocked");
+    Ok(blocked)
+}
+
+/// Whether a live suspension blocks the email from getting an account:
+/// one of the same mailbox, each email with any `+tag` taken off. Its
+/// own account's email is taken anyway; this stops another account with
+/// a tag, and the email again once staff deleted the account.
+pub(crate) async fn email_blocked_in(
+    tx: &mut Transaction,
+    email: &str,
+) -> Result<bool, sqlx::Error> {
+    let mailbox = mailbox_of(email);
+    Ok(accounts_suspensions::list_live(tx)
+        .await?
+        .iter()
+        .any(|live| mailbox_of(&live.email) == mailbox))
+}
+
+/// The email lowercased, with any `+tag` taken off its local part.
+fn mailbox_of(email: &str) -> String {
+    let email = email.trim().to_lowercase();
+    match email.split_once('@') {
+        Some((local, domain)) => {
+            let local = local.split_once('+').map_or(local, |(local, _)| local);
+            format!("{local}@{domain}")
+        }
+        None => email,
+    }
 }
 
 /// The suspensions, newest first, of the email or of everyone, live and
@@ -284,6 +381,8 @@ mod tests {
     use crate::data::app_communities::JOIN_POLICY_REQUEST;
     use crate::data::app_events::{self, Source};
     use crate::database::with_each_database;
+    use crate::helpers::locales::DEFAULT;
+    use crate::services::mailer::Mailer;
 
     const PASSWORD: &str = crate::accounts::tests::PASSWORD;
 
@@ -455,6 +554,86 @@ mod tests {
                 (stored.event.table, source.source, source.reason)
             })
             .collect()
+    }
+
+    #[test]
+    fn suspensions_mailbox_of_takes_the_tag_off() {
+        assert_eq!(mailbox_of(" Alice+Spam@Example.com"), "alice@example.com");
+        assert_eq!(mailbox_of("alice@example.com"), "alice@example.com");
+        assert_eq!(mailbox_of("a+b+c@example.com"), "a@example.com");
+    }
+
+    /// The subject of the last mail to the address, after asking to sign in.
+    async fn sign_in_answer(server: &Deployment, mailer: &Mailer, email: &str) -> String {
+        accounts::sign_in(server, mailer, email, true, DEFAULT)
+            .await
+            .expect("answered");
+        mailer.last_sent_to(email).expect("a mail").subject
+    }
+
+    #[tokio::test]
+    async fn suspensions_delete_account_and_block_email_keeps_the_email_out_until_the_end() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let mailer = Mailer::memory();
+            let alice = signed_up(&server, "alice@example.com").await;
+            let error = delete_account_and_block_email(&server, None, "alice@example.com")
+                .await
+                .expect_err("not suspended");
+            assert!(matches!(error, SuspensionError::NotSuspended));
+            create(&server, None, &new("alice@example.com"))
+                .await
+                .expect("suspended");
+            // A tag makes no new account while she is suspended
+            let tagged = sign_in_answer(&server, &mailer, "alice+again@example.com").await;
+            assert!(tagged.contains("No "), "answered as no sign-ups");
+            let error = deletions::create_from_command_line(&server, "alice@example.com")
+                .await
+                .expect_err("only with the email blocked");
+            assert!(matches!(error, DeletionError::Suspended));
+
+            let blocked = delete_account_and_block_email(&server, None, "alice@example.com")
+                .await
+                .expect("deleted and blocked");
+            assert!(blocked.account_deleted_at.is_some());
+            assert!(blocked.ended_at.is_none(), "still live");
+            let mut tx = server.begin().await.expect("begin");
+            let user = users::get_in(&mut tx, alice.id)
+                .await
+                .expect("read")
+                .expect("kept until the purge");
+            tx.commit().await.expect("commit");
+            assert!(user.deleted_at.is_some(), "the account is deleted");
+
+            let answer = sign_in_answer(&server, &mailer, "alice@example.com").await;
+            assert!(answer.contains("No "), "no sign-up for the email");
+            let error = accounts::users::create(&server, "Alice+1@example.com", PASSWORD)
+                .await
+                .expect_err("blocked");
+            assert!(matches!(error, AccountError::EmailBlocked { .. }));
+            let trial = crate::accounts::trial_users::create(&server, 10)
+                .await
+                .expect("a trial");
+            accounts::sign_in_from_trial(
+                &server,
+                &mailer,
+                &trial.user,
+                "alice@example.com",
+                DEFAULT,
+            )
+            .await
+            .expect("answered");
+            let last = mailer.last_sent_to("alice@example.com").expect("a mail");
+            assert_eq!(last.subject, answer, "a trial gets no code for it");
+
+            let ended = end(&server, None, &end_of("alice@example.com"))
+                .await
+                .expect("unblocked");
+            assert!(ended.ended_at.is_some());
+            let answer = sign_in_answer(&server, &mailer, "alice@example.com").await;
+            assert!(!answer.contains("No "), "a code for a new account");
+        })
+        .await;
     }
 
     #[tokio::test]

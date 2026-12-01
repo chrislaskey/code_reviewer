@@ -39,6 +39,7 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::accounts::preferences;
+use crate::accounts::suspensions;
 use crate::accounts::trial_users;
 use crate::accounts::user_content::{self, UserContentError};
 use crate::accounts::user_product_grants;
@@ -73,6 +74,10 @@ pub enum DeletionError {
     LastAdmin,
     #[error("the delete was refused: {0}")]
     Refused(String),
+    #[error(
+        "This account is suspended: delete it with `accounts users delete_and_block`, or lift the suspension first"
+    )]
+    Suspended,
     #[error(transparent)]
     User(#[from] UserError),
     #[error(transparent)]
@@ -257,9 +262,27 @@ pub async fn create_from_command_line(
         .await?
         .filter(|user| user.deleted_at.is_none())
         .ok_or_else(no_account)?;
+    // A suspended account goes only with its email blocked, on purpose
+    if suspensions::get_live_in(&mut tx, user.id).await?.is_some() {
+        return Err(DeletionError::Suspended);
+    }
     let source = EventSource::staff(None, SOURCE_REASON_ACCOUNT_DELETE);
     memberships::promote_successors_in(&mut tx, Role::Server, &user, &source).await?;
     delete_and_commit(deployment, tx, &user, &source).await
+}
+
+/// Deletes the suspended user's account as staff, by the actor's id, or
+/// none from the command line, in the caller's transaction, which it
+/// commits: `suspensions::delete_account_and_block_email`. Their content
+/// went with the suspension, and they are in no community.
+pub(crate) async fn delete_suspended_and_commit(
+    deployment: &Deployment,
+    tx: Transaction,
+    user: &User,
+    actor_id: Option<Uuid>,
+) -> Result<(), DeletionError> {
+    let source = EventSource::staff(actor_id, SOURCE_REASON_ACCOUNT_DELETE);
+    delete_and_commit(deployment, tx, user, &source).await
 }
 
 /// The delete of a full user once it is meant: the rows in the

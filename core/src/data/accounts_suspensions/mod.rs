@@ -41,6 +41,10 @@ pub struct Suspension {
     pub ended_at: Option<DateTime<Utc>>,
     pub ended_by_id: Option<Uuid>,
     pub end_notes: Option<String>,
+    /// When staff deleted the account and blocked its email: the row
+    /// stays live, so the email cannot sign up again until it ends.
+    pub account_deleted_at: Option<DateTime<Utc>>,
+    pub account_deleted_by_id: Option<Uuid>,
     /// When it began: the moment the person's content was deleted at.
     pub inserted_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -144,6 +148,11 @@ pub async fn get_live_of_user(
     query!(tx, get_live_of_user(user_id))
 }
 
+/// Every live suspension, newest first: few, so a sign-up reads them all.
+pub async fn list_live(tx: &mut Transaction) -> Result<Vec<Suspension>, sqlx::Error> {
+    query!(tx, list_live())
+}
+
 /// Inserts a new row.
 pub(crate) async fn create(
     tx: &mut Transaction,
@@ -161,5 +170,15 @@ pub(crate) async fn update_ended(
 ) -> Result<Suspension, sqlx::Error> {
     let suspension = suspension.into_row();
     query!(tx, update_ended(&suspension))?;
+    Ok(suspension)
+}
+
+/// Writes the account's delete over the row.
+pub(crate) async fn update_account_deleted(
+    tx: &mut Transaction,
+    suspension: AcceptedSuspension,
+) -> Result<Suspension, sqlx::Error> {
+    let suspension = suspension.into_row();
+    query!(tx, update_account_deleted(&suspension))?;
     Ok(suspension)
 }

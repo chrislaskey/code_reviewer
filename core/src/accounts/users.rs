@@ -41,6 +41,11 @@ pub async fn create(
         return Err(AccountError::ServerOnly);
     }
     let mut tx = deployment.begin().await?;
+    if crate::accounts::suspensions::email_blocked_in(&mut tx, email).await? {
+        return Err(AccountError::EmailBlocked {
+            email: email.to_string(),
+        });
+    }
     let account = accounts_users::create(&mut tx, Uuid::now_v7(), email, true).await?;
     accounts_credentials::set(&mut tx, account.id, password).await?;
     let name = crate::app::users::name_from_email_in(&mut tx, &account.email, account.id).await?;
