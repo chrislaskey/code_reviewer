@@ -5,7 +5,7 @@
 <script>
   import { t } from "ttag";
   import { dateTimeFormat } from "../lib/formats.js";
-  import { postsCommunitiesDelete, postsDelete, postsGet } from "../lib/core/index.js";
+  import { postsCommunitiesDelete, postsDelete, postsGet, postsReactionsDelete } from "../lib/core/index.js";
   import { loaded } from "../lib/loaded.svelte.js";
   import { currentServerHasSingleCommunity } from "../lib/current_server.svelte.js";
   import { errorMessageOf } from "../lib/error_message.js";
@@ -17,19 +17,23 @@
   import AccountsNeeded from "../lib/AccountsNeeded.svelte";
   import ReactionsButton from "../lib/reactions/ReactionsButton.svelte";
   import { filesReactionsList } from "../files/files_reactions.js";
+  import { postsReactionsGive, postsReactionsShown } from "./posts_reactions.js";
   import PostsComments from "./components/PostsComments.svelte";
 
   const id = pathParams().id;
   const shown = loaded(() => postsGet(id), { reloadOnSync: true });
+  const reactions = loaded(() => postsReactionsShown(id), { reloadOnSync: true });
   let error = $state("");
-  // Held on the page alone until reactions are saved, docs/design/reactions.md
-  /** @type {import("../lib/reactions/reactions.js").Reaction[]} */
-  let reactions = $state([]);
 
-  /** @param {import("../lib/reactions/reactions.js").ReactionVisual} visual */
-  function react(visual) {
-    const name = currentUser.value?.name ?? "";
-    reactions = [{ id: crypto.randomUUID(), name, insertedAt: new Date().toISOString(), visual }, ...reactions];
+  /** @param {() => Promise<unknown>} change */
+  async function changeReactions(change) {
+    try {
+      await change();
+      error = "";
+      await reactions.reload();
+    } catch (problem) {
+      error = errorMessageOf(problem);
+    }
   }
 
   /** @param {{id: string, name: string}} community */
@@ -59,7 +63,7 @@
 <Page>
   <Heading level={1}>{t`Post`}</Heading>
 
-  <ErrorMessage message={error || shown.error} />
+  <ErrorMessage message={error || shown.error || reactions.error} />
   {#if shown.value}
     {@const { post, owner, communities } = shown.value.row}
     {@const permittedIds = shown.value.permitted_ids}
@@ -74,7 +78,14 @@
       <Text class="whitespace-pre-wrap">{post.body}</Text>
     </Panel>
     <div class="flex items-center gap-2">
-      <ReactionsButton {reactions} customList={filesReactionsList} onpick={react} />
+      <ReactionsButton
+        counts={reactions.value?.counts}
+        rows={reactions.value?.rows}
+        customList={filesReactionsList}
+        disabled={communities.length === 0}
+        onpick={(visual) => changeReactions(() => postsReactionsGive(post.id, communities, visual))}
+        ontakeback={(reactionId) => changeReactions(() => postsReactionsDelete(post.id, reactionId))}
+      />
       {#if permits(permittedIds, "update", post.id)}
         <Button size="sm" href={postsEditUrl(post.id)}>{t`Edit`}</Button>
       {/if}

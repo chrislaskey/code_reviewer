@@ -35,6 +35,7 @@ use app_core::app::join_requests::JoinRequestError;
 use app_core::app::memberships::MembershipError;
 use app_core::app::posts::PostError;
 use app_core::app::posts_communities::PostCommunityError;
+use app_core::app::posts_reactions::PostReactionError;
 use app_core::app::users::UserError;
 use app_core::data::accounts_credentials::CredentialError;
 use app_core::data::accounts_users::AccountUserError;
@@ -212,6 +213,28 @@ impl ApiError {
 impl From<PostCommunityError> for ApiError {
     fn from(error: PostCommunityError) -> Self {
         ApiError::from_post_community(&error)
+    }
+}
+
+impl From<PostReactionError> for ApiError {
+    fn from(error: PostReactionError) -> Self {
+        let status = match &error {
+            PostReactionError::UnknownPost { .. } | PostReactionError::NotFound { .. } => {
+                StatusCode::NOT_FOUND
+            }
+            PostReactionError::NotOwner
+            | PostReactionError::NotAMember { .. }
+            | PostReactionError::PermissionMissing => StatusCode::FORBIDDEN,
+            PostReactionError::Invalid(_) | PostReactionError::Rejected(_) => {
+                StatusCode::UNPROCESSABLE_ENTITY
+            }
+            PostReactionError::Record(error) => return ApiError::from_record(error),
+            // An online write is a device's; the server applies its own
+            PostReactionError::OnlineWrite(_) | PostReactionError::Database(_) => {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
+        };
+        ApiError::new(status, error.to_string())
     }
 }
 

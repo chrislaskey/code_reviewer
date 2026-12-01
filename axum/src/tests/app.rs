@@ -584,6 +584,58 @@ async fn comments_create_list_update_and_delete() {
 }
 
 #[tokio::test]
+async fn posts_reactions_create_list_count_and_delete() {
+    let router = test_router().await;
+    let alice = app_core::app::users::get_by_token(&router.deployment, &router.token)
+        .await
+        .expect("alice");
+    let (_, communities) = get(&router, "/api/communities?limit=500").await;
+    let community_id = communities["rows"][0]["community"]["id"].clone();
+    let community = community_id.as_str().unwrap().parse().expect("an id");
+    let post = app_core::app::posts::create(&router.deployment, &alice, "roses", &[community])
+        .await
+        .expect("a post");
+    let reactions_path = format!("/api/posts/{}/reactions", post.id);
+
+    let (status, created) = send(
+        &router,
+        Method::POST,
+        &reactions_path,
+        Some(json!({ "community_id": community_id, "reaction": { "emoji": "❤" } })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(created["emoji"], json!("❤️"));
+    let (status, _) = send(
+        &router,
+        Method::POST,
+        &reactions_path,
+        Some(json!({ "community_id": community_id, "reaction": { "emoji": "nice" } })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+
+    let (status, listed) = get(&router, &reactions_path).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        listed["counts"],
+        json!([{ "emoji": "❤️", "file_id": null, "count": 1, "mine": created["id"] }])
+    );
+    assert_eq!(listed["rows"][0]["user"]["name"], json!("alice"));
+    assert_eq!(listed["permitted_ids"]["delete"][0], created["id"]);
+    let (_, shown) = get(&router, &format!("/api/posts/{}", post.id)).await;
+    assert_eq!(shown["row"]["reactions"], listed["counts"]);
+
+    let path = format!("{reactions_path}/{}", created["id"].as_str().unwrap());
+    let (status, _) = send(&router, Method::DELETE, &path, None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, listed) = get(&router, &reactions_path).await;
+    assert_eq!(listed["counts"], json!([]));
+    let (status, _) = send(&router, Method::DELETE, &path, None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
 async fn files_upload_create_show_rename_and_delete() {
     let router = test_router().await;
     let bytes = b"some notes".to_vec();

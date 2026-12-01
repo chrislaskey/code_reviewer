@@ -15,3 +15,4 @@ pub mod local_users;
 pub mod memberships;
 pub mod posts;
 pub mod posts_communities;
+pub mod posts_reactions;

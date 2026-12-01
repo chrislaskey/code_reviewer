@@ -695,6 +695,35 @@ export function postsCommunitiesDelete(postId, communityId) {
   return invoke("posts_communities_delete", { postId, communityId });
 }
 
+/**
+ * The post's reactions the person sees, counted and each with who gave
+ * it, and which they may take back.
+ * @param {string} postId
+ */
+export function postsReactionsList(postId) {
+  return invoke("posts_reactions_list", { postId });
+}
+
+/**
+ * Gives a reaction to the post in the community, `{emoji}` or `{file}`:
+ * the person's own, so offline.
+ * @param {string} postId
+ * @param {string} communityId
+ * @param {{emoji: string} | {file: string}} reaction
+ */
+export function postsReactionsCreate(postId, communityId, reaction) {
+  return invoke("posts_reactions_create", { postId, communityId, reaction });
+}
+
+/**
+ * Takes the reaction back: the person's own offline, another's online.
+ * @param {string} _postId
+ * @param {string} id
+ */
+export function postsReactionsDelete(_postId, id) {
+  return invoke("posts_reactions_delete", { id });
+}
+
 // Comments are online: each call asks the server at once.
 
 /** @param {string} postId */

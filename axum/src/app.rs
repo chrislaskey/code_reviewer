@@ -12,3 +12,4 @@ pub mod join_requests;
 pub mod memberships;
 pub mod posts;
 pub mod posts_communities;
+pub mod posts_reactions;

@@ -1,8 +1,9 @@
 <!-- A resource's reactions: a face with none, else the two most given and
-     the total. It opens a sheet, a bottom sheet on a phone, with quick
-     reactions, a picker and who reacted. The picker shows `customList`'s
-     reactions beside the emojis. A pick is answered through `onpick`;
-     see docs/design/reactions.md -->
+     the total. It opens a sheet, a bottom sheet on a phone, with the
+     reactions given, quick reactions, a picker and who reacted. The
+     picker shows `customList`'s reactions beside the emojis. A pick of a
+     reaction the person gave already takes it back, `ontakeback`; any
+     other is `onpick`. See docs/design/reactions.md -->
 <script>
   import { tick } from "svelte";
   import { msgid, ngettext, t } from "ttag";
@@ -15,12 +16,15 @@
   /** @typedef {import("./reactions.js").ReactionVisual} ReactionVisual */
   /**
    * @type {{
-   *   reactions?: import("./reactions.js").Reaction[],
+   *   counts?: import("./reactions.js").ReactionCounted[],
+   *   rows?: import("./reactions.js").Reaction[],
    *   customList?: import("./reactions.js").ReactionsCustomList,
    *   onpick?: (visual: ReactionVisual) => void,
+   *   ontakeback?: (id: string) => void,
+   *   disabled?: boolean,
    * }}
    */
-  let { reactions = [], customList, onpick = () => {} } = $props();
+  let { counts = [], rows = [], customList, onpick = () => {}, ontakeback = () => {}, disabled = false } = $props();
 
   /** @type {HTMLDialogElement | undefined} */
   let sheet = $state();
@@ -36,16 +40,8 @@
     { emoji: "😂", label: t`Laugh` },
   ]);
 
-  let mostGiven = $derived.by(() => {
-    /** @type {Map<string, { visual: ReactionVisual, count: number }>} */
-    const groups = new Map();
-    for (const { visual } of reactions) {
-      const group = groups.get(reactionsKey(visual));
-      if (group) group.count += 1;
-      else groups.set(reactionsKey(visual), { visual, count: 1 });
-    }
-    return [...groups.values()].sort((left, right) => right.count - left.count).slice(0, 2);
-  });
+  let total = $derived(counts.reduce((sum, counted) => sum + counted.count, 0));
+  let mostGiven = $derived(counts.slice(0, 2));
 
   function close() {
     open = false;
@@ -55,7 +51,9 @@
 
   /** @param {ReactionVisual} visual */
   function pick(visual) {
-    onpick(visual);
+    const mine = counts.find((counted) => reactionsKey(counted.visual) === reactionsKey(visual))?.mine;
+    if (mine) ontakeback(mine);
+    else onpick(visual);
     sheet?.close();
   }
 
@@ -95,16 +93,17 @@
 <Button
   variant="ghost"
   class="min-w-11 gap-0.5 px-2 text-base-content/75 !border-transparent !bg-transparent !shadow-none"
-  aria-label={reactions.length ? ngettext(msgid`${reactions.length} reaction`, `${reactions.length} reactions`, reactions.length) : t`Reactions`}
+  aria-label={total ? ngettext(msgid`${total} reaction`, `${total} reactions`, total) : t`Reactions`}
   title={t`Reactions`}
   aria-haspopup="dialog"
+  {disabled}
   onclick={openSheet}
 >
   {#if mostGiven.length}
     {#each mostGiven as { visual } (reactionsKey(visual))}
       <ReactionsVisual {visual} small />
     {/each}
-    <Text as="span" class="ml-1 text-xs">{reactions.length}</Text>
+    <Text as="span" class="ml-1 text-xs">{total}</Text>
   {:else}
     <Icon name="hero-face-smile" class="size-5" />
   {/if}
@@ -145,6 +144,25 @@
     {#if picking}
       <ReactionsPicker {customList} onpick={pick} />
     {:else}
+      {#if counts.length}
+        <div class="flex flex-wrap gap-1" aria-label={t`Reactions given`} role="group">
+          {#each counts as counted (reactionsKey(counted.visual))}
+            {@const count = counted.count}
+            {@const label = counted.visual.label}
+            <Button
+              variant={counted.mine ? "primary" : "ghost"}
+              size="sm"
+              class="gap-1"
+              aria-pressed={Boolean(counted.mine)}
+              aria-label={ngettext(msgid`${label}, given ${count} time`, `${label}, given ${count} times`, count)}
+              onclick={() => pick(counted.visual)}
+            >
+              <ReactionsVisual visual={counted.visual} small />
+              <span>{count}</span>
+            </Button>
+          {/each}
+        </div>
+      {/if}
       <div class="flex flex-wrap gap-1">
         <Button
           variant="ghost"
@@ -168,9 +186,9 @@
           </Button>
         {/each}
       </div>
-      {#if reactions.length}
+      {#if rows.length}
         <ol class="divide-y divide-base-300" aria-label={t`Reaction history`}>
-          {#each reactions as reaction (reaction.id)}
+          {#each rows as reaction (reaction.id)}
             <li class="flex items-center gap-2 py-2">
               <ReactionsVisual visual={reaction.visual} small />
               <span class="sr-only">{reaction.visual.label}</span>
@@ -179,7 +197,7 @@
             </li>
           {/each}
         </ol>
-      {:else}
+      {:else if !counts.length}
         <Text tone="muted" size="sm">{t`No reactions yet.`}</Text>
       {/if}
     {/if}

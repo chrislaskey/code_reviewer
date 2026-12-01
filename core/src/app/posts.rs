@@ -20,6 +20,8 @@ use uuid::Uuid;
 
 use crate::app::communities;
 use crate::app::posts_communities::{self, PostCommunityError};
+use crate::app::posts_reactions;
+use crate::app::reactions::ReactionCount;
 use crate::app::users;
 use crate::data::app_communities::Community;
 use crate::data::app_events::{self, Conflicts, Event, EventKind, EventSource, Fields};
@@ -43,12 +45,14 @@ const CREATE_FIELDS: &[&str] = &["body"];
 /// The fields an event may change on a post.
 const UPDATE_FIELDS: &[&str] = &["body", "deleted_at"];
 
-/// A post as the pages show it: with who wrote it and where it is.
+/// A post as the pages show it: with who wrote it, where it is, and its
+/// reactions the user sees, counted.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PostWithOwnerAndCommunities {
     pub post: Post,
     pub owner: User,
     pub communities: Vec<Community>,
+    pub reactions: Vec<ReactionCount>,
 }
 
 #[derive(Debug, Error)]
@@ -107,7 +111,7 @@ pub async fn list(
 ) -> Result<Vec<PostWithOwnerAndCommunities>, PostError> {
     let mut tx = deployment.begin().await?;
     let posts = app_posts::list(&mut tx, app_posts::Filter::VisibleTo(user.id)).await?;
-    let listed = with_owners_and_communities(&mut tx, posts).await?;
+    let listed = with_owners_and_communities(&mut tx, user, posts).await?;
     tx.commit().await?;
     Ok(listed)
 }
@@ -121,7 +125,7 @@ pub async fn get(
 ) -> Result<PostWithOwnerAndCommunities, PostError> {
     let mut tx = deployment.begin().await?;
     let post = get_live(&mut tx, user, id).await?;
-    let mut listed = with_owners_and_communities(&mut tx, vec![post]).await?;
+    let mut listed = with_owners_and_communities(&mut tx, user, vec![post]).await?;
     tx.commit().await?;
     listed.pop().ok_or(PostError::NotFound { id })
 }
@@ -258,9 +262,11 @@ pub fn table_row(post: &Post) -> Result<TableRow, PostError> {
     })
 }
 
-/// The posts with their owners and live communities, in the order given.
+/// The posts with their owners, live communities and the user's view of
+/// their reactions, in the order given.
 async fn with_owners_and_communities(
     tx: &mut Transaction,
+    user: &User,
     posts: Vec<Post>,
 ) -> Result<Vec<PostWithOwnerAndCommunities>, PostError> {
     let user_ids: Vec<Uuid> = posts.iter().map(|post| post.user_id).collect();
@@ -273,9 +279,13 @@ async fn with_owners_and_communities(
     let communities = communities::list_by_ids(tx, &community_ids)
         .await
         .map_err(|error| PostError::Invalid(error.to_string()))?;
+    let reactions = posts_reactions::count_of_posts_in(tx, user, &post_ids)
+        .await
+        .map_err(|error| PostError::Invalid(error.to_string()))?;
     posts
         .into_iter()
-        .map(|post| {
+        .zip(reactions)
+        .map(|(post, reactions)| {
             let owner = owners
                 .iter()
                 .find(|owner| owner.id == post.user_id)
@@ -296,6 +306,7 @@ async fn with_owners_and_communities(
                 post,
                 owner,
                 communities,
+                reactions,
             })
         })
         .collect()

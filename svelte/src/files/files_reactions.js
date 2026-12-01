@@ -1,6 +1,7 @@
 // Files as reactions, for the reactions control's picker, see
 // docs/design/reactions.md.
-import { filesContentUrl, filesList } from "../lib/core/index.js";
+import { t } from "ttag";
+import { filesContentUrl, filesGet, filesList } from "../lib/core/index.js";
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
@@ -11,6 +12,18 @@ const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 export async function filesReactionsList(name, offset, limit) {
   const { total, rows } = await filesList({ name, offset, limit });
   return { total, rows: rows.map(filesReactionVisual) };
+}
+
+/**
+ * The files given as reactions, drawn, by id: a file the person no
+ * longer sees is a plain file.
+ * @param {string[]} fileIds
+ * @returns {Promise<Map<string, import("../lib/reactions/reactions.js").ReactionVisual>>}
+ */
+export async function filesReactionVisuals(fileIds) {
+  const visuals = await Promise.all([...new Set(fileIds)].map((fileId) =>
+    filesGet(fileId).then(({ row }) => filesReactionVisual(row), () => ({ fileId, label: t`A file` }))));
+  return new Map(visuals.map((visual) => [visual.fileId ?? "", visual]));
 }
 
 /**

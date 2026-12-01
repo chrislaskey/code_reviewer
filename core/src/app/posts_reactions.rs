@@ -119,6 +119,27 @@ pub struct PostReactions {
     pub rows: Vec<PostReactionWithUser>,
 }
 
+/// A post's reactions as a page gets them: with the ones the user may
+/// take back, under `delete`, see `permitted_ids`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PostReactionsListed {
+    pub counts: Vec<ReactionCount>,
+    pub rows: Vec<PostReactionWithUser>,
+    pub permitted_ids: PermittedIds,
+}
+
+impl PostReactionsListed {
+    /// The reactions with the ones the access lets the user take back.
+    pub fn new(access: &Access, user: &User, reactions: PostReactions) -> PostReactionsListed {
+        let permitted_ids = permitted_ids(access, user, &reactions.rows);
+        PostReactionsListed {
+            counts: reactions.counts,
+            rows: reactions.rows,
+            permitted_ids,
+        }
+    }
+}
+
 /// The post's reactions the user sees: in each community they are a
 /// live member of, while the post is in it.
 pub async fn list(
@@ -152,6 +173,30 @@ pub async fn list(
         })
         .collect();
     Ok(PostReactions { counts, rows })
+}
+
+/// Counts each post's reactions the user sees, in the order given.
+pub(crate) async fn count_of_posts_in(
+    tx: &mut Transaction,
+    user: &User,
+    post_ids: &[Uuid],
+) -> Result<Vec<Vec<ReactionCount>>, PostReactionError> {
+    let rows = app_posts_reactions::list(
+        tx,
+        app_posts_reactions::Filter::PostsVisibleTo {
+            user_id: user.id,
+            post_ids,
+        },
+    )
+    .await?;
+    Ok(post_ids
+        .iter()
+        .map(|post_id| {
+            let of_post: Vec<&PostReaction> =
+                rows.iter().filter(|row| row.post_id == *post_id).collect();
+            reactions::count(&of_post, user.id)
+        })
+        .collect())
 }
 
 impl reactions::Reaction for PostReaction {

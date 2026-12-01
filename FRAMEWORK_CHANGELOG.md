@@ -18,6 +18,28 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: post reactions on the pages
+
+Commits: this one. See "Pages" in `docs/design/reactions.md`.
+
+- **What changed**.
+  - Routes `GET` and `POST /api/posts/{post_id}/reactions` and `DELETE
+    /api/posts/{post_id}/reactions/{id}`, the Tauri commands
+    `posts_reactions_list`, `posts_reactions_create` and
+    `posts_reactions_delete`, and `postsReactionsList`,
+    `postsReactionsCreate` and `postsReactionsDelete` in
+    `svelte/src/lib/core/`.
+  - A post as the pages get it has `reactions`, its counts.
+  - `ReactionsButton` takes `counts` and `rows` and calls `ontakeback`
+    for a reaction the person gave already, beside `onpick`.
+  - The posts pages give and take back reactions.
+- **What an app does**.
+  - Required, for an app that keeps the posts example: add the routes
+    to `axum/src/router.rs`, the commands to `tauri/src/lib.rs`, the
+    functions to `svelte/src/lib/core/`, and `PostReactionError` to
+    `axum/src/api_error.rs` and `tauri/src/command_error.rs`, as the
+    template has them.
+
 ## 2026-11-30: post reactions
 
 Commits: this one. See `docs/design/reactions.md`.

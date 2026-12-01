@@ -7,6 +7,12 @@
  */
 
 /**
+ * One reaction given, how many gave it, and the person's own row of it,
+ * for taking it back, as Rust counts them.
+ * @typedef {{visual: ReactionVisual, count: number, mine: string | null}} ReactionCounted
+ */
+
+/**
  * One person's reaction, for "who reacted".
  * @typedef {{id: string, name: string, insertedAt: string, visual: ReactionVisual}} Reaction
  */

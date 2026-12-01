@@ -26,6 +26,7 @@ use app_core::app::local_users::LocalUserError;
 use app_core::app::memberships::MembershipError;
 use app_core::app::posts::PostError;
 use app_core::app::posts_communities::PostCommunityError;
+use app_core::app::posts_reactions::PostReactionError;
 use app_core::app::users::UserError;
 use app_core::entitlements::{self, NeedsEntitlement};
 use app_core::helpers::field_errors::FieldErrors;
@@ -111,6 +112,7 @@ from_message!(
     PendingChangeError,
     PostCommunityError,
     PostError,
+    PostReactionError,
     PreferenceError,
     SyncError,
     UserError,

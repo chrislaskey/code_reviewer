@@ -206,6 +206,12 @@ The control is shared, in `svelte/src/lib/reactions/`:
 - **`ReactionsVisual`**: one reaction drawn, an emoji, an image or a
   file icon.
 
+The button takes `counts`, which Rust counted, and `rows`, who gave
+each, newest first. A pick of a reaction the person gave already takes
+it back through `ontakeback`; any other pick is `onpick`. A reaction is
+given in the current community when the post is in it, else in the
+post's first.
+
 The control calls no core function, so an app may delete the files
 example. A resource's page gives it the reactions, the files to offer
 as `customList`, and sends the pick, `onpick`. The posts example's
@@ -227,7 +233,7 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
 3. **Routes and commands**, `GET /api/posts/:id/reactions`,
    `POST /api/posts/:id/reactions`, `DELETE
    /api/posts/:id/reactions/:reaction_id`, and the post's page using
-   them. Summaries in the post list.
+   them. Summaries in the post list. Done.
 4. **Allowed reactions.** The two settings keys, their check, and their
    section of a community's settings page.
 5. **File reactions**, `app_files_reactions`, the second resource, which

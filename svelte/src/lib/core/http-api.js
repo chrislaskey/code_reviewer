@@ -456,6 +456,34 @@ export function postsCommunitiesDelete(postId, communityId) {
   return send("DELETE", `${postPath(postId)}/communities/${encodeURIComponent(communityId)}`);
 }
 
+/**
+ * The post's reactions the person sees, counted and each with who gave
+ * it, and which they may take back.
+ * @param {string} postId
+ */
+export function postsReactionsList(postId) {
+  return send("GET", `${postPath(postId)}/reactions`);
+}
+
+/**
+ * Gives a reaction to the post in the community, `{emoji}` or `{file}`.
+ * @param {string} postId
+ * @param {string} communityId
+ * @param {{emoji: string} | {file: string}} reaction
+ */
+export function postsReactionsCreate(postId, communityId, reaction) {
+  return send("POST", `${postPath(postId)}/reactions`, { community_id: communityId, reaction });
+}
+
+/**
+ * Takes the reaction back.
+ * @param {string} postId
+ * @param {string} id
+ */
+export function postsReactionsDelete(postId, id) {
+  return send("DELETE", `${postPath(postId)}/reactions/${encodeURIComponent(id)}`);
+}
+
 /** @param {string} id */
 const commentPath = (id) => `/api/comments/${encodeURIComponent(id)}`;
 

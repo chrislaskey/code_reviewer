@@ -112,71 +112,71 @@ msgstr ""
 msgid "Save picture"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:55
+#: src/posts/PostsShowPage.svelte:59
 #: src/posts/components/PostsForm.svelte:48
 msgid "Post"
 msgstr ""
 
 #: src/files/FilesIndexPage.svelte:94
 #: src/files/FilesShowPage.svelte:66
-#: src/posts/PostsIndexPage.svelte:20
-#: src/posts/PostsShowPage.svelte:59
+#: src/posts/PostsIndexPage.svelte:42
+#: src/posts/PostsShowPage.svelte:63
 #, javascript-format
 msgid "in ${ communityNames }"
 msgstr ""
 
 #: src/communities/CommunitiesShowPage.svelte:57
 #: src/files/FilesShowPage.svelte:90
-#: src/posts/PostsShowPage.svelte:64
+#: src/posts/PostsShowPage.svelte:72
 msgid "Edit"
 msgstr ""
 
 #: src/communities/CommunitiesShowPage.svelte:60
 #: src/files/FilesShowPage.svelte:92
-#: src/posts/PostsShowPage.svelte:66
+#: src/posts/PostsShowPage.svelte:74
 #: src/posts/components/PostsComments.svelte:56
 msgid "Delete"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:68
+#: src/posts/PostsShowPage.svelte:76
 #, javascript-format
 msgid "Remove from ${ name }"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:69
+#: src/posts/PostsShowPage.svelte:77
 #: src/posts/components/PostsComments.svelte:48
 msgid "Comments"
 msgstr ""
 
 #: src/posts/PostsNewPage.svelte:47
-#: src/posts/PostsShowPage.svelte:72
+#: src/posts/PostsShowPage.svelte:80
 msgid "Back to posts"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:34
+#: src/posts/PostsShowPage.svelte:38
 #, javascript-format
 msgid "Remove this post from ${ name }?"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:45
+#: src/posts/PostsShowPage.svelte:49
 msgid "Delete this post?"
 msgstr ""
 
-#: src/posts/PostsIndexPage.svelte:15
+#: src/posts/PostsIndexPage.svelte:37
 #: src/posts/PostsNewPage.svelte:43
 msgid "New post"
 msgstr ""
 
 #: src/lib/layouts/AppNav.svelte:39
-#: src/posts/PostsIndexPage.svelte:13
+#: src/posts/PostsIndexPage.svelte:35
 msgid "Posts"
 msgstr ""
 
-#: src/posts/PostsIndexPage.svelte:17
+#: src/posts/PostsIndexPage.svelte:39
 msgid "No posts yet."
 msgstr ""
 
-#: src/posts/PostsIndexPage.svelte:23
+#: src/posts/PostsIndexPage.svelte:50
 msgid "Show"
 msgstr ""
 
@@ -335,63 +335,74 @@ msgstr ""
 msgid "Show more"
 msgstr ""
 
-#: src/lib/reactions/ReactionsButton.svelte:28
+#: src/lib/reactions/ReactionsButton.svelte:31
 msgid "Heart"
 msgstr ""
 
-#: src/lib/reactions/ReactionsButton.svelte:29
+#: src/lib/reactions/ReactionsButton.svelte:32
 msgid "Fire"
 msgstr ""
 
-#: src/lib/reactions/ReactionsButton.svelte:30
+#: src/lib/reactions/ReactionsButton.svelte:33
 msgid "Raised hands"
 msgstr ""
 
-#: src/lib/reactions/ReactionsButton.svelte:31
+#: src/lib/reactions/ReactionsButton.svelte:34
 msgid "Laugh"
 msgstr ""
 
-#: src/lib/reactions/ReactionsButton.svelte:89
+#: src/lib/reactions/ReactionsButton.svelte:86
 #, javascript-format
-msgid "${ reactions.length } reaction"
-msgid_plural "${ reactions.length } reactions"
+msgid "${ total } reaction"
+msgid_plural "${ total } reactions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/lib/reactions/ReactionsButton.svelte:89
+#: src/lib/reactions/ReactionsButton.svelte:86
+#: src/lib/reactions/ReactionsButton.svelte:87
 #: src/lib/reactions/ReactionsButton.svelte:90
-#: src/lib/reactions/ReactionsButton.svelte:93
-#: src/lib/reactions/ReactionsButton.svelte:102
+#: src/lib/reactions/ReactionsButton.svelte:99
 msgid "Reactions"
 msgstr ""
 
-#: src/lib/reactions/ReactionsButton.svelte:93
-#: src/lib/reactions/ReactionsButton.svelte:102
+#: src/lib/reactions/ReactionsButton.svelte:90
+#: src/lib/reactions/ReactionsButton.svelte:99
 msgid "Pick a reaction"
 msgstr ""
 
-#: src/lib/reactions/ReactionsButton.svelte:95
+#: src/lib/reactions/ReactionsButton.svelte:92
 msgid "Dismiss reaction sheet"
 msgstr ""
 
-#: src/lib/reactions/ReactionsButton.svelte:100
+#: src/lib/reactions/ReactionsButton.svelte:97
 msgid "Back to reactions"
 msgstr ""
 
-#: src/lib/reactions/ReactionsButton.svelte:103
+#: src/lib/reactions/ReactionsButton.svelte:100
 msgid "Close reactions"
 msgstr ""
 
+#: src/lib/reactions/ReactionsButton.svelte:103
+msgid "Reactions given"
+msgstr ""
+
 #: src/lib/reactions/ReactionsButton.svelte:106
-#: src/lib/reactions/ReactionsButton.svelte:107
+#, javascript-format
+msgid "${ label }, given ${ count } time"
+msgid_plural "${ label }, given ${ count } times"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/lib/reactions/ReactionsButton.svelte:110
+#: src/lib/reactions/ReactionsButton.svelte:111
 msgid "Open reaction picker"
 msgstr ""
 
-#: src/lib/reactions/ReactionsButton.svelte:112
+#: src/lib/reactions/ReactionsButton.svelte:116
 msgid "Reaction history"
 msgstr ""
 
-#: src/lib/reactions/ReactionsButton.svelte:117
+#: src/lib/reactions/ReactionsButton.svelte:121
 msgid "No reactions yet."
 msgstr ""
 
@@ -622,24 +633,24 @@ msgstr ""
 msgid "The upload could not reach the storage; try again"
 msgstr ""
 
-#: src/lib/core/http-api.js:598
+#: src/lib/core/http-api.js:626
 #, javascript-format
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:900
+#: src/lib/core/http-api.js:928
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:904
+#: src/lib/core/http-api.js:932
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:908
+#: src/lib/core/http-api.js:936
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
-#: src/lib/core/http-api.js:617
+#: src/lib/core/http-api.js:645
 msgid "Could not copy the image"
 msgstr ""
 
@@ -695,6 +706,10 @@ msgstr ""
 #: src/home/HomePage.svelte:10
 #, javascript-format
 msgid "Log in, then start with the ${ postsLink }."
+msgstr ""
+
+#: src/files/files_reactions.js:25
+msgid "A file"
 msgstr ""
 
 #: src/files/FilesShowPage.svelte:63
