@@ -12,7 +12,9 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::data::app_sync_changes;
 use crate::database::Transaction;
+use crate::deployment::Role;
 use crate::helpers::search::Before;
 
 pub const TABLE: &str = "app_comments";
@@ -176,23 +178,28 @@ pub async fn list_live_by_others_on_posts_of_user_before(
     )
 }
 
-/// Inserts a new row.
+/// Inserts a new row, and records its change in `app_sync_changes` on
+/// the server, for the updates, see `docs/design/updates.md`.
 pub(crate) async fn create(
     tx: &mut Transaction,
+    role: Role,
     comment: AcceptedComment,
 ) -> Result<Comment, sqlx::Error> {
     let comment = comment.into_row();
+    app_sync_changes::record(tx, role, TABLE, comment.id).await?;
     query!(tx, insert(&comment))?;
     Ok(comment)
 }
 
 /// Writes the row over its stored one: a delete or a revive sets
-/// `deleted_at`.
+/// `deleted_at`. Records its change as `create` does.
 pub(crate) async fn update(
     tx: &mut Transaction,
+    role: Role,
     comment: AcceptedComment,
 ) -> Result<Comment, sqlx::Error> {
     let comment = comment.into_row();
+    app_sync_changes::record(tx, role, TABLE, comment.id).await?;
     query!(tx, update(&comment))?;
     Ok(comment)
 }

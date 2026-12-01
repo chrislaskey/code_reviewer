@@ -24,7 +24,10 @@ it takes, since `core/` runs on the server and on every device.
   row's `global_sync_version` with the row and its `app_sync_changes`
   entry. The device stores the version it has pulled through for that
   feed. Row versions still decide conflicts. See
-  [the Rust implementation](global-sync-version-build.md).
+  [the Rust implementation](global-sync-version-build.md). An online
+  table's writes take a version and an entry too, which the pull never
+  reads: the log is how the server tells clients of a change, see
+  [updates](updates.md).
 - **A row from the server never replaces a row with a queued change.**
   The push decides that row first.
 - **A conflict is kept until the person resolves it.** Nothing is retried

@@ -1,8 +1,23 @@
 //! The `app_sync_changes` table on SQLite.
 
 use chrono::{DateTime, Utc};
+#[cfg(test)]
+use sqlx::FromRow;
 use sqlx::SqliteConnection;
 use uuid::Uuid;
+#[cfg(test)]
+use uuid::fmt::Hyphenated;
+
+#[cfg(test)]
+use super::Change;
+
+#[cfg(test)]
+#[derive(FromRow)]
+struct ChangeRow {
+    global_sync_version: i64,
+    table_name: String,
+    row_id: Hyphenated,
+}
 
 pub async fn insert(
     connection: &mut SqliteConnection,
@@ -22,6 +37,30 @@ pub async fn insert(
     .execute(connection)
     .await?;
     Ok(())
+}
+
+#[cfg(test)]
+pub async fn list_after(
+    connection: &mut SqliteConnection,
+    after: i64,
+    limit: i64,
+) -> Result<Vec<Change>, sqlx::Error> {
+    let rows: Vec<ChangeRow> = sqlx::query_as(
+        "SELECT global_sync_version, table_name, row_id FROM app_sync_changes
+         WHERE global_sync_version > $1 ORDER BY global_sync_version LIMIT $2",
+    )
+    .bind(after)
+    .bind(limit)
+    .fetch_all(connection)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| Change {
+            global_sync_version: row.global_sync_version,
+            table_name: row.table_name,
+            row_id: row.row_id.into_uuid(),
+        })
+        .collect())
 }
 
 pub async fn first_written_at_or_after(

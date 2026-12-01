@@ -445,7 +445,7 @@ async fn apply_in(
                 return rejected(event, "unknown_post", None);
             }
             comment.users_communities_id = membership.id;
-            let comment = app_comments::create(tx, AcceptedComment::new(comment)?).await?;
+            let comment = app_comments::create(tx, role, AcceptedComment::new(comment)?).await?;
             finish(tx, user, event, Conflicts::new(), Some(comment)).await
         }
         EventKind::Update => {
@@ -488,7 +488,7 @@ async fn apply_in(
                     return rejected(event, format!("invalid: {error}"), Some(comment));
                 }
             };
-            let updated = app_comments::update(tx, updated).await?;
+            let updated = app_comments::update(tx, role, updated).await?;
             // A deleted comment is answered with no row, as nobody sees it
             let updated = updated.deleted_at.is_none().then_some(updated);
             finish(tx, user, event, conflicts, updated).await
@@ -555,13 +555,14 @@ async fn post_is_in_community(
 /// from its membership, so recorded by no event of its own.
 async fn write_deleted_at(
     tx: &mut Transaction,
+    role: Role,
     mut comment: Comment,
     deleted_at: Option<DateTime<Utc>>,
 ) -> Result<(), CommentError> {
     comment.deleted_at = deleted_at;
     comment.updated_at = now();
     comment.version += 1;
-    app_comments::update(tx, AcceptedComment::new(comment)?).await?;
+    app_comments::update(tx, role, AcceptedComment::new(comment)?).await?;
     Ok(())
 }
 
@@ -650,11 +651,11 @@ impl EventTable for Online {
     async fn delete_with_membership(
         &self,
         tx: &mut Transaction,
-        _role: Role,
+        role: Role,
         membership: &Membership,
     ) -> Result<(), TableError> {
         for comment in app_comments::list_live_of_membership(tx, membership.id).await? {
-            write_deleted_at(tx, comment, membership.deleted_at).await?;
+            write_deleted_at(tx, role, comment, membership.deleted_at).await?;
         }
         Ok(())
     }
@@ -662,14 +663,14 @@ impl EventTable for Online {
     async fn revive_with_membership(
         &self,
         tx: &mut Transaction,
-        _role: Role,
+        role: Role,
         membership: &Membership,
         left_at: DateTime<Utc>,
     ) -> Result<(), TableError> {
         for comment in
             app_comments::list_of_membership_deleted_at(tx, membership.id, left_at).await?
         {
-            write_deleted_at(tx, comment, None).await?;
+            write_deleted_at(tx, role, comment, None).await?;
         }
         Ok(())
     }
@@ -772,6 +773,7 @@ mod tests {
     use crate::app::{communities, local_users, memberships, posts, users::tests::device};
     use crate::data::app_communities::Community;
     use crate::data::app_posts::Post;
+    use crate::data::app_sync_changes;
     use crate::database::with_each_database;
     use crate::services::web_server::{InProcess, OnlineRequests, WebServer};
     use crate::sync::SyncError;
@@ -843,6 +845,98 @@ mod tests {
             .expect("counted");
         tx.commit().await.expect("committed");
         count
+    }
+
+    /// The comment's changes in the server's change log, oldest first.
+    async fn changes_of(server: &Deployment, id: Uuid) -> Vec<app_sync_changes::Change> {
+        let mut tx = server.begin().await.expect("a transaction");
+        let changes = app_sync_changes::list_after(&mut tx, 0, i64::MAX)
+            .await
+            .expect("the change log");
+        tx.commit().await.expect("committed");
+        changes
+            .into_iter()
+            .filter(|change| change.table_name == TABLE && change.row_id == id)
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn comments_record_each_write_in_the_change_log() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, _) = user_with_token(&server, "bob@example.com").await;
+            let (post, community_id) = post_in_a_community(&server, &alice, &bob).await;
+
+            let comment = create(&server, &bob, post.id, community_id, "Lovely")
+                .await
+                .expect("a comment");
+            assert_eq!(changes_of(&server, comment.id).await.len(), 1, "created");
+            update(&server, &bob, comment.id, "Very lovely")
+                .await
+                .expect("updated");
+            delete(&server, &bob, comment.id).await.expect("deleted");
+            assert_eq!(
+                changes_of(&server, comment.id).await.len(),
+                3,
+                "every write"
+            );
+
+            let left = create(&server, &bob, post.id, community_id, "Bye")
+                .await
+                .expect("a comment");
+            memberships::delete(&server, &bob, community_id)
+                .await
+                .expect("left");
+            assert_eq!(
+                changes_of(&server, left.id).await.len(),
+                2,
+                "the delete that went with the membership"
+            );
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn comments_changes_are_skipped_by_the_pull_and_removed_by_the_purge() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
+            let (post, community_id) = post_in_a_community(&server, &alice, &bob).await;
+            let b = device_of(&bob, &bob_token).await;
+            sync::run(&b, &InProcess { server: &server })
+                .await
+                .expect("a sync");
+
+            let comment = create(&server, &alice, post.id, community_id, "Thanks")
+                .await
+                .expect("a comment");
+            let change = changes_of(&server, comment.id).await.remove(0);
+            let report = sync::run(&b, &InProcess { server: &server })
+                .await
+                .expect("a sync");
+            assert_eq!(report.pulled, 0, "no row for the comment");
+            assert!(!report.resynced);
+            let cursor = sync::status(&b)
+                .await
+                .expect("the status")
+                .cursor
+                .expect("a cursor");
+            assert!(
+                cursor.global_sync_version >= change.global_sync_version,
+                "the device moved past the comment's version"
+            );
+
+            crate::sync::purge::run(&server, now() + chrono::Duration::days(91))
+                .await
+                .expect("purged");
+            assert!(changes_of(&server, comment.id).await.is_empty());
+            sync::run(&b, &InProcess { server: &server })
+                .await
+                .expect("a sync after the purge");
+        })
+        .await;
     }
 
     #[tokio::test]
