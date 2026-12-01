@@ -3,7 +3,7 @@
 //! see `app_core::permissions`.
 
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use serde::Deserialize;
 use uuid::Uuid;
@@ -26,11 +26,18 @@ pub struct PostFields {
     pub community_ids: Vec<Uuid>,
 }
 
+/// What a list asks: the community whose posts it shows.
+#[derive(Deserialize)]
+pub struct PostListQuery {
+    pub community_id: Uuid,
+}
+
 pub async fn list(
     State(deployment): State<Deployment>,
     CurrentUser(user): CurrentUser,
+    Query(query): Query<PostListQuery>,
 ) -> Result<Json<Listed<PostWithOwnerAndCommunities>>, ApiError> {
-    let rows = posts::list(&deployment, &user).await?;
+    let rows = posts::list(&deployment, &user, query.community_id).await?;
     let access = permissions::of_user(&deployment, &user)
         .await
         .map_err(PostError::from)?;

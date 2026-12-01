@@ -92,8 +92,12 @@ macro_rules! query {
 
 /// A required read scope, with the existing ordering for each query.
 pub enum Filter {
-    /// Visible posts, newest first, with an ID tie-breaker.
-    VisibleTo(Uuid),
+    /// Visible posts, newest first, with an ID tie-breaker; with a
+    /// community, only those in it, which the user must be a member of.
+    VisibleTo {
+        user_id: Uuid,
+        community_id: Option<Uuid>,
+    },
     /// Owned posts, oldest first, with an ID tie-breaker.
     OwnedBy(Uuid),
 }
@@ -101,7 +105,10 @@ pub enum Filter {
 /// Lists live rows within the required scope.
 pub async fn list(tx: &mut Transaction, filter: Filter) -> Result<Vec<Post>, sqlx::Error> {
     match filter {
-        Filter::VisibleTo(user_id) => query!(tx, list_visible(user_id)),
+        Filter::VisibleTo {
+            user_id,
+            community_id,
+        } => query!(tx, list_visible(user_id, community_id)),
         Filter::OwnedBy(user_id) => query!(tx, list_live_of_user(user_id)),
     }
 }

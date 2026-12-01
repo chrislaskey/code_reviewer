@@ -160,17 +160,15 @@ pub async fn list(
         return from_backend::list(backend, user, file_id, community_id).await;
     }
     let mut tx = deployment.begin().await?;
-    let rows: Vec<FileReaction> = app_files_reactions::list(
+    let rows = app_files_reactions::list(
         &mut tx,
         app_files_reactions::Filter::FilesVisibleTo {
             user_id: user.id,
             file_ids: &[file_id],
+            community_id: Some(community_id),
         },
     )
-    .await?
-    .into_iter()
-    .filter(|row| row.community_id == community_id)
-    .collect();
+    .await?;
     let mut user_ids: Vec<Uuid> = rows.iter().map(|row| row.user_id).collect();
     user_ids.sort();
     user_ids.dedup();

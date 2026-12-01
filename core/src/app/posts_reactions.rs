@@ -146,17 +146,15 @@ pub async fn list(
     community_id: Uuid,
 ) -> Result<PostReactions, PostReactionError> {
     let mut tx = deployment.begin().await?;
-    let rows: Vec<PostReaction> = app_posts_reactions::list(
+    let rows = app_posts_reactions::list(
         &mut tx,
         app_posts_reactions::Filter::PostsVisibleTo {
             user_id: user.id,
             post_ids: &[post_id],
+            community_id: Some(community_id),
         },
     )
-    .await?
-    .into_iter()
-    .filter(|row| row.community_id == community_id)
-    .collect();
+    .await?;
     let mut user_ids: Vec<Uuid> = rows.iter().map(|row| row.user_id).collect();
     user_ids.sort();
     user_ids.dedup();
@@ -189,6 +187,7 @@ pub(crate) async fn count_of_posts_in(
         app_posts_reactions::Filter::PostsVisibleTo {
             user_id: user.id,
             post_ids: &post_ids,
+            community_id: None,
         },
     )
     .await?;

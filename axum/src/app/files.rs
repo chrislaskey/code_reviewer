@@ -35,6 +35,7 @@ pub struct FileFields {
 /// as `image/png,image/jpeg`.
 #[derive(Deserialize)]
 pub struct FileListQuery {
+    pub community_id: Uuid,
     #[serde(default)]
     pub name: String,
     #[serde(default)]
@@ -47,6 +48,7 @@ pub struct FileListQuery {
 impl From<FileListQuery> for FileFilter {
     fn from(query: FileListQuery) -> FileFilter {
         FileFilter {
+            community_id: query.community_id,
             name: query.name,
             content_types: query
                 .content_types

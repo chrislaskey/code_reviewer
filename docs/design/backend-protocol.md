@@ -553,7 +553,8 @@ and the community rules for posts.
 
 **`files/list`** (sample). `{"actor_id", "filter": FileFilter} → {"total",
 "rows"}`, see `docs/design/search.md`.
-The live files the actor sees, newest first. The name match ignores
+The live files the actor sees in `filter.community_id`, a community
+they are a live member of, newest first. The name match ignores
 case. A content type matches by the type before any `;`. `total`
 counts them all. Each file has its creator (`null` unless they are a
 live member of one of the file's communities that the actor is in),

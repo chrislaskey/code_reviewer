@@ -105,14 +105,19 @@ impl From<serde_json::Error> for PostError {
     }
 }
 
-/// Every post the user sees, not deleted, newest first, each with its
-/// owner and communities.
+/// The posts in the community, not deleted, newest first, each with its
+/// owner and communities: none unless the user is a live member of it.
 pub async fn list(
     deployment: &Deployment,
     user: &User,
+    community_id: Uuid,
 ) -> Result<Vec<PostWithOwnerAndCommunities>, PostError> {
     let mut tx = deployment.begin().await?;
-    let posts = app_posts::list(&mut tx, app_posts::Filter::VisibleTo(user.id)).await?;
+    let filter = app_posts::Filter::VisibleTo {
+        user_id: user.id,
+        community_id: Some(community_id),
+    };
+    let posts = app_posts::list(&mut tx, filter).await?;
     let listed = with_owners_and_communities(&mut tx, user, posts).await?;
     tx.commit().await?;
     Ok(listed)
@@ -721,7 +726,14 @@ impl SyncedTable for Synced {
         tx: &mut Transaction,
         user: &User,
     ) -> Result<Vec<LocalCreate>, TableError> {
-        let posts = app_posts::list(tx, app_posts::Filter::VisibleTo(user.id)).await?;
+        let posts = app_posts::list(
+            tx,
+            app_posts::Filter::VisibleTo {
+                user_id: user.id,
+                community_id: None,
+            },
+        )
+        .await?;
         Ok(posts
             .into_iter()
             .map(|post| LocalCreate {
@@ -822,6 +834,31 @@ pub(crate) mod tests {
         .id
     }
 
+    /// The posts in every community the user is in, newest first, each
+    /// once: what a test of who sees a post asks.
+    pub(crate) async fn list_in_every_community(
+        deployment: &Deployment,
+        user: &User,
+    ) -> Result<Vec<PostWithOwnerAndCommunities>, PostError> {
+        let mut tx = deployment.begin().await?;
+        let memberships = crate::data::app_users_communities::list(
+            &mut tx,
+            crate::data::app_users_communities::Filter::User(user.id),
+        )
+        .await?;
+        tx.commit().await?;
+        let mut listed: Vec<PostWithOwnerAndCommunities> = Vec::new();
+        for membership in memberships {
+            for row in list(deployment, user, membership.community_id).await? {
+                if !listed.iter().any(|seen| seen.post.id == row.post.id) {
+                    listed.push(row);
+                }
+            }
+        }
+        listed.sort_by_key(|row| std::cmp::Reverse((row.post.inserted_at, row.post.id)));
+        Ok(listed)
+    }
+
     async fn events_with_status(deployment: &Deployment, status: EventStatus) -> i64 {
         let mut tx = deployment.begin().await.expect("a transaction");
         app_events::count(&mut tx, status).await.expect("a count")
@@ -877,7 +914,12 @@ pub(crate) mod tests {
                     .await
                     .is_err()
             );
-            assert!(list(&deployment, &alice).await.expect("posts").is_empty());
+            assert!(
+                list_in_every_community(&deployment, &alice)
+                    .await
+                    .expect("posts")
+                    .is_empty()
+            );
             assert_eq!(
                 events_with_status(&deployment, EventStatus::Applied).await,
                 before
@@ -956,7 +998,9 @@ pub(crate) mod tests {
             .await
             .expect("a post");
 
-            let posts = list(&deployment, &alice).await.expect("the posts");
+            let posts = list_in_every_community(&deployment, &alice)
+                .await
+                .expect("the posts");
             let listed: Vec<&Post> = posts.iter().map(|listed| &listed.post).collect();
             assert_eq!(listed, vec![&second, &first]);
             assert_eq!(posts[0].owner, alice);
@@ -981,7 +1025,12 @@ pub(crate) mod tests {
             .expect("a post");
             assert_eq!(post.user_id, alice.id);
 
-            assert!(list(&deployment, &bob).await.expect("the posts").is_empty());
+            assert!(
+                list_in_every_community(&deployment, &bob)
+                    .await
+                    .expect("the posts")
+                    .is_empty()
+            );
             let error = get(&deployment, &bob, post.id)
                 .await
                 .expect_err("not bob's");
@@ -1027,13 +1076,49 @@ pub(crate) mod tests {
             let names = |row: &PostWithOwnerAndCommunities| -> Vec<String> {
                 row.communities.iter().map(|c| c.name.clone()).collect()
             };
-            let listed = list(&deployment, &bob).await.expect("bob's posts");
+            let listed = list_in_every_community(&deployment, &bob)
+                .await
+                .expect("bob's posts");
             assert_eq!(names(&listed[0]), ["Hello"], "never the private one");
             assert_eq!(listed[0].reactions.len(), 1);
             let shown = get(&deployment, &bob, roses.id).await.expect("the post");
             assert_eq!(names(&shown), ["Hello"]);
             let shown = get(&deployment, &alice, roses.id).await.expect("the post");
             assert_eq!(names(&shown), ["Hello", "Secret"], "the author is in both");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn posts_list_shows_the_community_asked_for_only() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let alice = user(&deployment, "alice@example.com").await;
+            let bob = user(&deployment, "bob@example.com").await;
+            let hello = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Hello"),
+            )
+            .await
+            .expect("a community");
+            let mine = personal(&deployment, &alice).await;
+            create(&deployment, &alice, "in hello", &[hello.id])
+                .await
+                .expect("a post");
+            create(&deployment, &alice, "mine alone", &[mine])
+                .await
+                .expect("a post");
+            let bodies = |rows: Vec<PostWithOwnerAndCommunities>| -> Vec<String> {
+                rows.into_iter().map(|row| row.post.body).collect()
+            };
+
+            let in_hello = list(&deployment, &alice, hello.id).await.expect("posts");
+            assert_eq!(bodies(in_hello), ["in hello"], "not her post elsewhere");
+            let in_mine = list(&deployment, &alice, mine).await.expect("posts");
+            assert_eq!(bodies(in_mine), ["mine alone"]);
+            let not_bobs = list(&deployment, &bob, hello.id).await.expect("posts");
+            assert!(not_bobs.is_empty(), "bob is not in hello");
         })
         .await;
     }
@@ -1080,7 +1165,13 @@ pub(crate) mod tests {
                 error,
                 PostError::Validation(PostInvalid::BlankBody)
             ));
-            assert_eq!(list(&deployment, &alice).await.expect("the posts").len(), 1);
+            assert_eq!(
+                list_in_every_community(&deployment, &alice)
+                    .await
+                    .expect("the posts")
+                    .len(),
+                1
+            );
         })
         .await;
     }
@@ -1121,7 +1212,13 @@ pub(crate) mod tests {
                 .await
                 .expect("answered");
             assert_eq!(answer.status, AnswerStatus::Rejected, "a pushed one too");
-            assert_eq!(list(&deployment, &alice).await.expect("the posts").len(), 1);
+            assert_eq!(
+                list_in_every_community(&deployment, &alice)
+                    .await
+                    .expect("the posts")
+                    .len(),
+                1
+            );
         })
         .await;
     }
@@ -1251,7 +1348,7 @@ pub(crate) mod tests {
                 .expect_err("gone");
             assert!(matches!(error, PostError::NotFound { .. }));
             assert!(
-                list(&deployment, &alice)
+                list_in_every_community(&deployment, &alice)
                     .await
                     .expect("the posts")
                     .is_empty()
@@ -1416,7 +1513,7 @@ pub(crate) mod tests {
                 Some("invalid: a post needs some text")
             );
             assert!(
-                list(&deployment, &alice)
+                list_in_every_community(&deployment, &alice)
                     .await
                     .expect("the posts")
                     .is_empty()

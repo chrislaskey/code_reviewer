@@ -111,18 +111,35 @@ async fn sync(device: &Deployment, server: &Deployment) -> Report {
         .expect("a sync")
 }
 
+/// The names of the files in every community the user is in on the
+/// device, each once.
 async fn file_names(device: &Deployment, session: &Session) -> Vec<String> {
-    let filter = FileFilter {
-        limit: 50,
-        ..FileFilter::default()
-    };
-    files::list(device, &session.user, &filter)
-        .await
-        .expect("the files")
-        .rows
-        .into_iter()
-        .map(|shown| shown.file.name)
-        .collect()
+    let mut tx = device.begin().await.expect("a transaction");
+    let memberships = crate::data::app_users_communities::list(
+        &mut tx,
+        crate::data::app_users_communities::Filter::User(session.user.id),
+    )
+    .await
+    .expect("the memberships");
+    tx.commit().await.expect("committed");
+    let mut names: Vec<String> = Vec::new();
+    for membership in memberships {
+        let filter = FileFilter {
+            community_id: membership.community_id,
+            limit: 50,
+            ..FileFilter::default()
+        };
+        for shown in files::list(device, &session.user, &filter)
+            .await
+            .expect("the files")
+            .rows
+        {
+            if !names.contains(&shown.file.name) {
+                names.push(shown.file.name);
+            }
+        }
+    }
+    names
 }
 
 /// Every community the user sees, through the server's search, as a

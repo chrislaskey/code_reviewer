@@ -784,7 +784,14 @@ impl SyncedTable for Synced {
         tx: &mut Transaction,
         user: &User,
     ) -> Result<Vec<LocalCreate>, TableError> {
-        let posts = app_posts::list(tx, app_posts::Filter::VisibleTo(user.id)).await?;
+        let posts = app_posts::list(
+            tx,
+            app_posts::Filter::VisibleTo {
+                user_id: user.id,
+                community_id: None,
+            },
+        )
+        .await?;
         let post_ids: Vec<Uuid> = posts.iter().map(|post| post.id).collect();
         if post_ids.is_empty() {
             return Ok(Vec::new());
@@ -935,7 +942,7 @@ mod tests {
     }
 
     async fn bodies(deployment: &Deployment, user: &User) -> Vec<String> {
-        posts::list(deployment, user)
+        crate::app::posts::tests::list_in_every_community(deployment, user)
             .await
             .expect("the posts")
             .into_iter()
@@ -1359,7 +1366,10 @@ mod tests {
             assert_eq!(report.rejected, 1, "its community row");
             assert_eq!(report.pending, 0);
             assert_eq!(report.conflicts, 1, "kept for the person");
-            assert_eq!(bodies(&b, &bob).await, vec!["late"]);
+            assert!(
+                bodies(&b, &bob).await.is_empty(),
+                "in no community of his, so listed nowhere"
+            );
             assert!(community_names(&server, &bob, post.id).await.is_empty());
             assert!(
                 memberships::list_mine(&b, &bob)
@@ -1373,7 +1383,12 @@ mod tests {
             assert_eq!(refused[0].reason.as_deref(), Some("not_a_member"));
             conflicts::delete(&b, refused[0].id).await.expect("let go");
             assert!(community_names(&b, &bob, post.id).await.is_empty());
-            assert_eq!(bodies(&b, &bob).await, vec!["late"], "the post stays");
+            let mut tx = b.begin().await.expect("a transaction");
+            let kept = app_posts::replication::get(&mut tx, post.id)
+                .await
+                .expect("the row");
+            tx.commit().await.expect("committed");
+            assert!(kept.is_some(), "the post stays on his device");
         })
         .await;
     }
@@ -1542,10 +1557,9 @@ mod tests {
                     .is_empty()
             );
             assert_eq!(bodies(&deployment, &bob).await, vec!["bob's"]);
-            assert_eq!(
-                bodies(&deployment, &alice).await,
-                vec!["weeds", "roses"],
-                "her own posts stay hers"
+            assert!(
+                bodies(&deployment, &alice).await.is_empty(),
+                "her posts show only in her communities"
             );
             let mut tx = deployment.begin().await.expect("a transaction");
             let left = memberships::get_in(&mut tx, membership.id)

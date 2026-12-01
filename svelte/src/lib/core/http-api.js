@@ -428,8 +428,9 @@ export function localUsersKeepSeparate() {
   return Promise.reject(new Error("only the app has local users"));
 }
 
-export function postsList() {
-  return send("GET", "/api/posts");
+/** @param {string} communityId the community whose posts to list */
+export function postsList(communityId) {
+  return send("GET", `/api/posts?community_id=${encodeURIComponent(communityId)}`);
 }
 
 /** @param {string} id */
@@ -565,10 +566,11 @@ const filePath = (id) => `/api/files/${encodeURIComponent(id)}`;
  * case, of one of `content_types` (any for none), newest first:
  * `{total, files}`, each file
  * `{file, creator, communities, shown_as, state, error}`.
- * @param {{name?: string, content_types?: string[], offset?: number, limit: number}} filter at most 500 at once
+ * @param {{community_id: string, name?: string, content_types?: string[], offset?: number, limit: number}} filter in the community, at most 500 at once
  */
-export function filesList({ name = "", content_types = [], offset = 0, limit }) {
+export function filesList({ community_id, name = "", content_types = [], offset = 0, limit }) {
   const query = new URLSearchParams({
+    community_id,
     name,
     content_types: content_types.join(","),
     offset: String(offset),
@@ -958,7 +960,7 @@ export function conflictsDelete(_id) {
 
 // The quick picker is the desktop app's: a browser has none.
 
-/** @param {{name?: string, offset?: number, limit: number}} _filter */
+/** @param {{community_id: string, name?: string, offset?: number, limit: number}} _filter */
 export function quickPickerFilesList(_filter) {
   return Promise.reject(new Error("the quick picker is the desktop app's"));
 }

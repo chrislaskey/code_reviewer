@@ -100,6 +100,7 @@ pub async fn list_live_of_posts_visible_to(
     connection: &mut PgConnection,
     user_id: Uuid,
     post_ids: &[Uuid],
+    community_id: Option<Uuid>,
 ) -> Result<Vec<PostReaction>, sqlx::Error> {
     let rows: Vec<PostReactionRow> = sqlx::query_as(select!(
         "WHERE deleted_at IS NULL AND post_id = ANY($2)
@@ -108,10 +109,12 @@ pub async fn list_live_of_posts_visible_to(
                        WHERE app_posts_communities.post_id = app_posts_reactions.post_id
                          AND app_posts_communities.community_id = app_posts_reactions.community_id
                          AND app_posts_communities.deleted_at IS NULL)
+           AND ($3::uuid IS NULL OR community_id = $3::uuid)
          ORDER BY inserted_at DESC, id DESC"
     ))
     .bind(user_id)
     .bind(post_ids)
+    .bind(community_id)
     .fetch_all(connection)
     .await?;
     Ok(rows.into_iter().map(PostReaction::from).collect())

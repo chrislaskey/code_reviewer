@@ -24,9 +24,10 @@ use crate::user_auth::signed_in;
 #[tauri::command]
 pub async fn posts_list(
     device: State<'_, DeviceAccounts>,
+    community_id: Uuid,
 ) -> Result<Listed<PostWithOwnerAndCommunities>, CommandError> {
     let (deployment, user) = signed_in(&device).await?;
-    let rows = posts::list(&deployment, &user).await?;
+    let rows = posts::list(&deployment, &user, community_id).await?;
     let access = permissions::of_user(&deployment, &user)
         .await
         .map_err(PostError::from)?;

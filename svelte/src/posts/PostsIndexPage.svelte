@@ -1,5 +1,5 @@
-<!-- Every post the person sees, newest first, at /posts: their own, and
-     those in their communities, each with its reactions -->
+<!-- The posts in the current community, newest first, at /posts, each
+     with its reactions there -->
 <script>
   import { t } from "ttag";
   import { dateTimeFormat } from "../lib/formats.js";
@@ -11,11 +11,13 @@
   import { Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
   import ReactionsButton from "../lib/reactions/ReactionsButton.svelte";
   import { reactionsGiven } from "../lib/reactions/reactions.js";
-  import { currentCommunityOrFirst } from "../lib/current_community.svelte.js";
+  import { currentCommunityIdGet, currentCommunityOrFirst } from "../lib/current_community.svelte.js";
   import { filesAsReactionsCountedOf, filesAsReactionsOffered } from "../files/files_as_reactions.js";
 
   const posts = loaded(async () => {
-    const listed = await postsList();
+    const communityId = await currentCommunityIdGet();
+    if (!communityId) return { rows: [], permitted_ids: {}, counted: [] };
+    const listed = await postsList(communityId);
     /** @type {{reactions: {community_id: string, counts: any[]}[]}[]} */
     const rows = listed.rows;
     const drawn = await filesAsReactionsCountedOf(rows.flatMap((row) => row.reactions.map(({ counts }) => counts)));

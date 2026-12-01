@@ -33,7 +33,8 @@ pub(super) async fn test_router_with_a_post() -> (TestRouter, Value) {
 #[tokio::test]
 async fn posts_list_as_json() {
     let (router, post) = test_router_with_a_post().await;
-    let (status, body) = get(&router, "/api/posts").await;
+    let community_id = post["communities"][0]["id"].as_str().unwrap();
+    let (status, body) = get(&router, &format!("/api/posts?community_id={community_id}")).await;
     assert_eq!(status, StatusCode::OK);
     let id = post["post"]["id"].clone();
     assert_eq!(
@@ -526,8 +527,15 @@ async fn posts_create() {
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(created["body"], json!("a new post"));
 
-    let (_, posts) = get(&router, "/api/posts").await;
+    let listed_path = format!("/api/posts?community_id={}", community_id.as_str().unwrap());
+    let (_, posts) = get(&router, &listed_path).await;
     assert_eq!(posts["rows"][0]["post"], created);
+    let (status, _) = get(&router, "/api/posts").await;
+    assert_eq!(
+        status,
+        StatusCode::BAD_REQUEST,
+        "a list names its community"
+    );
 }
 
 #[tokio::test]
@@ -782,23 +790,28 @@ async fn files_upload_create_show_rename_and_delete() {
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(file["name"], json!("notes.txt"));
 
-    let (status, found) = get(&router, "/api/files?name=NOTES&limit=10").await;
+    let files_path = format!("/api/files?community_id={}", community_id.as_str().unwrap());
+    let (status, found) = get(&router, &format!("{files_path}&name=NOTES&limit=10")).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(found["total"], json!(1));
     assert_eq!(found["rows"][0]["file"], file);
     assert_eq!(found["rows"][0]["state"], json!("synced"));
     assert_eq!(found["rows"][0]["communities"][0]["id"], community_id);
-    let (_, found) = get(&router, "/api/files?name=other&limit=10").await;
+    let (_, found) = get(&router, &format!("{files_path}&name=other&limit=10")).await;
     assert_eq!(found["total"], json!(0));
     let (_, found) = get(
         &router,
-        "/api/files?content_types=image/png,text/plain&limit=10",
+        &format!("{files_path}&content_types=image/png,text/plain&limit=10"),
     )
     .await;
     assert_eq!(found["total"], json!(1));
-    let (_, found) = get(&router, "/api/files?content_types=image/png&limit=10").await;
+    let (_, found) = get(
+        &router,
+        &format!("{files_path}&content_types=image/png&limit=10"),
+    )
+    .await;
     assert_eq!(found["total"], json!(0));
-    let (status, _) = get(&router, "/api/files?limit=501").await;
+    let (status, _) = get(&router, &format!("{files_path}&limit=501")).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     let other = app_core::helpers::sha256::hex(b"other");
     let checked = json!({ "sha256s": [other, sha256] });

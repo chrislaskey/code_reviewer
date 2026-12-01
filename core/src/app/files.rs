@@ -149,12 +149,14 @@ pub struct FileWithState {
     pub error: Option<String>,
 }
 
-/// Which of the user's files a list shows: those whose names contain
-/// `name` in any case, every file for an empty one, of one of
-/// `content_types`, any for none, `limit` of them from `offset`, newest
-/// first. See `docs/design/files-browsing.md`.
+/// Which of the user's files a list shows: those in the community,
+/// whose names contain `name` in any case, every file for an empty one,
+/// of one of `content_types`, any for none, `limit` of them from
+/// `offset`, newest first. See `docs/design/files-browsing.md`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FileFilter {
+    /// A community the user is a live member of.
+    pub community_id: Uuid,
     #[serde(default)]
     pub name: String,
     /// Content types without parameters, as `image/png`.
@@ -289,6 +291,7 @@ pub async fn list(
     let (total, files) = app_files::search(
         &mut tx,
         user.id,
+        Some(filter.community_id),
         &filter.name,
         &filter.content_types,
         i64::from(filter.offset),
@@ -2603,10 +2606,12 @@ pub(crate) mod tests {
             ] {
                 uploaded(&deployment, &storage, &alice, name, bytes).await;
             }
+            let mine = personal(&deployment, &alice).await;
             let found = |name: &str, offset: u32, limit: u32| {
                 let deployment = deployment.clone();
                 let alice = alice.clone();
                 let asked = FileFilter {
+                    community_id: mine,
                     name: name.to_string(),
                     offset,
                     limit,
@@ -2654,6 +2659,7 @@ pub(crate) mod tests {
             );
 
             let theirs = FileFilter {
+                community_id: personal(&deployment, &bob).await,
                 limit: 10,
                 ..FileFilter::default()
             };
@@ -2671,6 +2677,63 @@ pub(crate) mod tests {
                 panic!("field errors, got {error}");
             };
             assert_eq!(errors.0["limit"], ["at most 500 at once"]);
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn files_list_keeps_to_the_community_asked_for() {
+        with_each_database(|database| async move {
+            let (deployment, storage) = server(database);
+            let alice = users::create(&deployment, "alice@example.com", "Alice")
+                .await
+                .expect("a user");
+            let bob = users::create(&deployment, "bob@example.com", "Bob")
+                .await
+                .expect("a user");
+            let mine = personal(&deployment, &alice).await;
+            let hello = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Hello"),
+            )
+            .await
+            .expect("a community");
+            for (name, community_id) in [("mine.txt", mine), ("hello.txt", hello.id)] {
+                let new = new_file(name, b"1", community_id);
+                storage
+                    .put(
+                        &bytes::storage_key(&Synced, alice.id, new.id),
+                        b"1".to_vec(),
+                    )
+                    .await
+                    .expect("the upload");
+                create(&deployment, &alice, &new).await.expect("a file");
+            }
+            let names = |user: User, community_id: Uuid| {
+                let deployment = deployment.clone();
+                async move {
+                    let asked = FileFilter {
+                        community_id,
+                        limit: 10,
+                        ..FileFilter::default()
+                    };
+                    list(&deployment, &user, &asked)
+                        .await
+                        .expect("a search")
+                        .rows
+                        .into_iter()
+                        .map(|listed| listed.file.name)
+                        .collect::<Vec<String>>()
+                }
+            };
+
+            assert_eq!(names(alice.clone(), hello.id).await, ["hello.txt"]);
+            assert_eq!(names(alice.clone(), mine).await, ["mine.txt"]);
+            assert!(
+                names(bob.clone(), hello.id).await.is_empty(),
+                "bob is not in hello"
+            );
         })
         .await;
     }
@@ -2706,6 +2769,7 @@ pub(crate) mod tests {
                 let deployment = deployment.clone();
                 let alice = alice.clone();
                 let asked = FileFilter {
+                    community_id,
                     name: "CAT".to_string(),
                     content_types: content_types.iter().map(ToString::to_string).collect(),
                     offset: 0,

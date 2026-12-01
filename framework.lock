@@ -1,6 +1,6 @@
 # The SHA-256 of each framework file as the template ships it, see
 # framework.toml. Written by `cargo run -p framework_check -- lock`.
-fb49d53bd0a877cd72e5ad3921a3085bb31f2c6b84b2834b27b3f84c7e2bc55d  FRAMEWORK_CHANGELOG.md
+d9ff78464c4796dc6f634650b977c838eaf3409a9d6f19a02a52159c30903acb  FRAMEWORK_CHANGELOG.md
 8eb07b6753c6f1922e352fa0a1dd8aae716a428eefbb055bb55778360dfa491f  axum/src/accounts.rs
 dfdf353a942c730f3c0cea40c9e89a737bcf5fbf06960b91baab16578564a327  axum/src/accounts/app_store_notifications.rs
 4440725170bdb3eeda5a1257a241671c748cb8069a42809f37f289bacef91187  axum/src/accounts/checkouts.rs
@@ -378,7 +378,7 @@ effbbbbf254bed0fd7c914da71bd1635b4f49f0386c18d25c67ce94db377c4ed  svelte/src/lib
 0077092cd4480384ee771b7271c01d052e92296afbbccffe08b502f807d255ae  svelte/src/lib/components/TileGrid.svelte
 dfdf753990ae85738339387bc64285bf257fe701f869943bd8975e08cab7f80a  svelte/src/lib/components/TranslatedParts.svelte
 d8c34908906ea93ba01c7bd9cb8e6fab47dc68a82c34f7d49b59ceba0ade41d5  svelte/src/lib/components/index.js
-b57f85d1ab3acca3359fa823737f3fe3cb7626c3c39a78ce2929eab667270664  svelte/src/lib/current_community.svelte.js
+40445f2fc52a6be35f1c0bd6f3c8182f40a6d2a95b4cdbb9d4fc462bf5b0b2ec  svelte/src/lib/current_community.svelte.js
 95d1b092540abc62c70e2ca1f6e19e93921aec6aef337a7bb3fd0d1fe376ed3c  svelte/src/lib/current_connection.svelte.js
 66e003056069fab456c17ed02eb8240295ecfa4234e7c51964263d38aab34c56  svelte/src/lib/current_server.svelte.js
 22731020d7c0ed2838475a2c6f31fb6510e28fbc548e01f1c460fe87a71a5a56  svelte/src/lib/current_user.svelte.js

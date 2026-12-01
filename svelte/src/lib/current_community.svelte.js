@@ -24,6 +24,15 @@ export async function currentCommunityLoad() {
 }
 
 /**
+ * The current community's id, for a page listing what is in it: asked
+ * of the application when the nav has not yet; null when there is none.
+ * @returns {Promise<string | null>}
+ */
+export async function currentCommunityIdGet() {
+  return (currentCommunity.value ?? (await currentCommunityLoad()))?.id ?? null;
+}
+
+/**
  * The community a person writes in about a resource that is in several,
  * a reaction or a comment on a post: the current one when the resource
  * is in it, else its first; none for one in none.

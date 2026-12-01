@@ -101,7 +101,12 @@ macro_rules! query {
 pub enum Filter<'a> {
     /// The reactions to the files the user sees: in a community they are
     /// a live member of, while the file is in it. Newest first.
-    FilesVisibleTo { user_id: Uuid, file_ids: &'a [Uuid] },
+    /// With a community, only the reactions given in it.
+    FilesVisibleTo {
+        user_id: Uuid,
+        file_ids: &'a [Uuid],
+        community_id: Option<Uuid>,
+    },
     /// The reactions given under the membership.
     Membership(Uuid),
 }
@@ -113,9 +118,14 @@ pub async fn list(
 ) -> Result<Vec<FileReaction>, sqlx::Error> {
     match filter {
         Filter::FilesVisibleTo { file_ids: [], .. } => Ok(Vec::new()),
-        Filter::FilesVisibleTo { user_id, file_ids } => {
-            query!(tx, list_live_of_files_visible_to(user_id, file_ids))
-        }
+        Filter::FilesVisibleTo {
+            user_id,
+            file_ids,
+            community_id,
+        } => query!(
+            tx,
+            list_live_of_files_visible_to(user_id, file_ids, community_id)
+        ),
         Filter::Membership(id) => query!(tx, list_live_of_membership(id)),
     }
 }

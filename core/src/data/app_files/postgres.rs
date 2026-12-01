@@ -64,6 +64,18 @@ macro_rules! visible_to {
     };
 }
 
+/// Rows in the community `$n` when it is given, through a live row of
+/// `app_files_communities` in a community the user, `$1`, is a live member of;
+/// every row when it is null.
+macro_rules! in_community {
+    ($n:literal) => {
+        concat!(
+            "(", $n, "::uuid IS NULL OR id IN (SELECT link.file_id FROM app_files_communities link WHERE link.deleted_at IS NULL AND link.community_id = ", $n, "::uuid",
+            " AND link.community_id IN (SELECT community_id FROM app_users_communities WHERE user_id = $1 AND deleted_at IS NULL)))"
+        )
+    };
+}
+
 /// A search's files: live, named with `$2` in any case, and of one of
 /// the content types `$3` by the type before any `;`.
 macro_rules! searched {
@@ -102,21 +114,27 @@ pub async fn search_visible(
     content_types: &[String],
     offset: i64,
     limit: i64,
+    community_id: Option<Uuid>,
 ) -> Result<(u64, Vec<File>), sqlx::Error> {
     let (total,): (i64,) = sqlx::query_as(concat!(
         "SELECT COUNT(*) FROM app_files WHERE ",
         searched!(),
-        visible_to!()
+        visible_to!(),
+        " AND ",
+        in_community!("$4")
     ))
     .bind(user_id)
     .bind(name)
     .bind(content_types)
+    .bind(community_id)
     .fetch_one(&mut *connection)
     .await?;
     let rows: Vec<FileRow> = sqlx::query_as(select!(
         "WHERE ",
         searched!(),
         visible_to!(),
+        " AND ",
+        in_community!("$6"),
         " ORDER BY inserted_at DESC, id DESC LIMIT $4 OFFSET $5"
     ))
     .bind(user_id)
@@ -124,6 +142,7 @@ pub async fn search_visible(
     .bind(content_types)
     .bind(limit)
     .bind(offset)
+    .bind(community_id)
     .fetch_all(connection)
     .await?;
     Ok((

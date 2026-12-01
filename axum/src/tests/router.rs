@@ -50,9 +50,14 @@ async fn a_bearer_token_names_the_user_and_an_unknown_one_is_401() {
     .await;
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(created["user_id"], body["user"]["id"]);
-    let (_, bobs) = send_as(&router.router, Some(token), Method::GET, "/api/posts", None).await;
+    let bobs_path = format!("/api/posts?community_id={}", community_id.as_str().unwrap());
+    let (_, bobs) = send_as(&router.router, Some(token), Method::GET, &bobs_path, None).await;
     assert_eq!(bobs["rows"][0]["post"], created);
-    let (_, alices) = get(&router, "/api/posts").await;
+    let alices_path = format!(
+        "/api/posts?community_id={}",
+        post["communities"][0]["id"].as_str().unwrap()
+    );
+    let (_, alices) = get(&router, &alices_path).await;
     assert_eq!(
         alices["rows"],
         json!([post]),

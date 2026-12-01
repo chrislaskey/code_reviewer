@@ -102,6 +102,7 @@ pub async fn list_live_of_files_visible_to(
     connection: &mut SqliteConnection,
     user_id: Uuid,
     file_ids: &[Uuid],
+    community_id: Option<Uuid>,
 ) -> Result<Vec<FileReaction>, sqlx::Error> {
     let rows: Vec<FileReactionRow> = sqlx::query_as(select!(
         "WHERE deleted_at IS NULL AND file_id IN (SELECT value FROM json_each($2))
@@ -110,6 +111,7 @@ pub async fn list_live_of_files_visible_to(
                        WHERE app_files_communities.file_id = app_files_reactions.file_id
                          AND app_files_communities.community_id = app_files_reactions.community_id
                          AND app_files_communities.deleted_at IS NULL)
+           AND ($3 IS NULL OR community_id = $3)
          ORDER BY inserted_at DESC, id DESC"
     ))
     .bind(user_id.hyphenated())
@@ -119,6 +121,7 @@ pub async fn list_live_of_files_visible_to(
             .map(|id| id.hyphenated().to_string())
             .collect::<Vec<String>>(),
     ))
+    .bind(community_id.map(|id| id.hyphenated()))
     .fetch_all(connection)
     .await?;
     Ok(rows.into_iter().map(FileReaction::from).collect())

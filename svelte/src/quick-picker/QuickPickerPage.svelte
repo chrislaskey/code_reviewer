@@ -1,6 +1,6 @@
 <!-- The quick picker's window in the desktop app, opened by ⌃⌘T
      (../../../tauri/src/quick_picker/): a grid of the signed-in person's
-     images under a search box, the files index's grid in a box of its
+     images in their current community under a search box, the files index's grid in a box of its
      own, searched and fetched a page at a time as the files index is.
      The arrows move the selection; Enter or a click copies the image and
      pastes it where the person was typing; Escape closes. With nobody
@@ -11,6 +11,7 @@
   import { tick } from "svelte";
   import FileImage from "../lib/FileImage.svelte";
   import {
+    currentCommunityGet,
     currentUserGet,
     filesContentUrl,
     onQuickPickerOpened,
@@ -39,7 +40,11 @@
   /** @type {TileGrid | undefined} */
   let grid = $state();
 
-  const search = new PagedSearch((offset, limit) => quickPickerFilesList({ name, offset, limit }));
+  const search = new PagedSearch(async (offset, limit) => {
+    const community = await currentCommunityGet();
+    if (!community) return { total: 0, rows: [] };
+    return quickPickerFilesList({ community_id: community.id, name, offset, limit });
+  });
 
   let selectedFile = $derived(search.rows[selected]?.file);
 

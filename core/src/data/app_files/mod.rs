@@ -169,11 +169,13 @@ pub async fn list(tx: &mut Transaction, filter: Filter<'_>) -> Result<Vec<File>,
 }
 
 /// Counts the live files the user sees whose names contain `name` in
-/// any case, of one of `content_types` (any for none), and lists `limit`
-/// of them from `offset`, newest first.
+/// any case, of one of `content_types` (any for none), and in the
+/// community when one is given, which the user must be a member of; and
+/// lists `limit` of them from `offset`, newest first.
 pub(crate) async fn search(
     tx: &mut Transaction,
     user_id: Uuid,
+    community_id: Option<Uuid>,
     name: &str,
     content_types: &[String],
     offset: i64,
@@ -181,7 +183,7 @@ pub(crate) async fn search(
 ) -> Result<(u64, Vec<File>), sqlx::Error> {
     query!(
         tx,
-        search_visible(user_id, name, content_types, offset, limit)
+        search_visible(user_id, name, content_types, offset, limit, community_id)
     )
 }
 

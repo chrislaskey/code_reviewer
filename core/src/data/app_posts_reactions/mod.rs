@@ -101,7 +101,12 @@ macro_rules! query {
 pub enum Filter<'a> {
     /// The reactions to the posts the user sees: in a community they are
     /// a live member of, while the post is in it. Newest first.
-    PostsVisibleTo { user_id: Uuid, post_ids: &'a [Uuid] },
+    /// With a community, only the reactions given in it.
+    PostsVisibleTo {
+        user_id: Uuid,
+        post_ids: &'a [Uuid],
+        community_id: Option<Uuid>,
+    },
     /// The reactions given under the membership.
     Membership(Uuid),
 }
@@ -113,9 +118,14 @@ pub async fn list(
 ) -> Result<Vec<PostReaction>, sqlx::Error> {
     match filter {
         Filter::PostsVisibleTo { post_ids: [], .. } => Ok(Vec::new()),
-        Filter::PostsVisibleTo { user_id, post_ids } => {
-            query!(tx, list_live_of_posts_visible_to(user_id, post_ids))
-        }
+        Filter::PostsVisibleTo {
+            user_id,
+            post_ids,
+            community_id,
+        } => query!(
+            tx,
+            list_live_of_posts_visible_to(user_id, post_ids, community_id)
+        ),
         Filter::Membership(id) => query!(tx, list_live_of_membership(id)),
     }
 }

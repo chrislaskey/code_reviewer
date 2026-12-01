@@ -432,8 +432,9 @@ export function localUsersKeepSeparate() {
   return invoke("local_users_keep_separate");
 }
 
-export function postsList() {
-  return invoke("posts_list");
+/** @param {string} communityId the community whose posts to list */
+export function postsList(communityId) {
+  return invoke("posts_list", { communityId });
 }
 
 /** @param {string} id */
@@ -463,7 +464,7 @@ export function postsUpdate(id, body, communityIds) {
  * `name` in any case, of one of `content_types` (any for none), newest
  * first: `{total, files}`, each file
  * `{file, creator, communities, shown_as, state, error}`.
- * @param {{name?: string, content_types?: string[], offset?: number, limit: number}} filter at most 500 at once
+ * @param {{community_id: string, name?: string, content_types?: string[], offset?: number, limit: number}} filter in the community, at most 500 at once
  */
 export function filesList(filter) {
   return invoke("files_list", { filter });
@@ -925,7 +926,7 @@ export function conflictsDelete(id) {
  * A page of the signed-in person's images the clipboard takes whose
  * names contain `name` in any case, newest first: `{total, files}`, as
  * `filesList` answers.
- * @param {{name?: string, offset?: number, limit: number}} filter at most 500 at once
+ * @param {{community_id: string, name?: string, offset?: number, limit: number}} filter in the community, at most 500 at once
  */
 export function quickPickerFilesList(filter) {
   return invoke("quick_picker_files_list", { filter });

@@ -1,4 +1,4 @@
-<!-- The files in the person's communities, newest first, at /files,
+<!-- The files in the current community, newest first, at /files,
      found by name, as a list or a grid (files_view.js). The page holds
      only the pages of files it shows, 200 at a time, asked of the core
      as a search: the list shows the first and loads more with a button;
@@ -22,6 +22,7 @@
   import { Badge, Button, ErrorMessage, Heading, Icon, Input, Link, Page, Panel, Text } from "../lib/components/index.js";
   import { PAGE_SIZE, PagedSearch } from "../lib/paged_search.svelte.js";
   import { currentServerHasSingleCommunity } from "../lib/current_server.svelte.js";
+  import { currentCommunityIdGet } from "../lib/current_community.svelte.js";
 
   /** @type {{ view: import("./files_view.js").FilesView, label: string, icon: string }[]} */
   const VIEW_CHOICES = [
@@ -35,7 +36,11 @@
   let cacheError = $state("");
   let view = $state(filesView());
 
-  const search = new PagedSearch((offset, limit) => filesList({ name, offset, limit }));
+  const search = new PagedSearch(async (offset, limit) => {
+    const communityId = await currentCommunityIdGet();
+    if (!communityId) return { total: 0, rows: [] };
+    return filesList({ community_id: communityId, name, offset, limit });
+  });
 
   let total = $derived(search.total);
   let listed = $derived(search.listed);

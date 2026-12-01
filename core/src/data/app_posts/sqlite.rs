@@ -59,6 +59,18 @@ macro_rules! visible_to {
     };
 }
 
+/// Rows in the community `$n` when it is given, through a live row of
+/// `app_posts_communities` in a community the user, `$1`, is a live member of;
+/// every row when it is null.
+macro_rules! in_community {
+    ($n:literal) => {
+        concat!(
+            "(", $n, " IS NULL OR id IN (SELECT link.post_id FROM app_posts_communities link WHERE link.deleted_at IS NULL AND link.community_id = ", $n, "",
+            " AND link.community_id IN (SELECT community_id FROM app_users_communities WHERE user_id = $1 AND deleted_at IS NULL)))"
+        )
+    };
+}
+
 /// The user's own posts, not deleted, oldest first.
 pub async fn list_live_of_user(
     connection: &mut SqliteConnection,
@@ -77,13 +89,17 @@ pub async fn list_live_of_user(
 pub async fn list_visible(
     connection: &mut SqliteConnection,
     user_id: Uuid,
+    community_id: Option<Uuid>,
 ) -> Result<Vec<Post>, sqlx::Error> {
     let rows: Vec<PostRow> = sqlx::query_as(select!(
         "WHERE deleted_at IS NULL AND ",
         visible_to!(),
+        " AND ",
+        in_community!("$2"),
         " ORDER BY inserted_at DESC, id DESC"
     ))
     .bind(user_id.hyphenated())
+    .bind(community_id.map(|id| id.hyphenated()))
     .fetch_all(connection)
     .await?;
     Ok(rows.into_iter().map(Post::from).collect())

@@ -110,15 +110,22 @@ defmodule Core.Data.AppFiles do
 
   @doc """
   Counts the live files the user sees whose names contain `name` in any
-  case, of one of `content_types` (any for none), and lists `limit` of
-  them from `offset`, newest first.
+  case, of one of `content_types` (any for none), and in the community
+  when one is given, which the user must be a member of; and lists
+  `limit` of them from `offset`, newest first.
   """
-  def search(user_id, name, content_types, offset, limit) do
+  def search(user_id, community_id, name, content_types, offset, limit) do
     query =
       from f in __MODULE__,
         where: is_nil(f.deleted_at),
         where: ^visible_to(user_id),
         where: fragment("strpos(lower(?), lower(?)) > 0", f.name, ^name)
+
+    query =
+      case community_id do
+        nil -> query
+        community_id -> where(query, ^in_community(user_id, community_id))
+      end
 
     query =
       case content_types do
@@ -163,6 +170,18 @@ defmodule Core.Data.AppFiles do
   end
 
   # A file with a live row in a community the user is a live member of
+  defp in_community(user_id, community_id) do
+    dynamic(
+      [f],
+      fragment(
+        "? IN (SELECT fc.file_id FROM app_files_communities fc WHERE fc.deleted_at IS NULL AND fc.community_id = ? AND fc.community_id IN (SELECT community_id FROM app_users_communities WHERE user_id = ? AND deleted_at IS NULL))",
+        f.id,
+        type(^community_id, Ecto.UUID),
+        type(^user_id, Ecto.UUID)
+      )
+    )
+  end
+
   defp visible_to(user_id) do
     dynamic(
       [f],

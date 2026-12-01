@@ -18,6 +18,31 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-01: lists show one community
+
+Commits: 2c24c05, 4d83973 and this one. See
+`docs/design/files-browsing.md` and `docs/design/backend-protocol.md`.
+
+- **What changed**.
+  - The posts and files lists show the current community only.
+    `posts::list` takes a `community_id`, `GET /api/posts?community_id=`;
+    `FileFilter` has a required `community_id`, `GET
+    /api/files?community_id=`. The person must be a live member of it.
+  - The data layer filters by community in SQL, optional there:
+    `app_posts::Filter::VisibleTo { user_id, community_id }`,
+    `app_files::search(.., community_id, ..)`, and a `community_id` on
+    both reactions tables' `*VisibleTo` filters.
+  - A post names only the communities the viewer is in, and is in one
+    community at least, `PostError::NoCommunity`.
+  - The backend protocol's `files/list` filters by
+    `filter.community_id`; `core_elixir` does.
+- **What an app does**.
+  - Required, for an app with its own backend: `files/list` keeps to
+    `filter.community_id`, a community the actor is a live member of.
+  - Optional: a list of the app's own resources takes a community the
+    same way, required in its `core/src/app/` function, optional in its
+    `core/src/data/` filter.
+
 ## 2026-12-01: reactions of one community, and joining makes it current
 
 Commits: this one. See `docs/design/reactions.md`, Pages, and

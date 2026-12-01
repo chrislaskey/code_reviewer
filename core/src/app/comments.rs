@@ -1254,12 +1254,13 @@ mod user_content_tests {
     use crate::deployment::{Deployment, Role, now};
 
     async fn bodies_seen_by(server: &Deployment, user: &User) -> Vec<String> {
-        let mut bodies: Vec<String> = posts::list(server, user)
-            .await
-            .expect("listed")
-            .into_iter()
-            .map(|shown| shown.post.body)
-            .collect();
+        let mut bodies: Vec<String> =
+            crate::app::posts::tests::list_in_every_community(server, user)
+                .await
+                .expect("listed")
+                .into_iter()
+                .map(|shown| shown.post.body)
+                .collect();
         bodies.sort();
         bodies
     }
