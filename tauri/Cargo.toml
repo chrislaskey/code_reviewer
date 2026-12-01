@@ -24,7 +24,7 @@ percent-encoding = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "macros", "migrate", "chrono", "uuid"] }
 thiserror = { workspace = true }
-tokio = { version = "1", features = ["sync", "time", "fs", "rt"] }
+tokio = { version = "1", features = ["sync", "time", "fs", "rt", "macros"] }
 uuid = { version = "1", features = ["serde"] }
 
 # The device's name, for the community a local user starts with; not on

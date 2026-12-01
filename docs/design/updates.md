@@ -150,13 +150,28 @@ callbacks once, for what was missed. The browser opens a lost connection
 again by itself. A stream the server refused, a 401 or a deploy's 502,
 is opened again after 5 seconds, then 30, then every 5 minutes.
 
-**The app**, Tauri's Rust: a task holds the stream with the bearer
-token, through reqwest. Each update calls `sync::spawn`, which already
-lets one sync wait at most. It reconnects with a backoff, stops on a
-401 or a 410 as the sync does, and holds no stream while the device
-works offline. Its parser is our own: the server sends only `data:`
-lines and comments, and the reconnect must be the sync's, not a
-library's. The half-minute sync stays, a net under a dropped stream.
+**The app**, `tauri/src/updates.rs`: one task for as long as the app
+runs holds the active account's stream, `Http::updates_open` in
+`core/src/services/web_server.rs`, with the bearer token. Each update
+calls `sync::spawn`, which already lets one sync wait at most. Opening
+again after the stream ended syncs once, for what was missed.
+
+- **Only while it may.** The stream is open while an account is active,
+  signed in, online and not a local user's. Every 10 seconds the task
+  checks that still holds, and closes the stream when another account
+  became active or the device went offline.
+- **A refused stream.** A 401 or a 410 starts a sync, which signs out or
+  removes the account as it does for its own. Any failure to open is
+  tried again after 1, 5, 30, then 120 seconds.
+- **A silent stream is lost.** The request has no limit on its length,
+  only on a silence of 70 seconds, past three keep-alives.
+- **An update it does not know is passed over**, so an app older than
+  its server keeps working.
+- **The parser is our own**, `helpers::server_sent_events`: the server
+  sends only `data:` lines and comments, and the reconnect must be the
+  sync's, not a library's.
+
+The half-minute sync stays, a net under a dropped stream.
 
 On iOS the stream ends when the app goes to the background. Coming back
 syncs, as it does today, and opens the stream again.
@@ -200,5 +215,7 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
 4. **The web**: the `EventSource` behind `onSynced`. **Done,
    2026-12-01**: `svelte/src/lib/core/updates.js`.
 5. **The app**: the parser and the task that syncs on an update.
+   **Done, 2026-12-01**: `helpers::server_sent_events`,
+   `Http::updates_open` and `tauri/src/updates.rs`.
 6. **The Elixir backend**: 501, named in `backend-protocol.md`; the
    changelog entry.

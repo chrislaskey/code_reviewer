@@ -28,6 +28,7 @@ mod quick_picker;
 mod server_urls;
 mod servers;
 mod sync;
+mod updates;
 mod user_auth;
 
 use tauri::{Manager, WindowEvent};
@@ -56,6 +57,7 @@ pub fn run() {
             #[cfg(desktop)]
             app.manage(accounts::sign_in_loopback::AccountsLoopback::default());
             sync::setup(app)?;
+            updates::setup(app);
             accounts::store_transactions::spawn_send_unfinished(app.handle().clone());
             quick_picker::register(app.handle())?;
             Ok(())

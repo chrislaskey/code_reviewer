@@ -21,7 +21,7 @@ core/src/
   updates.rs   the streams of updates open on the server, see updates.md
   data/        schemas and low-level contexts, one per table
   services/    stripe, app_store, mailer (+ mails), storage, web_server (a device's client of our server)
-  helpers/     field_errors, content_type, json, sha256, random
+  helpers/     field_errors, content_type, json, sha256, random, server_sent_events
   app/         the app's high-level contexts, its synced tables (synced_tables.rs) and its own jobs (jobs.rs)
   accounts/    the accounts app's, trial_users included
   ops/         the ops app's

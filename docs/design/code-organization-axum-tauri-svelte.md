@@ -75,6 +75,7 @@ tauri/src/
   device_accounts.rs  the accounts on this device and their files
   sync.rs, sync/    the sync runner and its commands, with conflicts and
                     pending changes
+  updates.rs        the stream of updates, which starts a sync on each
   server_urls.rs    where the web server is
   public_pages.rs   the public pages, opened in the browser
   app.rs, app/      the app's commands, one module per resource

@@ -7,6 +7,7 @@ pub mod json;
 pub mod locales;
 pub mod random;
 pub mod search;
+pub mod server_sent_events;
 pub mod sha256;
 pub mod themes;
 pub mod translations;
