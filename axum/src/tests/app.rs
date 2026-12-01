@@ -11,9 +11,19 @@ pub(super) async fn test_router_with_a_post() -> (TestRouter, Value) {
     let alice = app_core::app::users::get_by_token(&router.deployment, &router.token)
         .await
         .expect("alice");
-    let post = app_core::app::posts::create(&router.deployment, &alice, "the first post", &[])
-        .await
-        .expect("a post");
+    let (_, communities) = get(&router, "/api/communities?limit=500").await;
+    let community_id = communities["rows"][0]["community"]["id"]
+        .as_str()
+        .and_then(|id| id.parse().ok())
+        .expect("a community of alice's");
+    let post = app_core::app::posts::create(
+        &router.deployment,
+        &alice,
+        "the first post",
+        &[community_id],
+    )
+    .await
+    .expect("a post");
     let post = app_core::app::posts::get(&router.deployment, &alice, post.id)
         .await
         .expect("the post");
@@ -37,7 +47,11 @@ async fn posts_list_as_json() {
         Value::Null,
         "an email is the account's"
     );
-    assert_eq!(post["communities"], json!([]));
+    assert_eq!(
+        post["communities"][0]["name"],
+        json!("Personal"),
+        "her sign-up's community"
+    );
 }
 
 #[tokio::test]
@@ -490,11 +504,23 @@ async fn posts_get_rejects_an_id_that_is_not_a_uuid() {
 #[tokio::test]
 async fn posts_create() {
     let router = test_router().await;
-    let (status, created) = send(
+    let (status, body) = send(
         &router,
         Method::POST,
         "/api/posts",
         Some(json!({ "body": "a new post" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(body, json!({ "error": "a post needs a community" }));
+
+    let (_, communities) = get(&router, "/api/communities?limit=500").await;
+    let community_id = communities["rows"][0]["community"]["id"].clone();
+    let (status, created) = send(
+        &router,
+        Method::POST,
+        "/api/posts",
+        Some(json!({ "body": "a new post", "community_ids": [community_id] })),
     )
     .await;
     assert_eq!(status, StatusCode::CREATED);
@@ -522,11 +548,12 @@ async fn posts_create_refuses_blank() {
 async fn posts_update() {
     let (router, post) = test_router_with_a_post().await;
     let path = format!("/api/posts/{}", post["post"]["id"].as_str().unwrap());
+    let community_id = post["communities"][0]["id"].clone();
     let (status, updated) = send(
         &router,
         Method::PUT,
         &path,
-        Some(json!({ "body": "edited" })),
+        Some(json!({ "body": "edited", "community_ids": [community_id] })),
     )
     .await;
     assert_eq!(status, StatusCode::OK);
@@ -940,9 +967,10 @@ async fn sync_push_applies_an_event_and_pull_returns_the_row() {
             "app_users",
             "app_communities",
             "app_users_communities",
-            "app_posts"
+            "app_posts",
+            "app_posts_communities"
         ],
-        "her row, her sign-up's community and the post"
+        "her row, her sign-up's community, the post and where it is"
     );
     assert_eq!(body["rows"][3]["row"]["body"], json!("pushed"));
     assert_eq!(body["next"], Value::Null);

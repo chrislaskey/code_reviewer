@@ -1221,9 +1221,14 @@ mod tests {
         )
         .await
         .expect("a local user");
-        let post = posts::create(&device, &local, "Roses", &[])
-            .await
-            .expect("a post");
+        let post = posts::create(
+            &device,
+            &local,
+            "Roses",
+            &[crate::app::posts::tests::personal(&device, &local).await],
+        )
+        .await
+        .expect("a post");
 
         let error = list(&device, &local, post.id).await.expect_err("no server");
         assert!(matches!(error, CommentError::User(UserError::LocalUser)));

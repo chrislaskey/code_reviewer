@@ -266,8 +266,9 @@ pub(crate) async fn remove_in(
     apply_in(tx, role, user, &removed_event(&row)).await?.row()
 }
 
-/// Makes the post's communities exactly these: adds what is missing and
-/// removes the rest.
+/// Makes the post's communities among the user's exactly these: adds
+/// what is missing and removes the rest. A community the user is not in
+/// is not theirs to change, so it stays.
 pub(crate) async fn set_in(
     tx: &mut Transaction,
     role: Role,
@@ -275,9 +276,7 @@ pub(crate) async fn set_in(
     post_id: Uuid,
     community_ids: &[Uuid],
 ) -> Result<(), PostCommunityError> {
-    let current =
-        app_posts_communities::list(&mut *tx, app_posts_communities::Filter::Posts(&[post_id]))
-            .await?;
+    let current = list_visible_of_posts(tx, user, &[post_id]).await?;
     for row in &current {
         if !community_ids.contains(&row.community_id) {
             remove_in(tx, role, user, post_id, row.community_id).await?;
@@ -1070,9 +1069,14 @@ mod tests {
             let shared = posts::create(&deployment, &alice, "shared", &[gardening.id, cooking.id])
                 .await
                 .expect("a post");
-            posts::create(&deployment, &alice, "private", &[])
-                .await
-                .expect("a post");
+            posts::create(
+                &deployment,
+                &alice,
+                "private",
+                &[crate::app::posts::tests::personal(&deployment, &alice).await],
+            )
+            .await
+            .expect("a post");
             posts::create(&deployment, &dave, "dave's", &[woodwork.id])
                 .await
                 .expect("a post");
@@ -1129,9 +1133,14 @@ mod tests {
                 "nothing written"
             );
 
-            let bobs = posts::create(&deployment, &bob, "bob's", &[])
-                .await
-                .expect("a post");
+            let bobs = posts::create(
+                &deployment,
+                &bob,
+                "bob's",
+                &[crate::app::posts::tests::personal(&deployment, &bob).await],
+            )
+            .await
+            .expect("a post");
             let error = add(&deployment, &alice, bobs.id, gardening.id)
                 .await
                 .expect_err("not hers");
@@ -1692,9 +1701,14 @@ mod community_feed_tests {
             let post = posts::create(&server, &alice, "Roses", &[community_id])
                 .await
                 .expect("a post");
-            posts::create(&server, &alice, "Elsewhere", &[])
-                .await
-                .expect("a post in no community");
+            posts::create(
+                &server,
+                &alice,
+                "Elsewhere",
+                &[crate::app::posts::tests::personal(&server, &alice).await],
+            )
+            .await
+            .expect("a post in no community");
 
             let page = feed_of(&server, &bob, community_id, "post").await;
             assert_eq!(page.rows.len(), 1);

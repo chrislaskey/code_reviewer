@@ -1,7 +1,8 @@
 <!-- The fields of a post, for the New and Edit pages: the body, bound to
      the page's `text`, the communities it is in among the ones the person
-     is a member of, bound to `communityIds`, and the error the write came
-     back with. A server with a single community shows no choice. -->
+     is a member of, one at least, bound to `communityIds`, and the error
+     the write came back with. A server with a single community shows no
+     choice. -->
 <script>
   import { t } from "ttag";
   import { communitiesList } from "../../lib/core/index.js";
@@ -55,8 +56,10 @@
     <fieldset class="flex flex-wrap gap-3">
       <Text as="legend" tone="muted">{t`In`}</Text>
       {#each mine as community (community.id)}
+        {@const chosen = communityIds.includes(community.id)}
         <Checkbox
-          checked={communityIds.includes(community.id)}
+          checked={chosen}
+          disabled={chosen && communityIds.length === 1}
           onchange={(event) => communityChoose(community.id, event.currentTarget.checked)}
         >
           {community.name}

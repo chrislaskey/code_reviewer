@@ -31,12 +31,21 @@ async fn a_bearer_token_names_the_user_and_an_unknown_one_is_401() {
     .await;
     assert_eq!(status, StatusCode::OK, "signed up");
     let token = body["token"].as_str().unwrap();
+    let (_, communities) = send_as(
+        &router.router,
+        Some(token),
+        Method::GET,
+        "/api/communities?limit=500",
+        None,
+    )
+    .await;
+    let community_id = communities["rows"][0]["community"]["id"].clone();
     let (status, created) = send_as(
         &router.router,
         Some(token),
         Method::POST,
         "/api/posts",
-        Some(json!({ "body": "bob's" })),
+        Some(json!({ "body": "bob's", "community_ids": [community_id] })),
     )
     .await;
     assert_eq!(status, StatusCode::CREATED);

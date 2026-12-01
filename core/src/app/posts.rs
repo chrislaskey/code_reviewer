@@ -65,6 +65,8 @@ pub enum PostError {
     NotOwner,
     #[error("Your role in the post's communities does not allow this")]
     PermissionMissing,
+    #[error("a post needs a community")]
+    NoCommunity,
     #[error("{0}")]
     Invalid(String),
     #[error("the change was refused: {0}")]
@@ -131,7 +133,8 @@ pub async fn get(
 }
 
 /// Writes a new post of the user's, with an id and the time from this
-/// deployment, in the communities, which the user must be in.
+/// deployment, in the communities, one at least, which the user must be
+/// in.
 pub async fn create(
     deployment: &Deployment,
     user: &User,
@@ -139,6 +142,7 @@ pub async fn create(
     community_ids: &[Uuid],
 ) -> Result<Post, PostError> {
     let body = app_posts::checked_body(body)?;
+    checked_community_ids(community_ids)?;
     let event = Event::create(
         TABLE,
         Uuid::now_v7(),
@@ -155,7 +159,8 @@ pub async fn create(
 }
 
 /// Writes a new body over the user's post, with the time from this
-/// deployment, and makes its communities exactly these.
+/// deployment, and makes its communities among the user's exactly
+/// these, one at least.
 pub async fn update(
     deployment: &Deployment,
     user: &User,
@@ -164,6 +169,7 @@ pub async fn update(
     community_ids: &[Uuid],
 ) -> Result<Post, PostError> {
     let body = app_posts::checked_body(body)?;
+    checked_community_ids(community_ids)?;
     let mut tx = deployment.begin().await?;
     let post = get_own(&mut tx, user, id).await?;
     let post = if post.body == body {
@@ -361,6 +367,14 @@ pub fn permitted_ids(
         }
     }
     permitted
+}
+
+/// A post is in one community at least, so it is shown somewhere.
+fn checked_community_ids(community_ids: &[Uuid]) -> Result<(), PostError> {
+    if community_ids.is_empty() {
+        return Err(PostError::NoCommunity);
+    }
+    Ok(())
 }
 
 /// The live communities the post is in.
@@ -778,7 +792,7 @@ impl SyncedTableServer for Synced {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::app::users;
     use crate::data::app_events::EventStatus;
@@ -793,6 +807,19 @@ mod tests {
         users::create(deployment, email, email.split('@').next().unwrap_or(email))
             .await
             .expect("a user")
+    }
+
+    /// A private community of the user's own, as sign-up makes, for a
+    /// post that is theirs alone.
+    pub(crate) async fn personal(deployment: &Deployment, user: &User) -> Uuid {
+        communities::create(
+            deployment,
+            user,
+            &communities::CommunityNew::private_invite("Personal"),
+        )
+        .await
+        .expect("a community")
+        .id
     }
 
     async fn events_with_status(deployment: &Deployment, status: EventStatus) -> i64 {
@@ -865,9 +892,14 @@ mod tests {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
             let bob = user(&deployment, "bob@example.com").await;
-            let post = create(&deployment, &alice, "private", &[])
-                .await
-                .expect("post");
+            let post = create(
+                &deployment,
+                &alice,
+                "private",
+                &[personal(&deployment, &alice).await],
+            )
+            .await
+            .expect("post");
             let mut tx = deployment.begin().await.expect("transaction");
             assert!(
                 app_posts::get(&mut tx, bob.id, post.id)
@@ -907,18 +939,28 @@ mod tests {
         with_each_database(|database| async move {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
-            let first = create(&deployment, &alice, "first", &[])
-                .await
-                .expect("a post");
-            let second = create(&deployment, &alice, "second", &[])
-                .await
-                .expect("a post");
+            let first = create(
+                &deployment,
+                &alice,
+                "first",
+                &[personal(&deployment, &alice).await],
+            )
+            .await
+            .expect("a post");
+            let second = create(
+                &deployment,
+                &alice,
+                "second",
+                &[personal(&deployment, &alice).await],
+            )
+            .await
+            .expect("a post");
 
             let posts = list(&deployment, &alice).await.expect("the posts");
             let listed: Vec<&Post> = posts.iter().map(|listed| &listed.post).collect();
             assert_eq!(listed, vec![&second, &first]);
             assert_eq!(posts[0].owner, alice);
-            assert!(posts[0].communities.is_empty());
+            assert_eq!(posts[0].communities.len(), 1);
         })
         .await;
     }
@@ -929,9 +971,14 @@ mod tests {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
             let bob = user(&deployment, "bob@example.com").await;
-            let post = create(&deployment, &alice, "alice's", &[])
-                .await
-                .expect("a post");
+            let post = create(
+                &deployment,
+                &alice,
+                "alice's",
+                &[personal(&deployment, &alice).await],
+            )
+            .await
+            .expect("a post");
             assert_eq!(post.user_id, alice.id);
 
             assert!(list(&deployment, &bob).await.expect("the posts").is_empty());
@@ -1011,14 +1058,24 @@ mod tests {
         with_each_database(|database| async move {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
-            let post = create(&deployment, &alice, "  spaced  ", &[])
-                .await
-                .expect("a post");
+            let post = create(
+                &deployment,
+                &alice,
+                "  spaced  ",
+                &[personal(&deployment, &alice).await],
+            )
+            .await
+            .expect("a post");
             assert_eq!(post.body, "spaced");
 
-            let error = create(&deployment, &alice, " \n ", &[])
-                .await
-                .expect_err("blank");
+            let error = create(
+                &deployment,
+                &alice,
+                " \n ",
+                &[personal(&deployment, &alice).await],
+            )
+            .await
+            .expect_err("blank");
             assert!(matches!(
                 error,
                 PostError::Validation(PostInvalid::BlankBody)
@@ -1034,18 +1091,19 @@ mod tests {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
             let longest = "é".repeat(app_posts::MAX_BODY_LENGTH);
-            let post = create(&deployment, &alice, &longest, &[])
+            let mine = personal(&deployment, &alice).await;
+            let post = create(&deployment, &alice, &longest, &[mine])
                 .await
                 .expect("the maximum, counted in characters");
             let too_long = format!("{longest}é");
-            let error = create(&deployment, &alice, &too_long, &[])
+            let error = create(&deployment, &alice, &too_long, &[mine])
                 .await
                 .expect_err("one more");
             assert!(matches!(
                 error,
                 PostError::Validation(PostInvalid::BodyTooLong)
             ));
-            let error = update(&deployment, &alice, post.id, &too_long, &[])
+            let error = update(&deployment, &alice, post.id, &too_long, &[mine])
                 .await
                 .expect_err("one more");
             assert!(matches!(
@@ -1073,14 +1131,17 @@ mod tests {
         with_each_database(|database| async move {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
-            let post = create(&deployment, &alice, "a post", &[])
+            let mine = personal(&deployment, &alice).await;
+            let applied = events_with_status(&deployment, EventStatus::Applied).await;
+            let post = create(&deployment, &alice, "a post", &[mine])
                 .await
                 .expect("a post");
             assert_eq!(post.version, 1);
             assert!(post.global_sync_version.is_some(), "published");
             assert_eq!(
                 events_with_status(&deployment, EventStatus::Applied).await,
-                1
+                applied + 2,
+                "the post and its community"
             );
             assert_eq!(
                 events_with_status(&deployment, EventStatus::Pending).await,
@@ -1097,7 +1158,9 @@ mod tests {
     async fn posts_create_on_a_device_is_version_zero_and_queued() {
         let alice = users::tests::alice();
         let deployment = users::tests::device_of(&alice, "a token").await;
-        let post = create(&deployment, &alice, "a post", &[])
+        let mine = personal(&deployment, &alice).await;
+        let pending_before = events_with_status(&deployment, EventStatus::Pending).await;
+        let post = create(&deployment, &alice, "a post", &[mine])
             .await
             .expect("a post");
         assert_eq!(post.version, 0);
@@ -1105,11 +1168,12 @@ mod tests {
         assert_eq!(post.user_id, alice.id);
         assert_eq!(
             events_with_status(&deployment, EventStatus::Pending).await,
-            1
+            pending_before + 2,
+            "the post and its community"
         );
         let mut tx = deployment.begin().await.expect("a transaction");
         let pending = app_events::pending(&mut tx).await.expect("the queue");
-        assert_eq!(pending[0].user_id, alice.id);
+        assert!(pending.iter().all(|event| event.user_id == alice.id));
     }
 
     #[tokio::test]
@@ -1117,11 +1181,12 @@ mod tests {
         with_each_database(|database| async move {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
-            let written = create(&deployment, &alice, "before", &[])
+            let mine = personal(&deployment, &alice).await;
+            let written = create(&deployment, &alice, "before", &[mine])
                 .await
                 .expect("a post");
 
-            let updated = update(&deployment, &alice, written.id, "after", &[])
+            let updated = update(&deployment, &alice, written.id, "after", &[mine])
                 .await
                 .expect("updated");
             assert_eq!(updated.body, "after");
@@ -1136,22 +1201,30 @@ mod tests {
                 updated
             );
 
-            let same = update(&deployment, &alice, written.id, "after", &[])
+            let same = update(&deployment, &alice, written.id, "after", &[mine])
                 .await
                 .expect("unchanged");
             assert_eq!(same.version, 2);
 
-            let error = update(&deployment, &alice, written.id, "", &[])
+            let error = update(&deployment, &alice, written.id, "", &[mine])
                 .await
                 .expect_err("blank");
             assert!(matches!(
                 error,
                 PostError::Validation(PostInvalid::BlankBody)
             ));
-            let error = update(&deployment, &alice, Uuid::now_v7(), "x", &[])
+            let error = update(&deployment, &alice, Uuid::now_v7(), "x", &[mine])
                 .await
                 .expect_err("missing");
             assert!(matches!(error, PostError::NotFound { .. }));
+            let error = update(&deployment, &alice, written.id, "after", &[])
+                .await
+                .expect_err("in no community");
+            assert!(matches!(error, PostError::NoCommunity));
+            let error = create(&deployment, &alice, "nowhere", &[])
+                .await
+                .expect_err("in no community");
+            assert!(matches!(error, PostError::NoCommunity));
         })
         .await;
     }
@@ -1161,9 +1234,14 @@ mod tests {
         with_each_database(|database| async move {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
-            let written = create(&deployment, &alice, "going", &[])
-                .await
-                .expect("a post");
+            let written = create(
+                &deployment,
+                &alice,
+                "going",
+                &[personal(&deployment, &alice).await],
+            )
+            .await
+            .expect("a post");
 
             delete(&deployment, &alice, written.id)
                 .await
@@ -1200,9 +1278,14 @@ mod tests {
         with_each_database(|database| async move {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
-            let post = create(&deployment, &alice, "before", &[])
-                .await
-                .expect("a post");
+            let post = create(
+                &deployment,
+                &alice,
+                "before",
+                &[personal(&deployment, &alice).await],
+            )
+            .await
+            .expect("a post");
             let event = Event::update(
                 TABLE,
                 post.id,
@@ -1237,9 +1320,14 @@ mod tests {
         with_each_database(|database| async move {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
-            let post = create(&deployment, &alice, "a post", &[])
-                .await
-                .expect("a post");
+            let post = create(
+                &deployment,
+                &alice,
+                "a post",
+                &[personal(&deployment, &alice).await],
+            )
+            .await
+            .expect("a post");
             let event = Event::update(
                 TABLE,
                 post.id,
@@ -1272,9 +1360,14 @@ mod tests {
             let deployment = server(database);
             let alice = user(&deployment, "alice@example.com").await;
             let bob = user(&deployment, "bob@example.com").await;
-            let post = create(&deployment, &alice, "alice's", &[])
-                .await
-                .expect("a post");
+            let post = create(
+                &deployment,
+                &alice,
+                "alice's",
+                &[personal(&deployment, &alice).await],
+            )
+            .await
+            .expect("a post");
             let event = Event::update(
                 TABLE,
                 post.id,
@@ -1293,7 +1386,8 @@ mod tests {
                 answer.server.expect("the row").row["body"],
                 json!("alice's")
             );
-            let error = update(&deployment, &bob, post.id, "bob's", &[])
+            let bobs = personal(&deployment, &bob).await;
+            let error = update(&deployment, &bob, post.id, "bob's", &[bobs])
                 .await
                 .expect_err("not bob's");
             assert!(matches!(error, PostError::NotFound { .. }));
