@@ -62,6 +62,8 @@ pub(crate) struct Change {
     pub global_sync_version: i64,
     pub table_name: String,
     pub row_id: Uuid,
+    /// When the server wrote it.
+    pub written_at: DateTime<Utc>,
 }
 
 /// The changes after the version, oldest first, at most `limit`.

@@ -15,6 +15,9 @@ pub const TABLE: &str = "app_notifications";
 pub const OUTCOME_SENT: &str = "sent";
 /// A limit held the notification back; the action that sent it went on.
 pub const OUTCOME_SUPPRESSED: &str = "suppressed";
+/// Not sent, and no limit's doing: a push to a person in the app, or with
+/// no phone to push to, see `notifications::changes_logger`.
+pub const OUTCOME_SKIPPED: &str = "skipped";
 
 /// One notification the server sent, or held back.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,15 +25,15 @@ pub struct Notification {
     pub id: Uuid,
     /// Which one, such as `mails::INVITE`.
     pub kind: String,
-    /// How it went: `notifications::CHANNEL_EMAIL`.
+    /// How it went: `notifications::CHANNEL_EMAIL` or `CHANNEL_PUSH`.
     pub channel: String,
-    /// Who it went to: the address, lowercased.
+    /// Who it went to: the address, lowercased; for a push, the user's id.
     pub recipient: String,
     /// The person who caused it; none when nobody was signed in.
     pub actor_id: Option<Uuid>,
     /// What it is about, such as the community of an invite.
     pub subject_id: Option<Uuid>,
-    /// `OUTCOME_SENT` or `OUTCOME_SUPPRESSED`.
+    /// `OUTCOME_SENT`, `OUTCOME_SUPPRESSED` or `OUTCOME_SKIPPED`.
     pub outcome: String,
     pub inserted_at: DateTime<Utc>,
 }

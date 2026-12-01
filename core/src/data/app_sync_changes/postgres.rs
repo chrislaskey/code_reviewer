@@ -10,6 +10,7 @@ use super::Change;
 struct ChangeRow {
     global_sync_version: i64,
     table_name: String,
+    written_at: DateTime<Utc>,
     row_id: Uuid,
 }
 
@@ -39,7 +40,7 @@ pub async fn list_after(
     limit: i64,
 ) -> Result<Vec<Change>, sqlx::Error> {
     let rows: Vec<ChangeRow> = sqlx::query_as(
-        "SELECT global_sync_version, table_name, row_id FROM app_sync_changes
+        "SELECT global_sync_version, table_name, row_id, written_at FROM app_sync_changes
          WHERE global_sync_version > $1 ORDER BY global_sync_version LIMIT $2",
     )
     .bind(after)
@@ -51,6 +52,7 @@ pub async fn list_after(
         .map(|row| Change {
             global_sync_version: row.global_sync_version,
             table_name: row.table_name,
+            written_at: row.written_at,
             row_id: row.row_id,
         })
         .collect())

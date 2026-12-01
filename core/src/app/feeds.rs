@@ -66,14 +66,6 @@ pub trait CommunityFeedKind: FeedKind {
 /// user made, listed in `feeds_kinds::personal_list`.
 #[async_trait]
 pub trait PersonalFeedKind: FeedKind {
-    /// The table its rows are in, as the change log names it.
-    fn table(&self) -> &'static str;
-
-    /// Whose personal feed shows the row, whom the updates tell of it,
-    /// see `docs/design/updates.md`: the maker of what it is about, never
-    /// the row's own maker. None for a deleted row.
-    async fn users_of_row(&self, tx: &mut Transaction, id: Uuid) -> Result<Vec<Uuid>, TableError>;
-
     /// Its newest live rows of others' about what the user made, in the
     /// communities the user is a live member of, before the cursor, at
     /// most `limit`, newest first.

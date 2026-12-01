@@ -30,6 +30,7 @@ use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
 use crate::helpers::search::Before;
+use crate::notifications::{NotificationKind, Notified};
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
 use crate::sync::event_table::{EventTable, Mode, Owner};
@@ -824,36 +825,52 @@ pub static PERSONAL_FEED_KINDS: [&dyn PersonalFeedKind; 2] = [
     &CommunityFeed { online: true },
 ];
 
+/// Whom a note is for: the other live members of its community, for
+/// the note of this kind, see `notifications`.
 #[async_trait]
-impl PersonalFeedKind for CommunityFeed {
+impl NotificationKind for CommunityFeed {
+    fn name(&self) -> &'static str {
+        self.kind()
+    }
+
     fn table(&self) -> &'static str {
         TABLE
     }
 
-    /// The other live members of a live note's community, for the note
-    /// of this kind.
-    async fn users_of_row(&self, tx: &mut Transaction, id: Uuid) -> Result<Vec<Uuid>, TableError> {
+    async fn notified_of_row(
+        &self,
+        tx: &mut Transaction,
+        id: Uuid,
+    ) -> Result<Option<Notified>, TableError> {
         let Some(note) = query!(tx, get(id))? else {
-            return Ok(Vec::new());
+            return Ok(None);
         };
         let (None, Some(community_id)) = (note.deleted_at, note.community_id) else {
-            return Ok(Vec::new());
+            return Ok(None);
         };
         if note.body.starts_with("online:") != self.online {
-            return Ok(Vec::new());
+            return Ok(None);
         }
         let members = crate::data::app_users_communities::list(
             tx,
             crate::data::app_users_communities::Filter::Community(community_id),
         )
         .await?;
-        Ok(members
-            .into_iter()
-            .map(|membership| membership.user_id)
-            .filter(|member| *member != note.user_id)
-            .collect())
+        Ok(Some(Notified::of_others(
+            note.user_id,
+            members.into_iter().map(|membership| membership.user_id),
+        )))
     }
+}
 
+/// The notification kinds the test notes are, as `PERSONAL_FEED_KINDS`.
+pub static NOTIFICATION_KINDS: [&dyn NotificationKind; 2] = [
+    &CommunityFeed { online: false },
+    &CommunityFeed { online: true },
+];
+
+#[async_trait]
+impl PersonalFeedKind for CommunityFeed {
     async fn list_of_user_before(
         &self,
         tx: &mut Transaction,

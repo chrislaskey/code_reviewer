@@ -36,6 +36,7 @@ use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
 use crate::helpers::search::Before;
+use crate::notifications::{NotificationKind, Notified};
 use crate::permissions::{self, Access, PermittedIds};
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
@@ -858,27 +859,38 @@ impl FeedKind for PersonalFeed {
     }
 }
 
+/// Whom the personal feed's rows are for, see `notifications`.
 #[async_trait]
-impl PersonalFeedKind for PersonalFeed {
+impl NotificationKind for PersonalFeed {
+    fn name(&self) -> &'static str {
+        "file_reaction"
+    }
+
     fn table(&self) -> &'static str {
         TABLE
     }
 
-    async fn users_of_row(&self, tx: &mut Transaction, id: Uuid) -> Result<Vec<Uuid>, TableError> {
+    async fn notified_of_row(
+        &self,
+        tx: &mut Transaction,
+        id: Uuid,
+    ) -> Result<Option<Notified>, TableError> {
         let Some(reaction) = app_files_reactions::replication::get(tx, id).await? else {
-            return Ok(Vec::new());
+            return Ok(None);
         };
         if reaction.deleted_at.is_some() {
-            return Ok(Vec::new());
+            return Ok(None);
         }
         let files = app_files::list_live_by_ids(tx, &[reaction.file_id]).await?;
-        Ok(files
-            .into_iter()
-            .map(|file| file.created_by_id)
-            .filter(|maker| *maker != reaction.user_id)
-            .collect())
+        Ok(Some(Notified::of_others(
+            reaction.user_id,
+            files.into_iter().map(|file| file.created_by_id),
+        )))
     }
+}
 
+#[async_trait]
+impl PersonalFeedKind for PersonalFeed {
     async fn list_of_user_before(
         &self,
         tx: &mut Transaction,

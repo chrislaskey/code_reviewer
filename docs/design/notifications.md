@@ -54,32 +54,44 @@ without a release.
 
 ## Notification kinds
 
-`app::notifications_kinds`, a seam, lists each `NotificationKind`:
+`app::notifications_kinds`, a seam, lists each `NotificationKind`
+(`core/src/notifications.rs`):
 
-- `name`, as the log and the limits name it: `post_reaction`.
+- `name`, as the log and the limits name it: `post_reaction`,
+  `file_reaction`, `comment`.
 - `table`, the table its rows are in.
-- `users_of_row`, whom a row is for: never the person who acted, and
+- `feed`, the feed that shows it, which its live update names: the
+  personal feed by default.
+- `notified_of_row`: who acted on a row, and whom it is for, never them;
   none for a deleted row.
 
-The personal feed kinds are notification kinds too. An app's own kind
-needs no feed.
+The personal feed's kinds are notification kinds too. An app's own kind
+needs no feed. The updates' reader reads the same list, so a kind's
+people get a live update too.
 
 ## Filling the log
 
-A server task, `notifications::ChangesLogger`, reads the change log,
+A server task, `notifications::changes_logger::ChangesLogger`, reads
+the change log,
 `app_sync_changes`, as the updates' reader does. It keeps its place in
 the database, so a restart catches up rather than skipping. For each
 row a kind names someone for, it writes one row to `app_notifications`,
-channel `push`, with the kind, the recipient, the actor and the row:
+channel `push`, with the kind, the recipient's user id, the actor, and
+the row as its subject:
 
 - **Skipped** when the person has a stream open on this server, has no
   phone registered for push, or turned push off; or when the change is
-  over 10 minutes old, as after a restart.
+  over 10 minutes old, as after a restart. Until step 3, every push is
+  skipped.
 - **Suppressed** when a limit of the kind's is reached.
 - **Sent** otherwise, once Apple or Google took it.
 
-Its place is locked in the transaction that writes the rows, so two
-servers on one database never send the same push twice.
+Its place, `app_notifications_cursor`, is locked in the transaction
+that writes the rows, so two servers on one database never send the
+same push twice. Before its first read it starts at the newest change,
+so a new server notifies nobody of its past. It checks for new changes
+in a read-only transaction first, so an idle server on SQLite never
+waits for the write lock.
 
 ## The email digest
 
@@ -122,5 +134,6 @@ signing in.
    **Done, 2026-12-01**: the timer in `tauri/src/sync.rs` reads them,
    and `updates::UpdatesStreamOpen` says which applies.
 2. **Notification kinds, the logger and the email digest**, with the
-   preferences and the unsubscribe link.
+   preferences and the unsubscribe link. **The kinds and the logger
+   done, 2026-12-01**: every push is skipped until step 3.
 3. **iOS push**: tokens, the sender, the plugin.

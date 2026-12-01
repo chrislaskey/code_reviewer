@@ -36,15 +36,20 @@ Commits: 6138b17, da04fad, 78b4159, ae3a3ed, 4f0353e and this one. See
     the change log, `app_sync_changes`. Online tables now record their
     writes there too; the pull never reads them.
   - `SyncedTable::own_user_column` names an `own` table's user, the
-    owner's column by default. `PersonalFeedKind` has two new required
-    methods, `table` and `users_of_row`.
+    owner's column by default. Whom else a row is for is a
+    `NotificationKind`'s (`core/src/notifications.rs`), listed in the new
+    seam `core/src/app/notifications_kinds.rs`; the reactions and
+    comments examples are kinds.
   - `AppState` holds the streams open, `updates: Updates`.
   - On Fly with `min_machines_running = 0`, an open stream keeps a
     machine running: a web tab while it is shown, the app while it is in
     the foreground.
 - **What an app does**.
   - Required, for an app with its own `PersonalFeedKind`: implement
-    `table` and `users_of_row`, as `posts_reactions.rs` does.
+    `NotificationKind` for it too, and list it in
+    `core/src/app/notifications_kinds.rs`, as `posts_reactions.rs` does,
+    so its people are told. For an app that deleted the reactions or
+    comments example: remove its kind from that list.
   - Required, for an app with its own `own` table that its user does not
     own: implement `own_user_column`, as `user_roles.rs` does. A test
     fails for one that names none.

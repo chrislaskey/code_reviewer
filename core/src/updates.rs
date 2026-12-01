@@ -6,8 +6,9 @@
 //!
 //! `ChangesReader` finds what to send: it reads the change log,
 //! `app_sync_changes`, as it grows. A change to a row of an `own` table
-//! sends `Sync` to the row's user; a change to a row a personal feed
-//! kind reads sends `Notification` to whose feed shows it. A remote
+//! sends `Sync` to the row's user; a change to a row a notification
+//! kind names someone for, `notifications::NotificationKind`, sends them
+//! `Notification`. A remote
 //! backend, which holds the log, answers the same reading,
 //! `updates/list_after`, see `docs/design/backend-protocol.md`.
 
@@ -21,13 +22,13 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
-use crate::app::feeds;
 use crate::app::server_state::ServerState;
 use crate::data::app_feeds_viewed::Feed;
 use crate::data::app_sync_changes::{self, Change};
 use crate::data::app_sync_versions;
 use crate::database::Transaction;
 use crate::deployment::Deployment;
+use crate::notifications;
 use crate::server_tasks::{ServerTask, TaskFailure};
 use crate::sync::synced_table::TableError;
 use crate::sync::tables;
@@ -280,17 +281,15 @@ async fn list_of_change(
     {
         sent.push((user_id, Update::Sync));
     }
-    for kind in feeds::personal_kinds() {
+    for kind in notifications::kinds() {
         if kind.table() != change.table_name {
             continue;
         }
-        for user_id in kind.users_of_row(tx, change.row_id).await? {
-            let update = (
-                user_id,
-                Update::Notification {
-                    feed: Feed::Personal,
-                },
-            );
+        let Some(notified) = kind.notified_of_row(tx, change.row_id).await? else {
+            continue;
+        };
+        for user_id in notified.user_ids {
+            let update = (user_id, Update::Notification { feed: kind.feed() });
             if !sent.contains(&update) {
                 sent.push(update);
             }

@@ -31,6 +31,7 @@ use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
 use crate::helpers::search::Before;
+use crate::notifications::{NotificationKind, Notified};
 use crate::permissions::{self, Access, Listed, PermittedIds, Shown};
 use crate::sync::event_table::{EventTable, Mode, Owner};
 use crate::sync::events::{self, Answer, AnswerStatus};
@@ -727,24 +728,35 @@ impl FeedKind for PersonalFeed {
     }
 }
 
+/// Whom the personal feed's rows are for, see `notifications`.
 #[async_trait]
-impl PersonalFeedKind for PersonalFeed {
+impl NotificationKind for PersonalFeed {
+    fn name(&self) -> &'static str {
+        "comment"
+    }
+
     fn table(&self) -> &'static str {
         TABLE
     }
 
-    async fn users_of_row(&self, tx: &mut Transaction, id: Uuid) -> Result<Vec<Uuid>, TableError> {
+    async fn notified_of_row(
+        &self,
+        tx: &mut Transaction,
+        id: Uuid,
+    ) -> Result<Option<Notified>, TableError> {
         let Some(comment) = app_comments::get(tx, id).await? else {
-            return Ok(Vec::new());
+            return Ok(None);
         };
         let posts = app_posts::list_live_by_ids(tx, &[comment.post_id]).await?;
-        Ok(posts
-            .into_iter()
-            .map(|post| post.user_id)
-            .filter(|maker| *maker != comment.user_id)
-            .collect())
+        Ok(Some(Notified::of_others(
+            comment.user_id,
+            posts.into_iter().map(|post| post.user_id),
+        )))
     }
+}
 
+#[async_trait]
+impl PersonalFeedKind for PersonalFeed {
     async fn list_of_user_before(
         &self,
         tx: &mut Transaction,

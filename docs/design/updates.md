@@ -87,10 +87,10 @@ after the last it read, about every half second. For each:
   names, `SyncedTable::own_user_column`. That is the owner's column by
   default. Roles and grants, which their user does not own, name
   `user_id` themselves. A test fails for an `own` table that names none.
-- A row a personal feed kind reads, `PersonalFeedKind::table`: the kind
-  says whom it is for, `users_of_row`: the maker of the post or file,
-  never the person who acted and never for a deleted row. A
-  `notification` update to them.
+- A row a notification kind names someone for,
+  `notifications::NotificationKind`, see `notifications.md`: the maker
+  of the post or file, never the person who acted and never for a
+  deleted row. A `notification` update to them, naming the kind's feed.
 - Anything else: nothing.
 
 It reads in a read-only transaction, so on SQLite it never waits for
@@ -214,8 +214,8 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
    **Done, 2026-12-01**: `updates::ChangesReader`, started by
    `axum/src/server_tasks.rs` unless a remote backend owns the database.
    `SyncedTable::own_user_column` names an `own` table's user, the
-   owner's column by default, and `PersonalFeedKind` adds `table` and
-   `users_of_row`.
+   owner's column by default. Whom else a row is for is a
+   `NotificationKind`'s, since `notifications.md`.
 4. **The web**: the `EventSource` behind `onSynced`. **Done,
    2026-12-01**: `svelte/src/lib/core/updates.js`.
 5. **The app**: the parser and the task that syncs on an update.

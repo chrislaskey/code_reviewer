@@ -1,5 +1,6 @@
-//! The server tasks, see `app_core::server_tasks`: the template's reader
-//! of the change log, which sends the updates, and the app's, each
+//! The server tasks, see `app_core::server_tasks`: the template's two
+//! readers of the change log, which send the updates and log the
+//! notifications, and the app's, each
 //! started when the server starts, and started again `RESTART_AFTER` after it
 //! fails, so a watcher that hit an error keeps watching. A task that
 //! returns `Ok` is done. They stop when the server does. Each shares the
@@ -10,6 +11,7 @@ use std::time::Duration;
 
 use app_core::app::server_state::ServerState;
 use app_core::deployment::Deployment;
+use app_core::notifications::changes_logger::ChangesLogger;
 use app_core::server_tasks::ServerTask;
 use app_core::updates::{ChangesReader, Updates};
 
@@ -28,6 +30,16 @@ pub fn spawn(deployment: Deployment, state: Arc<ServerState>, updates: Updates) 
     if deployment.has_remote_backend() {
         return;
     }
+    let (logger_deployment, logger_state) = (deployment.clone(), Arc::clone(&state));
+    tokio::spawn(async move {
+        run_restarting(
+            &ChangesLogger,
+            &logger_deployment,
+            &logger_state,
+            RESTART_AFTER,
+        )
+        .await
+    });
     for task in app_core::app::server_tasks::list() {
         let deployment = deployment.clone();
         let state = Arc::clone(&state);

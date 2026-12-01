@@ -9,19 +9,88 @@
 //! refusal undoes the action, and answers the mail to send once it
 //! commits. With a remote backend, which holds the log, `create` asks it
 //! to do the same.
+//!
+//! A `NotificationKind` says whom a change to a row is for, such as the
+//! maker of a post someone reacted to, see `docs/design/notifications.md`:
+//! the template's and the app's are listed in `app::notifications_kinds`.
 
+pub mod changes_logger;
+
+use async_trait::async_trait;
 use chrono::{DateTime, Duration, Utc};
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::data::app_feeds_viewed::Feed;
 use crate::data::app_notifications::{self, Counted, Notification};
 use crate::database::Transaction;
 use crate::deployment::{Deployment, now};
 use crate::limits::{self, LimitReached, NotificationLimit, Per, WhenReached};
 use crate::services::mailer::Mail;
+use crate::sync::synced_table::TableError;
 
 /// The channel of an email.
 pub const CHANNEL_EMAIL: &str = "email";
+/// The channel of a push to a person's phone, see `changes_logger`.
+pub const CHANNEL_PUSH: &str = "push";
+
+/// One kind of notification: whom a change to a row of its table is for.
+/// Listed in `app::notifications_kinds`.
+#[async_trait]
+pub trait NotificationKind: Send + Sync {
+    /// Its name, as the log and the limits of `core/limits.toml` name it.
+    fn name(&self) -> &'static str;
+
+    /// The table its rows are in, as the change log names it.
+    fn table(&self) -> &'static str;
+
+    /// The feed that shows it, which a live update names.
+    fn feed(&self) -> Feed {
+        Feed::Personal
+    }
+
+    /// Who acted on the row, and whom it is for; none for a deleted row.
+    async fn notified_of_row(
+        &self,
+        tx: &mut Transaction,
+        id: Uuid,
+    ) -> Result<Option<Notified>, TableError>;
+}
+
+/// Who acted on a row, and the people it is for, never them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Notified {
+    pub actor_id: Uuid,
+    pub user_ids: Vec<Uuid>,
+}
+
+impl Notified {
+    /// The users, each once, but the actor.
+    pub fn of_others(actor_id: Uuid, users: impl IntoIterator<Item = Uuid>) -> Notified {
+        let mut user_ids: Vec<Uuid> = Vec::new();
+        for user_id in users {
+            if user_id != actor_id && !user_ids.contains(&user_id) {
+                user_ids.push(user_id);
+            }
+        }
+        Notified { actor_id, user_ids }
+    }
+}
+
+/// Every notification kind: the app's, and in tests the framework's own
+/// test notes.
+#[cfg(not(test))]
+pub fn kinds() -> Vec<&'static dyn NotificationKind> {
+    crate::app::notifications_kinds::list().to_vec()
+}
+
+/// Every notification kind, the test notes last.
+#[cfg(test)]
+pub fn kinds() -> Vec<&'static dyn NotificationKind> {
+    let mut kinds = crate::app::notifications_kinds::list().to_vec();
+    kinds.extend(crate::sync::test_notes::NOTIFICATION_KINDS);
+    kinds
+}
 
 /// The most rows `list` answers.
 pub const LIST_LIMIT: i64 = 200;
