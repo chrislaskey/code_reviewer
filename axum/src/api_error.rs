@@ -252,6 +252,7 @@ impl From<FileReactionError> for ApiError {
                 StatusCode::UNPROCESSABLE_ENTITY
             }
             FileReactionError::Record(error) => return ApiError::from_record(error),
+            FileReactionError::Backend(error) => return ApiError::from_backend(error),
             // An online write is a device's; the server applies its own
             FileReactionError::OnlineWrite(_) | FileReactionError::Database(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR

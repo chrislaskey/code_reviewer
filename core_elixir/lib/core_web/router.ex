@@ -7,6 +7,7 @@ defmodule CoreWeb.Router do
     CommunitiesController,
     DeletionsController,
     FilesCommunitiesController,
+    FilesReactionsController,
     FilesController,
     MembershipsController,
     NotificationsController,
@@ -75,6 +76,9 @@ defmodule CoreWeb.Router do
 
     post "/files_communities/create", FilesCommunitiesController, :create
     post "/files_communities/delete", FilesCommunitiesController, :delete
+    post "/files_reactions/list", FilesReactionsController, :list
+    post "/files_reactions/create", FilesReactionsController, :create
+    post "/files_reactions/delete", FilesReactionsController, :delete
 
     post "/:resource/:action", NotImplementedController, :show
   end

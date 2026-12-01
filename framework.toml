@@ -224,6 +224,7 @@ examples = [
     "core/src/app/files.rs",
     "core/src/app/files_communities.rs",
     "core/src/app/files_reactions.rs",
+    "core/src/app/files_reactions/**",
     "core/src/app/files/**",
     "core/src/data/app_posts/**",
     "core/src/data/app_posts_communities/**",

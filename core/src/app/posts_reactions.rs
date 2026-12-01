@@ -218,6 +218,7 @@ pub async fn create(
     community_id: Uuid,
     reaction: &ReactionNew,
 ) -> Result<PostReaction, PostReactionError> {
+    let reaction = &reaction.as_kept();
     let (emoji, file_id) = match reaction {
         ReactionNew::Emoji(emoji) => (Some(emoji.as_str()), None),
         ReactionNew::File(file_id) => (None, Some(*file_id)),

@@ -41,6 +41,9 @@ use crate::sync::events::{self, Answer, AnswerStatus};
 use crate::sync::online_writes::{self, OnlineWriteError};
 use crate::sync::synced_table::{LocalCreate, SyncedTable, SyncedTableServer, TableError};
 
+#[cfg(feature = "remote-backend")]
+mod from_backend;
+
 const CREATE_FIELDS: &[&str] = &["file_id", "community_id", "emoji", "reaction_file_id"];
 const UPDATE_FIELDS: &[&str] = &["deleted_at"];
 
@@ -64,6 +67,10 @@ pub enum FileReactionError {
     Record(#[from] crate::sync::events::RecordError),
     #[error(transparent)]
     OnlineWrite(OnlineWriteError),
+    /// The remote backend failed, or refused the reaction.
+    #[cfg(feature = "remote-backend")]
+    #[error(transparent)]
+    Backend(#[from] crate::services::backend::BackendError),
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
 }
@@ -142,6 +149,10 @@ pub async fn list(
     user: &User,
     file_id: Uuid,
 ) -> Result<FileReactions, FileReactionError> {
+    #[cfg(feature = "remote-backend")]
+    if let Some(backend) = &deployment.remote_backend {
+        return from_backend::list(backend, user, file_id).await;
+    }
     let mut tx = deployment.begin().await?;
     let rows = app_files_reactions::list(
         &mut tx,
@@ -197,6 +208,11 @@ pub async fn create(
     community_id: Uuid,
     reaction: &ReactionNew,
 ) -> Result<FileReaction, FileReactionError> {
+    let reaction = &reaction.as_kept();
+    #[cfg(feature = "remote-backend")]
+    if let Some(backend) = &deployment.remote_backend {
+        return from_backend::create(backend, user, file_id, community_id, reaction).await;
+    }
     let (emoji, reaction_file_id) = match reaction {
         ReactionNew::Emoji(emoji) => (Some(emoji.as_str()), None),
         ReactionNew::File(reaction_file_id) => (None, Some(*reaction_file_id)),
@@ -228,6 +244,10 @@ pub async fn delete(
     user: &User,
     id: Uuid,
 ) -> Result<(), FileReactionError> {
+    #[cfg(feature = "remote-backend")]
+    if let Some(backend) = &deployment.remote_backend {
+        return from_backend::delete(backend, user, id).await;
+    }
     let applies_here = online_writes::applies_here(deployment).await?;
     let mut tx = deployment.begin().await?;
     let row = match app_files_reactions::replication::get(&mut tx, id).await? {

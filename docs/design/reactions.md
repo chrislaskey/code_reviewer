@@ -248,5 +248,9 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
 5. **File reactions**, `app_files_reactions`, the second resource, which
    shows what an app copies for its own. Done.
 6. **The Elixir backend**, `core_elixir`, serves the reactions tables.
+   Done for `app_files_reactions`, the operations in
+   `backend-protocol.md`; the sample serves no posts, so no post
+   reactions either. Rust sends an emoji as it is kept, so the backend
+   checks only that it is one grapheme with an emoji in it.
 7. **Comments go when their person leaves**, as reactions do. History
    that matters is kept later by quoting it.

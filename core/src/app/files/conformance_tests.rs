@@ -182,6 +182,81 @@ async fn conformance_a_sign_up_pulls_its_community_and_membership(server: Deploy
     );
 }
 
+conformance!(conformance_a_files_reactions_reach_another_members_device);
+async fn conformance_a_files_reactions_reach_another_members_device(server: Deployment) {
+    use crate::app::files_reactions;
+    use crate::app::reactions::ReactionNew;
+
+    let alice = signed_up(&server).await;
+    let bob = signed_up(&server).await;
+    let shared = shared_community(&server, &alice).await;
+    memberships::create(&server, &bob.user, shared)
+        .await
+        .expect("joined");
+    let (a, _a_folder) = files::tests::device_with_folder(&alice.user, &alice.token).await;
+    let (b, _b_folder) = files::tests::device_with_folder(&bob.user, &bob.token).await;
+    sync(&a, &server).await;
+    let file =
+        files::create_with_bytes(&a, &alice.user, "notes.txt", "text/plain", &[shared], b"hi")
+            .await
+            .expect("a file");
+    sync(&a, &server).await;
+
+    let heart = files_reactions::create(
+        &server,
+        &bob.user,
+        file.id,
+        shared,
+        &ReactionNew::Emoji("\u{2764}".to_string()),
+    )
+    .await
+    .expect("a reaction, by the server's route");
+    assert_eq!(
+        heart.emoji.as_deref(),
+        Some("\u{2764}\u{fe0f}"),
+        "as it is kept"
+    );
+    sync(&b, &server).await;
+    files_reactions::create(
+        &b,
+        &bob.user,
+        file.id,
+        shared,
+        &ReactionNew::Emoji("🔥".to_string()),
+    )
+    .await
+    .expect("a reaction, offline");
+    let report = sync(&b, &server).await;
+    assert_eq!(report.rejected, 0, "{report:?}");
+
+    sync(&a, &server).await;
+    let shown = files_reactions::list(&a, &alice.user, file.id)
+        .await
+        .expect("the reactions");
+    let given: BTreeSet<String> = shown
+        .counts
+        .iter()
+        .filter_map(|counted| counted.emoji.clone())
+        .collect();
+    assert_eq!(
+        given,
+        BTreeSet::from(["\u{2764}\u{fe0f}".to_string(), "🔥".to_string()])
+    );
+    let on_server = files_reactions::list(&server, &alice.user, file.id)
+        .await
+        .expect("the server's");
+    assert_eq!(on_server.counts.len(), 2);
+
+    files_reactions::delete(&server, &bob.user, heart.id)
+        .await
+        .expect("taken back");
+    sync(&a, &server).await;
+    let shown = files_reactions::list(&a, &alice.user, file.id)
+        .await
+        .expect("the reactions");
+    assert_eq!(shown.counts.len(), 1);
+}
+
 conformance!(conformance_a_file_reaches_another_device_with_its_bytes);
 async fn conformance_a_file_reaches_another_device_with_its_bytes(server: Deployment) {
     let alice = signed_up(&server).await;

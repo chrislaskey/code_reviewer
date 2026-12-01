@@ -5,8 +5,18 @@ defmodule Core.Sync do
   backfill. Cursor and row versions are decimal strings on the wire.
   """
   alias Core.Accounts.Preferences
-  alias Core.App.{Files, FilesCommunities, Users}
-  alias Core.Data.{AccountsPreferences, AppFiles, AppUsers, AppFilesCommunities, AppSyncVersions, AppUsersCommunities}
+  alias Core.App.{Files, FilesCommunities, FilesReactions, Users}
+
+  alias Core.Data.{
+    AccountsPreferences,
+    AppFiles,
+    AppUsers,
+    AppFilesCommunities,
+    AppFilesReactions,
+    AppSyncVersions,
+    AppUsersCommunities
+  }
+
   alias Core.Repo
   alias Core.Sync.{Answers, Tables}
 
@@ -44,6 +54,9 @@ defmodule Core.Sync do
 
       event["table"] == AppFilesCommunities.table() ->
         FilesCommunities.apply_event(actor_id, event)
+
+      event["table"] == AppFilesReactions.table() ->
+        FilesReactions.apply_event(actor_id, event)
 
       event["table"] == AccountsPreferences.table() ->
         with {:ok, answer} <- Preferences.apply_event(actor_id, event), do: answer

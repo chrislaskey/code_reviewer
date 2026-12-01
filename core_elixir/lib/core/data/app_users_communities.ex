@@ -30,6 +30,9 @@ defmodule Core.Data.AppUsersCommunities do
     })
   end
 
+  @doc "Gets a row by id, deleted or not."
+  def get(id), do: Repo.get(__MODULE__, id)
+
   @doc "Gets the user's row for the community, deleted or not: there is one at most."
   def get_by_user_and_community(user_id, community_id),
     do: Repo.get_by(__MODULE__, user_id: user_id, community_id: community_id)

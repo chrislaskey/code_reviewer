@@ -591,6 +591,24 @@ of every file row, deleted or not, for Rust's bucket sweep.
 (sample). `{"actor_id", "file_id", "community_id"} → FileCommunity`.
 Puts the file in a community, or takes it out.
 
+**`files_reactions/list`** (sample). `{"actor_id", "file_id"} →
+{"rows": [{"reaction": FileReaction, "user": User | null}]}`: the
+file's live reactions the actor sees, newest first, see
+`reactions.md`. Rust counts them.
+
+**`files_reactions/create`** (sample). `{"actor_id", "file_id",
+"community_id", "reaction": {"emoji"} | {"file"}} → FileReaction`.
+Gives the reaction, or gives it again on the same row. Rust sends the
+emoji as it is kept. A refusal is `invalid` with the reason, such as
+`reaction_not_allowed`.
+
+**`files_reactions/delete`** (sample). `{"actor_id", "id"} → {}`. Takes
+the reaction back: the actor's own, or anyone's as an admin of its
+community.
+
+A pushed `app_files_reactions` event is applied as these are, and a
+membership left or joined again takes its reactions with it.
+
 ## Conformance
 
 The sample is checked by its own tests, against these rules, and by

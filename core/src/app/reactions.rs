@@ -59,6 +59,20 @@ pub enum ReactionNew {
     File(Uuid),
 }
 
+impl ReactionNew {
+    /// The reaction with its emoji as it is kept, "❤" as "❤️", so an
+    /// event carries what the row will hold. An emoji that is not one is
+    /// left for the table's check to refuse.
+    pub fn as_kept(&self) -> ReactionNew {
+        match self {
+            ReactionNew::Emoji(emoji) => {
+                ReactionNew::Emoji(emojis::one_as_kept(emoji).unwrap_or(emoji).to_string())
+            }
+            ReactionNew::File(file_id) => ReactionNew::File(*file_id),
+        }
+    }
+}
+
 /// One reaction given, the emoji or the file, how many gave it, and the
 /// user's own row of it, for taking it back.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

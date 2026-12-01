@@ -12,7 +12,7 @@ defmodule Core.Accounts.Deletions do
   for Rust to send, and Rust deletes the pictures.
   """
   alias Core.Accounts.Preferences
-  alias Core.App.{FilesCommunities, Memberships}
+  alias Core.App.{FilesCommunities, FilesReactions, Memberships}
 
   alias Core.Data.{
     AccountsPreferences,
@@ -177,7 +177,8 @@ defmodule Core.Accounts.Deletions do
     Events.record(user_id, event, Answers.applied(event["id"], deleted.version, %{}, nil))
 
     for member <- members do
-      AppUsersCommunities.update(%{SyncedRow.changed(member, now) | deleted_at: now, deleted_by_id: user_id})
+      left = AppUsersCommunities.update(%{SyncedRow.changed(member, now) | deleted_at: now, deleted_by_id: user_id})
+      FilesReactions.delete_with_membership(left)
     end
   end
 

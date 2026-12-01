@@ -18,6 +18,23 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: file reactions on the Elixir backend
+
+Commits: this one. See `files_reactions/*` in
+`docs/design/backend-protocol.md`.
+
+- **What changed**.
+  - `core_elixir` serves `app_files_reactions`: pushed events, the
+    pull and backfill, the three operations, and reactions leaving and
+    coming back with a membership.
+  - `files_reactions::list`, `create` and `delete` call the remote
+    backend when the deployment has one.
+  - `ReactionNew::as_kept` keeps an emoji as Rust keeps it before an
+    event is made, on every backend.
+- **What an app does**.
+  - Optional, for an app on the Elixir backend: build its own reactions
+    tables the same way, from `core_elixir/lib/core/app/files_reactions.ex`.
+
 ## 2026-11-30: file reactions
 
 Commits: this one. See `docs/design/reactions.md`.

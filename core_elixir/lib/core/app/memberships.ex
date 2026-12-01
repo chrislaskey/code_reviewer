@@ -5,8 +5,10 @@ defmodule Core.App.Memberships do
   anyone else are never in one community. Only an open community, or one
   with no member yet, is joined this way. The first live member is the
   community's admin; the last admin leaves only when no one else is
-  left. Giving a membership another role is not in the sample.
+  left. A member's reactions leave and come back with the membership.
+  Giving a membership another role is not in the sample.
   """
+  alias Core.App.FilesReactions
   alias Core.Data.{AppCommunities, AppSyncVersions, AppUsersCommunities, SyncedRow, TrialUsers}
   alias Core.Permissions
   alias Core.Helpers.{Ids, Time}
@@ -74,6 +76,7 @@ defmodule Core.App.Memberships do
               deleted_by_id: nil
           })
 
+        FilesReactions.revive_with_membership(membership, left.deleted_at)
         recorded(actor_id, event, membership)
     end
   end
@@ -116,6 +119,7 @@ defmodule Core.App.Memberships do
         left =
           AppUsersCommunities.update(%{SyncedRow.changed(membership, now) | deleted_at: now, deleted_by_id: actor_id})
 
+        FilesReactions.delete_with_membership(left)
         recorded(actor_id, event, left)
     end
   end
