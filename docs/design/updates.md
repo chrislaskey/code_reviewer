@@ -104,13 +104,31 @@ edited comment tells the post's maker again, which costs one read.
 the app's bearer token. An open stream:
 
 - sends a comment every 20 seconds, so no proxy closes it;
-- is one of at most a few per user, the oldest closed past that;
-- ends when the user signs out or is deleted.
+- is one of at most `updates::STREAMS_PER_USER`, 8, the oldest closed
+  past that;
+- ends when its token does, see below.
 
-The hub is `ServerState`'s list of open streams, a
-`tokio::sync::broadcast` channel per connected user. It also tells
-whether a user is connected, which is how a later push decides between
+Each update is one event, `data: {"kind":"sync"}`, with no event name
+and no id.
+
+The streams open are `app_core::updates::Updates`, which the web
+server keeps in its `AppState`: a channel per open stream, by user. It
+is the template's, not the app's `ServerState`. It also tells how many
+streams a user has open, which is how a later push decides between
 `live` and `push`.
+
+**What ends a stream.** A token can end anywhere: a sign-out, an
+account's delete, a suspension, from the command line, or by expiring.
+So the stream checks its token again every minute, and ends when it no
+longer stands for its user. The routes that end a token here, the
+sign-out, the delete and the two suspensions, also close the user's
+streams at once. They close all of them, not only the token's: a client
+whose token still holds opens its stream again, and reads everything
+once.
+
+**A full stream drops an update.** Each stream holds a few waiting.
+Past that an update is dropped, since one already waiting asks for the
+same read.
 
 ## The clients
 
@@ -157,7 +175,8 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
    entry. Tests: the pull ignores it, the purge removes it. **Done,
    2026-12-01.**
 2. **The hub and the stream**: the route, its keep-alive, the limit of
-   streams per user, the end on sign-out and delete.
+   streams per user, the end on sign-out and delete. **Done,
+   2026-12-01**: `core/src/updates.rs` and `axum/src/updates.rs`.
 3. **The reader**: `sync` updates for `own` tables, and `notification`
    updates through `PersonalFeedKind`. Tests: a reaction on Bob's post
    tells Bob and not Alice; a person's own reaction tells nobody.

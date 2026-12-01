@@ -53,6 +53,7 @@ use app_core::data::app_users::User;
 use app_core::deployment::Deployment;
 use app_core::servers::settings::SettingsDocument;
 use app_core::services::mailer::Mailer;
+use app_core::updates::Updates;
 
 use crate::api_error::ApiError;
 use crate::rate_limits::RateLimits;
@@ -292,11 +293,13 @@ pub async fn device_token(
 
 pub async fn sign_out(
     State(deployment): State<Deployment>,
-    CurrentUser(_user): CurrentUser,
+    State(updates): State<Updates>,
+    CurrentUser(user): CurrentUser,
     CurrentToken(token): CurrentToken,
     jar: CookieJar,
 ) -> Result<(StatusCode, CookieJar), ApiError> {
     accounts::sign_out(&deployment, &token).await?;
+    updates.close_of_user(user.id);
     let jar = jar.remove(Cookie::build(TOKEN_COOKIE).path("/"));
     Ok((StatusCode::NO_CONTENT, jar))
 }

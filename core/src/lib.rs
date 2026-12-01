@@ -23,6 +23,8 @@
 //!   `entitlements.toml`, see `docs/design/entitlements.md`.
 //! - `jobs`, `server_tasks`: what the server runs by itself, recurring
 //!   jobs and the tasks it runs while it is up, see `docs/design/jobs.md`.
+//! - `updates`: what the server tells a signed-in client at once, that
+//!   something it shows changed, see `docs/design/updates.md`.
 //!
 //! Synced writes are events so devices and the server converge. Bulk
 //! maintenance exceptions are documented in
@@ -46,3 +48,4 @@ pub mod server_tasks;
 pub mod servers;
 pub mod services;
 pub mod sync;
+pub mod updates;

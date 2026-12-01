@@ -9,6 +9,7 @@ use serde::Deserialize;
 use app_core::accounts::suspensions::{self, SuspensionEnd, SuspensionNew};
 use app_core::data::accounts_suspensions::Suspension;
 use app_core::deployment::Deployment;
+use app_core::updates::Updates;
 
 use crate::api_error::ApiError;
 use crate::user_auth::CurrentUser;
@@ -43,10 +44,12 @@ pub async fn list(
 /// `POST /api/ops/suspensions`: suspends the account with the email.
 pub async fn create(
     State(deployment): State<Deployment>,
+    State(updates): State<Updates>,
     CurrentUser(user): CurrentUser,
     Json(new): Json<SuspensionNew>,
 ) -> Result<(StatusCode, Json<Suspension>), ApiError> {
     let suspension = suspensions::create(&deployment, Some(&user), &new).await?;
+    updates.close_of_user(suspension.user_id);
     Ok((StatusCode::CREATED, Json(suspension)))
 }
 
@@ -67,11 +70,13 @@ pub async fn end(
 /// suspension's end unblocks.
 pub async fn delete_account_and_block_email(
     State(deployment): State<Deployment>,
+    State(updates): State<Updates>,
     CurrentUser(user): CurrentUser,
     Json(suspension): Json<SuspensionEmail>,
 ) -> Result<Json<Suspension>, ApiError> {
-    Ok(Json(
+    let suspension =
         suspensions::delete_account_and_block_email(&deployment, Some(&user), &suspension.email)
-            .await?,
-    ))
+            .await?;
+    updates.close_of_user(suspension.user_id);
+    Ok(Json(suspension))
 }

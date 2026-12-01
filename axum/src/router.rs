@@ -28,6 +28,7 @@ use crate::app::{
 };
 use crate::state::AppState;
 use crate::sync;
+use crate::updates;
 use crate::{accounts, feature_flags, ops, public_pages, rate_limits, servers};
 
 pub fn router(svelte_dist: &Path, ops_dist: &Path, state: AppState) -> Router {
@@ -71,6 +72,7 @@ fn app_api() -> Router<AppState> {
             "/api/users/current/feed/viewed",
             put(feeds_viewed::personal_update),
         )
+        .route("/api/users/current/updates", get(updates::get))
         .route("/api/users/current/avatar", put(avatars::update))
         .route(
             "/api/users/current/avatar/uploads",

@@ -1,5 +1,8 @@
 //! The app's routes: posts, comments, files, communities, the current user and community, and the sync.
 
+use app_core::data::app_feeds_viewed::Feed;
+use app_core::updates::Update;
+
 use super::*;
 
 /// `test_router`, with one post of Alice's, as the API shows it.
@@ -1377,4 +1380,85 @@ async fn feeds_viewed_update_moves_the_marker_and_the_unseen_count_follows() {
     let (status, unseen) = get(&router, "/api/users/current/feed/unseen").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(unseen, json!({ "count": 0 }), "nobody else did anything");
+}
+
+/// The stream of updates opened with the token, its status and its body
+/// as it comes.
+async fn updates_opened(router: &TestRouter, token: Option<&str>) -> (StatusCode, Body) {
+    let mut request = Request::builder().uri("/api/users/current/updates");
+    if let Some(token) = token {
+        request = request.header(header::AUTHORIZATION, format!("Bearer {token}"));
+    }
+    let request = request.body(Body::empty()).expect("a request");
+    let response = router
+        .router
+        .clone()
+        .oneshot(request)
+        .await
+        .expect("a response");
+    assert!(
+        response.status() != StatusCode::OK
+            || response.headers()[header::CONTENT_TYPE] == "text/event-stream",
+        "server-sent events"
+    );
+    (response.status(), response.into_body())
+}
+
+/// The next piece of the stream; none once it has ended.
+async fn updates_next(body: &mut Body) -> Option<String> {
+    let frame = tokio::time::timeout(std::time::Duration::from_secs(5), body.frame())
+        .await
+        .expect("a piece of the stream in time")?
+        .expect("a frame");
+    let data = frame.into_data().expect("data");
+    Some(String::from_utf8_lossy(&data).into_owned())
+}
+
+#[tokio::test]
+async fn updates_stream_sends_each_update_of_its_user_as_json() {
+    let router = test_router().await;
+    let alice = app_core::app::users::get_by_token(&router.deployment, &router.token)
+        .await
+        .expect("alice");
+    let (status, mut body) = updates_opened(&router, Some(&router.token)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(router.updates.count_of_user(alice.id), 1, "open");
+
+    router.updates.send(alice.id, Update::Sync);
+    assert_eq!(
+        updates_next(&mut body).await.as_deref(),
+        Some("data: {\"kind\":\"sync\"}\n\n")
+    );
+    router.updates.send(
+        alice.id,
+        Update::Notification {
+            feed: Feed::Personal,
+        },
+    );
+    assert_eq!(
+        updates_next(&mut body).await.as_deref(),
+        Some("data: {\"kind\":\"notification\",\"feed\":\"personal\"}\n\n")
+    );
+
+    drop(body);
+    assert_eq!(router.updates.count_of_user(alice.id), 0, "closed with it");
+}
+
+#[tokio::test]
+async fn updates_stream_needs_a_signed_in_user() {
+    let router = test_router().await;
+    let (status, _) = updates_opened(&router, None).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let (status, _) = updates_opened(&router, Some("not-a-token")).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn updates_stream_ends_when_its_user_signs_out() {
+    let router = test_router().await;
+    let (_, mut body) = updates_opened(&router, Some(&router.token)).await;
+
+    let (status, _) = send(&router, Method::DELETE, "/api/accounts/sign-out", None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(updates_next(&mut body).await, None, "ended");
 }

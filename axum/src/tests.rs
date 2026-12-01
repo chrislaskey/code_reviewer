@@ -24,6 +24,7 @@ use app_core::services::storage::Storage;
 use app_core::deployment::Deployment;
 use app_core::services::mailer::Mailer;
 use app_core::services::stripe::Stripe;
+use app_core::updates::Updates;
 use axum::Router;
 
 use crate::config::stripe::StripeSigningSecret;
@@ -49,6 +50,7 @@ struct TestRouter {
     mailer: Mailer,
     storage: Storage,
     stripe: Stripe,
+    updates: Updates,
 }
 
 async fn test_router() -> TestRouter {
@@ -96,6 +98,7 @@ async fn test_router_with(
     let mailer = Mailer::memory();
     let stripe = Stripe::memory();
     let alice = signed_up(&deployment, &mailer, "alice@example.com").await;
+    let updates = Updates::default();
     let state = AppState {
         deployment: deployment.clone(),
         mailer: mailer.clone(),
@@ -110,6 +113,7 @@ async fn test_router_with(
         server_description: test_server_description(&settings),
         server_settings: std::sync::Arc::new(SettingsDocument::of(settings)),
         listed_servers: std::sync::Arc::new(test_listed_servers()),
+        updates: updates.clone(),
         server_state: std::sync::Arc::default(),
     };
     TestRouter {
@@ -119,6 +123,7 @@ async fn test_router_with(
         mailer,
         storage,
         stripe,
+        updates,
     }
 }
 

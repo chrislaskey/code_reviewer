@@ -1057,6 +1057,7 @@ async fn stripe_webhooks_create_is_not_found_without_a_secret() {
         server_description: test_server_description(&ServerSettings::default()),
         server_settings: std::sync::Arc::new(SettingsDocument::of(ServerSettings::default())),
         listed_servers: std::sync::Arc::new(test_listed_servers()),
+        updates: app_core::updates::Updates::default(),
         server_state: std::sync::Arc::default(),
     };
     let dist = std::env::temp_dir().join(format!("app_web_test_{}", std::process::id()));

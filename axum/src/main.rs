@@ -50,6 +50,7 @@ mod state;
 mod sync;
 #[cfg(test)]
 mod tests;
+mod updates;
 mod user_auth;
 
 use std::env;
@@ -58,6 +59,7 @@ use std::time::Duration;
 
 use app_core::deployment::FileStore;
 use app_core::servers::settings::SettingsDocument;
+use app_core::updates::Updates;
 
 use crate::config::{ServerUrl, TrialUsersMax};
 use crate::rate_limits::RateLimits;
@@ -126,6 +128,7 @@ async fn main() -> Result<(), String> {
         server_description: config::server_description(&server_settings)?,
         server_settings: std::sync::Arc::new(SettingsDocument::of(server_settings)),
         listed_servers: std::sync::Arc::new(config::listed_servers()?),
+        updates: Updates::default(),
         server_state,
     };
 

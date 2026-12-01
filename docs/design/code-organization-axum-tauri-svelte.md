@@ -58,6 +58,7 @@ axum/src/
   command_line/     accounts_products, accounts_users, accounts_users_roles
   public_pages.rs   the public website's pages
   sync.rs, sync/    sync's routes: push, pull, backfill, and the bytes of synced rows
+  updates.rs        the stream of updates, see updates.md
   app.rs, app/      the app's routes, one module per resource
   accounts.rs, accounts/   the accounts app's
   ops.rs, ops/      the ops app's: the staff gate, its API and pages

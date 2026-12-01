@@ -154,6 +154,7 @@ dependencies = [
  "axum",
  "axum-extra",
  "chrono",
+ "futures-util",
  "governor",
  "http-body-util",
  "rpassword",

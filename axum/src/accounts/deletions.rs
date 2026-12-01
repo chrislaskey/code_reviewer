@@ -17,6 +17,7 @@ use serde::Deserialize;
 use app_core::accounts::deletions;
 use app_core::deployment::Deployment;
 use app_core::services::mailer::Mailer;
+use app_core::updates::Updates;
 
 use crate::api_error::ApiError;
 use crate::request_locale::RequestLocale;
@@ -42,6 +43,7 @@ pub async fn preview(
 pub async fn create(
     State(deployment): State<Deployment>,
     State(mailer): State<Mailer>,
+    State(updates): State<Updates>,
     CurrentUser(user): CurrentUser,
     jar: CookieJar,
     RequestLocale(requested): RequestLocale,
@@ -55,6 +57,7 @@ pub async fn create(
         requested,
     )
     .await?;
+    updates.close_of_user(user.id);
     let jar = jar.remove(Cookie::build(TOKEN_COOKIE).path("/"));
     Ok((StatusCode::NO_CONTENT, jar))
 }

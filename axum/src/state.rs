@@ -2,7 +2,8 @@
 //! its own extractor through `FromRef`: the database with its buckets,
 //! where its email goes, the rate limits, and the settings read at start,
 //! see `config`, among them what it says it is, what it offers and the
-//! servers it lists, and the app's own, `app::server_state`.
+//! servers it lists, the streams of updates open, and the app's own,
+//! `app::server_state`.
 
 use std::sync::Arc;
 
@@ -14,6 +15,7 @@ use app_core::servers::settings::SettingsDocument;
 use app_core::servers::{ListedServers, ServerDescription};
 use app_core::services::mailer::Mailer;
 use app_core::services::stripe::Stripe;
+use app_core::updates::Updates;
 
 use crate::config::stripe::StripeSigningSecret;
 use crate::config::{ServerUrl, TrialUsersMax};
@@ -34,12 +36,19 @@ pub struct AppState {
     pub server_description: ServerDescription,
     pub server_settings: Arc<SettingsDocument>,
     pub listed_servers: Arc<ListedServers>,
+    pub updates: Updates,
     pub server_state: Arc<ServerState>,
 }
 
 impl FromRef<AppState> for Arc<ServerState> {
     fn from_ref(state: &AppState) -> Arc<ServerState> {
         state.server_state.clone()
+    }
+}
+
+impl FromRef<AppState> for Updates {
+    fn from_ref(state: &AppState) -> Updates {
+        state.updates.clone()
     }
 }
 

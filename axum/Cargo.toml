@@ -9,6 +9,7 @@ app_core = { workspace = true, features = ["postgres", "mail-resend", "object-st
 axum = "0.8"
 axum-extra = { version = "0.12", features = ["cookie"] }
 chrono = { version = "0.4", default-features = false, features = ["serde"] }
+futures-util = { version = "0.3", default-features = false }
 governor = "0.10"
 rpassword = "7"
 secrecy = "0.10"
