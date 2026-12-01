@@ -18,6 +18,43 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: every write of the shared delete an event, with its source
+
+Commits: this one. See "Every write is an event" in
+`docs/design/suspensions.md`.
+
+- **What changed**.
+  - A migration inserts `source`, `source_id` and `source_reason` on
+    `app_events`: who acted for an event, `user`, `staff` or `server`,
+    the staff member, and why, `account_delete`, `suspension` or
+    `suspension_end`. `user_id` stays the person whose row it is.
+  - `Event` has `source`, an `EventSource`, never read from or written
+    to the wire, so a pushed event is always `user`. `Event::with_source`
+    sets another.
+  - `user_content::delete_in` and `revive_in` take an `EventSource`, and
+    every row they delete or revive is an event: posts, comments,
+    memberships and communities. Before, only posts were. A community
+    or post revived by an event revives the rows deleted with it.
+  - `EventTable::delete_of_user` and `revive_of_user` take the
+    `EventSource` as their last argument.
+  - Each table's apply runs the checks of what the person may do only
+    when `event.source.is_user()`. `events::record` counts a trial's
+    writes only then.
+  - A comment has `deleted_at`, and its delete and revive are updates.
+  - `accounts_suspensions.source` is `staff` or `server`, not
+    `automatic`.
+- **What an app does**.
+  - **Required**, for an app with a table of its own that implements
+    `delete_of_user` or `revive_of_user`: add the `source: &EventSource`
+    argument, make each row's change an event with
+    `.with_source(source)`, and apply it as a pushed one is.
+  - **Required**, for an app with a table of its own: in its apply, run
+    the checks of what the person may do (permissions, being the owner)
+    only when `event.source.is_user()`. Keep the checks of the row
+    itself for every source.
+  - **Required**, for an app on a remote backend of its own: run the
+    migration, which the Rust migrations do for the sample.
+
 ## 2026-11-30: ops pages for suspensions and the notifications log
 
 Commits: this one. See `docs/design/suspensions.md`, step 3.

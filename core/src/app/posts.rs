@@ -22,7 +22,7 @@ use crate::app::communities;
 use crate::app::posts_communities::{self, PostCommunityError};
 use crate::app::users;
 use crate::data::app_communities::Community;
-use crate::data::app_events::{self, Conflicts, Event, EventKind, Fields};
+use crate::data::app_events::{self, Conflicts, Event, EventKind, EventSource, Fields};
 use crate::data::app_posts::{self, AcceptedPost, Post, PostInvalid, TABLE};
 use crate::data::app_users::User;
 use crate::database::Transaction;
@@ -224,24 +224,16 @@ fn deleted_event_at(post: &Post, at: DateTime<Utc>) -> Event {
     )
 }
 
-/// Clears the post's delete, and the delete of its community rows
-/// deleted at the same moment, written by the server as a membership's
-/// revive is.
-async fn revive_in(
-    tx: &mut Transaction,
-    role: Role,
-    mut post: Post,
-    at: DateTime<Utc>,
-) -> Result<(), PostError> {
-    post.deleted_at = None;
-    post.deleted_by_id = None;
-    post.updated_at = now();
-    if role == Role::Server {
-        post.version += 1;
-    }
-    let post = app_posts::update(tx, role, AcceptedPost::new(post)?).await?;
-    posts_communities::revive_with_post(tx, role, &post, at).await?;
-    Ok(())
+/// The event that clears the post's delete at `at`.
+fn revived_event(post: &Post, at: DateTime<Utc>) -> Event {
+    Event::update(
+        TABLE,
+        post.id,
+        post.version,
+        json::object_fields(json!({ "deleted_at": at })),
+        json::object_fields(json!({ "deleted_at": null })),
+        now(),
+    )
 }
 
 /// Applies an event of the user's to its post and answers it: what the
@@ -458,26 +450,11 @@ pub(crate) async fn apply_in(
             let Some(post) = get_in(tx, event.row_id).await? else {
                 return rejected(event, "unknown_post", None);
             };
-            let deleting = event
-                .changes
-                .get("deleted_at")
-                .is_some_and(|value| !value.is_null());
-            let access = permissions::of_user_in(tx, user).await?;
-            if post.user_id != user.id {
-                // Staff take anyone's post down everywhere, and change no one's
-                if !(deleting && permissions::enabled_for_user(&access, "app:posts:delete:all")) {
-                    return rejected(event, "not_owner", Some(post));
-                }
-            } else {
-                let permission = if event.changes.contains_key("deleted_at") {
-                    "app:posts:delete"
-                } else {
-                    "app:posts:update"
-                };
-                let community_ids = community_ids_of(tx, post.id).await?;
-                if !permissions::enabled_on_own_row(&access, &community_ids, permission) {
-                    return rejected(event, "permission_missing", Some(post));
-                }
+            // Staff or the server act for the person, past the person's checks
+            if event.source.is_user()
+                && let Some(reason) = update_refusal(tx, user, &post, event).await?
+            {
+                return rejected(event, reason, Some(post));
             }
             let (changes, conflicts) = events::merge(
                 &post.fields(UPDATE_FIELDS)?,
@@ -505,8 +482,17 @@ pub(crate) async fn apply_in(
                     Err(error) => return rejected(event, format!("invalid: {error}"), Some(post)),
                 };
                 let updated = app_posts::update(tx, role, updated).await?;
-                if changes.contains_key("deleted_at") && updated.deleted_at.is_some() {
-                    posts_communities::delete_with_post(tx, role, &updated).await?;
+                if changes.contains_key("deleted_at") {
+                    match (post.deleted_at, updated.deleted_at) {
+                        (_, Some(_)) => {
+                            posts_communities::delete_with_post(tx, role, &updated).await?;
+                        }
+                        (Some(deleted_at), None) => {
+                            posts_communities::revive_with_post(tx, role, &updated, deleted_at)
+                                .await?;
+                        }
+                        (None, None) => {}
+                    }
                 }
                 updated
             };
@@ -514,6 +500,39 @@ pub(crate) async fn apply_in(
         }
     };
     Ok(post)
+}
+
+/// Why the user may not make the update, if they may not: only their
+/// own post, as their roles in its communities allow, or anyone's
+/// delete for staff, `app:posts:delete:all`.
+async fn update_refusal(
+    tx: &mut Transaction,
+    user: &User,
+    post: &Post,
+    event: &Event,
+) -> Result<Option<&'static str>, PostError> {
+    let access = permissions::of_user_in(tx, user).await?;
+    if post.user_id != user.id {
+        let deleting = event
+            .changes
+            .get("deleted_at")
+            .is_some_and(|value| !value.is_null());
+        // Staff take anyone's post down everywhere, and change no one's
+        if !(deleting && permissions::enabled_for_user(&access, "app:posts:delete:all")) {
+            return Ok(Some("not_owner"));
+        }
+        return Ok(None);
+    }
+    let permission = if event.changes.contains_key("deleted_at") {
+        "app:posts:delete"
+    } else {
+        "app:posts:update"
+    };
+    let community_ids = community_ids_of(tx, post.id).await?;
+    if !permissions::enabled_on_own_row(&access, &community_ids, permission) {
+        return Ok(Some("permission_missing"));
+    }
+    Ok(None)
 }
 
 /// Answers an applied event and does the role's part.
@@ -601,10 +620,11 @@ impl EventTable for Synced {
         role: Role,
         user: &User,
         at: DateTime<Utc>,
+        source: &EventSource,
     ) -> Result<(), TableError> {
         for post in app_posts::list(tx, app_posts::Filter::OwnedBy(user.id)).await? {
-            let applied = apply_in(tx, role, user, &deleted_event_at(&post, at)).await?;
-            applied.post()?;
+            let event = deleted_event_at(&post, at).with_source(source);
+            apply_in(tx, role, user, &event).await?.post()?;
         }
         Ok(())
     }
@@ -615,9 +635,11 @@ impl EventTable for Synced {
         role: Role,
         user: &User,
         at: DateTime<Utc>,
+        source: &EventSource,
     ) -> Result<(), TableError> {
         for post in app_posts::replication::list_of_user_deleted_at(tx, user.id, at).await? {
-            revive_in(tx, role, post, at).await?;
+            let event = revived_event(&post, at).with_source(source);
+            apply_in(tx, role, user, &event).await?.post()?;
         }
         Ok(())
     }

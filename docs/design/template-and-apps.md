@@ -160,7 +160,9 @@ These are trait methods with defaults that do nothing:
   rejoining a community and deleting one name no table of the app's,
   see `examples-delete.md`. What goes with a user, `delete_of_user`
   and `revive_of_user`, are `EventTable` hooks, so an online table
-  takes part, see `suspensions.md`.
+  takes part; each row's change is an event with the source it is
+  given, and a table's apply runs the person's checks only for `user`,
+  see `suspensions.md`.
 
 ### Communities are framework
 

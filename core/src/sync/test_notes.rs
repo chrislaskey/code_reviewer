@@ -22,7 +22,7 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::data::app_communities::Community;
-use crate::data::app_events::{self, Conflicts, Event, EventKind, Fields};
+use crate::data::app_events::{self, Conflicts, Event, EventKind, EventSource, Fields};
 use crate::data::app_users::User;
 use crate::data::app_users_communities::{self, Membership};
 use crate::database::Transaction;
@@ -408,7 +408,7 @@ async fn apply_in(
             let Some(note) = get_in(tx, event.row_id).await? else {
                 return rejected(event, "unknown_note", None);
             };
-            if note.user_id != user.id {
+            if event.source.is_user() && note.user_id != user.id {
                 return rejected(event, "not_owner", Some(note));
             }
             let (changes, conflicts) = events::merge(
@@ -557,11 +557,11 @@ impl EventTable for Synced {
         role: Role,
         user: &User,
         at: DateTime<Utc>,
+        source: &EventSource,
     ) -> Result<(), TableError> {
         for note in query!(tx, list_live_of_user(user.id))? {
-            apply_in(tx, role, user, &deleted_event_at(&note, at))
-                .await?
-                .note()?;
+            let event = deleted_event_at(&note, at).with_source(source);
+            apply_in(tx, role, user, &event).await?.note()?;
         }
         Ok(())
     }

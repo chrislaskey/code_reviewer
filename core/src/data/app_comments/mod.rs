@@ -27,6 +27,9 @@ pub struct Comment {
     pub inserted_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub version: i64,
+    /// When it was deleted; every read but `get_including_deleted` and
+    /// `list_of_user_deleted_at` skips a deleted comment.
+    pub deleted_at: Option<DateTime<Utc>>,
 }
 
 /// Why a comment may not be written.
@@ -98,6 +101,31 @@ pub async fn get(tx: &mut Transaction, id: Uuid) -> Result<Option<Comment>, sqlx
     query!(tx, get(id))
 }
 
+/// The row by its id, deleted or not: for a revive.
+pub async fn get_including_deleted(
+    tx: &mut Transaction,
+    id: Uuid,
+) -> Result<Option<Comment>, sqlx::Error> {
+    query!(tx, get_including_deleted(id))
+}
+
+/// The user's live comments, oldest first.
+pub async fn list_of_user(
+    tx: &mut Transaction,
+    user_id: Uuid,
+) -> Result<Vec<Comment>, sqlx::Error> {
+    query!(tx, list_of_user(user_id))
+}
+
+/// The user's comments deleted at the time, oldest first.
+pub async fn list_of_user_deleted_at(
+    tx: &mut Transaction,
+    user_id: Uuid,
+    at: DateTime<Utc>,
+) -> Result<Vec<Comment>, sqlx::Error> {
+    query!(tx, list_of_user_deleted_at(user_id, at))
+}
+
 /// Inserts a new row.
 pub(crate) async fn create(
     tx: &mut Transaction,
@@ -108,7 +136,8 @@ pub(crate) async fn create(
     Ok(comment)
 }
 
-/// Writes the row over its stored one.
+/// Writes the row over its stored one: a delete or a revive sets
+/// `deleted_at`.
 pub(crate) async fn update(
     tx: &mut Transaction,
     comment: AcceptedComment,
@@ -116,34 +145,6 @@ pub(crate) async fn update(
     let comment = comment.into_row();
     query!(tx, update(&comment))?;
     Ok(comment)
-}
-
-/// Soft-deletes the row at the time: a comment's delete.
-pub(crate) async fn delete(
-    tx: &mut Transaction,
-    id: Uuid,
-    at: DateTime<Utc>,
-) -> Result<(), sqlx::Error> {
-    query!(tx, delete(id, at))
-}
-
-/// Soft-deletes the user's live comments at the time; how many.
-pub(crate) async fn delete_of_user(
-    tx: &mut Transaction,
-    user_id: Uuid,
-    at: DateTime<Utc>,
-) -> Result<u64, sqlx::Error> {
-    query!(tx, delete_of_user(user_id, at))
-}
-
-/// Revives the user's comments deleted at the time; how many.
-pub(crate) async fn revive_of_user(
-    tx: &mut Transaction,
-    user_id: Uuid,
-    at: DateTime<Utc>,
-    now: DateTime<Utc>,
-) -> Result<u64, sqlx::Error> {
-    query!(tx, revive_of_user(user_id, at, now))
 }
 
 pub(crate) mod maintenance {

@@ -49,6 +49,7 @@ use crate::app::memberships::{self, MembershipError};
 use crate::app::users::{self, UserError};
 use crate::data::accounts_tokens;
 use crate::data::accounts_users::{self, AccountUser, AccountUserError};
+use crate::data::app_events::{EventSource, SOURCE_REASON_ACCOUNT_DELETE};
 use crate::data::app_users::User;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
@@ -207,7 +208,8 @@ pub async fn create(
         tx.commit().await?;
         return Err(error);
     }
-    delete_and_commit(deployment, tx, user).await?;
+    let source = EventSource::user(SOURCE_REASON_ACCOUNT_DELETE);
+    delete_and_commit(deployment, tx, user, &source).await?;
     let mail = mails::account_deleted(locale, &account.email);
     if let Err(error) = send_deleted(deployment, mailer, mail, user).await {
         tracing::warn!("could not mail {} that it was deleted: {error}", user.id);
@@ -255,8 +257,9 @@ pub async fn create_from_command_line(
         .await?
         .filter(|user| user.deleted_at.is_none())
         .ok_or_else(no_account)?;
-    memberships::promote_successors_in(&mut tx, Role::Server, &user).await?;
-    delete_and_commit(deployment, tx, &user).await
+    let source = EventSource::staff(None, SOURCE_REASON_ACCOUNT_DELETE);
+    memberships::promote_successors_in(&mut tx, Role::Server, &user, &source).await?;
+    delete_and_commit(deployment, tx, &user, &source).await
 }
 
 /// The delete of a full user once it is meant: the rows in the
@@ -265,10 +268,11 @@ async fn delete_and_commit(
     deployment: &Deployment,
     mut tx: Transaction,
     user: &User,
+    source: &EventSource,
 ) -> Result<(), DeletionError> {
     #[cfg(feature = "stripe")]
     let stripe_left = stripe_left_in(&mut tx, user.id).await?;
-    delete_in(&mut tx, user).await?;
+    delete_in(&mut tx, user, source).await?;
     tx.commit().await?;
 
     #[cfg(feature = "stripe")]
@@ -283,8 +287,12 @@ async fn delete_and_commit(
 /// Steps 1 to 5 of the design's "What the delete does": everything of
 /// the user's soft-deleted, `user_content::delete_in`, then the user,
 /// the user roles and the account.
-async fn delete_in(tx: &mut Transaction, user: &User) -> Result<(), DeletionError> {
-    user_content::delete_in(tx, user, now()).await?;
+async fn delete_in(
+    tx: &mut Transaction,
+    user: &User,
+    source: &EventSource,
+) -> Result<(), DeletionError> {
+    user_content::delete_in(tx, user, now(), source).await?;
     users::delete_in(tx, user.id).await?;
     preferences::delete_of_user_in(tx, user.id).await?;
     user_roles::delete_of_user_in(tx, user.id).await?;
@@ -506,6 +514,7 @@ pub(crate) mod tests {
     use crate::accounts::{self, Session};
     use crate::app::users;
     use crate::app::users::tests::device_of;
+    use crate::data::app_events::{self, Source};
     use crate::database::with_each_database;
     use crate::services::web_server::InProcess;
     use crate::sync;
@@ -547,6 +556,32 @@ pub(crate) mod tests {
             .collect();
         bodies.sort();
         bodies
+    }
+
+    /// The sources of the user's events made for an account delete.
+    async fn account_delete_sources(server: &Deployment, user_id: Uuid) -> Vec<Source> {
+        let mut tx = server.begin().await.expect("a transaction");
+        let mut sources = Vec::new();
+        for table in [
+            test_notes::TABLE,
+            "app_communities",
+            "app_users_communities",
+        ] {
+            sources.extend(
+                app_events::list_of_table(&mut tx, table)
+                    .await
+                    .expect("listed")
+                    .into_iter()
+                    .filter(|stored| {
+                        stored.user_id == user_id
+                            && stored.event.source.reason.as_deref()
+                                == Some(SOURCE_REASON_ACCOUNT_DELETE)
+                    })
+                    .map(|stored| stored.event.source.source),
+            );
+        }
+        tx.commit().await.expect("committed");
+        sources
     }
 
     #[tokio::test]
@@ -630,6 +665,11 @@ pub(crate) mod tests {
             assert!(personal.deleted_at.is_some(), "her own community goes");
             assert!(deleted_user.deleted_at.is_some());
             assert_eq!(deleted_user.name, users::DELETED_NAME);
+            assert_eq!(
+                account_delete_sources(&server, alice.user.id).await,
+                [Source::User; 3],
+                "her note, her Personal community and her leave, as hers"
+            );
 
             assert!(matches!(
                 users::get_by_token(&server, &alice.token).await,
@@ -697,6 +737,11 @@ pub(crate) mod tests {
                 .expect("kept until the purge");
             tx.commit().await.expect("committed");
             assert!(deleted_user.deleted_at.is_some());
+            assert_eq!(
+                account_delete_sources(&server, dana.user.id).await,
+                [Source::Staff],
+                "her Personal community, by staff"
+            );
             assert!(matches!(
                 accounts::sign_in_with_password(&server, "dana@example.com", password).await,
                 Err(AccountError::EmailOrPasswordDoesNotMatch)

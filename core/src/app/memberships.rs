@@ -27,7 +27,7 @@ use uuid::Uuid;
 
 use crate::app::{communities, users};
 use crate::data::app_communities::Community;
-use crate::data::app_events::{self, Conflicts, Event, EventKind, Fields};
+use crate::data::app_events::{self, Conflicts, Event, EventKind, EventSource, Fields};
 use crate::data::app_sync_backfills;
 use crate::data::app_users::User;
 use crate::database::Transaction;
@@ -294,6 +294,7 @@ pub(crate) async fn promote_successors_in(
     tx: &mut Transaction,
     role: Role,
     user: &User,
+    source: &EventSource,
 ) -> Result<(), MembershipError> {
     for membership in
         app_users_communities::list(&mut *tx, app_users_communities::Filter::User(user.id)).await?
@@ -312,7 +313,7 @@ pub(crate) async fn promote_successors_in(
         else {
             continue;
         };
-        let event = role_event(&oldest, ROLE_ADMIN);
+        let event = role_event(&oldest, ROLE_ADMIN).with_source(source);
         apply_in(tx, role, user, &event).await?.membership()?;
     }
     Ok(())
@@ -567,12 +568,15 @@ async fn apply_in(
                     Some(new_role) if permissions::community_role_exists(new_role) => new_role,
                     _ => return rejected(event, "unknown_role", Some(membership)),
                 };
-                if let Some(reason) = role_change_refusal(tx, user, &membership, new_role).await? {
+                if event.source.is_user()
+                    && let Some(reason) =
+                        role_change_refusal(tx, user, &membership, new_role).await?
+                {
                     return rejected(event, reason, Some(membership));
                 }
                 change_role(tx, role, membership, new_role).await?
             } else {
-                if membership.user_id != user.id {
+                if event.source.is_user() && membership.user_id != user.id {
                     return rejected(event, "not_own_membership", Some(membership));
                 }
                 let deleted_at: Option<DateTime<Utc>> = match event.changes.get("deleted_at") {
@@ -595,13 +599,19 @@ async fn apply_in(
                             Some(community) if community.deleted_at.is_none() => community,
                             _ => return rejected(event, "unknown_community", Some(membership)),
                         };
-                        if !may_join(tx, user, &community).await? {
+                        if !event.source.is_user() {
+                            // Staff or the server bring it back as it was
+                            revive_with_its_role(tx, role, membership).await?
+                        } else if may_join(tx, user, &community).await? {
+                            revive(tx, role, membership).await?
+                        } else {
                             return rejected(event, "join_not_open", Some(membership));
                         }
-                        revive(tx, role, membership).await?
                     }
                     (None, Some(at)) => {
-                        if let Some(reason) = leave_refusal(tx, user, &membership).await? {
+                        if event.source.is_user()
+                            && let Some(reason) = leave_refusal(tx, user, &membership).await?
+                        {
                             return rejected(event, reason, Some(membership));
                         }
                         leave_at(tx, role, user, membership, at).await?
@@ -753,9 +763,45 @@ async fn change_role(
     Ok(membership)
 }
 
+/// Leaves the membership at `at` in the user's name, with the source: an
+/// account delete or a suspension, see `accounts::user_content`.
+pub(crate) async fn leave_in(
+    tx: &mut Transaction,
+    role: Role,
+    user: &User,
+    membership: &Membership,
+    at: DateTime<Utc>,
+    source: &EventSource,
+) -> Result<Membership, MembershipError> {
+    let event = deleted_at_event(
+        membership,
+        json!({ "deleted_at": null }),
+        json!({ "deleted_at": at }),
+        at,
+    )
+    .with_source(source);
+    apply_in(tx, role, user, &event).await?.membership()
+}
+
+fn deleted_at_event(
+    membership: &Membership,
+    base: Value,
+    changes: Value,
+    made_at: DateTime<Utc>,
+) -> Event {
+    Event::update(
+        TABLE,
+        membership.id,
+        membership.version,
+        json::object_fields(base),
+        json::object_fields(changes),
+        made_at,
+    )
+}
+
 /// Soft-deletes the membership at the moment, and every live row under
 /// it at the same moment.
-pub(crate) async fn leave_at(
+async fn leave_at(
     tx: &mut Transaction,
     role: Role,
     user: &User,
@@ -804,21 +850,29 @@ async fn revive(
 }
 
 /// Revives the user's memberships deleted at `at`, in communities still
-/// live, each with the role it had: a suspension lifted, see
-/// `accounts::user_content`.
+/// live, each with the role it had, as events with the source: a
+/// suspension lifted, see `accounts::user_content`.
 pub(crate) async fn revive_of_user(
     tx: &mut Transaction,
     role: Role,
-    user_id: Uuid,
+    user: &User,
     at: DateTime<Utc>,
+    source: &EventSource,
 ) -> Result<(), MembershipError> {
     for membership in
-        app_users_communities::replication::list_of_user_deleted_at(&mut *tx, user_id, at).await?
+        app_users_communities::replication::list_of_user_deleted_at(&mut *tx, user.id, at).await?
     {
         let community =
             app_communities::replication::get(&mut *tx, membership.community_id).await?;
         if community.is_some_and(|community| community.deleted_at.is_none()) {
-            revive_with_its_role(tx, role, membership).await?;
+            let event = deleted_at_event(
+                &membership,
+                json!({ "deleted_at": at }),
+                json!({ "deleted_at": null }),
+                now(),
+            )
+            .with_source(source);
+            apply_in(tx, role, user, &event).await?.membership()?;
         }
     }
     Ok(())

@@ -23,6 +23,9 @@ use crate::data::accounts_suspensions::{
 };
 use crate::data::accounts_tokens::{self, Context};
 use crate::data::accounts_users::{self, AccountUser, AccountUserError};
+use crate::data::app_events::{
+    EventSource, SOURCE_REASON_SUSPENSION, SOURCE_REASON_SUSPENSION_END,
+};
 use crate::data::app_invites;
 use crate::data::app_join_requests;
 use crate::data::app_users::User;
@@ -130,7 +133,8 @@ pub async fn create(
         updated_at: at,
     })?;
     let suspension = accounts_suspensions::create(&mut tx, suspension).await?;
-    user_content::delete_in(&mut tx, &user, at).await?;
+    let source = EventSource::staff(actor.map(|actor| actor.id), SOURCE_REASON_SUSPENSION);
+    user_content::delete_in(&mut tx, &user, at, &source).await?;
     app_invites::expire_pending_created_by(&mut tx, user.id, at).await?;
     for request in app_join_requests::list_waiting_of_user(&mut tx, user.id).await? {
         app_join_requests::update_cancelled(&mut tx, request.id, at).await?;
@@ -190,7 +194,8 @@ pub async fn end(
         ..live
     })?;
     let ended = accounts_suspensions::update_ended(&mut tx, ended).await?;
-    user_content::revive_in(&mut tx, &user, ended.inserted_at).await?;
+    let source = EventSource::staff(actor.map(|actor| actor.id), SOURCE_REASON_SUSPENSION_END);
+    user_content::revive_in(&mut tx, &user, ended.inserted_at, &source).await?;
     tx.commit().await?;
     tracing::warn!(user_id = %user.id, "suspension ended");
     Ok(ended)
@@ -277,6 +282,7 @@ mod tests {
     use crate::app::communities::{self, CommunityNew};
     use crate::app::{join_requests, memberships};
     use crate::data::app_communities::JOIN_POLICY_REQUEST;
+    use crate::data::app_events::{self, Source};
     use crate::database::with_each_database;
 
     const PASSWORD: &str = crate::accounts::tests::PASSWORD;
@@ -321,6 +327,13 @@ mod tests {
             memberships::create(&server, &alice, shared.id)
                 .await
                 .expect("joined");
+            // Her community with another member: she is its last admin
+            let hers = communities::create(&server, &alice, &CommunityNew::public_open("Hers"))
+                .await
+                .expect("hers");
+            memberships::create(&server, &bob, hers.id)
+                .await
+                .expect("bob joined");
             let asking = CommunityNew {
                 join_policy: JOIN_POLICY_REQUEST.to_string(),
                 ..CommunityNew::public_open("Asking")
@@ -337,7 +350,7 @@ mod tests {
             let before = memberships::list_mine(&server, &alice)
                 .await
                 .expect("listed");
-            assert_eq!(before.len(), 2, "her own community and shared");
+            assert_eq!(before.len(), 3, "her Personal community, shared and hers");
 
             let suspension = create(&server, None, &new("Alice@Example.com"))
                 .await
@@ -389,6 +402,23 @@ mod tests {
             accounts::sign_in_with_password(&server, "alice@example.com", PASSWORD)
                 .await
                 .expect("signs in again");
+            let by_staff: Vec<_> = events_of(&server, &alice)
+                .await
+                .into_iter()
+                .filter(|(_, source, _)| *source != Source::User)
+                .collect();
+            let suspended = Some(SOURCE_REASON_SUSPENSION.to_string());
+            let lifted = Some(SOURCE_REASON_SUSPENSION_END.to_string());
+            let expected = [
+                ("app_communities", &suspended),
+                ("app_users_communities", &suspended),
+                ("app_users_communities", &suspended),
+                ("app_communities", &lifted),
+                ("app_users_communities", &lifted),
+                ("app_users_communities", &lifted),
+            ]
+            .map(|(table, reason)| (table.to_string(), Source::Staff, reason.clone()));
+            assert_eq!(by_staff, expected, "every write an event of hers, with why");
             let error = end(&server, None, &end_of("alice@example.com"))
                 .await
                 .expect_err("nothing live");
@@ -400,6 +430,31 @@ mod tests {
             assert_eq!(list(&server, None, None).await.expect("listed").len(), 1);
         })
         .await;
+    }
+
+    /// The user's events in the log, in the order they were made: the
+    /// table, the source and its reason.
+    async fn events_of(server: &Deployment, user: &User) -> Vec<(String, Source, Option<String>)> {
+        let mut tx = server.begin().await.expect("begin");
+        let mut events = Vec::new();
+        for table in ["app_communities", "app_users_communities"] {
+            events.extend(
+                app_events::list_of_table(&mut tx, table)
+                    .await
+                    .expect("listed")
+                    .into_iter()
+                    .filter(|stored| stored.user_id == user.id),
+            );
+        }
+        tx.commit().await.expect("commit");
+        events.sort_by_key(|stored| (stored.event.made_at, stored.event.id));
+        events
+            .into_iter()
+            .map(|stored| {
+                let source = stored.event.source;
+                (stored.event.table, source.source, source.reason)
+            })
+            .collect()
     }
 
     #[tokio::test]
@@ -427,6 +482,17 @@ mod tests {
                 .await
                 .expect("suspended by staff");
             assert_eq!(suspension.created_by_id, Some(alice.id));
+            let mut tx = server.begin().await.expect("begin");
+            // His Personal community, which only he was in
+            let deleted = app_events::list_of_table(&mut tx, "app_communities")
+                .await
+                .expect("listed")
+                .into_iter()
+                .filter(|stored| stored.event.source.source == Source::Staff)
+                .map(|stored| stored.event.source.id)
+                .collect::<Vec<_>>();
+            tx.commit().await.expect("commit");
+            assert_eq!(deleted, [Some(alice.id)], "the staff member who acted");
             let error = create(&server, None, &new("nobody@example.com"))
                 .await
                 .expect_err("no account");

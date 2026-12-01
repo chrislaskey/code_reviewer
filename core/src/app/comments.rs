@@ -19,7 +19,7 @@ use uuid::Uuid;
 use crate::app::posts::PostWithOwnerAndCommunities;
 use crate::app::users::{self, UserError};
 use crate::data::app_comments::{self, AcceptedComment, Comment, CommentInvalid, TABLE};
-use crate::data::app_events::{self, Conflicts, Event, EventKind, Fields};
+use crate::data::app_events::{self, Conflicts, Event, EventKind, EventSource, Fields};
 use crate::data::app_posts;
 use crate::data::app_users::User;
 use crate::database::Transaction;
@@ -181,19 +181,30 @@ pub async fn update(
     written(deployment, user, event).await?.comment()
 }
 
-/// Deletes a comment, which removes its row: the user's own, or as their
-/// role in the post's communities allows, see `permitted_ids`.
+/// Deletes a comment, a soft delete: the user's own, or as their role in
+/// the post's communities allows, see `permitted_ids`.
 pub async fn delete(deployment: &Deployment, user: &User, id: Uuid) -> Result<(), CommentError> {
     let comment = get(deployment, user, id).await?.comment;
-    let event = Event::update(
-        TABLE,
-        id,
-        comment.version,
-        json::object_fields(json!({ "deleted_at": null })),
-        json::object_fields(json!({ "deleted_at": now() })),
-        now(),
+    let now = now();
+    let event = changed_event(
+        &comment,
+        json!({ "deleted_at": null }),
+        json!({ "deleted_at": now }),
+        now,
     );
     written(deployment, user, event).await?.checked()
+}
+
+/// The event that changes the comment from `base` to `changes`.
+fn changed_event(comment: &Comment, base: Value, changes: Value, made_at: DateTime<Utc>) -> Event {
+    Event::update(
+        TABLE,
+        comment.id,
+        comment.version,
+        json::object_fields(base),
+        json::object_fields(changes),
+        made_at,
+    )
 }
 
 /// Whether this deployment asks the server for comments: a device does,
@@ -230,10 +241,7 @@ async fn written(
     let mut tx = deployment.begin().await?;
     let applied = apply_in(&mut tx, deployment.role, user, &event).await?;
     tx.commit().await?;
-    Ok(Written {
-        answer: Some(applied.answer),
-        comment: applied.comment,
-    })
+    Ok(applied.written())
 }
 
 /// A write's outcome: the answer when it was applied here, as a sent
@@ -382,6 +390,15 @@ struct Applied {
     comment: Option<Comment>,
 }
 
+impl Applied {
+    fn written(self) -> Written {
+        Written {
+            answer: Some(self.answer),
+            comment: self.comment,
+        }
+    }
+}
+
 /// Applies the event in the transaction, on the server: checks the
 /// fields it changes, that the user sees the post and owns the comment,
 /// merges it into the row, writes or deletes the row, and records the
@@ -426,6 +443,7 @@ async fn apply_in(
                 inserted_at: event.row_inserted_at(now),
                 updated_at: now,
                 version: 1,
+                deleted_at: None,
             };
             let accepted = blank
                 .with_fields(&event.changes)
@@ -442,40 +460,20 @@ async fn apply_in(
             finish(tx, user, event, Conflicts::new(), Some(comment)).await
         }
         EventKind::Update => {
-            let Some(comment) = app_comments::get(tx, event.row_id).await? else {
+            let Some(comment) = app_comments::get_including_deleted(tx, event.row_id).await? else {
                 return rejected(event, "unknown_comment", None);
             };
-            if app_posts::get(tx, user.id, comment.post_id)
-                .await?
-                .is_none()
-            {
+            // Only staff or the server revive a comment, which nobody sees
+            let reviving = event.changes.get("deleted_at").is_some_and(Value::is_null);
+            if comment.deleted_at.is_some() && (event.source.is_user() || !reviving) {
                 return rejected(event, "unknown_comment", None);
             }
-            let deleting = event
-                .changes
-                .get("deleted_at")
-                .is_some_and(|value| !value.is_null());
-            let access = permissions::of_user_in(tx, user).await?;
-            let community_ids = post_community_ids(tx, comment.post_id).await?;
-            if comment.user_id != user.id {
-                let permitted = deleting
-                    && permissions::enabled_in_any(
-                        &access,
-                        &community_ids,
-                        "app:comments:delete:community",
-                    );
-                if !permitted {
-                    return rejected(event, "not_owner", Some(comment));
-                }
-            } else {
-                let permission = if deleting {
-                    "app:comments:delete"
-                } else {
-                    "app:comments:update"
-                };
-                if !permissions::enabled_on_own_row(&access, &community_ids, permission) {
-                    return rejected(event, "permission_missing", Some(comment));
-                }
+            // Staff or the server act for the person, past the person's checks
+            if event.source.is_user()
+                && let Some(reason) = update_refusal(tx, user, &comment, event).await?
+            {
+                let comment = (reason != "unknown_comment").then_some(comment);
+                return rejected(event, reason, comment);
             }
             let (changes, conflicts) = events::merge(
                 &comment.fields(UPDATE_FIELDS)?,
@@ -484,35 +482,73 @@ async fn apply_in(
                 &event.base,
                 &event.changes,
             );
-            if changes
-                .get("deleted_at")
-                .is_some_and(|value| !value.is_null())
-            {
-                app_comments::delete(tx, comment.id, now).await?;
-                return finish(tx, user, event, conflicts, None).await;
+            if changes.is_empty() {
+                return finish(tx, user, event, conflicts, Some(comment)).await;
             }
-            let comment = if changes.is_empty() {
-                comment
-            } else {
-                let mut updated = match comment.with_fields(&changes) {
-                    Ok(updated) => updated,
-                    Err(error) => {
-                        return rejected(event, format!("invalid: {error}"), Some(comment));
-                    }
-                };
-                updated.updated_at = now;
-                updated.version += 1;
-                let updated = match AcceptedComment::new(updated) {
-                    Ok(updated) => updated,
-                    Err(error) => {
-                        return rejected(event, format!("invalid: {error}"), Some(comment));
-                    }
-                };
-                app_comments::update(tx, updated).await?
+            let mut updated = match comment.with_fields(&changes) {
+                Ok(updated) => updated,
+                Err(error) => {
+                    return rejected(event, format!("invalid: {error}"), Some(comment));
+                }
             };
-            finish(tx, user, event, conflicts, Some(comment)).await
+            updated.updated_at = now;
+            updated.version += 1;
+            let updated = match AcceptedComment::new(updated) {
+                Ok(updated) => updated,
+                Err(error) => {
+                    return rejected(event, format!("invalid: {error}"), Some(comment));
+                }
+            };
+            let updated = app_comments::update(tx, updated).await?;
+            // A deleted comment is answered with no row, as nobody sees it
+            let updated = updated.deleted_at.is_none().then_some(updated);
+            finish(tx, user, event, conflicts, updated).await
         }
     }
+}
+
+/// Why the user may not make the update, if they may not: the post must
+/// be one they see, and the comment their own, as their roles allow, or
+/// anyone's delete with `app:comments:delete:community`.
+async fn update_refusal(
+    tx: &mut Transaction,
+    user: &User,
+    comment: &Comment,
+    event: &Event,
+) -> Result<Option<&'static str>, CommentError> {
+    if app_posts::get(tx, user.id, comment.post_id)
+        .await?
+        .is_none()
+    {
+        return Ok(Some("unknown_comment"));
+    }
+    let deleting = event
+        .changes
+        .get("deleted_at")
+        .is_some_and(|value| !value.is_null());
+    let access = permissions::of_user_in(tx, user).await?;
+    let community_ids = post_community_ids(tx, comment.post_id).await?;
+    if comment.user_id != user.id {
+        let permitted = deleting
+            && permissions::enabled_in_any(
+                &access,
+                &community_ids,
+                "app:comments:delete:community",
+            );
+        if !permitted {
+            return Ok(Some("not_owner"));
+        }
+        return Ok(None);
+    }
+    let permission = if deleting {
+        "app:comments:delete"
+    } else {
+        "app:comments:update"
+    };
+    if !permissions::enabled_on_own_row(&access, &community_ids, permission) {
+        return Ok(Some("permission_missing"));
+    }
+    Ok(None)
 }
 
 /// Answers an applied event and records it.
@@ -599,22 +635,48 @@ impl EventTable for Online {
     async fn delete_of_user(
         &self,
         tx: &mut Transaction,
-        _role: Role,
+        role: Role,
         user: &User,
         at: DateTime<Utc>,
+        source: &EventSource,
     ) -> Result<(), TableError> {
-        app_comments::delete_of_user(tx, user.id, at).await?;
+        for comment in app_comments::list_of_user(tx, user.id).await? {
+            let event = changed_event(
+                &comment,
+                json!({ "deleted_at": null }),
+                json!({ "deleted_at": at }),
+                at,
+            )
+            .with_source(source);
+            apply_in(tx, role, user, &event)
+                .await?
+                .written()
+                .checked()?;
+        }
         Ok(())
     }
 
     async fn revive_of_user(
         &self,
         tx: &mut Transaction,
-        _role: Role,
+        role: Role,
         user: &User,
         at: DateTime<Utc>,
+        source: &EventSource,
     ) -> Result<(), TableError> {
-        app_comments::revive_of_user(tx, user.id, at, now()).await?;
+        for comment in app_comments::list_of_user_deleted_at(tx, user.id, at).await? {
+            let event = changed_event(
+                &comment,
+                json!({ "deleted_at": at }),
+                json!({ "deleted_at": null }),
+                now(),
+            )
+            .with_source(source);
+            apply_in(tx, role, user, &event)
+                .await?
+                .written()
+                .checked()?;
+        }
         Ok(())
     }
 
@@ -934,6 +996,9 @@ mod user_content_tests {
     use crate::accounts::user_content::{delete_in, revive_in};
     use crate::app::communities::{self, CommunityNew};
     use crate::app::{comments, memberships, posts, users};
+    use crate::data::app_events::{
+        self, EventSource, SOURCE_REASON_SUSPENSION, SOURCE_REASON_SUSPENSION_END, Source,
+    };
     use crate::data::app_users::User;
     use crate::database::with_each_database;
     use crate::deployment::{Deployment, Role, now};
@@ -955,9 +1020,15 @@ mod user_content_tests {
             .await
             .expect("the feed lock");
         if revive {
-            revive_in(&mut tx, user, at).await.expect("revived");
+            let source = EventSource::staff(None, SOURCE_REASON_SUSPENSION_END);
+            revive_in(&mut tx, user, at, &source)
+                .await
+                .expect("revived");
         } else {
-            delete_in(&mut tx, user, at).await.expect("deleted");
+            let source = EventSource::staff(None, SOURCE_REASON_SUSPENSION);
+            delete_in(&mut tx, user, at, &source)
+                .await
+                .expect("deleted");
         }
         tx.commit().await.expect("commit");
     }
@@ -1034,6 +1105,23 @@ mod user_content_tests {
                 .find(|membership| membership.community_id == shared.id)
                 .expect("back in shared");
             assert_eq!(in_shared.role, "admin", "with the role she had");
+            let mut tx = server.begin().await.expect("begin");
+            for table in [
+                crate::data::app_posts::TABLE,
+                crate::data::app_comments::TABLE,
+            ] {
+                let reasons: Vec<_> = app_events::list_of_table(&mut tx, table)
+                    .await
+                    .expect("listed")
+                    .into_iter()
+                    .filter(|stored| stored.event.source.source == Source::Staff)
+                    .map(|stored| (stored.user_id, stored.event.source.reason))
+                    .collect();
+                let suspended = (alice.id, Some(SOURCE_REASON_SUSPENSION.to_string()));
+                let lifted = (alice.id, Some(SOURCE_REASON_SUSPENSION_END.to_string()));
+                assert_eq!(reasons, [suspended, lifted], "events of hers, in {table}");
+            }
+            tx.commit().await.expect("commit");
         })
         .await;
     }

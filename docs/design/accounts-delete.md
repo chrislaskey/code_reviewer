@@ -63,12 +63,11 @@ device has had 90 days to see it.
    their `Personal` one at least, is soft-deleted with its links, and
    with every file only it had. Their other files belong to communities
    with other members and stay, see `files-communities.md`.
-4. **As events where it can**: a post's soft delete is an ordinary
-   update event in the user's name, so the log and the pull treat it
-   like the person deleting it by hand. Memberships, communities and
-   comments are written by the server, as a leave's rows are, since
-   their own events would refuse a last admin or a comment on a post
-   the person no longer sees.
+4. **As events**: each soft delete is an update event in the user's
+   name, with `source_reason` `account_delete`, `source` `user` when they
+   asked and `staff` from the command line, see "Every write is an
+   event" in `suspensions.md`. The log and the pull treat it like the
+   person deleting it by hand.
 5. **User roles and product grants**: their `accounts_users_roles` and
    `accounts_users_product_grants` rows removed.
 6. **Tokens**: kept until the purge, but refused: a token of a deleted

@@ -7,7 +7,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 
-use crate::data::app_events::Event;
+use crate::data::app_events::{Event, EventSource};
 use crate::data::app_users::User;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role};
@@ -87,26 +87,31 @@ pub trait EventTable: Send + Sync {
 
     /// Soft-deletes the user's live rows at `at`, when their content goes
     /// with an account delete or a suspension, see
-    /// `accounts::user_content`; nothing for a table whose rows outlive
-    /// their maker.
+    /// `accounts::user_content`: an event of the user's for each, made
+    /// at `at` with the source, applied as a pushed one is; nothing for a
+    /// table whose rows outlive their maker. The apply runs the person's
+    /// checks only when the source is `user`.
     async fn delete_of_user(
         &self,
         _tx: &mut Transaction,
         _role: Role,
         _user: &User,
         _at: DateTime<Utc>,
+        _source: &EventSource,
     ) -> Result<(), TableError> {
         Ok(())
     }
 
     /// Revives the user's rows `delete_of_user` deleted at `at`, and no
-    /// other, when a suspension is lifted.
+    /// other, when a suspension is lifted: an event of the user's for
+    /// each, with the source, clearing `deleted_at`.
     async fn revive_of_user(
         &self,
         _tx: &mut Transaction,
         _role: Role,
         _user: &User,
         _at: DateTime<Utc>,
+        _source: &EventSource,
     ) -> Result<(), TableError> {
         Ok(())
     }

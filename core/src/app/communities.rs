@@ -26,7 +26,7 @@ use uuid::Uuid;
 
 use crate::app::community_settings::CommunitySettings;
 use crate::app::memberships::{self, MembershipError};
-use crate::data::app_events::{self, Conflicts, Event, EventKind, Fields};
+use crate::data::app_events::{self, Conflicts, Event, EventKind, EventSource, Fields};
 use crate::data::app_users::User;
 use crate::data::app_users_communities::Membership;
 use crate::database::Transaction;
@@ -690,9 +690,12 @@ pub(crate) async fn apply_in(
             } else {
                 "app:communities:update"
             };
-            let access = permissions::of_user_in(tx, user).await?;
-            if !permissions::enabled(&access, community.id, permission) {
-                return rejected(event, "permission_missing", Some(community));
+            // Staff or the server act for the person, past the person's checks
+            if event.source.is_user() {
+                let access = permissions::of_user_in(tx, user).await?;
+                if !permissions::enabled(&access, community.id, permission) {
+                    return rejected(event, "permission_missing", Some(community));
+                }
             }
             if let Some(key) = event.changes.get("settings").and_then(unknown_settings_key) {
                 return rejected(event, format!("invalid: no setting {key}"), Some(community));
@@ -735,8 +738,14 @@ pub(crate) async fn apply_in(
                     .await?;
                 updated.made_private_global_sync_version = Some(version);
             }
-            if changes.contains_key("deleted_at") && updated.deleted_at.is_some() {
-                delete_rows_with(tx, role, &updated).await?;
+            if changes.contains_key("deleted_at") {
+                match (community.deleted_at, updated.deleted_at) {
+                    (_, Some(_)) => delete_rows_with(tx, role, &updated).await?,
+                    (Some(deleted_at), None) => {
+                        revive_rows_with(tx, role, &updated, deleted_at).await?;
+                    }
+                    (None, None) => {}
+                }
             }
             finish(tx, role, user, event, conflicts, updated).await
         }
@@ -757,56 +766,80 @@ async fn delete_rows_with(
     Ok(())
 }
 
-/// Soft-deletes the community at `at` in the user's name, with what is
-/// in it, as a delete by an admin does, written by the server: an
-/// account delete or a suspension, see `accounts::user_content`.
-pub(crate) async fn delete_at_in(
+/// Revives the memberships and every table's rows deleted with the
+/// community at `deleted_at`.
+async fn revive_rows_with(
     tx: &mut Transaction,
     role: Role,
-    user: &User,
-    mut community: Community,
-    at: DateTime<Utc>,
+    community: &Community,
+    deleted_at: DateTime<Utc>,
 ) -> Result<(), CommunityError> {
-    community.deleted_at = Some(at);
-    community.deleted_by_id = Some(user.id);
-    let community = write_changed(tx, role, community).await?;
-    delete_rows_with(tx, role, &community).await
-}
-
-/// Revives the community deleted at `at`, with the memberships and rows
-/// deleted with it, each table's `revive_with_community`.
-pub(crate) async fn revive_at_in(
-    tx: &mut Transaction,
-    role: Role,
-    mut community: Community,
-    at: DateTime<Utc>,
-) -> Result<(), CommunityError> {
-    community.deleted_at = None;
-    community.deleted_by_id = None;
-    let community = write_changed(tx, role, community).await?;
-    memberships::revive_with_community(tx, role, &community, at).await?;
+    memberships::revive_with_community(tx, role, community, deleted_at).await?;
     for table in tables::list() {
         table
-            .revive_with_community(tx, role, &community, at)
+            .revive_with_community(tx, role, community, deleted_at)
             .await?;
     }
     Ok(())
 }
 
-/// Writes the community over its row as the role does: the server
-/// increments the version and sets the sync time.
-async fn write_changed(
+/// Deletes the community at `at` in the user's name, with what is in it,
+/// as an admin's delete does, by an event with the source: an account
+/// delete or a suspension, see `accounts::user_content`.
+pub(crate) async fn delete_at_in(
     tx: &mut Transaction,
     role: Role,
-    mut community: Community,
-) -> Result<Community, CommunityError> {
-    community.updated_at = now();
-    if role == Role::Server {
-        community.version += 1;
-    }
-    let community = AcceptedCommunity::new(community)
-        .map_err(|error| CommunityError::Malformed(error.to_string()))?;
-    Ok(app_communities::update(&mut *tx, role, community).await?)
+    user: &User,
+    community: &Community,
+    at: DateTime<Utc>,
+    source: &EventSource,
+) -> Result<(), CommunityError> {
+    let event = deleted_at_event(
+        community,
+        json!({ "deleted_at": null }),
+        json!({ "deleted_at": at }),
+        at,
+    )
+    .with_source(source);
+    apply_in(tx, role, user, &event).await?.community()?;
+    Ok(())
+}
+
+/// Revives the community deleted at `at`, with the memberships and rows
+/// deleted with it, by an event with the source.
+pub(crate) async fn revive_at_in(
+    tx: &mut Transaction,
+    role: Role,
+    user: &User,
+    community: &Community,
+    at: DateTime<Utc>,
+    source: &EventSource,
+) -> Result<(), CommunityError> {
+    let event = deleted_at_event(
+        community,
+        json!({ "deleted_at": at }),
+        json!({ "deleted_at": null }),
+        now(),
+    )
+    .with_source(source);
+    apply_in(tx, role, user, &event).await?.community()?;
+    Ok(())
+}
+
+fn deleted_at_event(
+    community: &Community,
+    base: Value,
+    changes: Value,
+    made_at: DateTime<Utc>,
+) -> Event {
+    Event::update(
+        TABLE,
+        community.id,
+        community.version,
+        json::object_fields(base),
+        json::object_fields(changes),
+        made_at,
+    )
 }
 
 /// A key of the settings `CommunitySettings` does not have, which the

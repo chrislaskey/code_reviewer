@@ -172,14 +172,18 @@ pub enum RecordError {
 /// Records an event the server answered, in the same transaction as the
 /// row, so a retry gets the same answer. Refused for a trial user who
 /// has made all the writes a trial may, see `trial_users::MAX_WRITES`:
-/// the caller's transaction ends there and nothing is written.
+/// the caller's transaction ends there and nothing is written. The
+/// limit is the person's, so an event staff or the server made for them
+/// is never refused.
 pub async fn record(
     tx: &mut Transaction,
     user_id: Uuid,
     event: &Event,
     answer: &Answer,
 ) -> Result<(), RecordError> {
-    if crate::accounts::trial_users::writes_are_full_in(tx, user_id).await? {
+    if event.source.is_user()
+        && crate::accounts::trial_users::writes_are_full_in(tx, user_id).await?
+    {
         return Err(RecordError::TrialWritesFull);
     }
     let status = match answer.status {
@@ -230,6 +234,25 @@ mod tests {
             Value::Object(fields) => fields,
             _ => panic!("fields are an object"),
         }
+    }
+
+    #[test]
+    fn events_source_is_never_read_from_the_wire() {
+        let pushed = json!({
+            "id": Uuid::now_v7(),
+            "table": test_notes::TABLE,
+            "row_id": Uuid::now_v7(),
+            "type": "update",
+            "base_version": 1,
+            "base": {},
+            "changes": {"deleted_at": null},
+            "made_at": crate::deployment::now(),
+            "source": {"source": "staff", "id": Uuid::now_v7(), "reason": "suspension"},
+        });
+        let event: Event = serde_json::from_value(pushed).expect("an event");
+        assert!(event.source.is_user(), "a pushed event is the person's own");
+        let sent = serde_json::to_value(&event).expect("serialized");
+        assert!(sent.get("source").is_none(), "nor written to it");
     }
 
     #[tokio::test]

@@ -194,7 +194,10 @@ Any other field is refused as `not_editable: <field>`:
 
 Who made the event is not on the wire: the server records the user its
 token stood for, a device the user signed in, as `user_id` in
-`app_events`. The owner of a post is the user who created it, and only
+`app_events`, with `source` `user`. An event the server makes for staff
+or for itself, such as a suspension's deletes, is recorded under the
+person whose row it is, with `source`, `source_id` and `source_reason`
+saying who acted and why, see `suspensions.md`. The owner of a post is the user who created it, and only
 the owner's events change it; another user's are refused as `not_owner`
 with the server's row.
 

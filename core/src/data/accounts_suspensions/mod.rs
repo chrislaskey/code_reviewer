@@ -19,7 +19,7 @@ pub const REASONS: &[&str] = &["flooding", "spam", "harassment", "other"];
 /// A suspension by staff.
 pub const SOURCE_STAFF: &str = "staff";
 /// A suspension the server made itself.
-pub const SOURCE_AUTOMATIC: &str = "automatic";
+pub const SOURCE_SERVER: &str = "server";
 
 /// The longest notes, in characters.
 pub const MAX_NOTES_LENGTH: usize = 2_000;
@@ -34,9 +34,9 @@ pub struct Suspension {
     /// One of `REASONS`.
     pub reason: String,
     pub notes: Option<String>,
-    /// `SOURCE_STAFF` or `SOURCE_AUTOMATIC`.
+    /// `SOURCE_STAFF` or `SOURCE_SERVER`.
     pub source: String,
-    /// The staff member; none from the command line or automatic.
+    /// The staff member; none from the command line or the server.
     pub created_by_id: Option<Uuid>,
     pub ended_at: Option<DateTime<Utc>>,
     pub ended_by_id: Option<Uuid>,
@@ -67,7 +67,7 @@ impl AcceptedSuspension {
         if !REASONS.contains(&suspension.reason.as_str()) {
             return Err(SuspensionInvalid::UnknownReason);
         }
-        if ![SOURCE_STAFF, SOURCE_AUTOMATIC].contains(&suspension.source.as_str()) {
+        if ![SOURCE_STAFF, SOURCE_SERVER].contains(&suspension.source.as_str()) {
             return Err(SuspensionInvalid::UnknownSource(suspension.source));
         }
         let notes = checked_notes(suspension.notes.as_deref())?;

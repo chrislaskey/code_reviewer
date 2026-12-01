@@ -70,8 +70,9 @@ async fn delete_with_community(&self, tx: &mut Transaction, role: Role, communit
   community rows implement `delete_with_community` and
   `revive_with_community`.
 - What goes with a user, `delete_of_user` and `revive_of_user`, are
-  hooks of `EventTable`, at one moment, see `suspensions.md`. Posts and
-  comments implement them.
+  hooks of `EventTable`, at one moment, each row an event with the
+  given source, see `suspensions.md`. Posts and comments implement
+  them.
 - A table's error reaches its caller as a `Table` variant, a boxed
   source, as in `SyncError`.
 - A trial user's delete needs no hook. It deletes their `app_users` and

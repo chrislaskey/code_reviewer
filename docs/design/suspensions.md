@@ -1,7 +1,7 @@
 # Suspensions
 
-**Status: agreed in discussion 2026-11-30. All three steps built
-2026-11-30.**
+**Status: agreed in discussion 2026-11-30. Steps 1 to 3 built
+2026-11-30; step 4 agreed the same day.**
 See "Build order".
 
 Staff suspend a person who abuses the app, such as one flooding others
@@ -62,34 +62,77 @@ is step 3 of `limits.md`.
 | `email` | their email then, so a later sign-up with it can be recognized |
 | `reason` | `flooding`, `spam`, `harassment` or `other` |
 | `notes` | staff's words |
-| `source` | `staff` or `automatic` |
-| `created_by_id` | the staff member; none when automatic |
+| `source` | `staff`, or `server` when the server suspends on its own; the same words as `app_events.source` |
+| `created_by_id` | the staff member; none from the command line or the server |
 | `inserted_at` | when; the moment their content was deleted at |
 | `ended_at`, `ended_by_id`, `end_notes` | when it was lifted, by whom, why |
 
 ## The shared delete
 
-`user_content::delete_in(tx, user, at)`, used by an account delete and
-by a suspension, in one transaction:
+`user_content::delete_in(tx, user, at, source)`, used by an account
+delete and by a suspension, in one transaction:
 
-1. Each community whose only live member is the user is soft-deleted at
+1. Each table's `delete_of_user(tx, role, user, at, source)`, children
+   first: posts and comments, while the person's memberships still let
+   them write.
+2. Each community whose only live member is the user is deleted at
    `at`, which takes its memberships, posts' community rows, files'
    community rows and files with it, as a community delete does.
-2. Each other live membership is left at `at`, which takes their posts'
-   rows in it. No last-admin refusal: an account delete checks that
-   before it starts.
-3. Each table's `delete_of_user(tx, role, user, at)`, children first:
-   posts and comments.
+3. Each other live membership is left at `at`, which takes their posts'
+   rows in it.
 
-`user_content::revive_in(tx, user, at)` undoes it in reverse: each
-table's `revive_of_user(tx, role, user, at)` revives the rows deleted
-at `at`; then each membership left at `at` comes back, with the role it
-had and the rows that left with it; then each community deleted at `at`
-with a membership of the user's, with its memberships and files.
+`user_content::revive_in(tx, user, at, source)` undoes it in reverse:
+each community deleted at `at` with the user's membership comes back,
+with its memberships and files; then each membership left at `at`, with
+the role it had and the rows that left with it; then each table's
+`revive_of_user` revives the rows deleted at `at`.
 
 `delete_of_user` and `revive_of_user` are hooks of `EventTable`, so an
 online table such as comments takes part. An app's table of content
 owned by a person implements both.
+
+## Every write is an event
+
+Each delete and revive above is an event, applied as a person's is and
+kept in `app_events`, so the log shows every change to a row, whoever
+made it. The rows a parent's event takes along, such as a post's
+community rows when a membership is left, have no events of their own,
+as for any delete of a parent.
+
+`app_events.user_id` is the person whose content it is. Three columns
+say who acted and why:
+
+| Column | Holds |
+| --- | --- |
+| `source` | `user`, the person themselves; `staff`; or `server`, the server on its own |
+| `source_id` | the staff member, when one acted; empty otherwise |
+| `source_reason` | `account_delete`, `suspension` or `suspension_end`; empty for a person's own edit |
+
+| Case | `source` | `source_id` | `source_reason` |
+| --- | --- | --- | --- |
+| A person's own edit | `user` | | |
+| They delete their own account | `user` | | `account_delete` |
+| Account deleted from the command line | `staff` | | `account_delete` |
+| Suspended or lifted from the ops page | `staff` | the staff member | `suspension`, `suspension_end` |
+| Suspended or lifted from the command line | `staff` | | `suspension`, `suspension_end` |
+| Suspended by the server on its own, later | `server` | | `suspension` |
+
+The source never comes from the wire: a pushed event is always `user`,
+so a device cannot claim to be staff. An event's `made_at` is the
+suspension's moment, so it and `user_id` find the suspension row, with
+its reason and notes.
+
+**What the source changes.** Each table's apply runs the checks of what
+the person may do only for `user`: permissions, being the owner,
+`last_admin`, seeing a comment's post, and a trial's write limit. The
+checks of the row itself, its fields and their values, run for every
+source. A membership revived by `staff` or `server` keeps the role it
+had; a person rejoining gets the role a join gets.
+
+So an account delete by the person runs their checks: it refuses a last
+admin before it starts, and deletes their posts and comments while
+their memberships still let them. Should a check still refuse, the
+delete fails plainly rather than half done.
 
 An account delete then does what only it does: renames the user
 "Deleted user", removes their picture, preferences, roles and grants,
@@ -99,7 +142,7 @@ frees the email, ends a Stripe plan.
 
 | Layer | Names |
 | --- | --- |
-| Core | `accounts::user_content::{delete_in, revive_in}`; `accounts::suspensions::{create, end, list}`, each with an actor, none from the command line |
+| Core | `accounts::user_content::{delete_in, revive_in}`, each with the `EventSource`; `accounts::suspensions::{create, end, list}`, each with an actor, none from the command line |
 | Data | `data::accounts_suspensions` |
 | Command line | `app_web accounts users suspend <email> <reason> [<notes>]`, `app_web accounts users unsuspend <email> [<notes>]`, `app_web accounts suspensions list [<email>]` |
 | API | `GET /api/ops/suspensions?email=`, `POST /api/ops/suspensions`, `POST /api/ops/suspensions/end`, each by email; `GET /api/ops/notifications?recipient=` |
@@ -120,6 +163,9 @@ frees the email, ends a Stripe plan.
    client router: the server gives `ops.html` at every path under
    `/ops`, `svelte/src/ops/main.js` mounts the path's page, and a link
    loads its page whole.
+4. **Every write an event.** The shared delete and revive as events,
+   with `source`, `source_id` and `source_reason` on `app_events`.
+   Agreed 2026-11-30.
 
 ## Left out
 
