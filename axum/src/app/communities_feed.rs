@@ -7,7 +7,7 @@ use axum::extract::{Path, Query, State};
 use uuid::Uuid;
 
 use app_core::app::communities_feed;
-use app_core::app::feeds::{FeedFilter, FeedPage};
+use app_core::app::feeds::{FeedFilter, FeedPage, FeedUnseen};
 use app_core::deployment::Deployment;
 
 use crate::api_error::ApiError;
@@ -23,5 +23,15 @@ pub async fn get(
     let filter = FeedFilter::try_from(query).map_err(ApiError::from_field_errors)?;
     Ok(Json(
         communities_feed::get(&deployment, &user, community_id, &filter).await?,
+    ))
+}
+
+pub async fn unseen_count(
+    State(deployment): State<Deployment>,
+    CurrentUser(user): CurrentUser,
+    Path(community_id): Path<Uuid>,
+) -> Result<Json<FeedUnseen>, ApiError> {
+    Ok(Json(
+        communities_feed::unseen_count(&deployment, &user, community_id).await?,
     ))
 }

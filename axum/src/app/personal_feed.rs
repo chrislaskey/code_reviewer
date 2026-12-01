@@ -5,7 +5,7 @@
 use axum::Json;
 use axum::extract::{Query, State};
 
-use app_core::app::feeds::{FeedFilter, FeedPage};
+use app_core::app::feeds::{FeedFilter, FeedPage, FeedUnseen};
 use app_core::app::personal_feed;
 use app_core::deployment::Deployment;
 
@@ -20,4 +20,11 @@ pub async fn get(
 ) -> Result<Json<FeedPage>, ApiError> {
     let filter = FeedFilter::try_from(query).map_err(ApiError::from_field_errors)?;
     Ok(Json(personal_feed::get(&deployment, &user, &filter).await?))
+}
+
+pub async fn unseen_count(
+    State(deployment): State<Deployment>,
+    CurrentUser(user): CurrentUser,
+) -> Result<Json<FeedUnseen>, ApiError> {
+    Ok(Json(personal_feed::unseen_count(&deployment, &user).await?))
 }

@@ -7,7 +7,7 @@
 #[cfg(feature = "remote-backend")]
 use serde_json::json;
 
-use crate::app::feeds::{self, FeedError, FeedFilter, FeedPage};
+use crate::app::feeds::{self, FeedError, FeedFilter, FeedPage, FeedUnseen};
 use crate::data::app_feeds_viewed::{self, Feed};
 use crate::data::app_users::User;
 use crate::deployment::Deployment;
@@ -54,6 +54,13 @@ pub async fn get(
         viewed.map(|viewed| viewed.viewed_until),
     )
     .await
+}
+
+/// How many of the newest items of the user's personal feed they have
+/// not seen.
+pub async fn unseen_count(deployment: &Deployment, user: &User) -> Result<FeedUnseen, FeedError> {
+    let page = get(deployment, user, &feeds::unseen_filter()).await?;
+    Ok(feeds::unseen(&page))
 }
 
 #[cfg(test)]
@@ -188,6 +195,33 @@ mod tests {
                 .await
                 .expect("the rest");
             assert_eq!(bodies(&offline.rows), vec!["c", "a"]);
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn personal_feed_unseen_count_is_the_items_after_the_marker() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, _) = user_with_token(&server, "bob@example.com").await;
+            let community_id = community_of(&server, &alice, &bob).await;
+            let start = now() - Duration::hours(1);
+            let first = note_at(&server, &bob, community_id, "first", start).await;
+            note_at(
+                &server,
+                &bob,
+                community_id,
+                "second",
+                start + Duration::minutes(1),
+            )
+            .await;
+            let count = || async { unseen_count(&server, &alice).await.expect("a count").count };
+            assert_eq!(count().await, 0, "never viewed");
+            feeds_viewed::update(&server, &alice, Feed::Personal, None, first.inserted_at)
+                .await
+                .expect("viewed the first");
+            assert_eq!(count().await, 1);
         })
         .await;
     }

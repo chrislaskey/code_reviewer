@@ -8,6 +8,7 @@ pub mod communities_feed;
 pub mod current_community;
 pub mod current_user;
 pub mod feeds;
+pub mod feeds_viewed;
 pub mod files;
 pub mod files_reactions;
 pub mod invites;

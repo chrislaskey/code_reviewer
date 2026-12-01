@@ -142,9 +142,14 @@ An item is unseen when its `at` is after the feed's marker. A feed
 with no marker shows nothing as unseen, so a person's first look is
 not a wall of new items. The first view writes the marker.
 
-The count is capped: each type's query answers at most 10 rows after the
-marker. The nav shows "9+" above that. One count per feed the nav shows,
-no total of all feeds.
+The count is capped: it reads the feed's newest page of
+`feeds::UNSEEN_LIMIT`, 10, and counts the items on it after the marker,
+a group as one, as the feed shows them. The nav shows "9+" at 10. One
+count per feed the nav shows, no total of all feeds.
+
+**The page writes the marker as it shows the feed**: the `at` of the
+newest item on its first page, through `feeds_viewed::update`, which
+writes nothing when that is not later than the marker.
 
 **A late row is not flagged.** A post written offline on Monday and
 pushed on Friday is older than a marker written on Wednesday. It shows
@@ -192,7 +197,9 @@ the personal feed under the current user.
 | --- | --- | --- |
 | `communities_feed::get(deployment, user, community_id, &FeedFilter)` | `GET /api/communities/:id/feed` | `communities_feed_get` |
 | `personal_feed::get(deployment, user, &FeedFilter)` | `GET /api/users/current/feed` | `personal_feed_get` |
-| `feeds_viewed::update(deployment, user, feed, community_id, viewed_until)` | through the event push and online writes | `feeds_viewed_update` |
+| `communities_feed::unseen_count(deployment, user, community_id)` | `GET /api/communities/:id/feed/unseen` | `communities_feed_unseen_count` |
+| `personal_feed::unseen_count(deployment, user)` | `GET /api/users/current/feed/unseen` | `personal_feed_unseen_count` |
+| `feeds_viewed::update(deployment, user, feed, community_id, viewed_until)` | `PUT /api/communities/:id/feed/viewed`, `PUT /api/users/current/feed/viewed`; on a device an event, pushed | `feeds_viewed_update` |
 
 The shared parts are `core/src/app/feeds.rs`: `FeedItem`, the merge,
 the cursor and the grouping of reactions.
@@ -253,6 +260,8 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
    `feeds_kinds::personal_list`: others' reactions to the user's posts
    and to the files they created, and others' comments on their posts.
    Each kind and each feed share `FeedKind`: a name, `online`, `grouped`.
-5. **Unseen counts** and the marker written as a feed is shown.
+5. **Unseen counts** and the marker written as a feed is shown. **Done,
+   2026-12-01**: `unseen_count` of each feed and the four routes above;
+   the commands and the pages' part come with the pages.
 6. **The pages**: the two feeds, the switch, the counts in the nav.
 7. **The Elixir backend**: the two routes, or 501 until then.

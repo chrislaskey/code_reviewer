@@ -1331,3 +1331,50 @@ async fn personal_feed_get_lists_others_comments_on_the_users_posts() {
     let (status, _) = get(&router, "/api/users/current/feed?limit=0").await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[tokio::test]
+async fn feeds_viewed_update_moves_the_marker_and_the_unseen_count_follows() {
+    let router = test_router().await;
+    let alice = app_core::app::users::get_by_token(&router.deployment, &router.token)
+        .await
+        .expect("alice");
+    let (_, communities) = get(&router, "/api/communities?limit=500").await;
+    let community_id = communities["rows"][0]["community"]["id"].clone();
+    let community = community_id.as_str().unwrap().parse().expect("an id");
+    for body in ["roses", "tulips"] {
+        app_core::app::posts::create(&router.deployment, &alice, body, &[community])
+            .await
+            .expect("a post");
+    }
+    let feed_path = format!("/api/communities/{}/feed", community_id.as_str().unwrap());
+    let (_, page) = get(&router, &feed_path).await;
+    let (status, unseen) = get(&router, &format!("{feed_path}/unseen")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(unseen, json!({ "count": 0 }), "never viewed");
+
+    let older = page["rows"][1]["at"].clone();
+    let (status, viewed) = send(
+        &router,
+        Method::PUT,
+        &format!("{feed_path}/viewed"),
+        Some(json!({ "viewed_until": older })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(viewed["feed"], json!("community"));
+    let (_, unseen) = get(&router, &format!("{feed_path}/unseen")).await;
+    assert_eq!(unseen, json!({ "count": 1 }));
+
+    let (status, viewed) = send(
+        &router,
+        Method::PUT,
+        "/api/users/current/feed/viewed",
+        Some(json!({ "viewed_until": older })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(viewed["feed"], json!("personal"));
+    let (status, unseen) = get(&router, "/api/users/current/feed/unseen").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(unseen, json!({ "count": 0 }), "nobody else did anything");
+}

@@ -22,9 +22,9 @@ use crate::accounts::{
 };
 use crate::api_error::ApiError;
 use crate::app::{
-    avatars, comments, communities, communities_feed, current_community, current_user, files,
-    files_reactions, invites, join_requests, memberships, personal_feed, posts, posts_communities,
-    posts_reactions,
+    avatars, comments, communities, communities_feed, current_community, current_user,
+    feeds_viewed, files, files_reactions, invites, join_requests, memberships, personal_feed,
+    posts, posts_communities, posts_reactions,
 };
 use crate::state::AppState;
 use crate::sync;
@@ -63,6 +63,14 @@ fn app_api() -> Router<AppState> {
             get(feature_flags::list_current),
         )
         .route("/api/users/current/feed", get(personal_feed::get))
+        .route(
+            "/api/users/current/feed/unseen",
+            get(personal_feed::unseen_count),
+        )
+        .route(
+            "/api/users/current/feed/viewed",
+            put(feeds_viewed::personal_update),
+        )
         .route("/api/users/current/avatar", put(avatars::update))
         .route(
             "/api/users/current/avatar/uploads",
@@ -125,6 +133,14 @@ fn app_api() -> Router<AppState> {
         .route(
             "/api/communities/{community_id}/feed",
             get(communities_feed::get),
+        )
+        .route(
+            "/api/communities/{community_id}/feed/unseen",
+            get(communities_feed::unseen_count),
+        )
+        .route(
+            "/api/communities/{community_id}/feed/viewed",
+            put(feeds_viewed::community_update),
         )
         .route(
             "/api/communities/{id}/settings",

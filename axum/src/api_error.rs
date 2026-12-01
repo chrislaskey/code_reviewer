@@ -29,6 +29,7 @@ use app_core::app::comments::CommentError;
 use app_core::app::communities::CommunityError;
 use app_core::app::current_community::CurrentCommunityError;
 use app_core::app::feeds::FeedError;
+use app_core::app::feeds_viewed::FeedViewedError;
 use app_core::app::files::FileError;
 use app_core::app::files_communities::FileCommunityError;
 use app_core::app::files_reactions::FileReactionError;
@@ -272,6 +273,22 @@ impl From<FeedError> for ApiError {
             FeedError::Backend(error) => return ApiError::from_backend(&error),
             // An online read is a device's; the server reads its own
             FeedError::Kind(_) | FeedError::OnlineRead(_) | FeedError::Database(_) => {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<FeedViewedError> for ApiError {
+    fn from(error: FeedViewedError) -> Self {
+        let status = match &error {
+            FeedViewedError::Invalid(_) | FeedViewedError::Rejected(_) => {
+                StatusCode::UNPROCESSABLE_ENTITY
+            }
+            FeedViewedError::Record(error) => return ApiError::from_record(error),
+            FeedViewedError::Backend(error) => return ApiError::from_backend(error),
+            FeedViewedError::Json(_) | FeedViewedError::Database(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
         };

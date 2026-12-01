@@ -127,6 +127,7 @@ framework = [
     "axum/src/app/communities.rs",
     "axum/src/app/communities_feed.rs",
     "axum/src/app/feeds.rs",
+    "axum/src/app/feeds_viewed.rs",
     "axum/src/app/personal_feed.rs",
     "axum/src/app/current_community.rs",
     "axum/src/app/current_user.rs",

@@ -8,7 +8,7 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::app::feeds::{self, FeedError, FeedFilter, FeedPage};
+use crate::app::feeds::{self, FeedError, FeedFilter, FeedPage, FeedUnseen};
 use crate::data::app_feeds_viewed::{self, Feed};
 use crate::data::app_users::User;
 use crate::data::app_users_communities;
@@ -65,6 +65,16 @@ pub async fn get(
         viewed.map(|viewed| viewed.viewed_until),
     )
     .await
+}
+
+/// How many of the community's newest items the user has not seen.
+pub async fn unseen_count(
+    deployment: &Deployment,
+    user: &User,
+    community_id: Uuid,
+) -> Result<FeedUnseen, FeedError> {
+    let page = get(deployment, user, community_id, &feeds::unseen_filter()).await?;
+    Ok(feeds::unseen(&page))
 }
 
 #[cfg(test)]
@@ -303,6 +313,50 @@ mod tests {
                 .await
                 .expect("the rest");
             assert_eq!(bodies(&offline), vec!["e", "c", "a"]);
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn communities_feed_unseen_count_is_the_items_after_the_marker_up_to_the_limit() {
+        with_each_database(|database| async move {
+            let server = Deployment::new(database, Role::Server);
+            let (alice, _) = user_with_token(&server, "alice@example.com").await;
+            let (bob, _) = user_with_token(&server, "bob@example.com").await;
+            let community_id = community_of(&server, &alice, &bob).await;
+            let start = now() - Duration::hours(1);
+            let first = note_at(&server, &alice, community_id, "first", start).await;
+            for minute in 1..=3 {
+                let at = start + Duration::minutes(minute);
+                note_at(&server, &alice, community_id, "newer", at).await;
+            }
+            let count = |deployment: Deployment, user: User| async move {
+                unseen_count(&deployment, &user, community_id)
+                    .await
+                    .expect("a count")
+                    .count
+            };
+            assert_eq!(count(server.clone(), bob.clone()).await, 0, "never viewed");
+
+            feeds_viewed::update(
+                &server,
+                &bob,
+                Feed::Community,
+                Some(community_id),
+                first.inserted_at,
+            )
+            .await
+            .expect("viewed the first");
+            assert_eq!(count(server.clone(), bob.clone()).await, 3);
+            for minute in 4..=12 {
+                let at = start + Duration::minutes(minute);
+                note_at(&server, &alice, community_id, "many more", at).await;
+            }
+            assert_eq!(
+                count(server.clone(), bob.clone()).await,
+                feeds::UNSEEN_LIMIT,
+                "no further than the limit"
+            );
         })
         .await;
     }

@@ -23,6 +23,10 @@ use crate::sync::synced_table::TableError;
 /// The items a page holds when the filter names no limit.
 pub const DEFAULT_LIMIT: u32 = 50;
 
+/// The most unseen items a count reaches; the pages show one more than
+/// it can say as "9+".
+pub const UNSEEN_LIMIT: u32 = 10;
+
 /// One kind of item in a feed, read from its resource's own tables: a
 /// post put in a community, a reaction given there. Several may share a
 /// name, as the reactions to two resources do.
@@ -224,6 +228,37 @@ pub struct FeedPage {
     pub viewed_until: Option<DateTime<Utc>>,
     /// The cursor of the next page; none when this is the last.
     pub next: Option<Before>,
+}
+
+/// How many of a feed's items the person has not seen, up to
+/// `UNSEEN_LIMIT`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FeedUnseen {
+    pub count: u32,
+}
+
+/// The filter of the page an unseen count reads: the newest items, as
+/// many as a count reaches.
+pub fn unseen_filter() -> FeedFilter {
+    FeedFilter {
+        limit: UNSEEN_LIMIT,
+        ..FeedFilter::default()
+    }
+}
+
+/// The items of the feed's newest page after its marker, a group as one.
+/// None before the person's first view: a first look is not a page of new
+/// items.
+pub fn unseen(page: &FeedPage) -> FeedUnseen {
+    let count = match page.viewed_until {
+        Some(viewed_until) => page.rows.iter().filter(|row| row.at > viewed_until).count(),
+        None => 0,
+    };
+    FeedUnseen {
+        count: u32::try_from(count)
+            .unwrap_or(UNSEEN_LIMIT)
+            .min(UNSEEN_LIMIT),
+    }
 }
 
 #[derive(Debug, Error)]
@@ -570,6 +605,31 @@ mod tests {
         assert_eq!(grouped(rows.clone(), &[]), rows, "a kind not grouped");
         let notes = vec![item(at(1), Uuid::now_v7()), item(at(2), Uuid::now_v7())];
         assert_eq!(grouped(notes.clone(), &["note"]), notes, "about nothing");
+    }
+
+    #[test]
+    fn feeds_unseen_counts_the_items_after_the_marker_a_group_as_one() {
+        let now = crate::deployment::now();
+        let at = |minutes| now - Duration::minutes(minutes);
+        let post_id = Uuid::now_v7();
+        let rows = grouped(
+            vec![
+                reaction_to(post_id, at(1)),
+                reaction_to(post_id, at(2)),
+                item(at(3), Uuid::now_v7()),
+                item(at(5), Uuid::now_v7()),
+            ],
+            &["reaction"],
+        );
+        let page = |viewed_until| FeedPage {
+            rows: rows.clone(),
+            viewed_until,
+            next: None,
+        };
+        assert_eq!(unseen(&page(None)).count, 0, "never viewed");
+        assert_eq!(unseen(&page(Some(at(4)))).count, 2);
+        assert_eq!(unseen(&page(Some(at(3)))).count, 1, "not the one viewed");
+        assert_eq!(unseen(&page(Some(at(0)))).count, 0);
     }
 
     #[test]
