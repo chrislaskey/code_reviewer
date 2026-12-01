@@ -57,7 +57,7 @@ use std::env;
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use app_core::deployment::FileStore;
+use app_core::deployment::{FileStore, Mailing};
 use app_core::servers::settings::SettingsDocument;
 use app_core::updates::Updates;
 
@@ -76,6 +76,11 @@ async fn main() -> Result<(), String> {
 
     let deployment = config::backend::open().await?;
     let mailer = config::mailer::open()?;
+    let server_url = ServerUrl::open()?;
+    let deployment = deployment.with_mailing(Mailing {
+        mailer: mailer.clone(),
+        server_url: server_url.0.trim_end_matches('/').to_string(),
+    });
     let deployment = match config::storage::open_public()? {
         Some(public) => deployment.with_avatar_bucket(public),
         None => deployment,
@@ -126,7 +131,7 @@ async fn main() -> Result<(), String> {
         trial_users_max: TrialUsersMax::open()?,
         stripe_signing_secret: config::stripe::open_signing_secret(),
         stripe,
-        server_url: ServerUrl::open()?,
+        server_url,
         server_description: config::server_description(&server_settings)?,
         server_settings: std::sync::Arc::new(SettingsDocument::of(server_settings)),
         listed_servers: std::sync::Arc::new(config::listed_servers()?),

@@ -55,6 +55,16 @@ max = 20
 window_minutes = 1440
 when_reached = "suppress"
 
+# The email of what a person missed, see docs/design/notifications.md:
+# the digest waits a day between two itself, so this only stops a fault.
+[[notifications]]
+name = "digests_per_address"
+kinds = ["feed_digest"]
+per = "recipient"
+max = 2
+window_minutes = 1440
+when_reached = "suppress"
+
 # Every email the server sends, so a flood cannot use up the mail
 # service's quota.
 [[notifications]]

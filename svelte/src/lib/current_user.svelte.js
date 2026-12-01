@@ -28,7 +28,7 @@ import { translationsFollow } from "./translations.js";
  * what they may do because of what they bought: `features.includes(...)`
  * and `limits[...]`, see docs/design/entitlements.md.
  * @typedef {{grant: string, product_id: string, product_name: string, price_id: string, subscription_id: string, store: "stripe" | "app_store" | "play_store", status: string, current_period_end: string | null, cancel_at_period_end: boolean}} Plan
- * @typedef {{id: string, name: string, email: string, kind: "full" | "local" | "trial", trial_expires_at?: string | null, permissions?: string[], avatar_url?: string | null, plan?: Plan | null, payment_failed_subscription_id?: string | null, preferences?: {locale: string | null, theme: string | null}, entitlements?: {features: string[], limits: Record<string, number>}}} User
+ * @typedef {{id: string, name: string, email: string, kind: "full" | "local" | "trial", trial_expires_at?: string | null, permissions?: string[], avatar_url?: string | null, plan?: Plan | null, payment_failed_subscription_id?: string | null, preferences?: {locale: string | null, theme: string | null, notifications_email?: string | null}, entitlements?: {features: string[], limits: Record<string, number>}}} User
  */
 
 /** The user signed in; null until asked and while nobody is. */

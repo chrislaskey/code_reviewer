@@ -653,6 +653,11 @@ Answered `not_implemented`, Axum logs it once and sends nothing: the
 streams stay open and silent, and the clients read on their own
 schedule.
 
+The push log and the email digest of `notifications.md` are not in the
+protocol: they are the backend's own jobs, as its purge is. The
+preference `notifications_email` is served with the others, by
+`accounts/preferences/*`.
+
 ## Conformance
 
 The sample is checked by its own tests, against these rules, and by

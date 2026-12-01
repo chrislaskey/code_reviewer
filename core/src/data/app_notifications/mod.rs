@@ -93,6 +93,25 @@ pub async fn list(
     }
 }
 
+/// The recipients of the channel's notifications since the time, each
+/// once, in no order.
+pub(crate) async fn list_recipients_of_channel_since(
+    tx: &mut Transaction,
+    channel: &str,
+    since: DateTime<Utc>,
+) -> Result<Vec<String>, sqlx::Error> {
+    query!(tx, list_recipients_of_channel_since(channel, since))
+}
+
+/// The newest notification of the kind to the recipient, sent or not.
+pub(crate) async fn get_latest_to_recipient_of_kind(
+    tx: &mut Transaction,
+    recipient: &str,
+    kind: &str,
+) -> Result<Option<Notification>, sqlx::Error> {
+    query!(tx, get_latest_to_recipient_of_kind(recipient, kind))
+}
+
 /// Inserts a new row.
 pub(crate) async fn create(
     tx: &mut Transaction,

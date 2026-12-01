@@ -142,6 +142,39 @@ impl RecurringJob for NotificationsDelete {
     }
 }
 
+/// `notifications::digests::send_due`: the email of what each person
+/// missed, at most once a day, on a server with a mailer.
+#[derive(Debug)]
+pub struct NotificationsDigest;
+
+#[async_trait]
+impl RecurringJob for NotificationsDigest {
+    fn name(&self) -> &'static str {
+        "notifications_digest"
+    }
+
+    fn role(&self) -> Role {
+        Role::Server
+    }
+
+    fn interval(&self) -> Duration {
+        Duration::minutes(15)
+    }
+
+    fn is_set_up(&self, deployment: &Deployment) -> bool {
+        deployment.mailing.is_some()
+    }
+
+    async fn perform(
+        &self,
+        deployment: &Deployment,
+        now: DateTime<Utc>,
+    ) -> Result<Value, JobError> {
+        let report = crate::notifications::digests::send_due(deployment, now).await?;
+        Ok(serde_json::to_value(report)?)
+    }
+}
+
 /// `avatars::delete_unreferenced`, on a server with a bucket for them.
 #[derive(Debug)]
 pub struct AvatarsDeleteUnreferenced;
@@ -365,10 +398,11 @@ impl RecurringJob for AppStoreReconcile {
 }
 
 /// The template's jobs, in the order `run_due` runs them.
-const TEMPLATE: [&dyn RecurringJob; 7] = [
+const TEMPLATE: [&dyn RecurringJob; 8] = [
     &Purge,
     &TrialUsersDelete,
     &NotificationsDelete,
+    &NotificationsDigest,
     &AvatarsDeleteUnreferenced,
     &FilesDeleteUnreferenced,
     &StripeReconcile,
@@ -408,6 +442,8 @@ pub enum JobError {
     TrialUser(#[from] crate::accounts::trial_users::TrialUserError),
     #[error(transparent)]
     Notification(#[from] crate::notifications::NotificationError),
+    #[error(transparent)]
+    Digest(#[from] crate::notifications::digests::DigestError),
     #[error(transparent)]
     Avatar(#[from] AvatarError),
     #[error(transparent)]
@@ -731,12 +767,16 @@ mod tests {
         use crate::deployment::FileStore;
         use crate::services::storage::Storage;
 
-        /// A server with everything its jobs work on: buckets, and
-        /// Stripe when it sells.
+        /// A server with everything its jobs work on: buckets, a
+        /// mailer, and Stripe when it sells.
         fn server_with_buckets(database: Database) -> Deployment {
             let deployment = server(database)
                 .with_avatar_bucket(Storage::memory())
-                .with_file_store(FileStore::Bucket(Storage::memory()));
+                .with_file_store(FileStore::Bucket(Storage::memory()))
+                .with_mailing(crate::deployment::Mailing {
+                    mailer: crate::services::mailer::Mailer::memory(),
+                    server_url: "https://example.test".to_string(),
+                });
             #[cfg(feature = "stripe")]
             let deployment = deployment.with_stripe(crate::services::stripe::Stripe::memory());
             #[cfg(feature = "app-store")]

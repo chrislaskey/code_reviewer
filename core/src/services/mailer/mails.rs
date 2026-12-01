@@ -16,6 +16,7 @@ pub const DELETE_CODE: &str = "delete_code";
 pub const ACCOUNT_DELETED: &str = "account_deleted";
 pub const PASSWORD_CHANGED: &str = "password_changed";
 pub const INVITE: &str = "invite";
+pub const FEED_DIGEST: &str = "feed_digest";
 
 /// The code a sign-in is finished with.
 pub fn sign_in_code(locale: &str, to: &str, code: &str) -> Mail {
@@ -129,6 +130,30 @@ pub fn invite(locale: &str, to: &str, inviter: &str, community: &str, link: &str
             inviter = inviter,
             community = community,
             app = APP_NAME,
+            link = link,
+        ),
+    }
+}
+
+/// What a person missed in their personal feed, see
+/// `notifications::digests`: a line for each item, whether there were
+/// more than the lines, and the link to the feed.
+pub fn feed_digest(locale: &str, to: &str, lines: &[String], more: bool, link: &str) -> Mail {
+    let mut listed: String = lines.iter().map(|line| format!("- {line}\n")).collect();
+    if more {
+        listed.push_str(&format!("- {}\n", t!(locale, "And more.")));
+    }
+    Mail {
+        kind: FEED_DIGEST,
+        to: to.to_string(),
+        subject: t!(locale, "What you missed on {app}", app = APP_NAME),
+        text: t!(
+            locale,
+            "While you were away:\n\n{listed}\nSee it all: {link}\n\n\
+             You get this email at most once a day, when there is something \
+             you have not seen. To stop it, choose Never for email on your \
+             profile page.",
+            listed = &listed,
             link = link,
         ),
     }

@@ -59,6 +59,18 @@ pub struct Deployment {
     /// The web server a device sends its online writes to, see
     /// `sync::online_writes`; none on the server, or before a sign-in.
     pub web_server: Option<WebServer>,
+    /// Where the server's email goes and the address its links start
+    /// with, for a job that mails, as the digest of what a person missed;
+    /// none on a device.
+    pub mailing: Option<Mailing>,
+}
+
+/// What a job needs to send an email with links back to the server.
+#[derive(Clone, Debug)]
+pub struct Mailing {
+    pub mailer: crate::services::mailer::Mailer,
+    /// The server's own address, with no slash at its end.
+    pub server_url: String,
 }
 
 impl Deployment {
@@ -78,6 +90,7 @@ impl Deployment {
             #[cfg(feature = "remote-backend")]
             remote_backend: None,
             web_server: None,
+            mailing: None,
         }
     }
 
@@ -104,6 +117,13 @@ impl Deployment {
 
     pub fn with_file_store(self, file_store: FileStore) -> Deployment {
         Deployment { file_store, ..self }
+    }
+
+    pub fn with_mailing(self, mailing: Mailing) -> Deployment {
+        Deployment {
+            mailing: Some(mailing),
+            ..self
+        }
     }
 
     pub fn with_web_server(self, web_server: WebServer) -> Deployment {

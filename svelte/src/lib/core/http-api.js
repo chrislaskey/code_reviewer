@@ -185,8 +185,10 @@ export function accountsPasswordUpdate(password) {
 
 /**
  * The signed-in person's preferences: `locale`, the language chosen, and
- * `theme`, the theme chosen, each null to follow the device.
- * @returns {Promise<{locale: string | null, theme: string | null}>}
+ * `theme`, the theme chosen, each null to follow the device; and
+ * `notifications_email`, how often they are emailed what they missed,
+ * `daily` or `off`, null for `daily`.
+ * @returns {Promise<{locale: string | null, theme: string | null, notifications_email: string | null}>}
  */
 export function accountsPreferencesGet() {
   return send("GET", "/api/accounts/current/preferences");
@@ -195,9 +197,9 @@ export function accountsPreferencesGet() {
 /**
  * One of the signed-in person's preferences, null for its default, then
  * all of them.
- * @param {"locale" | "theme"} key
+ * @param {"locale" | "theme" | "notifications_email"} key
  * @param {unknown} value
- * @returns {Promise<{locale: string | null, theme: string | null}>}
+ * @returns {Promise<{locale: string | null, theme: string | null, notifications_email: string | null}>}
  */
 export function accountsPreferencesUpdate(key, value) {
   return send("PUT", "/api/accounts/current/preferences", { key, value });

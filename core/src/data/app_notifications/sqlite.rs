@@ -85,6 +85,37 @@ pub async fn count_sent_since(
     }
 }
 
+pub async fn list_recipients_of_channel_since(
+    connection: &mut SqliteConnection,
+    channel: &str,
+    since: DateTime<Utc>,
+) -> Result<Vec<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT DISTINCT recipient FROM app_notifications WHERE channel = $1 AND inserted_at > $2",
+    )
+    .bind(channel)
+    .bind(since)
+    .fetch_all(connection)
+    .await
+}
+
+pub async fn get_latest_to_recipient_of_kind(
+    connection: &mut SqliteConnection,
+    recipient: &str,
+    kind: &str,
+) -> Result<Option<Notification>, sqlx::Error> {
+    let row: Option<NotificationRow> = sqlx::query_as(
+        "SELECT id, kind, channel, recipient, actor_id, subject_id, outcome, inserted_at
+         FROM app_notifications WHERE recipient = $1 AND kind = $2
+         ORDER BY inserted_at DESC, id DESC LIMIT 1",
+    )
+    .bind(recipient)
+    .bind(kind)
+    .fetch_optional(connection)
+    .await?;
+    Ok(row.map(Notification::from))
+}
+
 pub async fn list_to_recipient(
     connection: &mut SqliteConnection,
     recipient: &str,

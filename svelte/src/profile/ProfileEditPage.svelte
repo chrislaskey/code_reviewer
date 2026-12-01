@@ -4,7 +4,9 @@
      avatarsUpload in lib/core/. A local user is told their account is
      only on this device; they and a trial user have no picture, which
      needs an account on the server. Their language, when the pages are in
-     more than one: a preference, synced, which reloads the page in it. -->
+     more than one: a preference, synced, which reloads the page in it.
+     How often an account is emailed what it missed, see
+     docs/design/notifications.md: a preference too. -->
 <script>
   import { t } from "ttag";
   import {
@@ -47,6 +49,8 @@
   let progress = $state(null);
   let localeError = $state("");
   let localeBusy = $state(false);
+  let emailError = $state("");
+  let emailBusy = $state(false);
 
   const profile = loaded(async () => {
     await currentUserLoad();
@@ -70,6 +74,20 @@
       localeError = errorMessageOf(problem);
     } finally {
       localeBusy = false;
+    }
+  }
+
+  /** @param {Event & {currentTarget: HTMLSelectElement}} event */
+  async function chooseEmail(event) {
+    emailBusy = true;
+    emailError = "";
+    try {
+      await accountsPreferencesUpdate("notifications_email", event.currentTarget.value);
+      await currentUserReload();
+    } catch (problem) {
+      emailError = errorMessageOf(problem);
+    } finally {
+      emailBusy = false;
     }
   }
 
@@ -159,6 +177,17 @@
       <ErrorMessage message={localeError} />
     {/if}
     {#if currentUser.value.kind === "full"}
+      <Label text={t`Email me what I missed`}>
+        <Select
+          value={currentUser.value.preferences?.notifications_email ?? "daily"}
+          onchange={chooseEmail}
+          disabled={emailBusy}
+        >
+          <option value="daily">{t`At most once a day`}</option>
+          <option value="off">{t`Never`}</option>
+        </Select>
+      </Label>
+      <ErrorMessage message={emailError} />
       <form onsubmit={save} class="flex flex-col gap-3">
         <Label text={t`Picture`}>
           <FileInput

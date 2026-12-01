@@ -69,15 +69,15 @@ msgid "Copying…"
 msgstr ""
 
 #: src/lib/layouts/AccountMenu.svelte:67
-#: src/profile/ProfileEditPage.svelte:112
+#: src/profile/ProfileEditPage.svelte:128
 msgid "Profile"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:113
+#: src/profile/ProfileEditPage.svelte:129
 msgid "This account is only on this device."
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:114
+#: src/profile/ProfileEditPage.svelte:130
 msgid ""
 "Nothing is backed up: if the device is lost or reset, or the app is "
 "removed, what you made is gone. Sign up or log in to keep it safe and use "
@@ -86,34 +86,46 @@ msgstr ""
 
 #: src/accounts/AccountsIndexPage.svelte:53
 #: src/lib/AccountsNeeded.svelte:16
-#: src/profile/ProfileEditPage.svelte:116
+#: src/profile/ProfileEditPage.svelte:132
 msgid "Sign up or log in"
 msgstr ""
 
 #: src/communities/components/CommunitiesForm.svelte:55
 #: src/files/FilesEditPage.svelte:53
-#: src/profile/ProfileEditPage.svelte:121
+#: src/profile/ProfileEditPage.svelte:137
 msgid "Name"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:124
+#: src/profile/ProfileEditPage.svelte:140
 msgid "Save name"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:125
+#: src/profile/ProfileEditPage.svelte:141
 msgid "Language"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:129
+#: src/profile/ProfileEditPage.svelte:145
 #, javascript-format
 msgid "Follow the system (${ systemLanguage })"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:135
+#: src/profile/ProfileEditPage.svelte:150
+msgid "Email me what I missed"
+msgstr ""
+
+#: src/profile/ProfileEditPage.svelte:154
+msgid "At most once a day"
+msgstr ""
+
+#: src/profile/ProfileEditPage.svelte:155
+msgid "Never"
+msgstr ""
+
+#: src/profile/ProfileEditPage.svelte:158
 msgid "Picture"
 msgstr ""
 
-#: src/profile/ProfileEditPage.svelte:142
+#: src/profile/ProfileEditPage.svelte:165
 msgid "Save picture"
 msgstr ""
 
@@ -229,12 +241,12 @@ msgstr ""
 msgid "Delete this comment?"
 msgstr ""
 
-#: src/lib/router.js:80
+#: src/lib/router.js:79
 #, javascript-format
 msgid "Could not check who is signed in: ${ reason }"
 msgstr ""
 
-#: src/lib/router.js:101
+#: src/lib/router.js:100
 #, javascript-format
 msgid "This page could not load: ${ reason }"
 msgstr ""
@@ -717,24 +729,24 @@ msgstr ""
 msgid "The upload could not reach the storage; try again"
 msgstr ""
 
-#: src/lib/core/http-api.js:656
+#: src/lib/core/http-api.js:665
 #, javascript-format
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:1015
+#: src/lib/core/http-api.js:1026
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:1019
+#: src/lib/core/http-api.js:1030
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:1023
+#: src/lib/core/http-api.js:1034
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
-#: src/lib/core/http-api.js:675
+#: src/lib/core/http-api.js:684
 msgid "Could not copy the image"
 msgstr ""
 

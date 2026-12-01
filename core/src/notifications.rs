@@ -15,6 +15,7 @@
 //! the template's and the app's are listed in `app::notifications_kinds`.
 
 pub mod changes_logger;
+pub mod digests;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Duration, Utc};
@@ -138,6 +139,15 @@ impl Cause {
         Cause {
             actor_id: Some(actor_id),
             subject_id: None,
+        }
+    }
+
+    /// About the thing, caused by nobody, as a digest is about its
+    /// person.
+    pub fn subject(subject_id: Uuid) -> Cause {
+        Cause {
+            actor_id: None,
+            subject_id: Some(subject_id),
         }
     }
 }

@@ -95,14 +95,23 @@ waits for the write lock.
 
 ## The email digest
 
-A recurring job, `NotificationsDigest`, every 15 minutes. It emails each
-person who:
+A recurring job, `jobs::NotificationsDigest`, every 15 minutes, runs
+`notifications::digests::send_due`. It emails each person who:
 
-- had a notification since their last digest,
-- still has unseen personal feed items at least an hour old,
-- had no digest in the last 24 hours,
+- had a push logged for them in the last 24 hours,
+- has an account with a confirmed email, is not a trial user and is not
+  suspended,
 - has email on, the preference `notifications_email`, `daily` by
-  default, else `off`.
+  default, else `off`, chosen on the profile page,
+- had no digest in the last 24 hours,
+- has personal feed items after what they saw and after their last
+  digest, the oldest at least an hour old. A person who never opened
+  the feed, and had no digest, counts the last 24 hours.
+
+The job needs the mailer and the server's address, which the web server
+gives its `Deployment`, `with_mailing`. Each line's words are the seam's,
+`notifications_kinds::digest_line`: an app's own kind reads as a plain
+line until it adds its own words.
 
 The email lists the unseen items, at most 10 and how many more, grouped
 as the feed groups them, in the person's language, with a link to the
@@ -135,5 +144,6 @@ signing in.
    and `updates::UpdatesStreamOpen` says which applies.
 2. **Notification kinds, the logger and the email digest**, with the
    preferences and the unsubscribe link. **The kinds and the logger
-   done, 2026-12-01**: every push is skipped until step 3.
+   done, 2026-12-01**: every push is skipped until step 3. **The digest
+   done, 2026-12-01**, with its preference; the unsubscribe link next.
 3. **iOS push**: tokens, the sender, the plugin.
