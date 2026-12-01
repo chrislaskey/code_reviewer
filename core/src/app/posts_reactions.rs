@@ -20,7 +20,7 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::app::memberships::{self, id_field};
-use crate::app::reactions::{self, ReactionCount};
+use crate::app::reactions::{self, ReactionCount, ReactionNew};
 use crate::app::{communities, posts_communities, users};
 use crate::data::app_events::{self, Conflicts, Event, EventKind};
 use crate::data::app_posts_communities;
@@ -93,14 +93,6 @@ impl From<users::UserError> for PostReactionError {
     fn from(error: users::UserError) -> PostReactionError {
         PostReactionError::Invalid(error.to_string())
     }
-}
-
-/// What a reaction is: one emoji, or a file of the community.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ReactionNew {
-    Emoji(String),
-    File(Uuid),
 }
 
 /// A reaction as a page shows it, with who gave it; none once they are

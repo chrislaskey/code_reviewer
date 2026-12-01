@@ -724,6 +724,35 @@ export function postsReactionsDelete(_postId, id) {
   return invoke("posts_reactions_delete", { id });
 }
 
+/**
+ * The file's reactions the person sees, counted and each with who gave
+ * it, and which they may take back.
+ * @param {string} fileId
+ */
+export function filesReactionsList(fileId) {
+  return invoke("files_reactions_list", { fileId });
+}
+
+/**
+ * Gives a reaction to the file in the community, `{emoji}` or `{file}`:
+ * the person's own, so offline.
+ * @param {string} fileId
+ * @param {string} communityId
+ * @param {{emoji: string} | {file: string}} reaction
+ */
+export function filesReactionsCreate(fileId, communityId, reaction) {
+  return invoke("files_reactions_create", { fileId, communityId, reaction });
+}
+
+/**
+ * Takes the reaction back: the person's own offline, another's online.
+ * @param {string} _fileId
+ * @param {string} id
+ */
+export function filesReactionsDelete(_fileId, id) {
+  return invoke("files_reactions_delete", { id });
+}
+
 // Comments are online: each call asks the server at once.
 
 /** @param {string} postId */

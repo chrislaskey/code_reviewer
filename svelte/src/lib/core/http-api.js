@@ -484,6 +484,34 @@ export function postsReactionsDelete(postId, id) {
   return send("DELETE", `${postPath(postId)}/reactions/${encodeURIComponent(id)}`);
 }
 
+/**
+ * The file's reactions the person sees, counted and each with who gave
+ * it, and which they may take back.
+ * @param {string} fileId
+ */
+export function filesReactionsList(fileId) {
+  return send("GET", `${filePath(fileId)}/reactions`);
+}
+
+/**
+ * Gives a reaction to the file in the community, `{emoji}` or `{file}`.
+ * @param {string} fileId
+ * @param {string} communityId
+ * @param {{emoji: string} | {file: string}} reaction
+ */
+export function filesReactionsCreate(fileId, communityId, reaction) {
+  return send("POST", `${filePath(fileId)}/reactions`, { community_id: communityId, reaction });
+}
+
+/**
+ * Takes the reaction back.
+ * @param {string} fileId
+ * @param {string} id
+ */
+export function filesReactionsDelete(fileId, id) {
+  return send("DELETE", `${filePath(fileId)}/reactions/${encodeURIComponent(id)}`);
+}
+
 /** @param {string} id */
 const commentPath = (id) => `/api/comments/${encodeURIComponent(id)}`;
 

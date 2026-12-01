@@ -640,6 +640,49 @@ async fn posts_reactions_create_list_count_and_delete() {
 }
 
 #[tokio::test]
+async fn files_reactions_create_list_and_delete() {
+    let router = test_router().await;
+    let alice = app_core::app::users::get_by_token(&router.deployment, &router.token)
+        .await
+        .expect("alice");
+    let (_, communities) = get(&router, "/api/communities?limit=500").await;
+    let community_id = communities["rows"][0]["community"]["id"].clone();
+    let new = app_core::app::files::FileNew {
+        id: uuid::Uuid::now_v7(),
+        name: "notes.txt".to_string(),
+        content_type: "text/plain".to_string(),
+        size: 0,
+        sha256: String::new(),
+        content: Some("roses".to_string()),
+        community_ids: vec![community_id.as_str().unwrap().parse().expect("an id")],
+    };
+    let file = app_core::app::files::create(&router.deployment, &alice, &new)
+        .await
+        .expect("a file");
+    let reactions_path = format!("/api/files/{}/reactions", file.id);
+
+    let (status, created) = send(
+        &router,
+        Method::POST,
+        &reactions_path,
+        Some(json!({ "community_id": community_id, "reaction": { "emoji": "🔥" } })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(created["file_id"], json!(file.id));
+    let (status, listed) = get(&router, &reactions_path).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(listed["counts"][0]["count"], json!(1));
+    assert_eq!(listed["permitted_ids"]["delete"][0], created["id"]);
+
+    let path = format!("{reactions_path}/{}", created["id"].as_str().unwrap());
+    let (status, _) = send(&router, Method::DELETE, &path, None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, listed) = get(&router, &reactions_path).await;
+    assert_eq!(listed["counts"], json!([]));
+}
+
+#[tokio::test]
 async fn files_upload_create_show_rename_and_delete() {
     let router = test_router().await;
     let bytes = b"some notes".to_vec();

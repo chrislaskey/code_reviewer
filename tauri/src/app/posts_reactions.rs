@@ -8,7 +8,8 @@
 use tauri::{AppHandle, State};
 use uuid::Uuid;
 
-use app_core::app::posts_reactions::{self, PostReactionError, PostReactionsListed, ReactionNew};
+use app_core::app::posts_reactions::{self, PostReactionError, PostReactionsListed};
+use app_core::app::reactions::ReactionNew;
 use app_core::data::app_posts_reactions::PostReaction;
 use app_core::permissions;
 

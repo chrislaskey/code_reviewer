@@ -112,71 +112,71 @@ msgstr ""
 msgid "Save picture"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:58
+#: src/posts/PostsShowPage.svelte:66
 #: src/posts/components/PostsForm.svelte:48
 msgid "Post"
 msgstr ""
 
 #: src/files/FilesIndexPage.svelte:94
-#: src/files/FilesShowPage.svelte:67
-#: src/posts/PostsIndexPage.svelte:41
-#: src/posts/PostsShowPage.svelte:62
+#: src/files/FilesShowPage.svelte:85
+#: src/posts/PostsIndexPage.svelte:42
+#: src/posts/PostsShowPage.svelte:70
 #, javascript-format
 msgid "in ${ communityNames }"
 msgstr ""
 
 #: src/communities/CommunitiesShowPage.svelte:57
-#: src/files/FilesShowPage.svelte:91
-#: src/posts/PostsShowPage.svelte:70
+#: src/files/FilesShowPage.svelte:114
+#: src/posts/PostsShowPage.svelte:78
 msgid "Edit"
 msgstr ""
 
 #: src/communities/CommunitiesShowPage.svelte:60
-#: src/files/FilesShowPage.svelte:93
-#: src/posts/PostsShowPage.svelte:72
+#: src/files/FilesShowPage.svelte:116
+#: src/posts/PostsShowPage.svelte:80
 #: src/posts/components/PostsComments.svelte:56
 msgid "Delete"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:74
+#: src/posts/PostsShowPage.svelte:82
 #, javascript-format
 msgid "Remove from ${ name }"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:75
+#: src/posts/PostsShowPage.svelte:83
 #: src/posts/components/PostsComments.svelte:48
 msgid "Comments"
 msgstr ""
 
 #: src/posts/PostsNewPage.svelte:47
-#: src/posts/PostsShowPage.svelte:78
+#: src/posts/PostsShowPage.svelte:86
 msgid "Back to posts"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:37
+#: src/posts/PostsShowPage.svelte:45
 #, javascript-format
 msgid "Remove this post from ${ name }?"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:48
+#: src/posts/PostsShowPage.svelte:56
 msgid "Delete this post?"
 msgstr ""
 
-#: src/posts/PostsIndexPage.svelte:36
+#: src/posts/PostsIndexPage.svelte:37
 #: src/posts/PostsNewPage.svelte:43
 msgid "New post"
 msgstr ""
 
 #: src/lib/layouts/AppNav.svelte:39
-#: src/posts/PostsIndexPage.svelte:34
+#: src/posts/PostsIndexPage.svelte:35
 msgid "Posts"
 msgstr ""
 
-#: src/posts/PostsIndexPage.svelte:38
+#: src/posts/PostsIndexPage.svelte:39
 msgid "No posts yet."
 msgstr ""
 
-#: src/posts/PostsIndexPage.svelte:48
+#: src/posts/PostsIndexPage.svelte:49
 msgid "Show"
 msgstr ""
 
@@ -635,24 +635,24 @@ msgstr ""
 msgid "The upload could not reach the storage; try again"
 msgstr ""
 
-#: src/lib/core/http-api.js:626
+#: src/lib/core/http-api.js:654
 #, javascript-format
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:928
+#: src/lib/core/http-api.js:956
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:932
+#: src/lib/core/http-api.js:960
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:936
+#: src/lib/core/http-api.js:964
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
-#: src/lib/core/http-api.js:645
+#: src/lib/core/http-api.js:673
 msgid "Could not copy the image"
 msgstr ""
 
@@ -710,62 +710,63 @@ msgstr ""
 msgid "Log in, then start with the ${ postsLink }."
 msgstr ""
 
-#: src/files/files_reactions.js:31
+#: src/files/files_as_reactions.js:81
+#: src/files/files_as_reactions.js:113
 msgid "A file"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:64
+#: src/files/FilesShowPage.svelte:82
 msgid "File"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:66
+#: src/files/FilesShowPage.svelte:84
 msgid "A former member"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:71
+#: src/files/FilesShowPage.svelte:89
 msgid "waiting to upload"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:72
+#: src/files/FilesShowPage.svelte:90
 msgid "not saved on the server"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:75
+#: src/files/FilesShowPage.svelte:93
 msgid "Try again or let it go"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:76
+#: src/files/FilesShowPage.svelte:94
 msgid "Copy to the clipboard"
 msgstr ""
 
 #: src/accounts/components/AccountsDeviceCode.svelte:28
-#: src/files/FilesShowPage.svelte:80
+#: src/files/FilesShowPage.svelte:98
 msgid "Copied"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:80
+#: src/files/FilesShowPage.svelte:98
 msgid "Click the image to copy it"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:87
+#: src/files/FilesShowPage.svelte:105
 msgid "This kind of file is not shown here."
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:89
+#: src/files/FilesShowPage.svelte:112
 msgid "Download"
 msgstr ""
 
 #: src/files/FilesNewPage.svelte:365
-#: src/files/FilesShowPage.svelte:98
+#: src/files/FilesShowPage.svelte:121
 msgid "Back to files"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:47
+#: src/files/FilesShowPage.svelte:54
 #, javascript-format
 msgid "Saved to ${ path }"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:54
+#: src/files/FilesShowPage.svelte:72
 msgid "Delete this file from your communities? A community you are not in keeps it."
 msgstr ""
 

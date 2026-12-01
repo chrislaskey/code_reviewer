@@ -5,7 +5,14 @@
 <script>
   import { t } from "ttag";
   import { dateTimeFormat } from "../lib/formats.js";
-  import { postsCommunitiesDelete, postsDelete, postsGet, postsReactionsDelete } from "../lib/core/index.js";
+  import {
+    postsCommunitiesDelete,
+    postsDelete,
+    postsGet,
+    postsReactionsCreate,
+    postsReactionsDelete,
+    postsReactionsList,
+  } from "../lib/core/index.js";
   import { loaded } from "../lib/loaded.svelte.js";
   import { currentServerHasSingleCommunity } from "../lib/current_server.svelte.js";
   import { errorMessageOf } from "../lib/error_message.js";
@@ -16,12 +23,13 @@
   import { Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
   import AccountsNeeded from "../lib/AccountsNeeded.svelte";
   import ReactionsButton from "../lib/reactions/ReactionsButton.svelte";
-  import { postsReactionsAllowed, postsReactionsCommunity, postsReactionsGive, postsReactionsShown } from "./posts_reactions.js";
+  import { reactionsCommunity, reactionsGiven } from "../lib/reactions/reactions.js";
+  import { filesAsReactionsOffered, filesAsReactionsShown } from "../files/files_as_reactions.js";
   import PostsComments from "./components/PostsComments.svelte";
 
   const id = pathParams().id;
   const shown = loaded(() => postsGet(id), { reloadOnSync: true });
-  const reactions = loaded(() => postsReactionsShown(id), { reloadOnSync: true });
+  const reactions = loaded(async () => filesAsReactionsShown(await postsReactionsList(id)), { reloadOnSync: true });
   let error = $state("");
 
   /** @param {() => Promise<unknown>} change */
@@ -66,7 +74,7 @@
   {#if shown.value}
     {@const { post, owner, communities } = shown.value.row}
     {@const permittedIds = shown.value.permitted_ids}
-    {@const reactedIn = postsReactionsCommunity(communities)}
+    {@const reactedIn = reactionsCommunity(communities)}
     <Panel as="article">
       <Text tone="muted">
         {owner.name} · {dateTimeFormat(post.inserted_at)}
@@ -81,9 +89,9 @@
       <ReactionsButton
         counts={reactions.value?.counts}
         rows={reactions.value?.rows}
-        {...postsReactionsAllowed(reactedIn)}
+        {...filesAsReactionsOffered(reactedIn)}
         disabled={!reactedIn}
-        onpick={(visual) => reactedIn && changeReactions(() => postsReactionsGive(post.id, reactedIn, visual))}
+        onpick={(visual) => reactedIn && changeReactions(() => postsReactionsCreate(post.id, reactedIn.id, reactionsGiven(visual)))}
         ontakeback={(reactionId) => changeReactions(() => postsReactionsDelete(post.id, reactionId))}
       />
       {#if permits(permittedIds, "update", post.id)}

@@ -22,8 +22,8 @@ use crate::accounts::{
 };
 use crate::api_error::ApiError;
 use crate::app::{
-    avatars, comments, communities, current_community, current_user, files, invites, join_requests,
-    memberships, posts, posts_communities, posts_reactions,
+    avatars, comments, communities, current_community, current_user, files, files_reactions,
+    invites, join_requests, memberships, posts, posts_communities, posts_reactions,
 };
 use crate::state::AppState;
 use crate::sync;
@@ -102,6 +102,14 @@ fn app_api() -> Router<AppState> {
             get(files::get).put(files::update).delete(files::delete),
         )
         .route("/api/files/{id}/content", get(files::content))
+        .route(
+            "/api/files/{file_id}/reactions",
+            get(files_reactions::list).post(files_reactions::create),
+        )
+        .route(
+            "/api/files/{file_id}/reactions/{id}",
+            delete(files_reactions::delete),
+        )
         .route(
             "/api/communities",
             get(communities::list).post(communities::create),

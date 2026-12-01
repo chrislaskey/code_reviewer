@@ -30,6 +30,7 @@ use app_core::app::communities::CommunityError;
 use app_core::app::current_community::CurrentCommunityError;
 use app_core::app::files::FileError;
 use app_core::app::files_communities::FileCommunityError;
+use app_core::app::files_reactions::FileReactionError;
 use app_core::app::invites::InviteError;
 use app_core::app::join_requests::JoinRequestError;
 use app_core::app::memberships::MembershipError;
@@ -231,6 +232,28 @@ impl From<PostReactionError> for ApiError {
             PostReactionError::Record(error) => return ApiError::from_record(error),
             // An online write is a device's; the server applies its own
             PostReactionError::OnlineWrite(_) | PostReactionError::Database(_) => {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<FileReactionError> for ApiError {
+    fn from(error: FileReactionError) -> Self {
+        let status = match &error {
+            FileReactionError::UnknownFile { .. } | FileReactionError::NotFound { .. } => {
+                StatusCode::NOT_FOUND
+            }
+            FileReactionError::NotOwner
+            | FileReactionError::NotAMember { .. }
+            | FileReactionError::PermissionMissing => StatusCode::FORBIDDEN,
+            FileReactionError::Invalid(_) | FileReactionError::Rejected(_) => {
+                StatusCode::UNPROCESSABLE_ENTITY
+            }
+            FileReactionError::Record(error) => return ApiError::from_record(error),
+            // An online write is a device's; the server applies its own
+            FileReactionError::OnlineWrite(_) | FileReactionError::Database(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
         };

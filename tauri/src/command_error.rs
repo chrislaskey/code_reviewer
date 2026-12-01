@@ -19,6 +19,7 @@ use app_core::app::comments::CommentError;
 use app_core::app::communities::CommunityError;
 use app_core::app::current_community::CurrentCommunityError;
 use app_core::app::files::FileError;
+use app_core::app::files_reactions::FileReactionError;
 use app_core::app::invites::InviteError;
 use app_core::app::join_requests::JoinRequestError;
 use app_core::app::last_visited_page::LastVisitedPageError;
@@ -103,6 +104,7 @@ from_message!(
     ConflictError,
     CurrentCommunityError,
     DeviceAccountsError,
+    FileReactionError,
     InviteError,
     JoinRequestError,
     LastVisitedPageError,

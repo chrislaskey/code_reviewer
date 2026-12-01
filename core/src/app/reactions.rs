@@ -51,6 +51,14 @@ impl<R: Reaction> Reaction for &R {
     }
 }
 
+/// What a reaction is: one emoji, or a file of the community.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReactionNew {
+    Emoji(String),
+    File(Uuid),
+}
+
 /// One reaction given, the emoji or the file, how many gave it, and the
 /// user's own row of it, for taking it back.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

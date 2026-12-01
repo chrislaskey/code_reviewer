@@ -18,6 +18,36 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: file reactions
+
+Commits: this one. See `docs/design/reactions.md`.
+
+- **What changed**.
+  - `app_files_reactions`, part of the files example: a reaction to a
+    file in a community, built as `app_posts_reactions` is. The reacted
+    file is `file_id`; a file given as the reaction is
+    `reaction_file_id`. Routes under `/api/files/{file_id}/reactions`,
+    Tauri commands `files_reactions_*`, and `filesReactions*` in
+    `svelte/src/lib/core/`. A file's page has the reactions control.
+  - `ReactionNew` moved to `core/src/app/reactions.rs`.
+  - `reactionsCommunity` and `reactionsGiven` are in
+    `svelte/src/lib/reactions/reactions.js`. The files example's
+    `files_as_reactions.js` draws reactions for every page, and
+    `svelte/src/posts/posts_reactions.js` is gone.
+  - `core/permissions.toml` gives members `app:files_reactions:delete`
+    and admins `app:files_reactions:delete:community` too.
+- **What an app does**.
+  - Required, for an app that keeps the files example: list
+    `files_reactions::Synced` after `files_communities::Synced` in
+    `core/src/app/synced_tables.rs`; add the permissions, the routes,
+    the commands, the functions in `svelte/src/lib/core/`, and
+    `FileReactionError` to `axum/src/api_error.rs` and
+    `tauri/src/command_error.rs`, as the template has them.
+  - An app that deleted the files example deletes
+    `core/src/app/files_reactions.rs`, `core/src/data/app_files_reactions/`
+    and the `app_files_reactions` migrations too. Its posts pages then
+    draw reactions without `files_as_reactions.js`.
+
 ## 2026-11-30: a community's allowed reactions
 
 Commits: this one. See "Which reactions a community allows" in

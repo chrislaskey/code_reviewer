@@ -1,6 +1,6 @@
 # The SHA-256 of each framework file as the template ships it, see
 # framework.toml. Written by `cargo run -p framework_check -- lock`.
-a499d47f12d712c2d024f976337fe8bde4083609cd8ee7e0a3c9491ef11b7d9d  FRAMEWORK_CHANGELOG.md
+2d7c36d3e7a0416587d55109bd192a05d956c45f11a678fa5eba7e1eeb54652b  FRAMEWORK_CHANGELOG.md
 bd30d7a45a0973f0811b529aec47ab163c3ac0af8cd91b8e70aa703252891e7d  axum/src/accounts.rs
 dfdf353a942c730f3c0cea40c9e89a737bcf5fbf06960b91baab16578564a327  axum/src/accounts/app_store_notifications.rs
 4440725170bdb3eeda5a1257a241671c748cb8069a42809f37f289bacef91187  axum/src/accounts/checkouts.rs
@@ -131,7 +131,7 @@ c16a73ee3b6c48fcb1e7b5da11620949268b78a4f57f9bbbe1ef1225f71f2be1  core/src/app/c
 b08894651db0d31ef0f8a1f627f1131ba13a4947cef5fffd05e02d8384e7db55  core/src/app/last_visited_page.rs
 5b44ffe0f1582f22d7d3b696aa73f0cc306419d8184a3f9402bc5beec7d81cb1  core/src/app/local_users.rs
 0d25a3afe795dea798da12d16122c84d8d0f9e4134de8d29d08c0555ef746526  core/src/app/memberships.rs
-7f8683bf849488f47321d0dd3f1aa454e65a1c4473a876e76bba122ac3176639  core/src/app/reactions.rs
+f27f2d2bfecd38dac21d3e0fa3a73d8f89e5c533123292a3a224a5b9dc07cf5f  core/src/app/reactions.rs
 008fe4c69e0ad104c5efdd009cfd8524022db350c3102b1acc8317fb52035bd2  core/src/app/users.rs
 bd5a8b535b55258edff4df1f043f05bd802a42af51f76010ddd82bd46195edc9  core/src/data/accounts_app_store_notifications/mod.rs
 97a9ef2b5357872cac2124245fe6c622026c62108f42ef94c202e203c801667d  core/src/data/accounts_app_store_notifications/postgres.rs
@@ -368,7 +368,7 @@ b850360e301f21c049d8f846813f63097d26a178212e8451f9247155fa647366  svelte/src/lib
 a9d41b6233676365a202c085639e1124040df85e53387cbe786dee87a09e4113  svelte/src/lib/reactions/ReactionsButton.svelte
 b3590cd6cc206046438a7bec7e1be16b542ba42a77d224d6a3e416e6a3803999  svelte/src/lib/reactions/ReactionsPicker.svelte
 bc8c2aa11845df23d95fdc09d20b3f588c1181acc55ba3d98224e214dd9d640c  svelte/src/lib/reactions/ReactionsVisual.svelte
-0753f22dd0aefdd594846acbcd98a971b98d2c5cc610885907a07cb404f7c284  svelte/src/lib/reactions/reactions.js
+1c65bb68c4d54ef7c445c1743da05fb3568394b3b56077d847927930cae44047  svelte/src/lib/reactions/reactions.js
 8fc4ef506c00b8846627541105547f50e8abe64ba33149946c9c9d1d3a640f6a  svelte/src/lib/router.js
 45a415ab4fd8e5ab2677bacd32855aa1f46d54e8b367bca52e04eb1969c9d589  svelte/src/lib/sync_modes.svelte.js
 df634d824d3f757d0b43629387bdb0dc9f1236b63157c24b71b1ee47d5328fb2  svelte/src/lib/theme.css

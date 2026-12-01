@@ -8,6 +8,7 @@ pub mod community_settings;
 pub mod current_community;
 pub mod files;
 pub mod files_communities;
+pub mod files_reactions;
 pub mod identity;
 pub mod invites;
 pub mod jobs;

@@ -29,6 +29,7 @@ pub mod app_communities;
 pub mod app_events;
 pub mod app_files;
 pub mod app_files_communities;
+pub mod app_files_reactions;
 pub mod app_invites;
 pub mod app_jobs;
 pub mod app_join_requests;

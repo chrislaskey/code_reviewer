@@ -3,8 +3,8 @@
      an image in place, a text or PDF file in a frame, anything else by
      its name and size; with Download, Edit and Delete, which takes it
      out of the person's communities. A click on an image copies it to
-     the clipboard, where the device can. An admin of its communities
-     makes it a reaction there. -->
+     the clipboard, where the device can. Members react to it, and an
+     admin of its communities makes it a reaction there. -->
 <script>
   import { t } from "ttag";
   import { dateTimeFormat } from "../lib/formats.js";
@@ -18,6 +18,9 @@
     filesDownload,
     filesDownloadSupported,
     filesGet,
+    filesReactionsCreate,
+    filesReactionsDelete,
+    filesReactionsList,
   } from "../lib/core/index.js";
   import { loaded } from "../lib/loaded.svelte.js";
   import { errorMessageOf } from "../lib/error_message.js";
@@ -27,9 +30,13 @@
   import { currentServerHasSingleCommunity } from "../lib/current_server.svelte.js";
   import { Button, ErrorMessage, Heading, Link, Page, Text } from "../lib/components/index.js";
   import FilesReactionsSwitches from "./components/FilesReactionsSwitches.svelte";
+  import ReactionsButton from "../lib/reactions/ReactionsButton.svelte";
+  import { reactionsCommunity, reactionsGiven } from "../lib/reactions/reactions.js";
+  import { filesAsReactionsOffered, filesAsReactionsShown } from "./files_as_reactions.js";
 
   const id = pathParams().id;
   const file = loaded(() => filesGet(id), { reloadOnSync: true });
+  const reactions = loaded(async () => filesAsReactionsShown(await filesReactionsList(id)), { reloadOnSync: true });
   const can = loaded(async () => ({ download: await filesDownloadSupported(), copy: await filesCopySupported() }));
   let shown = $derived(file.value);
   let copied = $state(false);
@@ -57,6 +64,17 @@
     }
   }
 
+  /** @param {() => Promise<unknown>} change */
+  async function changeReactions(change) {
+    try {
+      await change();
+      error = "";
+      await reactions.reload();
+    } catch (problem) {
+      error = errorMessageOf(problem);
+    }
+  }
+
   async function remove() {
     if (!confirm(t`Delete this file from your communities? A community you are not in keeps it.`)) return;
     try {
@@ -71,7 +89,7 @@
 <Page>
   <Heading level={1}>{shown ? shown.file.name : t`File`}</Heading>
 
-  <ErrorMessage message={error || file.error} />
+  <ErrorMessage message={error || file.error || reactions.error} />
   {#if shown}
     {@const communityNames = shown.communities.map((community) => community.name).join(", ")}
     <Text tone="muted">
@@ -113,7 +131,16 @@
       <Text tone="muted">{t`This kind of file is not shown here.`}</Text>
     {/if}
 
+    {@const reactedIn = reactionsCommunity(shown.communities)}
     <div class="flex flex-wrap items-center gap-2">
+      <ReactionsButton
+        counts={reactions.value?.counts}
+        rows={reactions.value?.rows}
+        {...filesAsReactionsOffered(reactedIn)}
+        disabled={!reactedIn}
+        onpick={(visual) => reactedIn && changeReactions(() => filesReactionsCreate(id, reactedIn.id, reactionsGiven(visual)))}
+        ontakeback={(reactionId) => changeReactions(() => filesReactionsDelete(id, reactionId))}
+      />
       {#if can.value?.download}
         <Button size="sm" onclick={download}>{t`Download`}</Button>
       {/if}

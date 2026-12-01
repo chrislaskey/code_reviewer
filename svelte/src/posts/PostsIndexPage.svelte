@@ -3,20 +3,21 @@
 <script>
   import { t } from "ttag";
   import { dateTimeFormat } from "../lib/formats.js";
-  import { postsList, postsReactionsDelete } from "../lib/core/index.js";
+  import { postsList, postsReactionsCreate, postsReactionsDelete } from "../lib/core/index.js";
   import { errorMessageOf } from "../lib/error_message.js";
   import { loaded } from "../lib/loaded.svelte.js";
   import { currentServerHasSingleCommunity } from "../lib/current_server.svelte.js";
   import { postsNewUrl, postsShowUrl } from "../lib/routes.js";
   import { Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
   import ReactionsButton from "../lib/reactions/ReactionsButton.svelte";
-  import { postsReactionsAllowed, postsReactionsCommunity, postsReactionsCountedOf, postsReactionsGive } from "./posts_reactions.js";
+  import { reactionsCommunity, reactionsGiven } from "../lib/reactions/reactions.js";
+  import { filesAsReactionsCountedOf, filesAsReactionsOffered } from "../files/files_as_reactions.js";
 
   const posts = loaded(async () => {
     const listed = await postsList();
     /** @type {{reactions: any[]}[]} */
     const rows = listed.rows;
-    const counted = await postsReactionsCountedOf(rows.map((row) => row.reactions));
+    const counted = await filesAsReactionsCountedOf(rows.map((row) => row.reactions));
     return { ...listed, counted };
   }, { reloadOnSync: true });
   let error = $state("");
@@ -47,7 +48,7 @@
 
   <ul class="flex flex-col gap-3">
     {#each posts.value?.rows ?? [] as { post, owner, communities }, index (post.id)}
-      {@const reactedIn = postsReactionsCommunity(communities)}
+      {@const reactedIn = reactionsCommunity(communities)}
       <Panel as="li">
         <Text tone="muted">
           {owner.name} · {dateTimeFormat(post.inserted_at)}
@@ -60,9 +61,9 @@
         <div class="flex items-center gap-2">
           <ReactionsButton
             counts={posts.value?.counted[index]}
-            {...postsReactionsAllowed(reactedIn)}
+            {...filesAsReactionsOffered(reactedIn)}
             disabled={!reactedIn}
-            onpick={(visual) => reactedIn && changeReactions(() => postsReactionsGive(post.id, reactedIn, visual))}
+            onpick={(visual) => reactedIn && changeReactions(() => postsReactionsCreate(post.id, reactedIn.id, reactionsGiven(visual)))}
             ontakeback={(reactionId) => changeReactions(() => postsReactionsDelete(post.id, reactionId))}
           />
           <Link href={postsShowUrl(post.id)}>{t`Show`}</Link>

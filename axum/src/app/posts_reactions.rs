@@ -8,7 +8,8 @@ use axum::http::StatusCode;
 use serde::Deserialize;
 use uuid::Uuid;
 
-use app_core::app::posts_reactions::{self, PostReactionError, PostReactionsListed, ReactionNew};
+use app_core::app::posts_reactions::{self, PostReactionError, PostReactionsListed};
+use app_core::app::reactions::ReactionNew;
 use app_core::data::app_posts_reactions::PostReaction;
 use app_core::deployment::Deployment;
 use app_core::permissions;

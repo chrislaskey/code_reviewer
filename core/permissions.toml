@@ -12,6 +12,7 @@
 member = [
     "app:comments:delete",
     "app:comments:update",
+    "app:files_reactions:delete",
     "app:memberships:delete",
     "app:posts:delete",
     "app:posts:update",
@@ -23,6 +24,8 @@ admin = [
     "app:comments:update",
     "app:communities:delete",
     "app:communities:update",
+    "app:files_reactions:delete",
+    "app:files_reactions:delete:community",
     "app:invites:create:community",
     "app:join_requests:list:community",
     "app:join_requests:update:community",

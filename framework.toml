@@ -223,6 +223,7 @@ examples = [
     "core/src/app/comments.rs",
     "core/src/app/files.rs",
     "core/src/app/files_communities.rs",
+    "core/src/app/files_reactions.rs",
     "core/src/app/files/**",
     "core/src/data/app_posts/**",
     "core/src/data/app_posts_communities/**",
@@ -230,11 +231,13 @@ examples = [
     "core/src/data/app_comments/**",
     "core/src/data/app_files/**",
     "core/src/data/app_files_communities/**",
+    "core/src/data/app_files_reactions/**",
     "core/migrations/*/*_app_posts_create.sql",
     "core/migrations/*/*_app_posts_reactions_create.sql",
     "core/migrations/*/*_app_comments_create.sql",
     "core/migrations/*/*_app_comments_deleted_at_add.sql",
     "core/migrations/*/*_app_files_create.sql",
+    "core/migrations/*/*_app_files_reactions_create.sql",
     "core/migrations/*/*_app_files_content_add.sql",
 
     # The sample remote backend, see docs/design/backend-seam.md: an app on

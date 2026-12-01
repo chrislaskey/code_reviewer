@@ -221,8 +221,10 @@ post's first.
 
 The control calls no core function, so an app may delete the files
 example. A resource's page gives it the reactions, the files to offer
-as `customList`, and sends the pick, `onpick`. The posts example's
-`customList` is `filesReactionsList` in `svelte/src/files/`.
+as `customList`, and sends the pick, `onpick`. The files example draws
+reactions for every page that has them, files given as reactions
+included: `svelte/src/files/files_as_reactions.js`. `lib/reactions/`
+picks the community a reaction is given in, `reactionsCommunity`.
 
 `Dialog` gains `placement="bottom-on-mobile"` and `label`, which Emoji
 Status changed for this.
@@ -244,7 +246,7 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
 4. **Allowed reactions.** The two settings keys, their check, and their
    section of a community's settings page. Done.
 5. **File reactions**, `app_files_reactions`, the second resource, which
-   shows what an app copies for its own.
+   shows what an app copies for its own. Done.
 6. **The Elixir backend**, `core_elixir`, serves the reactions tables.
 7. **Comments go when their person leaves**, as reactions do. History
    that matters is kept later by quoting it.
