@@ -8,7 +8,8 @@
 
 use crate::accounts::{preferences, user_product_grants, user_roles};
 use crate::app::{
-    communities, files, files_communities, memberships, posts, posts_communities, users,
+    communities, files, files_communities, memberships, posts, posts_communities, posts_reactions,
+    users,
 };
 use crate::sync::synced_table::SyncedTable;
 
@@ -25,6 +26,7 @@ pub fn list() -> &'static [&'static dyn SyncedTable] {
         &memberships::Synced,
         &posts::Synced,
         &posts_communities::Synced,
+        &posts_reactions::Synced,
         &files::Synced,
         &files_communities::Synced,
     ]

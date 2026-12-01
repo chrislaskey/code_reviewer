@@ -1,6 +1,6 @@
 # The SHA-256 of each framework file as the template ships it, see
 # framework.toml. Written by `cargo run -p framework_check -- lock`.
-0f34bda46414f9baaa889c79693da7c18d6d094114a049eebbca5e71fc78cc0d  FRAMEWORK_CHANGELOG.md
+32d3db7840c2f5e78d6901cbda6e7afdece75d346475d7c113ed444441d618ee  FRAMEWORK_CHANGELOG.md
 bd30d7a45a0973f0811b529aec47ab163c3ac0af8cd91b8e70aa703252891e7d  axum/src/accounts.rs
 dfdf353a942c730f3c0cea40c9e89a737bcf5fbf06960b91baab16578564a327  axum/src/accounts/app_store_notifications.rs
 4440725170bdb3eeda5a1257a241671c748cb8069a42809f37f289bacef91187  axum/src/accounts/checkouts.rs
@@ -131,6 +131,7 @@ c16a73ee3b6c48fcb1e7b5da11620949268b78a4f57f9bbbe1ef1225f71f2be1  core/src/app/c
 b08894651db0d31ef0f8a1f627f1131ba13a4947cef5fffd05e02d8384e7db55  core/src/app/last_visited_page.rs
 5b44ffe0f1582f22d7d3b696aa73f0cc306419d8184a3f9402bc5beec7d81cb1  core/src/app/local_users.rs
 0d25a3afe795dea798da12d16122c84d8d0f9e4134de8d29d08c0555ef746526  core/src/app/memberships.rs
+9bb139e7eb0a449a130d4ea7ddff92551a1a486e1088e35d369bb86573458b44  core/src/app/reactions.rs
 008fe4c69e0ad104c5efdd009cfd8524022db350c3102b1acc8317fb52035bd2  core/src/app/users.rs
 bd5a8b535b55258edff4df1f043f05bd802a42af51f76010ddd82bd46195edc9  core/src/data/accounts_app_store_notifications/mod.rs
 97a9ef2b5357872cac2124245fe6c622026c62108f42ef94c202e203c801667d  core/src/data/accounts_app_store_notifications/postgres.rs
@@ -221,8 +222,9 @@ add7fceca4bc133300832d243fe7c4e28265f705cbde5106613486ca2067056c  core/src/deplo
 280fdf2fda7b81f38afc70cf68d1df83c4b3cffa8a9272231f5f43072d5c4edc  core/src/device_settings.rs
 bfddb0df793b44271fac0afa29e52a353e051a5abb04c7126dacb47cb0a5c30c  core/src/entitlements.rs
 5a603475a5b9aaaf3b4b950851b9585e8f83a972d5916c91171f689c3ef69790  core/src/feature_flags.rs
-04ec57b86628287bf81a6b1be92bff3dea644106448fa8e87e123a11ff4f660f  core/src/helpers.rs
+a8fa90937e8520445e99ddc26647489d4c6c3463a4b3421ef004303f5cbf9c23  core/src/helpers.rs
 7ecf2475ab1f15b4aa70802ed60d745d348c89ae15a18ae9dd7e2ddf223b626b  core/src/helpers/content_type.rs
+b9641e60984280239cf090e3bf2281f9cb04d08095f86805de57648b885a5737  core/src/helpers/emojis.rs
 352c483d9912ffe88c5ac12bab61d5c8497bd002b96679cde67586e2b5e9b876  core/src/helpers/field_errors.rs
 852e659c80991daefb89f5d3ff1f653042a118e73c7fb505b269529989aa3fdd  core/src/helpers/json.rs
 2bffa7f55b6395571a91005a8a23dae5eb59fe332ed274c4cb96e67b555c27b2  core/src/helpers/locales.rs

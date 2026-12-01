@@ -18,6 +18,32 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-11-30: post reactions
+
+Commits: this one. See `docs/design/reactions.md`.
+
+- **What changed**.
+  - `app_posts_reactions`, part of the posts example: a person's
+    reaction to a post in a community, an emoji or a file. It syncs,
+    owned by its user, and goes with their membership.
+    `core/src/app/posts_reactions.rs` gives, lists and takes back
+    reactions.
+  - `core/src/app/reactions.rs` holds what every reactions table
+    shares: the `Reaction` trait and `count`. An app's own resource
+    gets reactions with a table modeled on `app_posts_reactions`.
+  - `helpers::emojis::one_as_kept` checks a text is one emoji, with the
+    `emojis` crate.
+  - `core/permissions.toml` gives members `app:posts_reactions:delete`
+    and admins `app:posts_reactions:delete:community` too.
+- **What an app does**.
+  - Required, for an app that keeps the posts example: list
+    `posts_reactions::Synced` after `posts_communities::Synced` in
+    `core/src/app/synced_tables.rs`, and add the two permissions to its
+    `core/permissions.toml`.
+  - An app that deleted the posts example deletes
+    `core/src/app/posts_reactions.rs`, `core/src/data/app_posts_reactions/`
+    and the `app_posts_reactions` migrations too.
+
 ## 2026-11-30: the reactions control, and a dialog as a bottom sheet
 
 Commits: this one. See `docs/design/reactions.md`.

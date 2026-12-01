@@ -1,0 +1,135 @@
+//! What every reactions table shares, see `docs/design/reactions.md`: a
+//! reaction is a row of its resource's own table, `app_posts_reactions`
+//! say, an emoji or a file, given in a community. This module counts
+//! them for a page; each table keeps its rows, events and sync.
+
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+/// A row of any reactions table, as counting reads it.
+pub trait Reaction {
+    fn id(&self) -> Uuid;
+    fn user_id(&self) -> Uuid;
+    fn emoji(&self) -> Option<&str>;
+    fn file_id(&self) -> Option<Uuid>;
+}
+
+impl<R: Reaction> Reaction for &R {
+    fn id(&self) -> Uuid {
+        (*self).id()
+    }
+
+    fn user_id(&self) -> Uuid {
+        (*self).user_id()
+    }
+
+    fn emoji(&self) -> Option<&str> {
+        (*self).emoji()
+    }
+
+    fn file_id(&self) -> Option<Uuid> {
+        (*self).file_id()
+    }
+}
+
+/// One reaction given, the emoji or the file, how many gave it, and the
+/// user's own row of it, for taking it back.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReactionCount {
+    pub emoji: Option<String>,
+    pub file_id: Option<Uuid>,
+    pub count: usize,
+    pub mine: Option<Uuid>,
+}
+
+/// The rows counted by reaction, most given first, then the one given
+/// first. The rows are live, newest first, as a list answers them.
+pub fn count<R: Reaction>(rows: &[R], user_id: Uuid) -> Vec<ReactionCount> {
+    let mut counts: Vec<ReactionCount> = Vec::new();
+    for row in rows.iter().rev() {
+        let same = counts.iter().position(|counted| {
+            counted.emoji.as_deref() == row.emoji() && counted.file_id == row.file_id()
+        });
+        let index = same.unwrap_or_else(|| {
+            counts.push(ReactionCount {
+                emoji: row.emoji().map(str::to_string),
+                file_id: row.file_id(),
+                count: 0,
+                mine: None,
+            });
+            counts.len() - 1
+        });
+        let counted = &mut counts[index];
+        counted.count += 1;
+        if row.user_id() == user_id {
+            counted.mine = Some(row.id());
+        }
+    }
+    counts.sort_by_key(|counted| std::cmp::Reverse(counted.count));
+    counts
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Row {
+        id: Uuid,
+        user_id: Uuid,
+        emoji: Option<&'static str>,
+        file_id: Option<Uuid>,
+    }
+
+    impl Reaction for Row {
+        fn id(&self) -> Uuid {
+            self.id
+        }
+        fn user_id(&self) -> Uuid {
+            self.user_id
+        }
+        fn emoji(&self) -> Option<&str> {
+            self.emoji
+        }
+        fn file_id(&self) -> Option<Uuid> {
+            self.file_id
+        }
+    }
+
+    fn row(user_id: Uuid, emoji: Option<&'static str>, file_id: Option<Uuid>) -> Row {
+        Row {
+            id: Uuid::now_v7(),
+            user_id,
+            emoji,
+            file_id,
+        }
+    }
+
+    #[test]
+    fn reactions_count_groups_most_given_first_with_mine() {
+        let me = Uuid::now_v7();
+        let other = Uuid::now_v7();
+        let file = Uuid::now_v7();
+        // Newest first, as a list answers them
+        let rows = vec![
+            row(me, Some("🔥"), None),
+            row(other, None, Some(file)),
+            row(other, Some("🔥"), None),
+            row(other, Some("❤️"), None),
+        ];
+
+        let counts = count(&rows, me);
+
+        assert_eq!(counts.len(), 3);
+        assert_eq!(counts[0].emoji.as_deref(), Some("🔥"));
+        assert_eq!(counts[0].count, 2);
+        assert_eq!(counts[0].mine, Some(rows[0].id));
+        assert_eq!(counts[1].emoji.as_deref(), Some("❤️"));
+        assert_eq!(counts[1].mine, None);
+        assert_eq!(counts[2].file_id, Some(file));
+    }
+
+    #[test]
+    fn reactions_count_none() {
+        assert!(count::<Row>(&[], Uuid::now_v7()).is_empty());
+    }
+}

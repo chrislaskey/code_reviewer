@@ -19,6 +19,8 @@ pub mod memberships;
 pub mod online_tables;
 pub mod posts;
 pub mod posts_communities;
+pub mod posts_reactions;
+pub mod reactions;
 pub mod server_settings;
 pub mod server_state;
 pub mod server_tasks;

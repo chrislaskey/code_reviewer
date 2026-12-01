@@ -15,6 +15,7 @@ member = [
     "app:memberships:delete",
     "app:posts:delete",
     "app:posts:update",
+    "app:posts_reactions:delete",
 ]
 admin = [
     "app:comments:delete",
@@ -31,6 +32,8 @@ admin = [
     "app:posts:delete",
     "app:posts:update",
     "app:posts_communities:delete:community",
+    "app:posts_reactions:delete",
+    "app:posts_reactions:delete:community",
 ]
 
 # User roles: a person's on the server, outside any community,

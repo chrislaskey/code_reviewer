@@ -223,6 +223,7 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
    post's page with no backend. Done.
 2. **Post reactions.** `core/src/app/reactions.rs`, `app_posts_reactions`,
    its events, sync and visibility, and leaving with the membership.
+   Done.
 3. **Routes and commands**, `GET /api/posts/:id/reactions`,
    `POST /api/posts/:id/reactions`, `DELETE
    /api/posts/:id/reactions/:reaction_id`, and the post's page using
