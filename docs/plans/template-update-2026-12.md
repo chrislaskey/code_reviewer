@@ -1,6 +1,6 @@
 # Template update to 3b79aca, December 2026
 
-Status: steps 1 to 4 done 2026-12-02, branch `cr-Templateupdate`.
+Status: steps 1 to 5 done 2026-12-02, branch `cr-Templateupdate`.
 
 ## Goal
 

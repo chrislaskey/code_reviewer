@@ -1066,6 +1066,11 @@ macOS uses only until the user picks a style.
 
 ## 30. Sessions: phones get their notifications pushed through Apple
 
+**Changed 2026-12-02:** the template's push replaced the sender, the key
+files and the tokens below: `services::push`, `APPLE_PUSH_*` and
+`accounts_push_tokens`, one per app sign-in, which is a bell's device. See
+`docs/plans/template-update-2026-12.md`, step 5.
+
 Planned in `docs/plans/notifications.md`, set up by
 `docs/guides/apple-push-notifications.md`. A suspended iOS app can't
 long-poll (decision 29), so only Apple Push Notification service reaches a

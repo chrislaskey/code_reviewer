@@ -102,7 +102,6 @@ async fn communities_create_join_and_leave() {
         "its admin renames it"
     );
 
-
     let path = format!("/api/communities/{community_id}/membership");
     let (status, _) = send(&router, Method::DELETE, &path, None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);

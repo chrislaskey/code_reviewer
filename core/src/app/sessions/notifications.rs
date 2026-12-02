@@ -1,7 +1,7 @@
 //! Which devices want a notification when a session's agent finishes (each
 //! device's bell, kept in `session_notifications.json` by session name), the
-//! notifications waiting for each device to collect them, and each phone's
-//! Apple push token (`apple_push_tokens.json`), to reach it while suspended.
+//! notifications waiting for each device to collect them. A phone's push
+//! token is the template's, `accounts::push_tokens`.
 //! See decision 29 in `docs/decisions.md`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
@@ -19,8 +19,6 @@ const MAX_WAITING_PER_DEVICE: usize = 20;
 
 /// Session name → the ids of the devices whose bell is on for it.
 type Bells = BTreeMap<String, BTreeSet<String>>;
-/// Device id → its Apple push token.
-type ApplePushTokens = BTreeMap<String, String>;
 
 /// One agent finishing, for one device to show.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -34,36 +32,28 @@ pub struct SessionNotification {
 pub struct SessionNotifications {
     path: PathBuf,
     bells: Mutex<Bells>,
-    apple_push_tokens_path: PathBuf,
-    apple_push_tokens: Mutex<ApplePushTokens>,
     waiting: Mutex<HashMap<String, VecDeque<SessionNotification>>>,
     added: Notify,
 }
 
 impl SessionNotifications {
-    /// The bells and push tokens in their files in `data_directory`, or
-    /// none when there are no files.
+    /// The bells in their file in `data_directory`, or none when there is
+    /// no file.
     pub fn open(data_directory: &Path) -> Result<Self, String> {
         let path = data_directory.join("session_notifications.json");
-        let apple_push_tokens_path = data_directory.join("apple_push_tokens.json");
         Ok(Self {
             bells: Mutex::new(read_json_or_default(&path)?),
             path,
-            apple_push_tokens: Mutex::new(read_json_or_default(&apple_push_tokens_path)?),
-            apple_push_tokens_path,
             waiting: Mutex::new(HashMap::new()),
             added: Notify::new(),
         })
     }
 
-    /// No bells and no push tokens yet, kept from now on in their files in
-    /// `data_directory`.
+    /// No bells yet, kept from now on in their file in `data_directory`.
     pub fn empty(data_directory: &Path) -> Self {
         Self {
             path: data_directory.join("session_notifications.json"),
             bells: Mutex::new(Bells::default()),
-            apple_push_tokens_path: data_directory.join("apple_push_tokens.json"),
-            apple_push_tokens: Mutex::new(ApplePushTokens::default()),
             waiting: Mutex::new(HashMap::new()),
             added: Notify::new(),
         }
@@ -120,53 +110,15 @@ impl SessionNotifications {
         })
     }
 
-    /// Turns off every bell of a device, drops what it hadn't collected and
-    /// forgets its push token.
+    /// Turns off every bell of a device and drops what it hadn't collected.
     pub fn remove_device(&self, device_id: &str) -> Result<(), String> {
         lock(&self.waiting).remove(device_id);
-        self.change_apple_push_tokens(|tokens| {
-            tokens.remove(device_id);
-        })?;
         self.change_bells(|bells| {
             for devices in bells.values_mut() {
                 devices.remove(device_id);
             }
             bells.retain(|_, devices| !devices.is_empty());
         })
-    }
-
-    /// Keeps `token` as the Apple push token of `device_id`.
-    pub fn set_apple_push_token(&self, device_id: &str, token: &str) -> Result<(), String> {
-        self.change_apple_push_tokens(|tokens| {
-            tokens.insert(device_id.to_string(), token.to_string());
-        })
-    }
-
-    /// Forgets `device_id`'s push token if it's still `token`, for one
-    /// Apple says is no longer valid.
-    pub fn remove_apple_push_token(&self, device_id: &str, token: &str) -> Result<(), String> {
-        self.change_apple_push_tokens(|tokens| {
-            if tokens.get(device_id).is_some_and(|kept| kept == token) {
-                tokens.remove(device_id);
-            }
-        })
-    }
-
-    /// The device ids and push tokens of the phones whose bell is on for
-    /// `session_name`.
-    pub fn list_apple_push_tokens_for(&self, session_name: &str) -> Vec<(String, String)> {
-        let device_ids = lock(&self.bells)
-            .get(session_name)
-            .cloned()
-            .unwrap_or_default();
-        let tokens = lock(&self.apple_push_tokens);
-        device_ids
-            .into_iter()
-            .filter_map(|device_id| {
-                let token = tokens.get(&device_id)?.clone();
-                Some((device_id, token))
-            })
-            .collect()
     }
 
     /// Queues `notification` for each device whose bell is on for its session.
@@ -216,21 +168,6 @@ impl SessionNotifications {
         if changed != *bells {
             write_private_json(&self.path, &changed)?;
             *bells = changed;
-        }
-        Ok(())
-    }
-
-    /// Changes the push tokens and writes them, keeping the old ones if the write fails.
-    fn change_apple_push_tokens(
-        &self,
-        change: impl FnOnce(&mut ApplePushTokens),
-    ) -> Result<(), String> {
-        let mut tokens = lock(&self.apple_push_tokens);
-        let mut changed = tokens.clone();
-        change(&mut changed);
-        if changed != *tokens {
-            write_private_json(&self.apple_push_tokens_path, &changed)?;
-            *tokens = changed;
         }
         Ok(())
     }
@@ -351,48 +288,5 @@ mod tests {
             notifications.take_waiting("phone").len(),
             MAX_WAITING_PER_DEVICE
         );
-    }
-
-    #[test]
-    fn a_push_token_reaches_its_phone_while_its_bell_is_on() {
-        let directory = tempfile::tempdir().unwrap();
-        let notifications = open_in(&directory);
-        notifications.set_enabled("cr-a", "phone", true).unwrap();
-        notifications.set_enabled("cr-a", "tablet", true).unwrap();
-        notifications.set_apple_push_token("phone", "aa11").unwrap();
-        notifications.set_apple_push_token("other", "bb22").unwrap();
-
-        let reopened = open_in(&directory);
-        assert_eq!(
-            reopened.list_apple_push_tokens_for("cr-a"),
-            [("phone".to_string(), "aa11".to_string())]
-        );
-        assert!(reopened.list_apple_push_tokens_for("cr-b").is_empty());
-    }
-
-    #[test]
-    fn a_push_token_goes_with_its_device_or_when_apple_rejects_it() {
-        let directory = tempfile::tempdir().unwrap();
-        let notifications = open_in(&directory);
-        notifications.set_enabled("cr-a", "phone", true).unwrap();
-        notifications.set_enabled("cr-a", "tablet", true).unwrap();
-        notifications.set_apple_push_token("phone", "new").unwrap();
-        notifications
-            .set_apple_push_token("tablet", "cc33")
-            .unwrap();
-
-        notifications
-            .remove_apple_push_token("phone", "old")
-            .unwrap();
-        notifications.remove_device("tablet").unwrap();
-        assert_eq!(
-            notifications.list_apple_push_tokens_for("cr-a"),
-            [("phone".to_string(), "new".to_string())]
-        );
-
-        notifications
-            .remove_apple_push_token("phone", "new")
-            .unwrap();
-        assert!(notifications.list_apple_push_tokens_for("cr-a").is_empty());
     }
 }

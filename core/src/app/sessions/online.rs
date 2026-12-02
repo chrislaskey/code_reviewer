@@ -198,14 +198,3 @@ pub async fn notifications_waiting_list(
     let path = "/api/notifications/waiting";
     ask(deployment, server, Method::GET, path, None).await
 }
-
-/// Keeps this phone's Apple push token on the server.
-pub async fn apple_push_token_update(
-    deployment: &Deployment,
-    server: &Http,
-    token: &str,
-) -> Result<Value, OnlineError> {
-    let path = "/api/devices/current/apple-push-token";
-    let body = serde_json::json!({ "token": token });
-    ask(deployment, server, Method::PUT, path, Some(&body)).await
-}

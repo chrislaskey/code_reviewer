@@ -219,7 +219,7 @@ pub async fn sessions_bell_update(
 ) -> Result<Value, CommandError> {
     #[cfg(target_os = "ios")]
     if enabled {
-        crate::app::apple_push_registration::register_for_apple_push(&app).await?;
+        crate::accounts::push_tokens::accounts_push_tokens_update(app.clone()).await?;
     }
     let (deployment, transport) = device.active_with_transport().await?;
     online::bell_update(&deployment, &transport, &name, enabled)

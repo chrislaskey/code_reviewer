@@ -7,7 +7,6 @@ pub mod agents;
 #[cfg(feature = "app-store")]
 pub mod app_store;
 #[cfg(feature = "host")]
-pub mod apple_push;
 #[cfg(feature = "remote-backend")]
 pub mod backend;
 #[cfg(feature = "host")]

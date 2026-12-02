@@ -1,9 +1,9 @@
 //! The sessions as the server's machine runs them, `SessionHost`: what
 //! the routes call, one method each, with the state they share kept in
-//! `ServerState` for as long as the server is up. A device, for its bells,
-//! the notifications it collects and its push token, is the hash of its
-//! sign-in's token; its bells are kept in the server's data folder,
-//! `DATA_DIRECTORY`.
+//! `ServerState` for as long as the server is up. A device, for its bells
+//! and the notifications it collects, is the hash of its sign-in's token;
+//! its bells are kept in the server's data folder, `DATA_DIRECTORY`. A
+//! phone's push tokens are the template's, kept under the same sign-in.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -16,20 +16,22 @@ use crate::app::sessions::artifacts::{ArtifactsServer, FoundArtifact};
 use crate::app::sessions::notifications::{SessionNotification, SessionNotifications};
 use crate::app::sessions::summaries::{SessionSummaries, SessionSummaryCache};
 use crate::app::sessions::{self, DetectedSettings, SessionStatus, Settings};
-use crate::data::{accounts_tokens, app_users};
+use crate::data::accounts_push_tokens::{self, PushToken};
+use crate::data::accounts_tokens::{self, Context};
+use crate::data::app_users;
 use crate::deployment::{Deployment, now};
 use crate::services::agents::chat::ChatHistory;
 use crate::services::agents::recent_writes::OpenFileCache;
-use crate::services::apple_push::{ApplePushError, ApplePushSender};
+use crate::services::push::{Push, PushError};
 use crate::services::terminal_app::ShowOutcome;
 
 /// The server's data folder, beside its SQLite file (`axum/data/`): the
-/// bells, the phones' push tokens and the APNs key.
+/// bells.
 const DATA_DIRECTORY: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../axum/data");
 /// How long a device's request for notifications waits for one.
 const NOTIFICATIONS_WAIT: Duration = Duration::from_secs(25);
-/// Apple's device tokens are 32 bytes in hex today, and may grow.
-const APPLE_PUSH_TOKEN_LENGTHS: std::ops::RangeInclusive<usize> = 64..=200;
+/// Which pushes a phone shows together.
+const PUSH_THREAD: &str = "sessions";
 
 /// Why a session could not be listed, made or changed, as the tools on
 /// the server's machine said.
@@ -51,8 +53,6 @@ pub struct SessionHost {
     artifacts: Option<ArtifactsServer>,
     /// Each device's bells, and the notifications it hasn't collected.
     notifications: SessionNotifications,
-    /// Sends phones their notifications; `None` without an APNs key.
-    apple_push: Option<ApplePushSender>,
 }
 
 impl Default for SessionHost {
@@ -62,7 +62,7 @@ impl Default for SessionHost {
 }
 
 impl SessionHost {
-    /// The sessions' state, with the bells and the APNs key in `data_directory`.
+    /// The sessions' state, with the bells in `data_directory`.
     pub fn open(data_directory: &Path) -> SessionHost {
         let open_files = Arc::new(OpenFileCache::new());
         SessionHost {
@@ -71,7 +71,6 @@ impl SessionHost {
             open_files,
             artifacts: ArtifactsServer::from_current_directory(),
             notifications: open_notifications(data_directory),
-            apple_push: open_apple_push(data_directory),
         }
     }
 
@@ -286,53 +285,52 @@ impl SessionHost {
             .await
     }
 
-    /// Keeps `token` as the Apple push token of the phone `device_id`.
-    /// Phones send it at each launch, as it changes when the app is
-    /// reinstalled.
-    pub fn apple_push_token_update(
+    /// Pushes `notification` to the phones of each device whose bell is on
+    /// for its session: the push tokens kept under the device's sign-in.
+    /// Forgets the tokens the push service no longer takes.
+    pub async fn send_push_notifications(
         &self,
-        device_id: &str,
-        token: &str,
-    ) -> Result<(), SessionError> {
-        if !APPLE_PUSH_TOKEN_LENGTHS.contains(&token.len())
-            || !token.bytes().all(|byte| byte.is_ascii_hexdigit())
-        {
-            return Err(SessionError("That is not an Apple push token.".to_string()));
-        }
-        self.notifications
-            .set_apple_push_token(device_id, token)
-            .map_err(SessionError)
-    }
-
-    /// Pushes `notification` to each phone whose bell is on for its
-    /// session, forgetting the tokens Apple says are no longer valid.
-    pub async fn send_apple_push_notifications(&self, notification: &SessionNotification) {
-        let Some(apple_push) = &self.apple_push else {
+        deployment: &Deployment,
+        notification: &SessionNotification,
+    ) {
+        let Some(sender) = &deployment.push else {
             return;
         };
-        for (device_id, token) in self
+        let push = Push {
+            title: notification.title.clone(),
+            body: notification.body.clone(),
+            badge: None,
+            thread: PUSH_THREAD.to_string(),
+            path: format!("/sessions/{}", notification.session_name),
+        };
+        for device_id in self
             .notifications
-            .list_apple_push_tokens_for(&notification.session_name)
+            .list_device_ids_for(&notification.session_name)
         {
-            match apple_push.send(&token, notification).await {
-                Ok(()) => {}
-                Err(error @ ApplePushError::DeviceTokenNotValid(_)) => {
-                    tracing::warn!("Pushing to a phone: {error}; forgetting its token");
-                    if let Err(error) = self
-                        .notifications
-                        .remove_apple_push_token(&device_id, &token)
-                    {
-                        tracing::warn!("Forgetting a phone's push token failed: {error}");
-                    }
+            let tokens = match push_tokens_of_device(deployment, &device_id).await {
+                Ok(tokens) => tokens,
+                Err(error) => {
+                    tracing::warn!("Reading a device's push tokens failed: {error}");
+                    continue;
                 }
-                Err(error) => tracing::warn!("Pushing to a phone: {error}"),
+            };
+            for token in tokens {
+                match sender.send(&token, &push).await {
+                    Ok(()) => {}
+                    Err(error @ PushError::TokenNotValid(_)) => {
+                        tracing::warn!("Pushing to a phone: {error}; forgetting its token");
+                        if let Err(error) = push_token_delete(deployment, &token.token).await {
+                            tracing::warn!("Forgetting a phone's push token failed: {error}");
+                        }
+                    }
+                    Err(error) => tracing::warn!("Pushing to a phone: {error}"),
+                }
             }
         }
     }
 
-    /// Turns off every bell, and forgets the push token, of each device
-    /// with a bell on for `name` whose sign-in no longer works: it signed
-    /// out, or its account was deleted.
+    /// Turns off every bell of each device with a bell on for `name` whose
+    /// sign-in no longer works: it signed out, or its account was deleted.
     pub async fn remove_signed_out_devices(&self, deployment: &Deployment, name: &str) {
         for device_id in self.notifications.list_device_ids_for(name) {
             match device_signs_in(deployment, &device_id).await {
@@ -371,6 +369,31 @@ async fn device_signs_in(deployment: &Deployment, device_id: &str) -> Result<boo
     Ok(user.is_some_and(|user| user.deleted_at.is_none()))
 }
 
+/// The push tokens kept under the sign-in whose token's hash is
+/// `device_id`, none once it signed out.
+async fn push_tokens_of_device(
+    deployment: &Deployment,
+    device_id: &str,
+) -> Result<Vec<PushToken>, sqlx::Error> {
+    let mut tx = deployment.begin().await?;
+    let tokens = match accounts_tokens::get_valid(&mut tx, device_id, Context::Api, now()).await? {
+        Some(sign_in) => accounts_push_tokens::list_of_user(&mut tx, sign_in.user_id)
+            .await?
+            .into_iter()
+            .filter(|token| token.accounts_token_id == sign_in.id)
+            .collect(),
+        None => Vec::new(),
+    };
+    tx.commit().await?;
+    Ok(tokens)
+}
+
+async fn push_token_delete(deployment: &Deployment, token: &str) -> Result<(), sqlx::Error> {
+    let mut tx = deployment.begin().await?;
+    accounts_push_tokens::delete_by_token(&mut tx, token).await?;
+    tx.commit().await
+}
+
 fn open_notifications(data_directory: &Path) -> SessionNotifications {
     SessionNotifications::open(data_directory).unwrap_or_else(|error| {
         tracing::warn!("The bells could not be read, so they start empty: {error}");
@@ -378,25 +401,13 @@ fn open_notifications(data_directory: &Path) -> SessionNotifications {
     })
 }
 
-fn open_apple_push(data_directory: &Path) -> Option<ApplePushSender> {
-    match ApplePushSender::open(data_directory) {
-        Ok(Some(sender)) => {
-            tracing::info!("Apple push notifications are on (sandbox)");
-            Some(sender)
-        }
-        Ok(None) => None,
-        Err(error) => {
-            tracing::warn!("Apple push notifications are off: {error}");
-            None
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::accounts::push_tokens::PushTokenNew;
     use crate::database::Database;
     use crate::deployment::Role;
+    use crate::services::push::PushSender;
 
     #[tokio::test]
     async fn session_host_turns_off_the_bells_of_a_device_that_signed_out() {
@@ -432,5 +443,44 @@ mod tests {
             host.notifications().list_device_ids_for("cr-fix"),
             vec![phone_id]
         );
+    }
+
+    #[tokio::test]
+    async fn session_host_pushes_to_the_phones_of_the_devices_whose_bell_is_on() {
+        let database = Database::open_sqlite_in_memory().await.expect("a database");
+        let deployment = Deployment::new(database, Role::Server).with_push(PushSender::memory());
+        let directory = tempfile::tempdir().expect("a directory");
+        let host = SessionHost::open(directory.path());
+        for (email, push_token, bell) in [
+            ("dana@example.com", "abc123", true),
+            ("erin@example.com", "def456", false),
+        ] {
+            let (user, sign_in) = crate::sync::tests::user_with_token(&deployment, email).await;
+            let phone = PushTokenNew {
+                platform: "apple".to_string(),
+                environment: "sandbox".to_string(),
+                token: push_token.to_string(),
+            };
+            crate::accounts::push_tokens::update(&deployment, &sign_in, &user, &phone)
+                .await
+                .expect("its push token");
+            host.notifications()
+                .set_enabled("cr-fix", &accounts_tokens::hash(&sign_in), bell)
+                .expect("a bell");
+        }
+
+        let notification = SessionNotification {
+            session_name: "cr-fix".to_string(),
+            title: "cr-fix".to_string(),
+            body: "Done".to_string(),
+        };
+        host.send_push_notifications(&deployment, &notification)
+            .await;
+
+        let sent = deployment.push.as_ref().expect("a sender").sent();
+        assert_eq!(sent.len(), 1, "only the phone whose bell is on");
+        assert_eq!(sent[0].0, "abc123");
+        assert_eq!(sent[0].1.body, "Done");
+        assert_eq!(sent[0].1.path, "/sessions/cr-fix");
     }
 }

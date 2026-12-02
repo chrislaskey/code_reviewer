@@ -66,11 +66,6 @@ pub struct BellFields {
     pub enabled: bool,
 }
 
-#[derive(Deserialize)]
-pub struct ApplePushTokenFields {
-    pub token: String,
-}
-
 /// Whether a request was sent to this machine's own address, not
 /// through `tailscale serve`. Asked of the address, since serve leaves
 /// out `Tailscale-User-Login` for a tagged device; serve keeps the
@@ -269,16 +264,4 @@ pub async fn notifications_waiting_list(
             .notifications_wait(&device_id_of(&token))
             .await,
     )
-}
-
-pub async fn apple_push_token_update(
-    State(state): State<Arc<ServerState>>,
-    CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
-    CurrentToken(token): CurrentToken,
-    Json(fields): Json<ApplePushTokenFields>,
-) -> Result<Json<()>, ApiError> {
-    state
-        .sessions
-        .apple_push_token_update(&device_id_of(&token), &fields.token)?;
-    Ok(Json(()))
 }

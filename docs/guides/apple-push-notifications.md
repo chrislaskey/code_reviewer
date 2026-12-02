@@ -37,29 +37,22 @@ no App Store or TestFlight release is needed.
 6. Note your **Team ID**: it's under **Membership details** in the account,
    and is the same as `APPLE_DEVELOPMENT_TEAM` in `.env`.
 
-## 3. Put the key where the server reads it
+## 3. Give the key to the server
 
-The server runs inside the desktop app, whichever checkout or worktree it
-was built from, so the key lives in the app's data directory with the
-other private files (paired devices, tokens), not in a checkout:
+The server pushes through the template's sender, `services::push`, which
+reads the key from the environment: `bin/dev` passes these from `.env`,
+which git ignores (see `docs/design/notifications.md`, "Setting up push"):
 
 ```sh
-DATA="$HOME/Library/Application Support/com.chrislaskey.codereviewer"
-mv ~/Downloads/AuthKey_<KEY ID>.p8 "$DATA/apple_push_notifications_key.p8"
-chmod 600 "$DATA/apple_push_notifications_key.p8"
-```
-
-Then write the key ID and team ID beside it, in
-`$DATA/apple_push_notifications.json`:
-
-```json
-{ "key_id": "<KEY ID>", "team_id": "<TEAM ID>" }
+APPLE_PUSH_KEY=<the .p8's text, its newlines written as \n>
+APPLE_PUSH_KEY_ID=<KEY ID>
+APPLE_PUSH_TEAM_ID=<TEAM ID>
+APPLE_PUSH_TOPIC=com.chrislaskey.codereviewer
 ```
 
 The key signs requests as your team, so treat it like a password: never
-commit it, paste it into a chat, or copy it into the repository. The
-three values aren't useful apart, but keep the key ID and team ID out of
-the repository too.
+commit it, paste it into a chat, or copy it into the repository. With
+none of them set, the server pushes nothing.
 
 ## 4. The app's entitlement and profile
 
@@ -99,4 +92,6 @@ Once the app is installed, it logs its device token at launch.
 | `ExpiredProviderToken` | The signed token is over an hour old; the server makes a new one |
 
 Device tokens change when the app is reinstalled, so the app sends its
-token every time it starts, not only when it's paired.
+token every time it starts and signs in, to `PUT
+/api/accounts/current/push-token`. A bell's phone is the sign-in its
+token was given under.

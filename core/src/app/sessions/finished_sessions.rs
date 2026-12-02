@@ -101,7 +101,8 @@ async fn check_watched_sessions(
             body,
         };
         notifications.add(notification.clone());
-        host.send_apple_push_notifications(&notification).await;
+        host.send_push_notifications(deployment, &notification)
+            .await;
     }
 }
 

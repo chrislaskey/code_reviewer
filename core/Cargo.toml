@@ -48,7 +48,6 @@ host = [
     "futures-util/std",
     "dep:globset",
     "dep:indexmap",
-    "dep:jsonwebtoken",
     "dep:md-5",
     "dep:rayon",
     "dep:reqwest",

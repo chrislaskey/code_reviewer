@@ -22,8 +22,8 @@ use crate::accounts::{
 };
 use crate::api_error::ApiError;
 use crate::app::{
-    avatars, communities, communities_feed, current_community, current_user, feeds_viewed,
-    invites, join_requests, memberships, personal_feed, reviews, sessions, traces,
+    avatars, communities, communities_feed, current_community, current_user, feeds_viewed, invites,
+    join_requests, memberships, personal_feed, reviews, sessions, traces,
 };
 use crate::state::AppState;
 use crate::sync;
@@ -163,10 +163,6 @@ fn app_api() -> Router<AppState> {
         .route(
             "/api/notifications/waiting",
             get(sessions::notifications_waiting_list),
-        )
-        .route(
-            "/api/devices/current/apple-push-token",
-            put(sessions::apple_push_token_update),
         )
         .route("/artifacts", get(sessions::artifacts::index))
         .route("/artifacts/", get(sessions::artifacts::index))
