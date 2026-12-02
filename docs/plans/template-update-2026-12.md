@@ -1,6 +1,6 @@
 # Template update to 3b79aca, December 2026
 
-Status: steps 1 to 5 done 2026-12-02, branch `cr-Templateupdate`.
+Status: steps 1 to 5 and step 6's checks done 2026-12-02; the run waits for the merge into `main`, branch `cr-Templateupdate`.
 
 ## Goal
 
@@ -78,9 +78,13 @@ Each step is one commit.
    waiting list stay as they are.
 6. **Checks and a run.** `bin/lint`, `cargo test --workspace
    --all-targets`, `cargo audit`, iOS clippy
-   (`IPHONEOS_DEPLOYMENT_TARGET=15.0`). `bin/reset`, account and role
-   again, then the desktop app and the phone: sessions, bells and
-   pushes, communities, ops.
+   (`IPHONEOS_DEPLOYMENT_TARGET=15.0`). Done: all pass, except
+   `core_elixir`'s `mix` steps of `bin/lint`, which fail on Hex's sign-in
+   as before. The Spanish catalogs are main's and the template's
+   together, regenerated. Left for after the merge into `main`:
+   `bin/reset`, the account and its `ops_staff` role again, then the
+   desktop app and the phone: sessions, bells and pushes, communities,
+   ops.
 
 ## Notes for the template
 

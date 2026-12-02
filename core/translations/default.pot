@@ -3,41 +3,29 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
 
-#: core/src/app/comments.rs:740
-msgid "{name} commented on your post"
-msgstr ""
-
-#: core/src/app/files_reactions.rs:873
-msgid "{name} reacted to your file"
-msgstr ""
-
-#: core/src/app/notifications_kinds.rs:29
+#: core/src/app/notifications_kinds.rs:24
 #: core/src/notifications/changes_logger.rs:259
 msgid "Someone"
 msgstr ""
 
-#: core/src/app/notifications_kinds.rs:34
+#: core/src/app/notifications_kinds.rs:29
 msgid "{name} reacted to “{about}”"
 msgstr ""
 
-#: core/src/app/notifications_kinds.rs:40
+#: core/src/app/notifications_kinds.rs:35
 msgid "{name} and one other reacted to “{about}”"
 msgstr ""
 
-#: core/src/app/notifications_kinds.rs:46
+#: core/src/app/notifications_kinds.rs:41
 msgid "{name} and {others} others reacted to “{about}”"
 msgstr ""
 
-#: core/src/app/notifications_kinds.rs:53
+#: core/src/app/notifications_kinds.rs:48
 msgid "{name} commented on “{about}”"
 msgstr ""
 
-#: core/src/app/notifications_kinds.rs:59
+#: core/src/app/notifications_kinds.rs:54
 msgid "{name}, on “{about}”"
-msgstr ""
-
-#: core/src/app/posts_reactions.rs:884
-msgid "{name} reacted to your post"
 msgstr ""
 
 #: core/src/services/mailer/mails.rs:26
