@@ -1,5 +1,6 @@
 <!-- A feed's items, newest first, a page at a time with Load more: each
-     as who did what, when, and a link to what it is about. The items the
+     as who did what, when, in which community on the personal feed, and
+     a link to what it is about, whose page switches to its community. The items the
      person had not seen when they opened it are marked New while they look,
      and showing the first page moves the feed's marker to its newest item.
      Working offline, it says the items kept on the server alone are
@@ -13,6 +14,7 @@
   import { loaded } from "../loaded.svelte.js";
   import { feedsAboutUrl, feedsItemSentence } from "./feeds_kinds.js";
   import { feedsUnseenLoad } from "./feeds_unseen.svelte.js";
+  import { currentServerHasSingleCommunity } from "../current_server.svelte.js";
   import { Avatar, Badge, Button, ErrorMessage, Link, Text } from "../components/index.js";
 
   /**
@@ -95,6 +97,10 @@
         <Text class="break-words">{feedsItemSentence(item)}</Text>
         <div class="flex flex-wrap items-center gap-2">
           <Text tone="muted" size="sm" as="span">{dateTimeFormat(item.at)}</Text>
+          {#if feed === "personal" && item.community_name && !currentServerHasSingleCommunity()}
+            {@const communityName = item.community_name}
+            <Text tone="muted" size="sm" as="span">· {t`in ${communityName}`}</Text>
+          {/if}
           {#if unseenIds.has(item.id)}
             <Badge tone="primary">{t`New`}</Badge>
           {/if}

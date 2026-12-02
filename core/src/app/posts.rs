@@ -123,8 +123,9 @@ pub async fn list(
     Ok(listed)
 }
 
-/// One post the user sees, by its id, unless deleted, with its owner and
-/// communities.
+/// One post in a community the user is a live member of, by its id,
+/// unless deleted, with its owner and those communities: their own post
+/// in none of them is not found either.
 pub async fn get(
     deployment: &Deployment,
     user: &User,
@@ -134,7 +135,10 @@ pub async fn get(
     let post = get_live(&mut tx, user, id).await?;
     let mut listed = with_owners_and_communities(&mut tx, user, vec![post]).await?;
     tx.commit().await?;
-    listed.pop().ok_or(PostError::NotFound { id })
+    listed
+        .pop()
+        .filter(|row| !row.communities.is_empty())
+        .ok_or(PostError::NotFound { id })
 }
 
 /// Writes a new post of the user's, with an id and the time from this
@@ -1119,6 +1123,38 @@ pub(crate) mod tests {
             assert_eq!(bodies(in_mine), ["mine alone"]);
             let not_bobs = list(&deployment, &bob, hello.id).await.expect("posts");
             assert!(not_bobs.is_empty(), "bob is not in hello");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn posts_get_of_ones_own_post_in_none_of_ones_communities_is_not_found() {
+        with_each_database(|database| async move {
+            let deployment = server(database);
+            let alice = user(&deployment, "alice@example.com").await;
+            let bob = user(&deployment, "bob@example.com").await;
+            let hello = communities::create(
+                &deployment,
+                &bob,
+                &communities::CommunityNew::public_open("Hello"),
+            )
+            .await
+            .expect("a community");
+            crate::app::memberships::create(&deployment, &alice, hello.id)
+                .await
+                .expect("joined");
+            let post = create(&deployment, &alice, "roses", &[hello.id])
+                .await
+                .expect("a post");
+            get(&deployment, &alice, post.id).await.expect("in hello");
+
+            posts_communities::remove(&deployment, &bob, post.id, hello.id)
+                .await
+                .expect("taken out by the admin");
+            let error = get(&deployment, &alice, post.id)
+                .await
+                .expect_err("in none of hers");
+            assert!(matches!(error, PostError::NotFound { .. }));
         })
         .await;
     }

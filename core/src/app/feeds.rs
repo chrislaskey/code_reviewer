@@ -12,6 +12,7 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::app::users::{self, UserError};
+use crate::data::app_communities;
 use crate::data::app_users::User;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role};
@@ -142,6 +143,9 @@ pub struct FeedItem {
     /// When it happened.
     pub at: DateTime<Utc>,
     pub community_id: Uuid,
+    /// The community's name; none when the device does not hold it.
+    #[serde(default)]
+    pub community_name: Option<String>,
     /// Who did it; none when the device does not hold them.
     pub user: Option<User>,
     pub about: Option<FeedAbout>,
@@ -332,8 +336,8 @@ pub fn limit_with_one_more(filter: &FeedFilter) -> usize {
         .saturating_add(1)
 }
 
-/// Each kind's rows as items, with who did each.
-pub async fn items_with_users(
+/// Each kind's rows as items, with who did each and where.
+pub async fn items_with_users_and_communities(
     tx: &mut Transaction,
     rows: Vec<(&'static str, FeedRow)>,
 ) -> Result<Vec<FeedItem>, FeedError> {
@@ -341,6 +345,14 @@ pub async fn items_with_users(
     user_ids.sort();
     user_ids.dedup();
     let users = users::list_by_ids(tx, &user_ids).await?;
+    let mut community_ids: Vec<Uuid> = rows.iter().map(|(_, row)| row.community_id).collect();
+    community_ids.sort();
+    community_ids.dedup();
+    let communities = if community_ids.is_empty() {
+        Vec::new()
+    } else {
+        app_communities::replication::list_by_ids(tx, &community_ids).await?
+    };
     Ok(rows
         .into_iter()
         .map(|(kind, row)| FeedItem {
@@ -348,6 +360,10 @@ pub async fn items_with_users(
             id: row.id,
             at: row.at,
             community_id: row.community_id,
+            community_name: communities
+                .iter()
+                .find(|community| community.id == row.community_id)
+                .map(|community| community.name.clone()),
             user: users.iter().find(|user| user.id == row.user_id).cloned(),
             about: row.about,
             fields: row.fields,
@@ -589,6 +605,7 @@ mod tests {
             id,
             at,
             community_id: Uuid::nil(),
+            community_name: None,
             user: None,
             about: None,
             fields: Map::new(),

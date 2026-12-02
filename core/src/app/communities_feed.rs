@@ -46,7 +46,7 @@ pub async fn get(
             .map_err(FeedError::Kind)?;
         rows.extend(listed.into_iter().map(|row| (kind.kind(), row)));
     }
-    let rows = feeds::items_with_users(&mut tx, rows).await?;
+    let rows = feeds::items_with_users_and_communities(&mut tx, rows).await?;
     let viewed = app_feeds_viewed::get_by_user_and_feed(
         &mut tx,
         user.id,

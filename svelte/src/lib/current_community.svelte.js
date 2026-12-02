@@ -2,7 +2,7 @@
 // `currentCommunity.value`, reactive: asked of the application,
 // `currentCommunityLoad()`, which answers null when they are in none, when
 // the nav opens, after each sync, and after joining or leaving one.
-import { currentCommunityGet } from "./core/index.js";
+import { currentCommunityGet, currentCommunityUpdate } from "./core/index.js";
 import { currentFeatureFlagsReload } from "./current_feature_flags.svelte.js";
 
 /**
@@ -33,13 +33,17 @@ export async function currentCommunityIdGet() {
 }
 
 /**
- * The community a person writes in about a resource that is in several,
- * a reaction or a comment on a post: the current one when the resource
- * is in it, else its first; none for one in none.
- * @template {{id: string}} Community
- * @param {Community[]} communities the resource's
- * @returns {Community | undefined}
+ * Makes one of a resource's communities the current one when the
+ * current one is not among them: the first. A resource is shown in the
+ * current community only, so a link to one elsewhere switches there.
+ * @template {{id: string, name: string}} Community
+ * @param {Community[]} communities the resource's, among the person's
+ * @returns {Promise<Community | null>} the community switched to; null when none was needed
  */
-export function currentCommunityOrFirst(communities) {
-  return communities.find((community) => community.id === currentCommunity.value?.id) ?? communities[0];
+export async function currentCommunityUpdateToOneOf(communities) {
+  const currentId = await currentCommunityIdGet();
+  if (communities.length === 0 || communities.some((community) => community.id === currentId)) return null;
+  await currentCommunityUpdate(communities[0].id);
+  await currentCommunityLoad();
+  return communities[0];
 }

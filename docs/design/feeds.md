@@ -172,6 +172,10 @@ files they created, in every community the user is a live member of,
 while the post or file is in it. The user's own reactions and
 comments are not in it. An app adds more, such as a reply to a comment.
 
+It is the one page that crosses communities, by design: it is about
+the user. So each item names its community, `community_name`, and its
+link opens the post or file in that community, switching to it.
+
 ## Where it runs
 
 A feed reads where its data is, as a search does, see `search.md`:

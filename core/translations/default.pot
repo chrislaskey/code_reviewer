@@ -7,7 +7,7 @@ msgstr ""
 msgid "{name} commented on your post"
 msgstr ""
 
-#: core/src/app/files_reactions.rs:875
+#: core/src/app/files_reactions.rs:873
 msgid "{name} reacted to your file"
 msgstr ""
 
@@ -36,7 +36,7 @@ msgstr ""
 msgid "{name}, on “{about}”"
 msgstr ""
 
-#: core/src/app/posts_reactions.rs:885
+#: core/src/app/posts_reactions.rs:884
 msgid "{name} reacted to your post"
 msgstr ""
 

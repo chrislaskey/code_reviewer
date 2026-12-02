@@ -40,7 +40,7 @@ pub async fn get(
             .map_err(FeedError::Kind)?;
         rows.extend(listed.into_iter().map(|row| (kind.kind(), row)));
     }
-    let rows = feeds::items_with_users(&mut tx, rows).await?;
+    let rows = feeds::items_with_users_and_communities(&mut tx, rows).await?;
     let viewed =
         app_feeds_viewed::get_by_user_and_feed(&mut tx, user.id, Feed::Personal, None).await?;
     tx.commit().await?;
@@ -142,6 +142,12 @@ mod tests {
                 .expect("the feed");
             assert_eq!(bodies(&page.rows), vec!["online: second", "first"]);
             assert!(page.rows.iter().all(|row| row.community_id == community_id));
+            assert!(
+                page.rows
+                    .iter()
+                    .all(|row| row.community_name.as_deref() == Some("Garden")),
+                "each names where it happened"
+            );
             assert_eq!(page.viewed_until, None);
             for limit in [1, 2] {
                 assert_eq!(every_page(&server, &alice, limit).await, page.rows);

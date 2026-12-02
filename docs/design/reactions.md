@@ -216,8 +216,9 @@ The control is shared, in `svelte/src/lib/reactions/`:
 The button takes `counts`, which Rust counted, and `rows`, who gave
 each, newest first. A pick of a reaction the person gave already takes
 it back through `ontakeback`; any other pick is `onpick`. A reaction is
-given in the current community when the post is in it, else in the
-post's first.
+given in the current community. A post's page opened from elsewhere
+switches to the post's first community of the person's when the
+current one is not among them, `currentCommunityUpdateToOneOf`.
 
 A page shows the reactions of that one community, the one a reaction
 is given in, not those of every community the person sees the post in.

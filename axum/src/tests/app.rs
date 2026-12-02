@@ -186,15 +186,15 @@ async fn communities_create_join_leave_and_a_post_in_one() {
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (_, listed) = get(&router, "/api/communities?limit=500").await;
     assert_eq!(listed["rows"][0]["membership"], Value::Null);
-    let (_, shown) = get(
+    let (status, _) = get(
         &router,
         &format!("/api/posts/{}", created["id"].as_str().unwrap()),
     )
     .await;
     assert_eq!(
-        shown["row"]["communities"],
-        json!([]),
-        "left with the member"
+        status,
+        StatusCode::NOT_FOUND,
+        "left with the member, so in none of hers"
     );
 
     let (status, membership) = send(&router, Method::POST, &path, None).await;
@@ -465,8 +465,8 @@ async fn posts_communities_delete_takes_the_post_out_of_the_community() {
 
     let (status, _) = send(&router, Method::DELETE, &path, None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let (_, shown) = get(&router, &format!("/api/posts/{post_id}")).await;
-    assert_eq!(shown["row"]["communities"], json!([]));
+    let (status, _) = get(&router, &format!("/api/posts/{post_id}")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "in none of hers");
     let (status, _) = send(&router, Method::DELETE, &path, None).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "out already");
 }

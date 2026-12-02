@@ -10,7 +10,7 @@ const LABEL_LENGTH = 80;
 
 /**
  * @typedef {{kind: string, id: string, label: string | null}} FeedAbout
- * @typedef {{kind: string, id: string, at: string, community_id: string, user: {name: string, avatar_url?: string | null} | null, about: FeedAbout | null, fields: Record<string, any>, grouped?: FeedItem[], others_count: number, unseen: boolean}} FeedItem
+ * @typedef {{kind: string, id: string, at: string, community_id: string, community_name: string | null, user: {name: string, avatar_url?: string | null} | null, about: FeedAbout | null, fields: Record<string, any>, grouped?: FeedItem[], others_count: number, unseen: boolean}} FeedItem
  */
 
 /**

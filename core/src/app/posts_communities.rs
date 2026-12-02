@@ -1289,14 +1289,18 @@ mod tests {
         .await;
     }
 
+    /// The names of the post's communities the user is in; none when it
+    /// is in none of theirs, which `get` answers as not found.
     async fn community_names(deployment: &Deployment, user: &User, post_id: Uuid) -> Vec<String> {
-        posts::get(deployment, user, post_id)
-            .await
-            .expect("the post")
-            .communities
-            .into_iter()
-            .map(|community| community.name)
-            .collect()
+        match posts::get(deployment, user, post_id).await {
+            Ok(shown) => shown
+                .communities
+                .into_iter()
+                .map(|community| community.name)
+                .collect(),
+            Err(PostError::NotFound { .. }) => Vec::new(),
+            Err(error) => panic!("the post: {error}"),
+        }
     }
 
     #[tokio::test]

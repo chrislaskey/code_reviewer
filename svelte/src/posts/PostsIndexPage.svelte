@@ -11,7 +11,7 @@
   import { Button, ErrorMessage, Heading, Link, Page, Panel, Text } from "../lib/components/index.js";
   import ReactionsButton from "../lib/reactions/ReactionsButton.svelte";
   import { reactionsGiven } from "../lib/reactions/reactions.js";
-  import { currentCommunityIdGet, currentCommunityOrFirst } from "../lib/current_community.svelte.js";
+  import { currentCommunity, currentCommunityIdGet } from "../lib/current_community.svelte.js";
   import { filesAsReactionsCountedOf, filesAsReactionsOffered } from "../files/files_as_reactions.js";
 
   const posts = loaded(async () => {
@@ -55,7 +55,7 @@
 
   <ul class="flex flex-col gap-3">
     {#each posts.value?.rows ?? [] as { post, owner, communities }, index (post.id)}
-      {@const reactedIn = currentCommunityOrFirst(communities)}
+      {@const reactedIn = communities.find((community) => community.id === currentCommunity.value?.id)}
       <Panel as="li">
         <Text tone="muted">
           {owner.name} · {dateTimeFormat(post.inserted_at)}

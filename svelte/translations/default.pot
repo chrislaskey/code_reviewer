@@ -13,58 +13,58 @@ msgid "Support"
 msgstr ""
 
 #: src/forum/ForumIndexPage.svelte:11
-#: src/lib/feeds/FeedsList.svelte:75
+#: src/lib/feeds/FeedsList.svelte:76
 #: src/support/SupportIndexPage.svelte:11
 msgid "Nothing here yet."
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:130
+#: src/quick-picker/QuickPickerPage.svelte:135
 msgid "Search images by name…"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:143
+#: src/quick-picker/QuickPickerPage.svelte:148
 msgid "No images have that in their name"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:143
+#: src/quick-picker/QuickPickerPage.svelte:148
 msgid "No images yet"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:147
+#: src/quick-picker/QuickPickerPage.svelte:152
 msgid "allow Accessibility access"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:148
+#: src/quick-picker/QuickPickerPage.svelte:153
 #, javascript-format
 msgid "Copies only: ${ accessibilityButton } to paste."
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:150
+#: src/quick-picker/QuickPickerPage.svelte:155
 msgid "select"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:151
+#: src/quick-picker/QuickPickerPage.svelte:156
 msgid "paste"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:152
-#: src/quick-picker/QuickPickerPage.svelte:158
+#: src/quick-picker/QuickPickerPage.svelte:157
+#: src/quick-picker/QuickPickerPage.svelte:163
 msgid "close"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:153
+#: src/quick-picker/QuickPickerPage.svelte:158
 msgid "Log in to Starter Pack to pick from your images."
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:155
+#: src/quick-picker/QuickPickerPage.svelte:160
 msgid "Open Starter Pack"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:157
+#: src/quick-picker/QuickPickerPage.svelte:162
 msgid "open"
 msgstr ""
 
-#: src/quick-picker/QuickPickerPage.svelte:75
+#: src/quick-picker/QuickPickerPage.svelte:80
 msgid "Copying…"
 msgstr ""
 
@@ -146,71 +146,76 @@ msgstr ""
 msgid "Save picture"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:74
+#: src/posts/PostsShowPage.svelte:81
 #: src/posts/components/PostsForm.svelte:48
 msgid "Post"
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:94
-#: src/files/FilesShowPage.svelte:93
-#: src/posts/PostsIndexPage.svelte:47
-#: src/posts/PostsShowPage.svelte:78
+#: src/posts/PostsShowPage.svelte:82
+#, javascript-format
+msgid "Switched to ${ name }, where this post is."
+msgstr ""
+
+#: src/files/FilesIndexPage.svelte:99
+#: src/files/FilesShowPage.svelte:101
+#: src/posts/PostsIndexPage.svelte:49
+#: src/posts/PostsShowPage.svelte:86
 #, javascript-format
 msgid "in ${ communityNames }"
 msgstr ""
 
 #: src/communities/CommunitiesShowPage.svelte:80
-#: src/files/FilesShowPage.svelte:122
-#: src/posts/PostsShowPage.svelte:86
+#: src/files/FilesShowPage.svelte:130
+#: src/posts/PostsShowPage.svelte:94
 msgid "Edit"
 msgstr ""
 
 #: src/communities/CommunitiesShowPage.svelte:83
-#: src/files/FilesShowPage.svelte:124
-#: src/posts/PostsShowPage.svelte:88
+#: src/files/FilesShowPage.svelte:132
+#: src/posts/PostsShowPage.svelte:96
 #: src/posts/components/PostsComments.svelte:57
 msgid "Delete"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:90
+#: src/posts/PostsShowPage.svelte:98
 #, javascript-format
 msgid "Remove from ${ name }"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:91
+#: src/posts/PostsShowPage.svelte:99
 #: src/posts/components/PostsComments.svelte:49
 msgid "Comments"
 msgstr ""
 
-#: src/posts/PostsNewPage.svelte:47
-#: src/posts/PostsShowPage.svelte:95
+#: src/posts/PostsNewPage.svelte:44
+#: src/posts/PostsShowPage.svelte:103
 msgid "Back to posts"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:53
+#: src/posts/PostsShowPage.svelte:60
 #, javascript-format
 msgid "Remove this post from ${ name }?"
 msgstr ""
 
-#: src/posts/PostsShowPage.svelte:64
+#: src/posts/PostsShowPage.svelte:71
 msgid "Delete this post?"
 msgstr ""
 
-#: src/posts/PostsIndexPage.svelte:42
-#: src/posts/PostsNewPage.svelte:43
+#: src/posts/PostsIndexPage.svelte:44
+#: src/posts/PostsNewPage.svelte:40
 msgid "New post"
 msgstr ""
 
 #: src/lib/layouts/AppNav.svelte:72
-#: src/posts/PostsIndexPage.svelte:40
+#: src/posts/PostsIndexPage.svelte:42
 msgid "Posts"
 msgstr ""
 
-#: src/posts/PostsIndexPage.svelte:44
+#: src/posts/PostsIndexPage.svelte:46
 msgid "No posts yet."
 msgstr ""
 
-#: src/posts/PostsIndexPage.svelte:54
+#: src/posts/PostsIndexPage.svelte:56
 msgid "Show"
 msgstr ""
 
@@ -364,7 +369,7 @@ msgid "No matching reactions."
 msgstr ""
 
 #: src/communities/CommunitiesIndexPage.svelte:74
-#: src/files/FilesIndexPage.svelte:99
+#: src/files/FilesIndexPage.svelte:104
 #: src/lib/reactions/ReactionsPicker.svelte:66
 msgid "Show more"
 msgstr ""
@@ -587,7 +592,7 @@ msgstr ""
 msgid "Feed"
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:71
+#: src/files/FilesIndexPage.svelte:76
 #: src/files/FilesNewPage.svelte:334
 #: src/lib/layouts/AppNav.svelte:73
 #. * @type {Link[]} 
@@ -719,21 +724,26 @@ msgstr ""
 msgid "Personal"
 msgstr ""
 
-#: src/lib/feeds/FeedsList.svelte:74
+#: src/lib/feeds/FeedsList.svelte:75
 msgid ""
 "Working offline: the items kept on the server alone show again once you are "
 "back online."
 msgstr ""
 
-#: src/lib/feeds/FeedsList.svelte:79
+#: src/lib/feeds/FeedsList.svelte:80
+#, javascript-format
+msgid "in ${ communityName }"
+msgstr ""
+
+#: src/lib/feeds/FeedsList.svelte:81
 msgid "New"
 msgstr ""
 
-#: src/lib/feeds/FeedsList.svelte:80
+#: src/lib/feeds/FeedsList.svelte:82
 msgid "Open"
 msgstr ""
 
-#: src/lib/feeds/FeedsList.svelte:83
+#: src/lib/feeds/FeedsList.svelte:85
 msgid "Load more"
 msgstr ""
 
@@ -746,24 +756,24 @@ msgstr ""
 msgid "The upload could not reach the storage; try again"
 msgstr ""
 
-#: src/lib/core/http-api.js:670
+#: src/lib/core/http-api.js:672
 #, javascript-format
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:1054
+#: src/lib/core/http-api.js:1056
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:1058
+#: src/lib/core/http-api.js:1060
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:1062
+#: src/lib/core/http-api.js:1064
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
-#: src/lib/core/http-api.js:689
+#: src/lib/core/http-api.js:691
 msgid "Could not copy the image"
 msgstr ""
 
@@ -826,58 +836,63 @@ msgstr ""
 msgid "A file"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:90
+#: src/files/FilesShowPage.svelte:97
 msgid "File"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:92
+#: src/files/FilesShowPage.svelte:98
+#, javascript-format
+msgid "Switched to ${ name }, where this file is."
+msgstr ""
+
+#: src/files/FilesShowPage.svelte:100
 msgid "A former member"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:97
+#: src/files/FilesShowPage.svelte:105
 msgid "waiting to upload"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:98
+#: src/files/FilesShowPage.svelte:106
 msgid "not saved on the server"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:101
+#: src/files/FilesShowPage.svelte:109
 msgid "Try again or let it go"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:102
+#: src/files/FilesShowPage.svelte:110
 msgid "Copy to the clipboard"
 msgstr ""
 
 #: src/accounts/components/AccountsDeviceCode.svelte:28
-#: src/files/FilesShowPage.svelte:106
+#: src/files/FilesShowPage.svelte:114
 msgid "Copied"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:106
+#: src/files/FilesShowPage.svelte:114
 msgid "Click the image to copy it"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:113
+#: src/files/FilesShowPage.svelte:121
 msgid "This kind of file is not shown here."
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:120
+#: src/files/FilesShowPage.svelte:128
 msgid "Download"
 msgstr ""
 
 #: src/files/FilesNewPage.svelte:365
-#: src/files/FilesShowPage.svelte:129
+#: src/files/FilesShowPage.svelte:137
 msgid "Back to files"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:62
+#: src/files/FilesShowPage.svelte:69
 #, javascript-format
 msgid "Saved to ${ path }"
 msgstr ""
 
-#: src/files/FilesShowPage.svelte:80
+#: src/files/FilesShowPage.svelte:87
 msgid "Delete this file from your communities? A community you are not in keeps it."
 msgstr ""
 
@@ -888,7 +903,7 @@ msgid_plural "A list holds ${ maxFiles } files; ${ leftOut } were left out."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/files/FilesIndexPage.svelte:73
+#: src/files/FilesIndexPage.svelte:78
 #: src/files/FilesNewPage.svelte:327
 msgid "New files"
 msgstr ""
@@ -945,51 +960,51 @@ msgstr[1] ""
 msgid "Retry failed"
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:18
+#: src/files/FilesIndexPage.svelte:19
 #. * @type {{ view: import("./files_view.js").FilesView, label: string, icon: string }[]} 
 msgid "List"
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:19
+#: src/files/FilesIndexPage.svelte:20
 #. * @type {{ view: import("./files_view.js").FilesView, label: string, icon: string }[]} 
 msgid "Grid"
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:75
+#: src/files/FilesIndexPage.svelte:80
 msgid "No files yet."
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:77
-#: src/files/FilesIndexPage.svelte:78
+#: src/files/FilesIndexPage.svelte:82
+#: src/files/FilesIndexPage.svelte:83
 msgid "Search by name"
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:84
+#: src/files/FilesIndexPage.svelte:89
 msgid "No files have that in their name."
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:96
+#: src/files/FilesIndexPage.svelte:101
 #: src/files/components/FilesGrid.svelte:23
 msgid "Waiting to upload"
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:97
+#: src/files/FilesIndexPage.svelte:102
 #: src/files/components/FilesGrid.svelte:24
 msgid "Not saved on the server"
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:100
+#: src/files/FilesIndexPage.svelte:105
 #, javascript-format
 msgid "${ cache.count } file kept on this device, ${ cachedSize }."
 msgid_plural "${ cache.count } files kept on this device, ${ cachedSize }."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/files/FilesIndexPage.svelte:105
+#: src/files/FilesIndexPage.svelte:110
 msgid "Removing them frees the space; each is fetched again when it is next shown."
 msgstr ""
 
-#: src/files/FilesIndexPage.svelte:108
+#: src/files/FilesIndexPage.svelte:113
 msgid "Remove cached files"
 msgstr ""
 
@@ -2190,7 +2205,7 @@ msgstr ""
 msgid "This checkout expired, and nothing was charged."
 msgstr ""
 
-#: src/posts/PostsNewPage.svelte:44
+#: src/posts/PostsNewPage.svelte:41
 msgctxt "verb"
 msgid "Post"
 msgstr ""
