@@ -4,7 +4,6 @@
 //! reads in the email digest. See `docs/design/notifications.md`.
 
 use crate::app::feeds::FeedItem;
-use crate::app::{comments, files_reactions, posts_reactions};
 use crate::helpers::translations::t;
 use crate::notifications::NotificationKind;
 
@@ -13,11 +12,7 @@ const ABOUT_LENGTH_MAX: usize = 60;
 
 /// Every kind, in no order.
 pub fn list() -> &'static [&'static dyn NotificationKind] {
-    &[
-        &posts_reactions::PersonalFeed,
-        &files_reactions::PersonalFeed,
-        &comments::PersonalFeed,
-    ]
+    &[]
 }
 
 /// The digest's line for an item of the personal feed, in the language:

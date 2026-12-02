@@ -27,7 +27,6 @@ use app_core::accounts::unsubscribes::UnsubscribeError;
 use app_core::accounts::user_product_grants::UserProductGrantError;
 use app_core::accounts::user_roles::UserRoleError;
 use app_core::app::avatars::AvatarError;
-use app_core::app::comments::CommentError;
 use app_core::app::communities::CommunityError;
 use app_core::app::current_community::CurrentCommunityError;
 use app_core::app::feeds::FeedError;
@@ -153,6 +152,38 @@ impl ApiError {
         let status = match error {
             RecordError::TrialWritesFull => StatusCode::FORBIDDEN,
             RecordError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<FeedError> for ApiError {
+    fn from(error: FeedError) -> Self {
+        let status = match error {
+            FeedError::Invalid(field_errors) => return ApiError::from_field_errors(field_errors),
+            FeedError::NotAMember { .. } => StatusCode::FORBIDDEN,
+            FeedError::User(error) => return error.into(),
+            FeedError::Backend(error) => return ApiError::from_backend(&error),
+            // An online read is a device's; the server reads its own
+            FeedError::Kind(_) | FeedError::OnlineRead(_) | FeedError::Database(_) => {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<FeedViewedError> for ApiError {
+    fn from(error: FeedViewedError) -> Self {
+        let status = match &error {
+            FeedViewedError::Invalid(_) | FeedViewedError::Rejected(_) => {
+                StatusCode::UNPROCESSABLE_ENTITY
+            }
+            FeedViewedError::Record(error) => return ApiError::from_record(error),
+            FeedViewedError::Backend(error) => return ApiError::from_backend(error),
+            FeedViewedError::Json(_) | FeedViewedError::Database(_) => {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
         };
         ApiError::new(status, error.to_string())
     }

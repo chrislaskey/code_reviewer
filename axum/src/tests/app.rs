@@ -1,6 +1,8 @@
 //! The app's routes: communities, the current user and community, and the sync;
 //! reviews, traces and sessions in `host`.
 
+use app_core::updates::Update;
+
 use super::*;
 use app_core::sync::test_notes;
 
@@ -99,11 +101,12 @@ async fn communities_create_join_and_leave() {
         "its admin renames it"
     );
 
+
     let path = format!("/api/communities/{community_id}/membership");
     let (status, _) = send(&router, Method::DELETE, &path, None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let (_, listed) = get(&router, "/api/communities").await;
-    assert_eq!(listed[0]["membership"], Value::Null);
+    let (_, listed) = get(&router, "/api/communities?limit=500").await;
+    assert_eq!(listed["rows"][0]["membership"], Value::Null);
 
     let (status, membership) = send(&router, Method::POST, &path, None).await;
     assert_eq!(status, StatusCode::CREATED);
@@ -449,4 +452,327 @@ async fn current_user_update_changes_their_name() {
     )
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[tokio::test]
+async fn memberships_update_keeps_the_last_admin_and_refuses_an_unknown_role() {
+    let router = test_router().await;
+    let (_, community) = send(
+        &router,
+        Method::POST,
+        "/api/communities",
+        Some(json!({ "name": "Gardening" })),
+    )
+    .await;
+    let (_, shown) = get(
+        &router,
+        &format!("/api/communities/{}", community["id"].as_str().unwrap()),
+    )
+    .await;
+    let path = format!(
+        "/api/memberships/{}",
+        shown["row"]["membership"]["id"].as_str().unwrap()
+    );
+
+    let (status, body) = send(
+        &router,
+        Method::PUT,
+        &path,
+        Some(json!({ "role": "member" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(
+        body,
+        json!({ "error": "The community needs another admin first" })
+    );
+    let (status, _) = send(
+        &router,
+        Method::PUT,
+        &path,
+        Some(json!({ "role": "owner" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let (status, kept) = send(
+        &router,
+        Method::PUT,
+        &path,
+        Some(json!({ "role": "admin" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(kept["role"], json!("admin"));
+}
+
+#[tokio::test]
+async fn invites_create_mails_a_link_whose_code_joins_a_private_community() {
+    let router = test_router().await;
+    let (status, community) = send(
+        &router,
+        Method::POST,
+        "/api/communities",
+        Some(json!({ "name": "Hidden", "visibility": "private", "join_policy": "invite" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let community_id = community["id"].as_str().unwrap();
+    let bob = signed_up(&router.deployment, &router.mailer, "bob@example.com").await;
+    let (status, invite) = send(
+        &router,
+        Method::POST,
+        &format!("/api/communities/{community_id}/invites"),
+        Some(json!({ "email": "bob@example.com" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{invite}");
+    assert!(
+        invite.get("code_hash").is_none(),
+        "the hash stays on the server"
+    );
+
+    let mail = router
+        .mailer
+        .last_sent_to("bob@example.com")
+        .expect("mailed");
+    let start = mail.text.find("/invites/").expect("a link") + "/invites/".len();
+    let code: String = mail.text[start..]
+        .chars()
+        .take_while(char::is_ascii_hexdigit)
+        .collect();
+    let (status, listed) = send_as(
+        &router.router,
+        Some(&bob.token),
+        Method::GET,
+        "/api/invites",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(listed[0]["community"]["name"], json!("Hidden"));
+    let (status, shown) = send_as(
+        &router.router,
+        Some(&bob.token),
+        Method::GET,
+        &format!("/api/invites/codes/{code}"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(shown["created_by"]["name"], json!("alice"));
+    let (status, membership) = send_as(
+        &router.router,
+        Some(&bob.token),
+        Method::POST,
+        &format!("/api/invites/codes/{code}/accept"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{membership}");
+    assert_eq!(membership["community_id"], json!(community_id));
+    let (_, listed) = send_as(
+        &router.router,
+        Some(&bob.token),
+        Method::GET,
+        "/api/invites",
+        None,
+    )
+    .await;
+    assert_eq!(listed, json!([]));
+}
+
+#[tokio::test]
+async fn invites_create_past_a_limit_is_429() {
+    let router = test_router().await;
+    let (_, community) = send(
+        &router,
+        Method::POST,
+        "/api/communities",
+        Some(json!({ "name": "Hidden", "visibility": "private", "join_policy": "invite" })),
+    )
+    .await;
+    let path = format!(
+        "/api/communities/{}/invites",
+        community["id"].as_str().unwrap()
+    );
+    let body = json!({ "email": "bob@example.com" });
+    for _ in 0..app_core::limits::action("invites_per_email").max {
+        let (status, _) = send(&router, Method::POST, &path, Some(body.clone())).await;
+        assert_eq!(status, StatusCode::CREATED);
+    }
+    let (status, refused) = send(&router, Method::POST, &path, Some(body)).await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{refused}");
+    assert!(
+        refused["error"]
+            .as_str()
+            .unwrap()
+            .contains("Try again later")
+    );
+}
+
+#[tokio::test]
+async fn join_requests_create_and_approve_make_a_member() {
+    let router = test_router().await;
+    let (status, community) = send(
+        &router,
+        Method::POST,
+        "/api/communities",
+        Some(json!({ "name": "Asking", "join_policy": "request" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let community_id = community["id"].as_str().unwrap();
+    let bob = signed_up(&router.deployment, &router.mailer, "bob@example.com").await;
+    let (status, refused) = send_as(
+        &router.router,
+        Some(&bob.token),
+        Method::POST,
+        &format!("/api/communities/{community_id}/membership"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+
+    let (status, request) = send_as(
+        &router.router,
+        Some(&bob.token),
+        Method::POST,
+        &format!("/api/communities/{community_id}/join-requests"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{request}");
+    let (status, waiting) = get(
+        &router,
+        &format!("/api/communities/{community_id}/join-requests"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(waiting[0]["user"]["name"], json!("bob"));
+
+    let request_id = request["id"].as_str().unwrap();
+    let (status, membership) = send(
+        &router,
+        Method::POST,
+        &format!("/api/join-requests/{request_id}/approve"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{membership}");
+    assert_eq!(membership["community_id"], json!(community_id));
+    let (_, mine) = send_as(
+        &router.router,
+        Some(&bob.token),
+        Method::GET,
+        "/api/join-requests",
+        None,
+    )
+    .await;
+    assert_eq!(mine, json!([]));
+}
+
+#[tokio::test]
+async fn communities_list_searches_by_name_and_membership_a_page_at_a_time() {
+    let router = test_router().await;
+    for name in ["Gardening", "Garden Share", "Chess"] {
+        let (status, _) = send(
+            &router,
+            Method::POST,
+            "/api/communities",
+            Some(json!({ "name": name })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
+    }
+    let (status, found) = get(&router, "/api/communities?name=GARD&limit=1").await;
+    assert_eq!(status, StatusCode::OK, "{found}");
+    assert_eq!(found["total"], json!(2));
+    assert_eq!(found["rows"][0]["community"]["name"], json!("Garden Share"));
+    assert!(found["permitted_ids"]["update"].is_array());
+
+    let (_, mine) = get(&router, "/api/communities?membership=mine&limit=10").await;
+    assert_eq!(mine["total"], json!(4), "the three and Personal");
+    let (status, _) = get(&router, "/api/communities?limit=501").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+/// The stream of updates opened with the token, its status and its body
+/// as it comes.
+async fn updates_opened(router: &TestRouter, token: Option<&str>) -> (StatusCode, Body) {
+    let mut request = Request::builder().uri("/api/users/current/updates");
+    if let Some(token) = token {
+        request = request.header(header::AUTHORIZATION, format!("Bearer {token}"));
+    }
+    let request = request.body(Body::empty()).expect("a request");
+    let response = router
+        .router
+        .clone()
+        .oneshot(request)
+        .await
+        .expect("a response");
+    assert!(
+        response.status() != StatusCode::OK
+            || response.headers()[header::CONTENT_TYPE] == "text/event-stream",
+        "server-sent events"
+    );
+    (response.status(), response.into_body())
+}
+
+/// The next piece of the stream; none once it has ended.
+async fn updates_next(body: &mut Body) -> Option<String> {
+    let frame = tokio::time::timeout(std::time::Duration::from_secs(5), body.frame())
+        .await
+        .expect("a piece of the stream in time")?
+        .expect("a frame");
+    let data = frame.into_data().expect("data");
+    Some(String::from_utf8_lossy(&data).into_owned())
+}
+
+#[tokio::test]
+async fn updates_stream_sends_each_update_of_its_user_as_json() {
+    let router = test_router().await;
+    let alice = app_core::app::users::get_by_token(&router.deployment, &router.token)
+        .await
+        .expect("alice");
+    let (status, mut body) = updates_opened(&router, Some(&router.token)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(router.updates.count_of_user(alice.id), 1, "open");
+
+    router.updates.send(alice.id, Update::Sync);
+    assert_eq!(
+        updates_next(&mut body).await.as_deref(),
+        Some("data: {\"kind\":\"sync\"}\n\n")
+    );
+    router.updates.send(
+        alice.id,
+        Update::Notification {
+            feed: Feed::Personal,
+        },
+    );
+    assert_eq!(
+        updates_next(&mut body).await.as_deref(),
+        Some("data: {\"kind\":\"notification\",\"feed\":\"personal\"}\n\n")
+    );
+
+    drop(body);
+    assert_eq!(router.updates.count_of_user(alice.id), 0, "closed with it");
+}
+
+#[tokio::test]
+async fn updates_stream_needs_a_signed_in_user() {
+    let router = test_router().await;
+    let (status, _) = updates_opened(&router, None).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let (status, _) = updates_opened(&router, Some("not-a-token")).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn updates_stream_ends_when_its_user_signs_out() {
+    let router = test_router().await;
+    let (_, mut body) = updates_opened(&router, Some(&router.token)).await;
+
+    let (status, _) = send(&router, Method::DELETE, "/api/accounts/sign-out", None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(updates_next(&mut body).await, None, "ended");
 }
