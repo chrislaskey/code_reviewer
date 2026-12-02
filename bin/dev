@@ -70,6 +70,13 @@ Server settings:
                    None set, it pushes nothing. See
                    docs/design/notifications.md.
 
+The pages:
+  The web server serves the built pages in svelte/dist, so the web target
+  builds them (\`pnpm build\`) before it starts, and the dev server on the
+  Vite port serves the current ones as they are edited. BUILD_PAGES=false,
+  from the environment or else from .env, skips the build; a warning says
+  when svelte/dist is then older than svelte/src.
+
 The tailnet:
   Off unless TAILSCALE_SERVE=true, from the environment or else from .env.
   When it is on and the web target runs, the pages are built (\`pnpm build\`,
@@ -388,6 +395,29 @@ if [ "$starts_web" = true ] && [ "$backend" = elixir ]; then
   web_env_unset=(-u DATABASE_URL)
 fi
 
+# The pages the web server serves, built before it starts, see the help.
+build_pages_setting="$(read_setting BUILD_PAGES)"
+case "$build_pages_setting" in
+  ''|true|false) ;;
+  *) fail "BUILD_PAGES must be true, false or empty, got '$build_pages_setting'" ;;
+esac
+pages_built=false
+if [ "$starts_web" = true ] && [ "$build_pages_setting" != false ]; then
+  echo "bin/dev: building the pages for the web server"
+  if (cd "$ROOT/svelte" && pnpm build); then
+    pages_built=true
+  else
+    echo "bin/dev: warning: the pages did not build" >&2
+  fi
+fi
+if [ "$starts_web" = true ] && [ "$pages_built" = false ]; then
+  newer_page_file=$(find "$ROOT/svelte/src" "$ROOT/svelte/index.html" "$ROOT/svelte/package.json" \
+    -type f -newer "$ROOT/svelte/dist/index.html" -print -quit 2> /dev/null || true)
+  if [ ! -f "$ROOT/svelte/dist/index.html" ] || [ -n "$newer_page_file" ]; then
+    echo "bin/dev: warning: the pages in svelte/dist are older than their source, so the web server on port $web_port serves an old build; the dev server on port $vite_port serves the current pages, or run \`pnpm build\` in svelte/" >&2
+  fi
+fi
+
 # The web server on the tailnet, see the help. In the foreground, so it
 # stops with the rest and leaves nothing behind.
 tailscale_serve_args=(serve --https="$web_port" "http://127.0.0.1:$web_port")
@@ -409,8 +439,10 @@ if [ "$starts_web" = true ] && [ "$tailscale_serve" = true ]; then
     [ -n "$leftover_pids" ]; then
     echo "bin/dev: warning: a \`tailscale ${tailscale_serve_args[*]}\` from an earlier run holds port $web_port on the tailnet, so a phone can't reach this web server; stop it with \`kill ${leftover_pids% }\`" >&2
   else
-    echo "bin/dev: building the pages for the tailnet"
-    (cd "$ROOT/svelte" && pnpm build)
+    if [ "$pages_built" = false ]; then
+      echo "bin/dev: building the pages for the tailnet"
+      (cd "$ROOT/svelte" && pnpm build)
+    fi
     (exec tailscale "${tailscale_serve_args[@]}") &
     tailscale_pid=$!
   fi

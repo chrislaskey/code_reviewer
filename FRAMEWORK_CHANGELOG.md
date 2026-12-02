@@ -18,6 +18,21 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-01: bin/dev builds the pages for the web server
+
+Commits: this one. See `bin/dev --help`, The pages.
+
+- **What changed**.
+  - The web server serves the built `svelte/dist`, which `bin/dev` left
+    as it was, so a page on the web port could run an old build against
+    a new server. The web target now runs `pnpm build` before it starts.
+  - `BUILD_PAGES=false`, in the environment or `.env`, skips the build;
+    a warning then says when `svelte/dist` is older than `svelte/src`.
+    The dev server on the Vite port always serves the current pages.
+- **What an app does**.
+  - Nothing. **Optional**: set `BUILD_PAGES=false` in `.env` when the
+    build makes a start too slow, and use the Vite port for pages.
+
 ## 2026-12-01: communities are the boundary
 
 Commits: 2c24c05, 4d83973, 9950c3d, 1531a8e, dc89a3e and this one. See
