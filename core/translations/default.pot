@@ -3,7 +3,7 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
 
-#: core/src/app/comments.rs:740
+#: core/src/app/comments.rs:743
 msgid "{name} commented on your post"
 msgstr ""
 

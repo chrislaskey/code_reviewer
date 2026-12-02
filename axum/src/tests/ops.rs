@@ -47,16 +47,26 @@ async fn ops_answers_staff_with_its_api_its_pages_and_its_files() {
     let (status, body) = get(&router, "/api/ops/current-staff").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["user_id"], json!(role.user_id));
+    // Only the ops permissions: an app's examples add their own to the role
+    let ops_permissions: Vec<&Value> = body["permissions"]
+        .as_array()
+        .expect("permissions are a list")
+        .iter()
+        .filter(|permission| {
+            permission
+                .as_str()
+                .is_some_and(|name| name.starts_with("ops:"))
+        })
+        .collect();
     assert_eq!(
-        body["permissions"],
-        json!([
-            "app:posts:delete:all",
+        ops_permissions,
+        [
             "ops:app:get",
             "ops:notifications:list:all",
             "ops:suspensions:create:all",
             "ops:suspensions:list:all",
             "ops:suspensions:update:all"
-        ])
+        ]
     );
     let (_, me) = get(&router, "/api/users/current").await;
     assert_eq!(me["permissions"], body["permissions"]);

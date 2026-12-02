@@ -50,6 +50,18 @@ defmodule Core.BackendCase do
     id
   end
 
+  @doc "The community, made open to join, as a personal one, which is private, is not; its id."
+  def open_community(community_id) do
+    import Ecto.Query
+
+    Core.Repo.update_all(
+      from(c in Core.Data.AppCommunities, where: c.id == ^community_id),
+      set: [visibility: "public", join_policy: "open"]
+    )
+
+    community_id
+  end
+
   @doc "A pushed file create, with its bytes kept on the row."
   def file_create(file_id, community_id, name) do
     %{

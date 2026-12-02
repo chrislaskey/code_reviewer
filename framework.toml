@@ -275,14 +275,18 @@ examples = [
 
     "axum/src/app/posts.rs",
     "axum/src/app/posts_communities.rs",
+    "axum/src/app/posts_reactions.rs",
     "axum/src/app/comments.rs",
     "axum/src/app/files.rs",
+    "axum/src/app/files_reactions.rs",
     "axum/src/app/files/**",
 
     "tauri/src/app/posts.rs",
     "tauri/src/app/posts_communities.rs",
+    "tauri/src/app/posts_reactions.rs",
     "tauri/src/app/comments.rs",
     "tauri/src/app/files.rs",
+    "tauri/src/app/files_reactions.rs",
     "tauri/src/app/files/**",
     "tauri/src/quick_picker/**",
     "tauri/src/clipboard/**",

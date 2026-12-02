@@ -283,6 +283,9 @@ mod tests {
         ] {
             for (path, permission) in written_permissions(&root.join(directory)) {
                 written += 1;
+                if directory == "core_elixir/lib" && example_deleted(&root, &permission) {
+                    continue;
+                }
                 if !known(&permission) && !crate::entitlements::known(&permission) {
                     unknown.push(format!("{permission} in {}", path.display()));
                 }
@@ -293,6 +296,14 @@ mod tests {
             unknown.is_empty(),
             "not in core/permissions.toml or core/entitlements.toml: {unknown:?}"
         );
+    }
+
+    /// Whether the permission's resource has no module in `core/src/app`:
+    /// an app that deleted an example and kept `core_elixir/`, which
+    /// still names the example's permissions.
+    fn example_deleted(root: &Path, permission: &str) -> bool {
+        let resource = permission.split(':').nth(1).unwrap_or_default();
+        !root.join(format!("core/src/app/{resource}.rs")).exists()
     }
 
     /// Each quoted `app:…`, `ops:…`, `support:…` or `forum:…` string of

@@ -12,8 +12,7 @@ defmodule Core.FilesReactionsTest do
   defp garden do
     alice = signed_up("alice@example.com")["user"]["id"]
     bob = signed_up("bob@example.com")["user"]["id"]
-    community = personal_community(alice)
-    Repo.update_all(from(c in AppCommunities, where: c.id == ^community), set: [join_policy: "open"])
+    community = open_community(personal_community(alice))
     {:ok, _} = Memberships.create(bob, community)
     file_id = Ids.new()
     {:ok, %{"events" => [%{"status" => "applied"}]}} = Sync.push(alice, [file_create(file_id, community, "a.txt")], [])

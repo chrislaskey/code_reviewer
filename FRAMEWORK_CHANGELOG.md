@@ -18,6 +18,42 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-02: The feeds leave the nav; fixes found updating Code Reviewer
+
+Commits: this one. See `docs/design/feeds.md`, `docs/design/examples-delete.md`.
+
+- **What changed**.
+  - The Feed tab is gone from the nav. The personal feed is an icon in
+    the header, between the sync status and the person
+    (`svelte/src/lib/layouts/FeedsMenu.svelte`, a framework file), with
+    its unseen count. The community's feed is a Feed button on its
+    community's page (a member's), and the list below the header of the
+    home page, a default most apps change or remove. The unseen counts
+    are loaded by `FeedsMenu`, no longer by `AppNav`.
+  - `bin/framework update` builds `framework_check` before the merge, so
+    a conflicted manifest no longer leaves every deleted example
+    conflicting.
+  - Reaction route files of posts and files, in `axum/src/app` and
+    `tauri/src/app`, are listed as examples in `framework.toml`.
+  - The ops test checks only the `ops:` permissions of `ops_staff`; the
+    permissions test skips a `core_elixir/` permission whose example's
+    module is deleted.
+  - `core_elixir`'s tests follow private personal communities.
+- **What an app does**.
+  - Required, when the app's `AppNav.svelte` or `BottomBar.svelte` has
+    the Feed tab or `count` badges: take out the `feeds` link,
+    `isFeedPath`, `feedLink` and the unseen effects from `AppNav.svelte`
+    (the merge may keep them, as seams), and the badge from
+    `BottomBar.svelte`. Otherwise the app's nav keeps a second feed
+    entry.
+  - Optional: if the app's `HomePage.svelte` should show the community's
+    feed, take it from the template's.
+  - Remove the app's `[[divergence]]` for `axum/src/tests/ops.rs`, if it
+    has one.
+  - An app that deleted posts or files: list the new example files above
+    in what it deletes (`posts_reactions.rs`, `files_reactions.rs`), and
+    see the feeds lines of `examples-delete.md`.
+
 ## 2026-12-01: bin/dev builds the pages for the web server
 
 Commits: this one. See `bin/dev --help`, The pages.

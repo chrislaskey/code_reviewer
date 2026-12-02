@@ -16,7 +16,7 @@ defmodule Core.DeletionsTest do
     bob = signed_up("bob@example.com")
     alice_id = alice["user"]["id"]
     personal = personal_community(alice_id)
-    shared = personal_community(bob["user"]["id"])
+    shared = open_community(personal_community(bob["user"]["id"]))
     {:ok, _} = Memberships.create(alice_id, shared)
     {:ok, _} = Preferences.update(alice_id, "theme", "dark")
     file_id = Ids.new()
@@ -41,15 +41,22 @@ defmodule Core.DeletionsTest do
 
     assert %AppFiles{deleted_at: %DateTime{}} = AppFiles.get(file_id)
     assert AppFilesCommunities.list_live_of_community(personal) == []
-    assert Preferences.get(alice_id) == %{"locale" => nil, "theme" => nil}
+
+    assert Preferences.get(alice_id) == %{
+             "locale" => nil,
+             "notifications_email" => nil,
+             "notifications_push" => nil,
+             "theme" => nil
+           }
+
     assert "Personal" in for(%{"community" => %{"name" => n}} <- Communities.list(bob["user"]["id"]), do: n)
   end
 
   test "a delete waits for another admin where the user is the last, and says what goes with it" do
     dana = signed_up("dana@example.com")["user"]["id"]
     erin = signed_up("erin@example.com")["user"]["id"]
-    community = personal_community(dana)
-    {:ok, _} = Memberships.create(dana, personal_community(erin))
+    community = open_community(personal_community(dana))
+    {:ok, _} = Memberships.create(dana, open_community(personal_community(erin)))
     {:ok, _} = Memberships.create(erin, community)
 
     assert {:ok, %{"needing_an_admin" => [%{"id" => ^community}], "deleted_with_account" => []}} =

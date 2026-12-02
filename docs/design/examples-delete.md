@@ -196,7 +196,20 @@ sqlx refuses a database with an applied migration that is missing.
    - `axum/src/tests/app.rs`, `axum/src/tests/router.rs`: its tests,
      and `test_router_with_a_post` for posts, with the comments test.
    - `core/permissions.toml`: its permissions, `app:posts:…`,
-     `app:posts_communities:…` and `app:comments:…` for posts.
+     `app:posts_communities:…`, `app:posts_reactions:…` and
+     `app:comments:…` for posts, and the files' likewise. The test of
+     the permissions skips the ones `core_elixir/` still names for a
+     deleted example; delete them there too when it is not an example
+     the app keeps.
+   - `core/src/app/feeds_kinds.rs`, `notifications_kinds.rs` and
+     `svelte/src/lib/feeds/feeds_kinds.js`: its kinds. Also the
+     sentences of the kinds in `digest_line` and `feeds_kinds.js`, with
+     `feedsAboutUrl`'s links to the example's pages, and `shortened` and
+     `LABEL_LENGTH` once nothing uses them. An app left with no kinds has
+     empty feeds: take out `svelte/src/lib/layouts/FeedsMenu.svelte`
+     from the header, the feed link on a community's page and the feed on
+     the home page; the feed route tests of `axum/src/tests/app.rs` need
+     posts or comments to fill a feed, so they go too.
    - `tauri/src/app.rs`, `tauri/src/lib.rs`: its module and commands.
      For files also the `files` URI scheme, `quick_picker::register`,
      and the `clipboard`, `macos` and `quick_picker` modules.

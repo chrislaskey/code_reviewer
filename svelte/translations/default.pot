@@ -3,11 +3,13 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
 
+#: src/lib/layouts/FeedsMenu.svelte:29
+#: src/lib/layouts/FeedsMenu.svelte:30
 #: src/users/current/feed/UsersCurrentFeedShowPage.svelte:9
 msgid "Your feed"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:75
+#: src/lib/layouts/AppNav.svelte:42
 #: src/support/SupportIndexPage.svelte:9
 msgid "Support"
 msgstr ""
@@ -164,16 +166,16 @@ msgstr ""
 msgid "in ${ communityNames }"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:80
+#: src/communities/CommunitiesShowPage.svelte:82
 #: src/files/FilesShowPage.svelte:130
 #: src/posts/PostsShowPage.svelte:94
 msgid "Edit"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:83
+#: src/communities/CommunitiesShowPage.svelte:85
 #: src/files/FilesShowPage.svelte:132
 #: src/posts/PostsShowPage.svelte:96
-#: src/posts/components/PostsComments.svelte:57
+#: src/posts/components/PostsComments.svelte:63
 msgid "Delete"
 msgstr ""
 
@@ -183,7 +185,7 @@ msgid "Remove from ${ name }"
 msgstr ""
 
 #: src/posts/PostsShowPage.svelte:99
-#: src/posts/components/PostsComments.svelte:49
+#: src/posts/components/PostsComments.svelte:55
 msgid "Comments"
 msgstr ""
 
@@ -206,7 +208,7 @@ msgstr ""
 msgid "New post"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:72
+#: src/lib/layouts/AppNav.svelte:39
 #: src/posts/PostsIndexPage.svelte:42
 msgid "Posts"
 msgstr ""
@@ -242,24 +244,24 @@ msgstr ""
 msgid "In"
 msgstr ""
 
-#: src/posts/components/PostsComments.svelte:50
+#: src/posts/components/PostsComments.svelte:56
 msgid "Comments need a connection."
 msgstr ""
 
-#: src/posts/components/PostsComments.svelte:58
+#: src/posts/components/PostsComments.svelte:64
 msgid "No comments yet."
 msgstr ""
 
-#: src/posts/components/PostsComments.svelte:60
-#: src/posts/components/PostsComments.svelte:61
+#: src/posts/components/PostsComments.svelte:66
+#: src/posts/components/PostsComments.svelte:67
 msgid "Add a comment"
 msgstr ""
 
-#: src/posts/components/PostsComments.svelte:63
+#: src/posts/components/PostsComments.svelte:69
 msgid "Comment"
 msgstr ""
 
-#: src/posts/components/PostsComments.svelte:39
+#: src/posts/components/PostsComments.svelte:45
 msgid "Delete this comment?"
 msgstr ""
 
@@ -452,7 +454,7 @@ msgstr ""
 msgid "Theme: ${ current }"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:41
+#: src/lib/layouts/BottomBar.svelte:39
 #: src/lib/layouts/ThemeMenu.svelte:28
 msgid "Theme"
 msgstr ""
@@ -533,7 +535,7 @@ msgid "No community"
 msgstr ""
 
 #: src/communities/CommunitiesIndexPage.svelte:47
-#: src/lib/layouts/AppNav.svelte:74
+#: src/lib/layouts/AppNav.svelte:41
 #: src/lib/layouts/CurrentCommunityMenu.svelte:64
 msgid "Communities"
 msgstr ""
@@ -556,56 +558,51 @@ msgstr ""
 msgid "Join / Manage Communities"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:32
+#: src/lib/layouts/BottomBar.svelte:31
 msgid "Close menu"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:34
-#: src/lib/layouts/BottomBar.svelte:57
+#: src/lib/layouts/BottomBar.svelte:33
+#: src/lib/layouts/BottomBar.svelte:55
 msgid "Menu"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:118
-#: src/lib/layouts/BottomBar.svelte:43
+#: src/lib/layouts/AppNav.svelte:85
+#: src/lib/layouts/BottomBar.svelte:41
 msgid "Main"
 msgstr ""
 
-#: src/lib/layouts/AppHeader.svelte:19
 #: src/lib/layouts/AppHeader.svelte:20
-#: src/lib/layouts/BottomBar.svelte:50
+#: src/lib/layouts/AppHeader.svelte:21
+#: src/lib/layouts/BottomBar.svelte:48
 msgid "Back"
 msgstr ""
 
-#: src/lib/layouts/AppHeader.svelte:23
 #: src/lib/layouts/AppHeader.svelte:24
-#: src/lib/layouts/BottomBar.svelte:53
+#: src/lib/layouts/AppHeader.svelte:25
+#: src/lib/layouts/BottomBar.svelte:51
 msgid "Forward"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:68
+#: src/lib/layouts/AppNav.svelte:36
 #. * @type {Link[]} 
 msgid "Home"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:71
-#. * @type {Link[]} 
-msgid "Feed"
-msgstr ""
-
 #: src/files/FilesIndexPage.svelte:76
 #: src/files/FilesNewPage.svelte:334
-#: src/lib/layouts/AppNav.svelte:73
+#: src/lib/layouts/AppNav.svelte:40
 #. * @type {Link[]} 
 msgid "Files"
 msgstr ""
 
 #: src/forum/ForumIndexPage.svelte:9
-#: src/lib/layouts/AppNav.svelte:76
+#: src/lib/layouts/AppNav.svelte:43
 #. * @type {Link[]} 
 msgid "Forum"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:80
+#: src/lib/layouts/AppNav.svelte:47
 #. * @type {Link[]} 
 msgid "Ops"
 msgstr ""
@@ -756,24 +753,24 @@ msgstr ""
 msgid "The upload could not reach the storage; try again"
 msgstr ""
 
-#: src/lib/core/http-api.js:672
+#: src/lib/core/http-api.js:676
 #, javascript-format
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:1056
+#: src/lib/core/http-api.js:1060
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:1060
+#: src/lib/core/http-api.js:1064
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:1064
+#: src/lib/core/http-api.js:1068
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
-#: src/lib/core/http-api.js:691
+#: src/lib/core/http-api.js:695
 msgid "Could not copy the image"
 msgstr ""
 
@@ -811,22 +808,22 @@ msgid "Join"
 msgstr ""
 
 #: src/communities/CommunitiesNewPage.svelte:38
-#: src/communities/CommunitiesShowPage.svelte:97
+#: src/communities/CommunitiesShowPage.svelte:99
 #: src/invites/InvitesShowPage.svelte:42
 msgid "Back to communities"
 msgstr ""
 
-#: src/home/HomePage.svelte:7
+#: src/home/HomePage.svelte:10
 msgid "posts"
 msgstr ""
 
-#: src/home/HomePage.svelte:9
+#: src/home/HomePage.svelte:12
 msgid ""
 "The same pages on the web, on the desktop and on a phone, over the same "
 "Rust application."
 msgstr ""
 
-#: src/home/HomePage.svelte:10
+#: src/home/HomePage.svelte:13
 #, javascript-format
 msgid "Log in, then start with the ${ postsLink }."
 msgstr ""
@@ -1151,11 +1148,15 @@ msgstr ""
 msgid "you are a member"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:69
+#: src/communities/CommunitiesShowPage.svelte:67
+msgid "Feed"
+msgstr ""
+
+#: src/communities/CommunitiesShowPage.svelte:71
 msgid "Leave"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:84
+#: src/communities/CommunitiesShowPage.svelte:86
 msgid "Editing or deleting a community needs a connection."
 msgstr ""
 
