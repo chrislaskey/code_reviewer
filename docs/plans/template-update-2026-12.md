@@ -88,8 +88,13 @@ Each step is one commit.
 
 ## Notes for the template
 
-- `axum/` and `tauri/`'s `posts_reactions.rs`, `files_reactions.rs` and
-  `comments.rs` are missing from `examples` in `framework.toml`.
+Sent to the template as
+`docs/suggestions/framework-update-findings-code-reviewer-2026-12.md`
+in `starter_pack`, with more detail.
+
+
+- `axum/` and `tauri/`'s `posts_reactions.rs` and `files_reactions.rs`
+  are missing from `examples` in `framework.toml`.
 - `bin/framework update` builds `framework_check` to keep an app's
   deleted examples deleted, but the build fails while `Cargo.toml` files
   conflict, so it kept none; they were `git rm`-ed by hand.
