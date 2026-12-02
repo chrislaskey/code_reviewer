@@ -173,9 +173,16 @@ defmodule Core.App.Files do
       {:error, {:invalid, %{"limit" => ["at most #{@max_list_limit} files at once"]}}}
     else
       {total, files} =
-        AppFiles.search(actor_id, filter["name"] || "", filter["content_types"] || [], filter["offset"] || 0, limit)
+        AppFiles.search(
+          actor_id,
+          filter["community_id"],
+          filter["name"] || "",
+          filter["content_types"] || [],
+          filter["offset"] || 0,
+          limit
+        )
 
-      {:ok, %{"total" => total, "files" => with_states(actor_id, files)}}
+      {:ok, %{"total" => total, "rows" => with_states(actor_id, files)}}
     end
   end
 

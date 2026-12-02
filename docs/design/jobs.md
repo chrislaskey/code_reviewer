@@ -17,6 +17,7 @@ order `jobs::list` gives. Today they are the server's:
 |---|---|---|
 | `purge` | `purge::run` | first, so the bytes of the rows it removes go the same day |
 | `trial_users_delete` | `trial_users::delete_expired`, hourly, the others daily | after the purge |
+| `notifications_delete` | `notifications::delete_old`, the log's rows past `KEPT_FOR` | after the purge |
 | `avatars_delete_unreferenced` | `avatars::delete_unreferenced` | after the purge |
 | `files_delete_unreferenced` | `bytes::delete_unreferenced` | after the purge |
 
@@ -86,7 +87,9 @@ sessions and must notice an agent finishing within seconds. A job runs
 at most every `TICK`, fifteen minutes, so a watcher is a task instead:
 a `ServerTask` (`core/src/server_tasks.rs`), listed by the app in
 `core/src/app/server_tasks.rs`, a seam like `app/jobs.rs`, and empty in
-the template.
+the template. The template's own task, the reader of the change log
+that sends the updates (`updates::ChangesReader`, see `updates.md`), is
+started beside them, not listed there.
 
 - **Started with the server**, by `axum/src/server_tasks.rs`, beside the
   jobs' loop; not for a command on the server's command line.

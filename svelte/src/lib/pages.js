@@ -35,11 +35,11 @@ export const APP_PAGES = {
   [TRACES_SHOW_PATH]: () => import("../traces/TracesShowPage.svelte"),
 };
 
-// The feature each app's pages require, by the path they are under: when
-// it is disabled in the server's settings, the nav shows no tab for them
-// and the router redirects their paths to Home.
+// The server setting each app's pages require, by the path they are
+// under: when it is false, the nav shows no tab for them and the router
+// redirects their paths to Home.
 /** @type {Record<string, string>} */
-export const APP_PAGES_REQUIRED_FEATURES = {
+export const APP_PAGES_REQUIRED_SETTINGS = {
   [SUPPORT_INDEX_PATH]: "support",
   [FORUM_INDEX_PATH]: "forum",
 };

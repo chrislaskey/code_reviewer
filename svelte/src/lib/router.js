@@ -9,16 +9,16 @@
 // or a page's code does not load, the page says so above it rather than
 // going nowhere, as an error flash message (flash_messages.svelte.js),
 // and a navigation closes the flash messages shown before it. The template's own pages are
-// listed here, the app's in pages.js. A page whose required feature is
-// disabled on the server (APP_PAGES_REQUIRED_FEATURES) redirects to Home,
-// as do the communities pages on a server with a single community. In the
-// app, each page loaded is kept as the active account's last visited page,
-// which a switch back to that account opens; the device's own pages, such
-// as the accounts page, are not kept.
+// listed here, the app's in pages.js. A page whose required setting is
+// false on the server (APP_PAGES_REQUIRED_SETTINGS) redirects to Home,
+// as do the communities pages on a server with a single community, but
+// for a community's feed. In the app, each page loaded is kept as the
+// active account's last visited page, which a switch back to that account
+// opens; the device's own pages, such as the accounts page, are not kept.
 import { Navigation, createRouter } from "sv-router";
 import { t } from "ttag";
 import AppLayout from "./layouts/AppLayout.svelte";
-import { APP_PAGES, APP_PAGES_REQUIRED_FEATURES } from "./pages.js";
+import { APP_PAGES, APP_PAGES_REQUIRED_SETTINGS } from "./pages.js";
 import { hasDeviceAccounts, lastVisitedPageUpdate } from "./core/index.js";
 import { currentServerHasSingleCommunity, currentServerLoad } from "./current_server.svelte.js";
 import { currentUserLoad } from "./current_user.svelte.js";
@@ -28,6 +28,7 @@ import {
   ACCOUNTS_INDEX_PATH,
   ACCOUNTS_CURRENT_PASSWORD_EDIT_PATH,
   ACCOUNTS_DELETIONS_NEW_PATH,
+  ACCOUNTS_UNSUBSCRIBES_NEW_PATH,
   ACCOUNTS_PRODUCTS_INDEX_PATH,
   ACCOUNTS_PRODUCTS_SHOW_PATH,
   ACCOUNTS_CHECKOUTS_SHOW_PATH,
@@ -40,11 +41,14 @@ import {
   ACCOUNTS_SIGN_IN_PATH,
   ACCOUNTS_TRIAL_PATH,
   COMMUNITIES_EDIT_PATH,
+  COMMUNITIES_FEED_SHOW_PATH,
   COMMUNITIES_INDEX_PATH,
   COMMUNITIES_NEW_PATH,
   COMMUNITIES_SHOW_PATH,
   CONFLICTS_INDEX_PATH,
+  USERS_CURRENT_FEED_SHOW_PATH,
   HOME_PATH,
+  INVITES_SHOW_PATH,
   OPEN_PATHS,
   PUBLIC_HOME_PATH,
   accountsIndexUrl,
@@ -77,8 +81,8 @@ const { navigate, route } = createRouter({
         return;
       }
       if (!user) throw navigateToUrl(hasDeviceAccounts ? accountsIndexUrl() : accountsSignInUrl());
-      const feature = featureRequiredByPath(pathname);
-      if (feature && !(await featureEnabled(feature))) throw navigateToUrl(homeUrl());
+      const setting = settingRequiredByPath(pathname);
+      if (setting && !(await settingEnabled(setting))) throw navigateToUrl(homeUrl());
       if (isCommunitiesPath(pathname)) {
         await currentServerLoad().catch(() => {});
         if (currentServerHasSingleCommunity()) throw navigateToUrl(homeUrl());
@@ -105,10 +109,14 @@ const { navigate, route } = createRouter({
   [COMMUNITIES_NEW_PATH]: () => import("../communities/CommunitiesNewPage.svelte"),
   [COMMUNITIES_SHOW_PATH]: () => import("../communities/CommunitiesShowPage.svelte"),
   [COMMUNITIES_EDIT_PATH]: () => import("../communities/CommunitiesEditPage.svelte"),
+  [COMMUNITIES_FEED_SHOW_PATH]: () => import("../communities/feed/CommunitiesFeedShowPage.svelte"),
+  [USERS_CURRENT_FEED_SHOW_PATH]: () => import("../users/current/feed/UsersCurrentFeedShowPage.svelte"),
+  [INVITES_SHOW_PATH]: () => import("../invites/InvitesShowPage.svelte"),
   [CONFLICTS_INDEX_PATH]: () => import("../conflicts/ConflictsIndexPage.svelte"),
   [ACCOUNTS_CURRENT_SHOW_PATH]: () => import("../accounts/current/AccountsCurrentShowPage.svelte"),
   [ACCOUNTS_CURRENT_PASSWORD_EDIT_PATH]: () => import("../accounts/current/password/AccountsCurrentPasswordEditPage.svelte"),
   [ACCOUNTS_DELETIONS_NEW_PATH]: () => import("../accounts/deletions/AccountsDeletionsNewPage.svelte"),
+  [ACCOUNTS_UNSUBSCRIBES_NEW_PATH]: () => import("../accounts/unsubscribes/AccountsUnsubscribesNewPage.svelte"),
   [ACCOUNTS_PRODUCTS_INDEX_PATH]: () => import("../accounts/products/AccountsProductsIndexPage.svelte"),
   [ACCOUNTS_PRODUCTS_SHOW_PATH]: () => import("../accounts/products/AccountsProductsShowPage.svelte"),
   [ACCOUNTS_CHECKOUTS_SHOW_PATH]: () => import("../accounts/checkouts/AccountsCheckoutsShowPage.svelte"),
@@ -120,31 +128,36 @@ const { navigate, route } = createRouter({
 });
 
 /**
- * The server feature the page at a path needs, if any.
+ * The server setting the page at a path needs, if any.
  * @param {string} pathname
  * @returns {string | undefined}
  */
-function featureRequiredByPath(pathname) {
-  const path = Object.keys(APP_PAGES_REQUIRED_FEATURES).find((path) => pathname === path || pathname.startsWith(`${path}/`));
-  return path && APP_PAGES_REQUIRED_FEATURES[path];
+function settingRequiredByPath(pathname) {
+  const path = Object.keys(APP_PAGES_REQUIRED_SETTINGS).find((path) => pathname === path || pathname.startsWith(`${path}/`));
+  return path && APP_PAGES_REQUIRED_SETTINGS[path];
 }
 
 /**
- * Whether a feature is enabled on the current server; when its settings
+ * Whether a setting is true on the current server; when its settings
  * cannot be read, true, and the server refuses what is disabled.
- * @param {string} feature
+ * @param {string} setting
  */
-async function featureEnabled(feature) {
+async function settingEnabled(setting) {
   try {
     const server = await currentServerLoad();
-    return /** @type {Record<string, boolean>} */ (server.settings.features)[feature] ?? true;
+    return /** @type {Record<string, unknown>} */ (server.settings)[setting] ?? true;
   } catch {
     return true;
   }
 }
 
-/** @param {string} pathname */
+/**
+ * Whether the path is one of the communities pages a server with a single
+ * community has none of; a community's feed it has.
+ * @param {string} pathname
+ */
 function isCommunitiesPath(pathname) {
+  if (pathname.endsWith("/feed")) return false;
   return pathname === COMMUNITIES_INDEX_PATH || pathname.startsWith(`${COMMUNITIES_INDEX_PATH}/`);
 }
 

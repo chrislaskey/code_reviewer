@@ -199,6 +199,32 @@ async fn accounts_sign_in_of_a_new_email_the_code_and_the_last_step_then_sign_ou
 }
 
 #[tokio::test]
+async fn accounts_a_suspended_account_is_refused_with_its_code() {
+    let router = test_router().await;
+    app_core::accounts::users::create(&router.deployment, "dana@example.com", PASSWORD)
+        .await
+        .expect("an account");
+    let new = app_core::accounts::suspensions::SuspensionNew {
+        email: "dana@example.com".to_string(),
+        reason: "spam".to_string(),
+        notes: None,
+    };
+    app_core::accounts::suspensions::create(&router.deployment, None, &new)
+        .await
+        .expect("suspended");
+    let (status, body) = send_as(
+        &router.router,
+        None,
+        Method::POST,
+        "/api/accounts/sign-in/password",
+        Some(json!({ "email": "dana@example.com", "password": PASSWORD })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(body["code"], json!("account_suspended"));
+}
+
+#[tokio::test]
 async fn accounts_password_tries_are_limited_per_address_and_the_code_still_works() {
     let router = test_router().await;
     for _ in 0..rate_limits::PASSWORD_TRIES_PER_ADDRESS {
@@ -440,10 +466,7 @@ async fn accounts_trial_makes_a_user_whose_cookie_lasts_two_days_and_who_signs_u
 async fn accounts_sign_in_makes_no_account_and_trials_are_refused_when_the_settings_turn_sign_ups_off()
  {
     let closed = ServerSettings {
-        features: app_core::app::features::Features {
-            accounts_sign_up: false,
-            ..app_core::app::features::Features::default()
-        },
+        accounts_sign_up: false,
         ..ServerSettings::default()
     };
     let router = test_router_with(TrialUsersMax(2), false, closed).await;
@@ -476,11 +499,8 @@ async fn accounts_sign_in_makes_no_account_and_trials_are_refused_when_the_setti
 async fn accounts_sign_in_codes_are_refused_and_a_password_signs_in_when_the_settings_turn_codes_off()
  {
     let password_only = ServerSettings {
-        features: app_core::app::features::Features {
-            accounts_sign_up: false,
-            accounts_sign_in_code: false,
-            ..app_core::app::features::Features::default()
-        },
+        accounts_sign_up: false,
+        accounts_sign_in_code: false,
         ..ServerSettings::default()
     };
     let router = test_router_with(TrialUsersMax(2), false, password_only).await;
@@ -628,12 +648,12 @@ async fn trial_users_are_refused_past_their_writes_and_see_only_their_communitie
         &router.router,
         Some(&trial.token),
         Method::GET,
-        "/api/communities",
+        "/api/communities?limit=500",
         None,
     )
     .await;
     assert_eq!(status, StatusCode::OK);
-    let names: Vec<&Value> = communities
+    let names: Vec<&Value> = communities["rows"]
         .as_array()
         .expect("a list")
         .iter()
@@ -669,15 +689,21 @@ async fn trial_users_are_refused_past_their_writes_and_see_only_their_communitie
 #[tokio::test]
 async fn accounts_routes_are_rate_limited_per_address_per_sign_in_and_per_client() {
     let router = test_router().await;
-    let alice = json!({ "email": "alice@example.com" });
+    // An address the router has not mailed yet
+    let carol = json!({ "email": "carol@example.com" });
     let mut pending = Value::Null;
-    for _ in 0..rate_limits::EMAILS_PER_HOUR_PER_ADDRESS {
+    let codes_per_address = app_core::limits::notifications()
+        .iter()
+        .find(|limit| limit.name == "codes_per_address")
+        .expect("the limit")
+        .max;
+    for _ in 0..codes_per_address {
         let (status, body) = send_as(
             &router.router,
             None,
             Method::POST,
             "/api/accounts/sign-in",
-            Some(alice.clone()),
+            Some(carol.clone()),
         )
         .await;
         assert_eq!(status, StatusCode::ACCEPTED);
@@ -688,17 +714,17 @@ async fn accounts_routes_are_rate_limited_per_address_per_sign_in_and_per_client
         None,
         Method::POST,
         "/api/accounts/sign-in",
-        Some(alice),
+        Some(carol),
     )
     .await;
     assert_eq!(
         status,
         StatusCode::TOO_MANY_REQUESTS,
-        "the sixth email in an hour"
+        "the sixth code in an hour"
     );
     assert_eq!(
         body,
-        json!({ "error": "Too many attempts; try again in a few minutes" })
+        json!({ "error": "This was done too many times recently. Try again later." })
     );
 
     let resend = json!({ "pending": pending });
@@ -713,7 +739,7 @@ async fn accounts_routes_are_rate_limited_per_address_per_sign_in_and_per_client
     assert_eq!(
         status,
         StatusCode::TOO_MANY_REQUESTS,
-        "counted as an email to alice too"
+        "counted as a code to carol too"
     );
     let router = test_router().await;
     let (_, body) = send_as(
@@ -1031,6 +1057,7 @@ async fn stripe_webhooks_create_is_not_found_without_a_secret() {
         server_description: test_server_description(&ServerSettings::default()),
         server_settings: std::sync::Arc::new(SettingsDocument::of(ServerSettings::default())),
         listed_servers: std::sync::Arc::new(test_listed_servers()),
+        updates: app_core::updates::Updates::default(),
         server_state: std::sync::Arc::default(),
     };
     let dist = std::env::temp_dir().join(format!("app_web_test_{}", std::process::id()));
@@ -1044,10 +1071,7 @@ async fn stripe_webhooks_create_is_not_found_without_a_secret() {
 #[tokio::test]
 async fn accounts_purchasing_routes_are_refused_when_the_settings_turn_purchasing_off() {
     let selling_nothing = ServerSettings {
-        features: app_core::app::features::Features {
-            accounts_purchasing: false,
-            ..app_core::app::features::Features::default()
-        },
+        accounts_purchasing: false,
         ..ServerSettings::default()
     };
     let router = test_router_with(TrialUsersMax(2), false, selling_nothing).await;
@@ -1525,5 +1549,64 @@ async fn accounts_current_user_from_cookie_takes_the_cookie_and_never_the_header
     assert_eq!(status, StatusCode::UNAUTHORIZED, "the header is not read");
     assert_eq!(body, json!({ "error": "Sign in first" }));
     let (status, _) = ask(None, Some("token=not-a-token")).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn accounts_unsubscribes_create_needs_no_sign_in_and_takes_a_mail_clients_post() {
+    let router = test_router().await;
+    let request = Request::builder()
+        .method(Method::POST)
+        .uri("/api/accounts/unsubscribes?token=not-a-token")
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .body(Body::from("List-Unsubscribe=One-Click"))
+        .expect("a request");
+    let response = router
+        .router
+        .clone()
+        .oneshot(request)
+        .await
+        .expect("a response");
+    assert_eq!(
+        response.status(),
+        StatusCode::NOT_FOUND,
+        "no sign-in asked for; the token is unknown"
+    );
+}
+
+#[tokio::test]
+async fn accounts_push_token_update_takes_the_apps_sign_in_alone() {
+    let router = test_router().await;
+    let alice = app_core::app::users::get_by_token(&router.deployment, &router.token)
+        .await
+        .expect("alice");
+    let mut tx = router.deployment.begin().await.expect("begin");
+    let apps_sign_in = app_core::data::accounts_tokens::create(
+        &mut tx,
+        alice.id,
+        app_core::data::accounts_tokens::Context::Api,
+    )
+    .await
+    .expect("the app's token");
+    tx.commit().await.expect("commit");
+    let phone = json!({ "platform": "apple", "environment": "sandbox", "token": "abc123" });
+    let path = "/api/accounts/current/push-token";
+
+    let (status, _) = send_as(
+        &router.router,
+        Some(&apps_sign_in),
+        Method::PUT,
+        path,
+        Some(phone.clone()),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, _) = send(&router, Method::PUT, path, Some(phone.clone())).await;
+    assert_eq!(
+        status,
+        StatusCode::FORBIDDEN,
+        "a browser's sign-in has no phone"
+    );
+    let (status, _) = send_as(&router.router, None, Method::PUT, path, Some(phone)).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }

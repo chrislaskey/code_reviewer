@@ -37,9 +37,9 @@
   if (!challenge) accountsTrialGet().then((available) => (trialAvailable = available), () => {});
   currentServerLoad().catch(() => {});
   /** Whether the server takes new sign-ups, as its settings say. */
-  let signUpEnabled = $derived(currentServer.value?.settings.features.accounts_sign_up ?? true);
+  let signUpEnabled = $derived(currentServer.value?.settings.accounts_sign_up ?? true);
   /** Whether the server signs in with an emailed code, else by password alone. */
-  let signInCodeEnabled = $derived(currentServer.value?.settings.features.accounts_sign_in_code ?? true);
+  let signInCodeEnabled = $derived(currentServer.value?.settings.accounts_sign_in_code ?? true);
   let withPassword = $derived(choseWithPassword || !signInCodeEnabled);
   /** Whether the guest row shows: not to a guest, who comes here to sign up. */
   let guestShown = $derived(trialAvailable && currentUser.value?.kind !== "trial");

@@ -45,18 +45,29 @@ Inside the Tauri app each is a command of the same name
 
 | Call | Request |
 | --- | --- |
-| `postsList()` | `GET /api/posts`, each post with its owner and communities |
-| `postsGet(id)` | `GET /api/posts/:id` |
+| `postsList()` | `GET /api/posts`, `{rows, permitted_ids}`: each post with its owner and communities, and the ids the user may `update` or `delete` |
+| `postsGet(id)` | `GET /api/posts/:id`, `{row, permitted_ids}` |
 | `postsCreate(body, communityIds)` | `POST /api/posts` with `{"body": "...", "community_ids": [...]}`, 201 |
 | `postsUpdate(id, body, communityIds)` | `PUT /api/posts/:id` with the same |
 | `postsDelete(id)` | `DELETE /api/posts/:id`, 204 |
-| `communitiesList()` | `GET /api/communities`, each with the user's membership or null |
-| `communitiesGet(id)` | `GET /api/communities/:id`, with the user's membership or null |
-| `communitiesCreate(name)` | `POST /api/communities` with `{"name": "..."}`, 201, the maker a member |
-| `communitiesUpdate(id, name)` | `PUT /api/communities/:id` with the same; a member only, else 403 |
-| `communitiesDelete(id)` | `DELETE /api/communities/:id`, 204; a member only, and every membership goes with it |
+| `communitiesList({name, membership, offset, limit})` | `GET /api/communities?name=&membership=all\|mine&offset=&limit=`, `{total, rows, permitted_ids}`: a page by name, each with the user's membership or null, see `docs/design/search.md` |
+| `communitiesGet(id)` | `GET /api/communities/:id`, `{row, permitted_ids}`, with the user's membership or null |
+| `communitiesCreate({name, visibility, join_policy})` | `POST /api/communities` with the same, 201, the maker its admin; public and open unless chosen |
+| `communitiesUpdate(id, {name, visibility, join_policy})` | `PUT /api/communities/:id` with the fields to change; an admin only, else 403; going private removes it from non-members' devices |
+| `communitiesSettingsUpdate(id, settings)` | `PUT /api/communities/:id/settings` with the settings whole, the keys of `core/src/app/community_settings.rs`; an admin only, else 403; an unknown key 422 |
+| `communitiesDelete(id)` | `DELETE /api/communities/:id`, 204; an admin only, and every membership goes with it |
 | `membershipsCreate(communityId)` | `POST /api/communities/:id/membership`, 201 |
-| `membershipsDelete(communityId)` | `DELETE /api/communities/:id/membership`, 204 |
+| `membershipsDelete(communityId)` | `DELETE /api/communities/:id/membership`, 204; 409 for the last admin while others remain |
+| `invitesCreate(communityId, email)` | `POST /api/communities/:id/invites` with `{email}`, 201; an admin only, else 403; mails the email a link to `/invites/:code` |
+| `invitesList()` | `GET /api/invites`: the invites to the user's email, each `{invite, community, created_by}` |
+| `invitesAccept(id)`, `invitesDecline(id)` | `POST /api/invites/:id/accept`, the membership; `DELETE /api/invites/:id`, 204 |
+| `invitesGetByCode(code)`, `invitesAcceptByCode(code)` | `GET /api/invites/codes/:code`; `POST /api/invites/codes/:code/accept`, the membership |
+| `joinRequestsCreate(communityId)` | `POST /api/communities/:id/join-requests`, 201; a public community taking requests only, else 403 |
+| `joinRequestsList()`, `joinRequestsCancel(id)` | `GET /api/join-requests`, the user's waiting; `DELETE /api/join-requests/:id`, 204 |
+| `joinRequestsListOfCommunity(communityId)` | `GET /api/communities/:id/join-requests`, each `{request, user}`; an admin only, else 403 |
+| `joinRequestsApprove(id)`, `joinRequestsDecline(id)` | `POST /api/join-requests/:id/approve`, the new membership; `POST /api/join-requests/:id/decline`, 204; an admin only |
+| `membershipsList(communityId)` | `GET /api/communities/:id/memberships`, `{rows, permitted_ids}`: each member with their user, and whose role the user may change |
+| `membershipsUpdate(id, role)` | `PUT /api/memberships/:id` with `{"role": "admin"}`; an admin only, else 403; 409 for the last admin |
 | `filesList({name, content_types, offset, limit})`, `filesGet(id)` | `GET /api/files?name=...&content_types=image/png,image/jpeg&offset=...&limit=...`, a page of the files whose names contain `name`, of those content types (any for none), newest first, up to 500, with `total`, how many match; `GET /api/files/:id`. Each file with how it is shown and where it stands |
 | `filesSha256(file)`, `filesDuplicatesList(sha256s)` | the picked file's SHA-256, worked out in the page; `POST /api/files/duplicates` with `{"sha256s": [...]}`, up to 500, the files the user sees with any of them; a read, but a POST, since 500 checksums do not fit a URL |
 | `filesCreate(file, name, communityIds, onProgress?, sha256?)`, `filesCreateAtOnce` | `POST /api/files/uploads` for where to PUT the bytes, the PUT to the bucket, then `POST /api/files`, 201; in the app one command, the bytes kept on the device and sent by the next sync. A page creates `filesCreateAtOnce` files at a time, 3 on the web and 1 in the app |
@@ -145,7 +156,11 @@ lowercased, and a sign-up with an email that has an account is answered
 as a new one, its owner emailed instead. Where the email goes is
 `MAILER`: unset or `log`, the server logs it in full, which is how a dev
 reads the code; `resend`, it goes through [Resend](https://resend.com)
-with `RESEND_API_KEY` and `MAIL_FROM` (`axum/src/config/mailer.rs`). The
+with `RESEND_API_KEY` and `MAIL_FROM` (`axum/src/config/mailer.rs`).
+Pushes to iPhones go through Apple with `APPLE_PUSH_KEY`,
+`APPLE_PUSH_KEY_ID`, `APPLE_PUSH_TEAM_ID` and `APPLE_PUSH_TOPIC`
+(`axum/src/config/push.rs`); with none set the server pushes nothing,
+see `docs/design/notifications.md`. The
 server resolves the user of every other request from its token,
 `axum/src/user_auth.rs`: the apps send it as `Authorization: Bearer`,
 and a browser sends the cookie the code set (`HttpOnly`,
@@ -203,7 +218,7 @@ curl -H "Authorization: Bearer <token>" localhost:4000/api/posts
 ```
 
 A server only known people reach can sign in by password alone:
-`SERVER_SETTINGS='{"features": {"accounts_sign_up": false, "accounts_sign_in_code": false}}'`,
+`SERVER_SETTINGS='{"accounts_sign_up": false, "accounts_sign_in_code": false}'`,
 each account made on the server with `cargo run -p app_web -- accounts
 users create <email>`, which asks for its password, given a new one
 with `accounts users password <email>` and deleted with `accounts users
@@ -212,8 +227,10 @@ delete <email>`; see `docs/design/accounts-sign-in.md`.
 none (`.env.example`). A server that sells nothing adds
 `"accounts_purchasing": false`, and one without support or a forum
 `"support": false` or `"forum": false`, and one whose people never see
-communities `"communities": "single"` beside `"features"`, see
-`docs/design/multi-server.md`.
+communities `"communities": "single"`, see
+`docs/design/multi-server.md`. New code goes out behind a feature flag,
+`"feature_flags": {"app_threads": {"user_ids": ["…"]}}`, see
+`docs/design/permissions.md`.
 
 What was left out, changing the email and the rest of the Phoenix flow, is
 `docs/suggestions/accounts.md`.
@@ -274,8 +291,10 @@ out `docs/suggestions/files.md`.
 ## Communities
 
 A community (`core/src/app/communities.rs`) is the soft boundary inside a
-deployment: any user creates one and joins it, every user sees every one
-and may join or leave (`core/src/app/memberships.rs`), and a post is in the
+deployment: any user creates one and joins it, everyone sees a public one
+and may join an open one or leave (`core/src/app/memberships.rs`), and
+only its members see a private one
+(`docs/design/communities-visibility-and-joining.md`), and a post is in the
 communities its owner chose, zero or more
 (`core/src/app/posts_communities.rs`), which is what the New and Edit pages'
 checkboxes set. A user sees their own posts and the posts in their
@@ -407,8 +426,11 @@ design, carried over from the Phoenix version, is
   edit.
 
 The app (`tauri/src/sync.rs`) syncs when it starts, when it comes to the
-foreground, after every write, from the Sync now button in the nav, and
-every half minute, unless the
+foreground, after every write, from the Sync now button in the nav, on
+each update the server sends (`docs/design/updates.md`), and on a timer:
+every 2 minutes while the stream of updates is open, every 30 seconds
+while it is not, both server settings (`docs/design/notifications.md`),
+unless the
 person chose to work offline from the nav, a choice kept in the device's
 database (`device_settings`, one JSON value per key for what a person
 chooses on a device, every one declared with its first value in
@@ -461,7 +483,7 @@ in `svelte/src/lib/pages.js`, the template's own in the router:
 | `/accounts/current/password/edit` | `accounts/current/password/AccountsCurrentPasswordEditPage.svelte`, their first password or a new one; asks the server, so online only in the apps |
 | `/support` | `support/SupportIndexPage.svelte`, the support app: a placeholder |
 | `/forum` | `forum/ForumIndexPage.svelte`, the forum app: a placeholder |
-| `/ops` | not the router's: the ops app, a build of its own (`svelte/dist-ops`) with `ops/OpsHomePage.svelte`, for staff and a 404 to anyone else: a placeholder. `cargo run -p app_web -- ops staff create <email>` makes an account staff |
+| `/ops` | not the router's: the ops app, a build of its own (`svelte/dist-ops`) with `ops/OpsHomePage.svelte`, for staff and a 404 to anyone else: a placeholder. `cargo run -p app_web -- accounts users roles create <email> ops_staff` makes an account staff |
 | `/accounts/sign-in` | `accounts/AccountsSignInPage.svelte`, where a signed-out visitor is sent on the web; with `?challenge=`, a device's sign-in, ending with the code to paste into the app |
 | `/posts` | `posts/PostsIndexPage.svelte` |
 | `/posts/new` | `posts/PostsNewPage.svelte` |
@@ -471,7 +493,8 @@ in `svelte/src/lib/pages.js`, the template's own in the router:
 | `/files/new` | `files/FilesNewPage.svelte`, one file or up to 5,000 picked or dropped, each named, duplicates decided, created together |
 | `/files/:id` | `files/FilesShowPage.svelte`, the file shown in place when it is an image, plain text or a PDF, with Download, Rename and Delete |
 | `/files/:id/edit` | `files/FilesEditPage.svelte`, renaming |
-| `/communities` | `communities/CommunitiesIndexPage.svelte`, to create, join and leave |
+| `/communities` | `communities/CommunitiesIndexPage.svelte`, to create, join and leave; the current one first, then all or only the person's own |
+| `/invites/:code` | `invites/InvitesShowPage.svelte`, the link an invite mails: who invited the person to which community, to join it |
 | `/conflicts` | `conflicts/ConflictsIndexPage.svelte`, inside the apps: the changes waiting to reach the server and those it did not keep |
 | `/accounts` | `accounts/AccountsIndexPage.svelte`, inside the apps: the accounts on the device, to switch, add and remove |
 
@@ -757,8 +780,8 @@ It runs one machine with the SQLite database on the `data` volume;
 backup, a volume snapshot say, run `fly ssh console -C "app_web sync feed
 renew"` before people sync again: the feed gets a new id and every
 device resyncs, since the restored database may give out again versions
-a device already saw. `fly ssh console -C "app_web ops staff
-create <email>"` makes an account staff. Settings that aren't secret are
+a device already saw. `fly ssh console -C "app_web accounts users
+roles create <email> ops_staff"` makes an account staff. Settings that aren't secret are
 in `fly.toml`'s `[env]`; secrets are set with `fly secrets set --stage`,
 which waits for the next deploy. A secret goes in before the setting that
 needs it, since the server won't start with one and not the other.

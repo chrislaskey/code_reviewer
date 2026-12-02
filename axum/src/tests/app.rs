@@ -87,10 +87,17 @@ async fn communities_create_join_and_leave() {
     assert_eq!(status, StatusCode::CREATED);
     let community_id = community["id"].as_str().unwrap().to_string();
 
-    let (status, listed) = get(&router, "/api/communities").await;
+    let (status, listed) = get(&router, "/api/communities?limit=500").await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(listed[0]["community"], community);
-    assert_eq!(listed[0]["membership"]["role"], json!("member"));
+    assert_eq!(listed["rows"][0]["community"], community);
+    assert_eq!(listed["rows"][0]["membership"]["role"], json!("admin"));
+    assert!(
+        listed["permitted_ids"]["update"]
+            .as_array()
+            .unwrap()
+            .contains(&community["id"]),
+        "its admin renames it"
+    );
 
     let path = format!("/api/communities/{community_id}/membership");
     let (status, _) = send(&router, Method::DELETE, &path, None).await;
@@ -106,7 +113,7 @@ async fn communities_create_join_and_leave() {
         &router,
         Method::POST,
         "/api/sync/backfill",
-        Some(json!({ "community_id": community_id })),
+        Some(json!({ "grant": { "kind": "membership", "community_id": community_id } })),
     )
     .await;
     assert_eq!(status, StatusCode::OK);
@@ -114,7 +121,7 @@ async fn communities_create_join_and_leave() {
         &router,
         Method::POST,
         "/api/sync/backfill",
-        Some(json!({ "community_id": MISSING_ID })),
+        Some(json!({ "grant": { "kind": "membership", "community_id": MISSING_ID } })),
     )
     .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
@@ -225,8 +232,18 @@ async fn communities_show_update_and_delete() {
 
     let (status, shown) = get(&router, &path).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(shown["community"], community);
-    assert_eq!(shown["membership"]["role"], json!("member"));
+    assert_eq!(shown["row"]["community"], community);
+    assert_eq!(shown["row"]["membership"]["role"], json!("admin"));
+    assert_eq!(
+        shown["permitted_ids"],
+        json!({
+            "update": [community["id"]],
+            "delete": [community["id"]],
+            "invite": [community["id"]],
+            "join_requests_list": [community["id"]],
+            "join_requests_update": [community["id"]],
+        })
+    );
 
     let (status, updated) = send(
         &router,
@@ -241,13 +258,40 @@ async fn communities_show_update_and_delete() {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(body["errors"], json!({ "name": ["is blank"] }));
 
+    let (status, body) = send(
+        &router,
+        Method::PUT,
+        &format!("{path}/settings"),
+        Some(json!({})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body["settings"],
+        json!({ "reactions_emojis": null, "reactions_file_ids": [] }),
+        "each key with its default"
+    );
+    let (status, body) = send(
+        &router,
+        Method::PUT,
+        &format!("{path}/settings"),
+        Some(json!({ "nope": true })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(body["errors"], json!({ "settings": ["has no key nope"] }));
+
     let (status, _) = send(&router, Method::DELETE, &path, None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (status, _) = get(&router, &path).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    let (_, listed) = get(&router, "/api/communities").await;
-    assert_eq!(listed.as_array().unwrap().len(), 1, "her sign-up's is left");
-    assert_eq!(listed[0]["community"]["name"], json!("Personal"));
+    let (_, listed) = get(&router, "/api/communities?limit=500").await;
+    assert_eq!(
+        listed["rows"].as_array().unwrap().len(),
+        1,
+        "her sign-up's is left"
+    );
+    assert_eq!(listed["rows"][0]["community"]["name"], json!("Personal"));
     let (status, _) = get(&router, &format!("/api/communities/{MISSING_ID}")).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
@@ -367,13 +411,18 @@ async fn sync_push_rejects_a_malformed_request() {
 }
 
 #[tokio::test]
-async fn current_user_get_shows_their_email_and_whether_they_are_staff() {
+async fn current_user_get_shows_their_email_permissions_and_entitlements() {
     let router = test_router().await;
     let (status, me) = get(&router, "/api/users/current").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(me["name"], json!("alice"));
     assert_eq!(me["email"], json!("alice@example.com"));
-    assert_eq!(me["is_staff"], json!(false));
+    assert_eq!(me["permissions"], json!([]), "no user roles");
+    assert_eq!(
+        me["entitlements"],
+        json!({ "features": [], "limits": {} }),
+        "the template's grants give nothing"
+    );
 }
 
 #[tokio::test]

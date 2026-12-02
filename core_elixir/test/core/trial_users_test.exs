@@ -58,7 +58,6 @@ defmodule Core.TrialUsersTest do
       Accounts.sign_in_from_trial(user_id, "bob@example.com", "en")
 
     assert AppUsers.get(user_id).name == "bob"
-    assert {:ok, %{"email" => "bob@example.com"}} = Accounts.resend_code_to(pending)
     {:ok, %{"pending" => confirm, "new_account" => true}} = Accounts.sign_in_with_code(pending, code)
     {:ok, session} = Accounts.sign_in_confirm(confirm, "2026-11-22")
 

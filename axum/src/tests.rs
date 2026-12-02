@@ -17,12 +17,14 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 use app_core::accounts::Session;
-use app_core::servers::settings::{ServerSettings, SettingsDocument};
+use app_core::app::server_settings::ServerSettings;
+use app_core::servers::settings::SettingsDocument;
 use app_core::services::storage::Storage;
 
 use app_core::deployment::Deployment;
 use app_core::services::mailer::Mailer;
 use app_core::services::stripe::Stripe;
+use app_core::updates::Updates;
 use axum::Router;
 
 use crate::config::stripe::StripeSigningSecret;
@@ -48,6 +50,7 @@ struct TestRouter {
     mailer: Mailer,
     storage: Storage,
     stripe: Stripe,
+    updates: Updates,
 }
 
 async fn test_router() -> TestRouter {
@@ -63,31 +66,28 @@ async fn test_router_with(
 ) -> TestRouter {
     let dist = std::env::temp_dir().join(format!("app_web_test_{}", std::process::id()));
     fs::create_dir_all(&dist).expect("a temp dir");
-    fs::write(dist.join("index.html"), "<html>pages</html>").expect("index.html");
+    write_whole(dist.join("index.html"), "<html>pages</html>");
     let ops_dist = dist.join("ops");
-    fs::create_dir_all(ops_dist.join("assets")).expect("an ops dir");
-    fs::write(ops_dist.join("ops.html"), "<html>ops</html>").expect("ops.html");
-    fs::write(ops_dist.join("assets/ops.js"), "ops script").expect("ops.js");
-    fs::create_dir_all(dist.join("public")).expect("a public dir");
-    fs::write(dist.join("public/index.html"), "<html>public home</html>").expect("the home");
-    fs::write(dist.join("public/about.html"), "<html>public about</html>").expect("about");
-    fs::write(dist.join("public/terms.html"), "<html>public terms</html>").expect("terms");
-    fs::write(
+    fs::create_dir_all(ops_dist.join("assets")).expect("a temp dir");
+    write_whole(ops_dist.join("ops.html"), "<html>ops</html>");
+    write_whole(ops_dist.join("assets/ops.js"), "ops script");
+    fs::create_dir_all(dist.join("public")).expect("a temp dir");
+    write_whole(dist.join("public/index.html"), "<html>public home</html>");
+    write_whole(dist.join("public/about.html"), "<html>public about</html>");
+    write_whole(dist.join("public/terms.html"), "<html>public terms</html>");
+    write_whole(
         dist.join("public/privacy.html"),
         "<html>public privacy</html>",
-    )
-    .expect("privacy");
-    fs::create_dir_all(dist.join("public/es")).expect("a language's dir");
-    fs::write(
+    );
+    fs::create_dir_all(dist.join("public/es")).expect("a temp dir");
+    write_whole(
         dist.join("public/es/index.html"),
         "<html>public home es</html>",
-    )
-    .expect("es home");
-    fs::write(
+    );
+    write_whole(
         dist.join("public/es/about.html"),
         "<html>public about es</html>",
-    )
-    .expect("es about");
+    );
     let database = app_core::database::Database::open_sqlite_in_memory()
         .await
         .expect("a database");
@@ -98,6 +98,7 @@ async fn test_router_with(
     let mailer = Mailer::memory();
     let stripe = Stripe::memory();
     let alice = signed_up(&deployment, &mailer, "alice@example.com").await;
+    let updates = Updates::default();
     let state = AppState {
         deployment: deployment.clone(),
         mailer: mailer.clone(),
@@ -112,6 +113,7 @@ async fn test_router_with(
         server_description: test_server_description(&settings),
         server_settings: std::sync::Arc::new(SettingsDocument::of(settings)),
         listed_servers: std::sync::Arc::new(test_listed_servers()),
+        updates: updates.clone(),
         server_state: std::sync::Arc::default(),
     };
     TestRouter {
@@ -121,7 +123,18 @@ async fn test_router_with(
         mailer,
         storage,
         stripe,
+        updates,
     }
+}
+
+/// Writes the file whole, through a file of its own renamed over it, so
+/// a test reading it while another writes it never sees it half written.
+fn write_whole(path: std::path::PathBuf, contents: &str) {
+    static WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let number = WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let written = path.with_extension(format!("writing{number}"));
+    fs::write(&written, contents).expect("written");
+    fs::rename(&written, &path).expect("renamed");
 }
 
 /// The server the tests describe: `test`, "Test Server".

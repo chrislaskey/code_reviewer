@@ -1,7 +1,9 @@
 //! An error as the API answers it: a status and `{"error": "..."}`, from
 //! the error of whichever core module the handler called; a form's
 //! fields that were wrong also as `"errors": {"field": ["message"]}`;
-//! a token of a deleted account as 410 with `"code": "account_deleted"`.
+//! a token of a deleted account as 410 with `"code": "account_deleted"`;
+//! a refusal for want of an entitlement as 403 with `"code":
+//! "needs_entitlement"` and `"entitlement"`, the feature or the limit.
 
 use axum::Json;
 use axum::http::StatusCode;
@@ -16,12 +18,22 @@ use app_core::accounts::plans::PlanError;
 use app_core::accounts::preferences::PreferenceError;
 use app_core::accounts::products::ProductError;
 use app_core::accounts::purchases::PurchaseError;
+use app_core::accounts::push_tokens::PushTokenError;
 use app_core::accounts::store_transactions::StoreTransactionError;
 use app_core::accounts::stripe_events::StripeEventError;
 use app_core::accounts::subscriptions::SubscriptionError;
+use app_core::accounts::suspensions::SuspensionError;
+use app_core::accounts::unsubscribes::UnsubscribeError;
+use app_core::accounts::user_product_grants::UserProductGrantError;
+use app_core::accounts::user_roles::UserRoleError;
 use app_core::app::avatars::AvatarError;
+use app_core::app::comments::CommentError;
 use app_core::app::communities::CommunityError;
 use app_core::app::current_community::CurrentCommunityError;
+use app_core::app::feeds::FeedError;
+use app_core::app::feeds_viewed::FeedViewedError;
+use app_core::app::invites::InviteError;
+use app_core::app::join_requests::JoinRequestError;
 use app_core::app::memberships::MembershipError;
 use app_core::app::reviews::ReviewError;
 use app_core::app::sessions::host::SessionError;
@@ -29,8 +41,9 @@ use app_core::app::traces::TraceError;
 use app_core::app::users::UserError;
 use app_core::data::accounts_credentials::CredentialError;
 use app_core::data::accounts_users::AccountUserError;
+use app_core::entitlements::{self, NeedsEntitlement};
 use app_core::helpers::field_errors::FieldErrors;
-use app_core::ops::staff::StaffError;
+use app_core::notifications::NotificationListError;
 use app_core::services::app_store::AppStoreError;
 use app_core::services::backend::BackendError;
 use app_core::services::stripe::StripeError;
@@ -45,6 +58,8 @@ pub struct ApiError {
     field_errors: Option<FieldErrors>,
     /// A word the apps act on, beside the message for the person.
     code: Option<&'static str>,
+    /// The feature or the limit a `needs_entitlement` refusal wants.
+    entitlement: Option<&'static str>,
 }
 
 impl ApiError {
@@ -54,6 +69,7 @@ impl ApiError {
             message: message.into(),
             field_errors: None,
             code: None,
+            entitlement: None,
         }
     }
 
@@ -79,6 +95,7 @@ impl ApiError {
                 message: message.clone(),
                 field_errors: fields.clone(),
                 code: None,
+                entitlement: None,
             },
             BackendError::Unreachable(_) | BackendError::Malformed(_) => {
                 tracing::warn!("backend: {error}");
@@ -94,6 +111,7 @@ impl ApiError {
             message: "Some fields need another look".to_string(),
             field_errors: Some(field_errors),
             code: None,
+            entitlement: None,
         }
     }
 }
@@ -144,7 +162,7 @@ impl From<CommunityError> for ApiError {
     fn from(error: CommunityError) -> Self {
         let status = match &error {
             CommunityError::NotFound { .. } => StatusCode::NOT_FOUND,
-            CommunityError::NotAMember => StatusCode::FORBIDDEN,
+            CommunityError::NotAMember | CommunityError::PermissionMissing => StatusCode::FORBIDDEN,
             CommunityError::Invalid(field_errors) => {
                 return ApiError::from_field_errors(field_errors.clone());
             }
@@ -154,9 +172,10 @@ impl From<CommunityError> for ApiError {
             CommunityError::Membership(error) => return ApiError::from_membership(error),
             CommunityError::Record(error) => return ApiError::from_record(error),
             CommunityError::Backend(error) => return ApiError::from_backend(error),
-            CommunityError::Table(_) | CommunityError::Database(_) => {
-                StatusCode::INTERNAL_SERVER_ERROR
-            }
+            // An online write is a device's; the server applies its own
+            CommunityError::OnlineWrite(_)
+            | CommunityError::Table(_)
+            | CommunityError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())
     }
@@ -166,14 +185,19 @@ impl ApiError {
     fn from_membership(error: &MembershipError) -> ApiError {
         let status = match error {
             MembershipError::NotFound { .. } => StatusCode::NOT_FOUND,
+            MembershipError::PermissionMissing => StatusCode::FORBIDDEN,
+            MembershipError::LastAdmin => StatusCode::CONFLICT,
+            MembershipError::JoinNotOpen => StatusCode::FORBIDDEN,
             MembershipError::Invalid(_) | MembershipError::Rejected(_) => {
                 StatusCode::UNPROCESSABLE_ENTITY
             }
             MembershipError::Record(error) => return ApiError::from_record(error),
             MembershipError::Backend(error) => return ApiError::from_backend(error),
-            MembershipError::Table(_) | MembershipError::Database(_) => {
-                StatusCode::INTERNAL_SERVER_ERROR
-            }
+            // An online write is a device's; the server applies its own
+            MembershipError::OnlineWrite(_)
+            | MembershipError::User(_)
+            | MembershipError::Table(_)
+            | MembershipError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())
     }
@@ -220,6 +244,30 @@ impl From<UserError> for ApiError {
     }
 }
 
+impl From<PushTokenError> for ApiError {
+    fn from(error: PushTokenError) -> Self {
+        let status = match error {
+            PushTokenError::Invalid(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            PushTokenError::NotTheApp => StatusCode::FORBIDDEN,
+            PushTokenError::Backend(error) => return ApiError::from_backend(&error),
+            PushTokenError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<UnsubscribeError> for ApiError {
+    fn from(error: UnsubscribeError) -> Self {
+        let status = match error {
+            UnsubscribeError::UnknownToken => StatusCode::NOT_FOUND,
+            UnsubscribeError::Preference(error) => return error.into(),
+            UnsubscribeError::Backend(error) => return ApiError::from_backend(&error),
+            UnsubscribeError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
 impl From<PreferenceError> for ApiError {
     fn from(error: PreferenceError) -> Self {
         let status = match error {
@@ -231,6 +279,48 @@ impl From<PreferenceError> for ApiError {
             PreferenceError::Json(_) | PreferenceError::Database(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<InviteError> for ApiError {
+    fn from(error: InviteError) -> Self {
+        let status = match error {
+            InviteError::NotFound | InviteError::CommunityNotFound { .. } => StatusCode::NOT_FOUND,
+            InviteError::PermissionMissing => StatusCode::FORBIDDEN,
+            InviteError::AlreadyAMember => StatusCode::CONFLICT,
+            InviteError::LimitReached(_) => StatusCode::TOO_MANY_REQUESTS,
+            InviteError::Account(error) => return error.into(),
+            InviteError::Membership(error) => return error.into(),
+            InviteError::Backend(error) => return ApiError::from_backend(&error),
+            // A device asks the server; the server answers its own
+            InviteError::User(_)
+            | InviteError::Mail(_)
+            | InviteError::Server(_)
+            | InviteError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<JoinRequestError> for ApiError {
+    fn from(error: JoinRequestError) -> Self {
+        let status = match error {
+            JoinRequestError::NotFound | JoinRequestError::CommunityNotFound { .. } => {
+                StatusCode::NOT_FOUND
+            }
+            JoinRequestError::PermissionMissing | JoinRequestError::NotByRequest => {
+                StatusCode::FORBIDDEN
+            }
+            JoinRequestError::AlreadyAMember => StatusCode::CONFLICT,
+            JoinRequestError::LimitReached(_) => StatusCode::TOO_MANY_REQUESTS,
+            JoinRequestError::Membership(error) => return error.into(),
+            JoinRequestError::Backend(error) => return ApiError::from_backend(&error),
+            // A device asks the server; the server answers its own
+            JoinRequestError::User(_)
+            | JoinRequestError::Server(_)
+            | JoinRequestError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())
     }
@@ -304,7 +394,15 @@ impl From<AccountError> for ApiError {
             | AccountError::UnknownDeviceCode => StatusCode::UNAUTHORIZED,
             AccountError::NotATrial => StatusCode::UNPROCESSABLE_ENTITY,
             AccountError::NoAccount { .. } => StatusCode::NOT_FOUND,
+            AccountError::EmailBlocked { .. } => StatusCode::FORBIDDEN,
             AccountError::TrialsFull => StatusCode::SERVICE_UNAVAILABLE,
+            AccountError::LimitReached(_) => StatusCode::TOO_MANY_REQUESTS,
+            AccountError::Suspended => {
+                return ApiError {
+                    code: Some("account_suspended"),
+                    ..ApiError::new(StatusCode::FORBIDDEN, error.to_string())
+                };
+            }
             AccountError::Credential(
                 CredentialError::PasswordTooShort | CredentialError::PasswordTooLong,
             ) => StatusCode::UNPROCESSABLE_ENTITY,
@@ -331,6 +429,8 @@ impl From<DeletionError> for ApiError {
                 StatusCode::UNPROCESSABLE_ENTITY
             }
             DeletionError::Mail(_) => StatusCode::SERVICE_UNAVAILABLE,
+            DeletionError::LastAdmin | DeletionError::Suspended => StatusCode::CONFLICT,
+            DeletionError::LimitReached(_) => StatusCode::TOO_MANY_REQUESTS,
             DeletionError::Backend(error) => return ApiError::from_backend(&error),
             DeletionError::NoAccount { .. } => StatusCode::NOT_FOUND,
             DeletionError::ServerOnly
@@ -393,7 +493,9 @@ impl From<SyncError> for ApiError {
             SyncError::Unauthorized => ApiError::new(StatusCode::UNAUTHORIZED, error.to_string()),
             SyncError::AccountDeleted => ApiError::account_deleted(),
             SyncError::Backend(error) => ApiError::from_backend(&error),
-            SyncError::NotAMember { .. } => ApiError::new(StatusCode::FORBIDDEN, error.to_string()),
+            SyncError::GrantMissing { .. } => {
+                ApiError::new(StatusCode::FORBIDDEN, error.to_string())
+            }
             SyncError::ProtocolVersion(_) => {
                 ApiError::new(StatusCode::UPGRADE_REQUIRED, error.to_string())
             }
@@ -501,15 +603,67 @@ impl From<ProductError> for ApiError {
     }
 }
 
-impl From<StaffError> for ApiError {
-    fn from(error: StaffError) -> Self {
-        let status = match error {
-            StaffError::NotStaff => StatusCode::NOT_FOUND,
-            StaffError::NoAccount { .. } => StatusCode::NOT_FOUND,
-            StaffError::AccountUser(error) => return error.into(),
-            StaffError::ServerOnly | StaffError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+impl From<UserRoleError> for ApiError {
+    fn from(error: UserRoleError) -> Self {
+        let status = match &error {
+            UserRoleError::NoAccount { .. } | UserRoleError::NotHeld { .. } => {
+                StatusCode::NOT_FOUND
+            }
+            UserRoleError::UnknownRole { .. } => StatusCode::UNPROCESSABLE_ENTITY,
+            UserRoleError::AccountUser(_)
+            | UserRoleError::ServerOnly
+            | UserRoleError::Json(_)
+            | UserRoleError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<SuspensionError> for ApiError {
+    fn from(error: SuspensionError) -> Self {
+        let status = match error {
+            SuspensionError::PermissionMissing => StatusCode::FORBIDDEN,
+            SuspensionError::NoAccount { .. } => StatusCode::NOT_FOUND,
+            SuspensionError::AlreadySuspended | SuspensionError::NotSuspended => {
+                StatusCode::CONFLICT
+            }
+            SuspensionError::Invalid(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            SuspensionError::AccountUser(error) => return error.into(),
+            SuspensionError::Backend(error) => return ApiError::from_backend(&error),
+            SuspensionError::Deletion(error) => return error.into(),
+            SuspensionError::ServerOnly
+            | SuspensionError::User(_)
+            | SuspensionError::UserContent(_)
+            | SuspensionError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<NotificationListError> for ApiError {
+    fn from(error: NotificationListError) -> Self {
+        let status = match error {
+            NotificationListError::PermissionMissing => StatusCode::FORBIDDEN,
+            NotificationListError::Backend(error) => return ApiError::from_backend(&error),
+            NotificationListError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        };
+        ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<NeedsEntitlement> for ApiError {
+    fn from(error: NeedsEntitlement) -> Self {
+        ApiError {
+            code: Some(entitlements::NEEDS_ENTITLEMENT),
+            entitlement: Some(error.entitlement),
+            ..ApiError::new(StatusCode::FORBIDDEN, error.to_string())
+        }
+    }
+}
+
+impl From<UserProductGrantError> for ApiError {
+    fn from(error: UserProductGrantError) -> Self {
+        ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, error.to_string())
     }
 }
 
@@ -525,6 +679,29 @@ impl IntoResponse for ApiError {
         if let Some(code) = self.code {
             body["code"] = json!(code);
         }
+        if let Some(entitlement) = self.entitlement {
+            body["entitlement"] = json!(entitlement);
+        }
         (self.status, Json(body)).into_response()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn api_error_a_needs_entitlement_names_it() {
+        let response = ApiError::from(NeedsEntitlement {
+            entitlement: "example:communities:max",
+        })
+        .into_response();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("the body");
+        let body: serde_json::Value = serde_json::from_slice(&bytes).expect("JSON");
+        assert_eq!(body["code"], json!("needs_entitlement"));
+        assert_eq!(body["entitlement"], json!("example:communities:max"));
     }
 }

@@ -267,7 +267,6 @@ mod tests {
     use crate::database::with_each_database;
     use crate::deployment::Deployment;
     use crate::deployment::Role;
-    use crate::ops::staff;
 
     #[tokio::test]
     async fn accounts_users_signup_records_roll_back_together() {
@@ -321,7 +320,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn accounts_users_cleanup_cascades_credentials_tokens_and_staff_atomically() {
+    async fn accounts_users_cleanup_cascades_credentials_and_tokens_atomically() {
         with_each_database(|database| async move {
             let deployment = Deployment::new(database, Role::Server);
             let id = Uuid::now_v7();
@@ -329,7 +328,7 @@ mod tests {
             create(&mut tx, id, "alice@example.com", false)
                 .await
                 .expect("account");
-            let profile = users::create_in(&mut tx, id, "Alice")
+            users::create_in(&mut tx, id, "Alice")
                 .await
                 .expect("profile");
             accounts_credentials::set(&mut tx, id, "correct horse battery")
@@ -339,9 +338,6 @@ mod tests {
                 .await
                 .expect("token");
             tx.commit().await.expect("commit");
-            staff::create(&deployment, "alice@example.com")
-                .await
-                .expect("staff");
             let mut tx = deployment.begin().await.expect("transaction");
             delete_unconfirmed(&mut tx, id).await.expect("cleanup");
             assert!(
@@ -350,7 +346,6 @@ mod tests {
                     .expect("password")
             );
             drop(tx);
-            assert!(staff::get(&deployment, &profile).await.is_ok());
             let mut tx = deployment.begin().await.expect("transaction");
             assert!(
                 accounts_credentials::is_set(&mut tx, id)
@@ -390,10 +385,6 @@ mod tests {
                 .is_none()
             );
             tx.commit().await.expect("commit");
-            assert!(matches!(
-                staff::get(&deployment, &profile).await,
-                Err(crate::ops::staff::StaffError::NotStaff)
-            ));
         })
         .await;
     }

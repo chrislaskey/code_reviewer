@@ -34,7 +34,8 @@ defmodule Core.MixProject do
       {:jason, "~> 1.4"},
       {:oban, "~> 2.24"},
       {:phoenix, "~> 1.8"},
-      {:postgrex, "~> 0.23.0"}
+      {:postgrex, "~> 0.23.0"},
+      {:toml_elixir, "~> 3.3"}
     ]
   end
 

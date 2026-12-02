@@ -5,8 +5,18 @@ defmodule Core.Sync do
   backfill. Cursor and row versions are decimal strings on the wire.
   """
   alias Core.Accounts.Preferences
-  alias Core.App.{Files, FilesCommunities, Users}
-  alias Core.Data.{AccountsPreferences, AppFiles, AppUsers, AppFilesCommunities, AppSyncVersions, AppUsersCommunities}
+  alias Core.App.{Files, FilesCommunities, FilesReactions, Users}
+
+  alias Core.Data.{
+    AccountsPreferences,
+    AppFiles,
+    AppUsers,
+    AppFilesCommunities,
+    AppFilesReactions,
+    AppSyncVersions,
+    AppUsersCommunities
+  }
+
   alias Core.Repo
   alias Core.Sync.{Answers, Tables}
 
@@ -45,6 +55,9 @@ defmodule Core.Sync do
       event["table"] == AppFilesCommunities.table() ->
         FilesCommunities.apply_event(actor_id, event)
 
+      event["table"] == AppFilesReactions.table() ->
+        FilesReactions.apply_event(actor_id, event)
+
       event["table"] == AccountsPreferences.table() ->
         with {:ok, answer} <- Preferences.apply_event(actor_id, event), do: answer
 
@@ -82,13 +95,21 @@ defmodule Core.Sync do
     end)
   end
 
-  @doc "Lists the live rows of a community the actor is in, with its own continuation."
+  @doc """
+  Lists the live rows a grant the actor holds grants, with its own
+  continuation. A membership, of a community, is the only kind.
+  """
   def backfill(actor_id, request) do
-    community_id = request["community_id"]
+    case request["grant"] do
+      %{"kind" => "membership", "community_id" => community_id} -> backfill_community(actor_id, community_id, request)
+      _ -> {:error, {:invalid, %{"grant" => ["is not a grant this backend has"]}}}
+    end
+  end
 
+  defp backfill_community(actor_id, community_id, request) do
     snapshot(fn ->
       if is_nil(AppUsersCommunities.get_live(actor_id, community_id)) do
-        {:error, :not_a_member}
+        {:error, :grant_missing}
       else
         feed = AppSyncVersions.get()
         scan = %{"community" => community_id}

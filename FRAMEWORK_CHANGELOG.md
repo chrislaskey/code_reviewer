@@ -18,6 +18,1160 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-01: bin/dev builds the pages for the web server
+
+Commits: this one. See `bin/dev --help`, The pages.
+
+- **What changed**.
+  - The web server serves the built `svelte/dist`, which `bin/dev` left
+    as it was, so a page on the web port could run an old build against
+    a new server. The web target now runs `pnpm build` before it starts.
+  - `BUILD_PAGES=false`, in the environment or `.env`, skips the build;
+    a warning then says when `svelte/dist` is older than `svelte/src`.
+    The dev server on the Vite port always serves the current pages.
+- **What an app does**.
+  - Nothing. **Optional**: set `BUILD_PAGES=false` in `.env` when the
+    build makes a start too slow, and use the Vite port for pages.
+
+## 2026-12-01: communities are the boundary
+
+Commits: 2c24c05, 4d83973, 9950c3d, 1531a8e, dc89a3e and this one. See
+`docs/design/communities-boundary.md`, `docs/design/files-browsing.md`
+and `docs/design/backend-protocol.md`.
+
+- **What changed**.
+  - The posts and files lists show the current community only.
+    `posts::list` takes a `community_id`, `GET /api/posts?community_id=`;
+    `FileFilter` has a required `community_id`, `GET
+    /api/files?community_id=`. The person must be a live member of it.
+  - The data layer filters by community in SQL, optional there:
+    `app_posts::Filter::VisibleTo { user_id, community_id }`,
+    `app_files::search(.., community_id, ..)`, and a `community_id` on
+    both reactions tables' `*VisibleTo` filters.
+  - A post names only the communities the viewer is in, and is in one
+    community at least, `PostError::NoCommunity`.
+  - The backend protocol's `files/list` filters by
+    `filter.community_id`; `core_elixir` does.
+  - A post's or file's page opened outside the current community
+    switches to the item's first one of the person's,
+    `currentCommunityUpdateToOneOf()`, and says so; one in none of
+    theirs is not found. `currentCommunityOrFirst` is gone.
+  - A post's comments are the current community's: `comments::list`
+    takes a `community_id`, `?community_id=` on its route.
+  - The personal feed names each item's community, `FeedItem`'s
+    `community_name`.
+- **What an app does**.
+  - Required, for an app with its own backend: `files/list` keeps to
+    `filter.community_id`, a community the actor is a live member of.
+  - Required, for a page of the app's own that called
+    `currentCommunityOrFirst`: use the current community,
+    `currentCommunity.value`, and `currentCommunityUpdateToOneOf()` on a
+    show page.
+  - Optional: each resource of the app's own follows the checklist in
+    `docs/design/communities-boundary.md`, A new resource.
+
+## 2026-12-01: reactions of one community, and joining makes it current
+
+Commits: this one. See `docs/design/reactions.md`, Pages, and
+`docs/design/communities-visibility-and-joining.md`.
+
+- **What changed**.
+  - A page shows a resource's reactions in one community, the one a
+    reaction is given in, not every community's. `posts_reactions::list`
+    and `files_reactions::list` take a `community_id`, and so do their
+    routes, `?community_id=`, and commands. The posts list's
+    `reactions` are counted per community,
+    `reactions::ReactionCountsInCommunity`.
+  - Join on the communities pages makes the community the current one.
+    A member sees Current community, or Switch to. Leave is only on a
+    community's page, behind a dialog, `CommunitiesLeaveDialog`.
+    `CommunitiesMembershipButton` is now `CommunitiesJoinButton`, for
+    people not in the community, beside `CommunitiesCurrentButton`.
+  - A grouped feed item counts the other people in its group once each,
+    `FeedItem.others_count`, so one person's three reactions read as
+    theirs alone, not "and 2 others". The personal feed's tab reads
+    Personal, not Yours.
+- **What an app does**.
+  - Optional: for a resource of the app's own with reactions, take a
+    community in its list and keep only that community's rows before
+    `reactions::count`, as `posts_reactions::list` does.
+  - Optional: a feed kind of the app's own that says "and N others" in
+    `feeds_kinds.js` or `notifications_kinds.rs` reads `others_count`,
+    not the length of `grouped`.
+  - Required, for an app with a `[[divergence]]` on
+    `CommunitiesMembershipButton.svelte`: move its change to
+    `CommunitiesJoinButton.svelte` or `CommunitiesCurrentButton.svelte`.
+
+## 2026-12-01: notifications, by push and email
+
+Commits: c162c5a, 6cbd5b0, d1ad730, 2666082, f2cef8c and this one. See
+`docs/design/notifications.md`.
+
+- **What changed**.
+  - The app's background sync runs every 2 minutes while its stream of
+    updates is open, every 30 seconds while it is not: two new keys of
+    the server's settings, `sync_every_seconds_with_updates_stream` and
+    `sync_every_seconds_without_updates_stream`.
+  - Each change a `NotificationKind` names someone for is logged in
+    `app_notifications`, channel `push`, by a new server task,
+    `notifications::changes_logger`, which keeps its place in the new
+    table `app_notifications_cursor`. `NotificationKind` has a new
+    required method, `push_text`.
+  - iPhones are pushed what is for them: the new table
+    `accounts_push_tokens`, `PUT /api/accounts/current/push-token`, the
+    sender `services::push`, and in the app the plugin
+    `tauri-plugin-notifications`, a Notify this phone button on the
+    profile page, and the iOS entitlement `aps-environment`. With no
+    `APPLE_PUSH_*` set the server pushes nothing.
+  - Limits have a `channel`, `email` by default: two new push limits,
+    one reaction pushed a day to a person and 50 pushes of any kind.
+  - An email digest of what a person missed in their personal feed, at
+    most once a day, `jobs::NotificationsDigest`, with a link and the
+    one-click headers to stop it, `POST /api/accounts/unsubscribes`.
+    `Mail` has a new field, `list_unsubscribe`. The `Deployment` carries
+    the mailer and the server's address for jobs, `with_mailing`, and
+    the push sender, `with_push`.
+  - Two new preferences, `notifications_email` and `notifications_push`,
+    on the profile page, in Rust and in the Elixir sample.
+  - `app_notifications` has a `user_id`, the person a notification went
+    to, and its `recipient`, the address, may be null: a push has none.
+    Its create migration was edited in place.
+- **What an app does**.
+  - Required: `bin/reset` each database, since a migration changed in
+    place.
+  - Required, for an app whose own code reads a `Notification`'s
+    `recipient`: it is an `Option` now.
+  - Required, for an app with its own `NotificationKind`: implement
+    `push_text`, as `posts_reactions.rs` does.
+  - Required, for an app whose own code builds a `Mail`: add
+    `list_unsubscribe: None`, or its unsubscribe address.
+  - Required, for an app whose own code builds a `NotificationLimit`:
+    add its `channel`.
+  - Required, for an app on iOS that changed
+    `tauri/gen/apple/app_tauri_iOS/app_tauri_iOS.entitlements`: add
+    `aps-environment` to it, and give its App ID the Push Notifications
+    capability, or its build fails to sign.
+  - Required, for an app on a remote backend: serve
+    `accounts/push_tokens/update` and `accounts/unsubscribes/create`,
+    see `backend-protocol.md`, and run its own push log and digest, or
+    the app's phones and emails get nothing.
+  - Optional: push to iPhones, as "Setting up push" in
+    `notifications.md` says.
+  - Optional: tune the push limits in `core/limits.toml`, the two sync
+    settings, and each kind's words, `push_text` and
+    `notifications_kinds::digest_line`.
+
+## 2026-12-01: updates
+
+Commits: 6138b17, da04fad, 78b4159, ae3a3ed, 4f0353e and this one. See
+`docs/design/updates.md`.
+
+- **What changed**.
+  - The server tells a signed-in client at once that something it shows
+    changed: `GET /api/users/current/updates`, server-sent events, each
+    a hint to read again, never the data. On the web each one fires
+    `onSynced`, as a sync does in the app. In the app each one starts a
+    sync. Pages loaded with `{ reloadOnSync: true }` are live on both.
+  - What is sent: `sync` to the user of a row of an `own` table, such as
+    preferences or a feed marker, and `notification` to whose personal
+    feed shows a new row. Nothing for a community's rows.
+  - The template's first server task, `updates::ChangesReader`, reads
+    the change log, `app_sync_changes`. Online tables now record their
+    writes there too; the pull never reads them.
+  - `SyncedTable::own_user_column` names an `own` table's user, the
+    owner's column by default. Whom else a row is for is a
+    `NotificationKind`'s (`core/src/notifications.rs`), listed in the new
+    seam `core/src/app/notifications_kinds.rs`; the reactions and
+    comments examples are kinds.
+  - `AppState` holds the streams open, `updates: Updates`.
+  - On Fly with `min_machines_running = 0`, an open stream keeps a
+    machine running: a web tab while it is shown, the app while it is in
+    the foreground.
+- **What an app does**.
+  - Required, for an app with its own `PersonalFeedKind`: implement
+    `NotificationKind` for it too, and list it in
+    `core/src/app/notifications_kinds.rs`, as `posts_reactions.rs` does,
+    so its people are told. For an app that deleted the reactions or
+    comments example: remove its kind from that list.
+  - Required, for an app with its own `own` table that its user does not
+    own: implement `own_user_column`, as `user_roles.rs` does. A test
+    fails for one that names none.
+  - Required, for an app whose own code builds an `AppState`: add
+    `updates: Updates::default()`.
+  - Optional, for an app with its own online table that a personal feed
+    reads: record each write with `app_sync_changes::record`, as
+    `data/app_comments` does, so its rows send updates.
+  - Optional, for an app on a remote backend: serve
+    `updates/list_after`, see `backend-protocol.md`. Until then the
+    streams stay silent.
+
+## 2026-12-01: feeds
+
+Commits: ed22a9b, 2378a63, 5978e8a, 1b55a25, b341493, b162b49 and this
+one. See `docs/design/feeds.md`.
+
+- **What changed**.
+  - A community's feed, `/communities/:id/feed`, and the person's own,
+    `/users/current/feed`: what is happening, newest first, a page at
+    a time, with a switch between them and a Feed tab in the nav with
+    how many items the person has not seen.
+  - `app_feeds_viewed`, a new synced table in `own` mode: how far each
+    person has seen each feed, on all their devices. Two devices keep
+    the later time and never conflict.
+  - Each kind of item is a resource's: a `CommunityFeedKind` or a
+    `PersonalFeedKind` (`core/src/app/feeds.rs`), listed in the new seam
+    `core/src/app/feeds_kinds.rs`. How each kind reads on the page, and
+    where it links, is the new seam
+    `svelte/src/lib/feeds/feeds_kinds.js`. The posts, files, reactions
+    and comments examples are kinds.
+  - The router no longer redirects a community's feed to Home on a
+    server with a single community.
+  - The sample Elixir backend answers the feed operations `501`, and
+    rejects a pushed `app_feeds_viewed` event as `unknown_table`.
+- **What an app does**.
+  - Required, for an app that deleted the posts or files example:
+    remove the example's kinds from `core/src/app/feeds_kinds.rs`, and
+    its sentences and links from `svelte/src/lib/feeds/feeds_kinds.js`,
+    as it did its lines in the other seams.
+  - Required, for an app on a remote backend: serve the four
+    `communities_feed/*`, `personal_feed/*` and `feeds_viewed/*`
+    operations and the `app_feeds_viewed` table, see
+    `backend-protocol.md`, or the feed pages show the backend's 501.
+  - Optional: add the app's own resources to the feeds, with a kind in
+    each seam, as `posts_reactions.rs` does.
+
+## 2026-12-01: comments go with their writer's membership
+
+Commits: this one. See step 7 of the build order in
+`docs/design/reactions.md`.
+
+- **What changed**.
+  - `delete_with_membership` and `revive_with_membership` moved from
+    `SyncedTable` to `EventTable`, so an online table takes part.
+    Memberships call them on every table, synced and online.
+  - A comment is written in a community: `app_comments` has
+    `community_id` and `users_communities_id`. Its community's live
+    members see it while the post is in it, and it goes and comes back
+    with its writer's membership. The migration makes the table again,
+    so the template's comments are dropped.
+  - `comments::create` takes the community, as do the route's body
+    (`community_id`), the Tauri command and `commentsCreate` in
+    `svelte/src/lib/core/`. `comments::permitted_ids` no longer takes
+    the post: a comment's community decides. Comments no longer
+    implement `delete_of_user` and `revive_of_user`.
+  - `currentCommunityOrFirst` in
+    `svelte/src/lib/current_community.svelte.js` picks the community a
+    person writes in about a resource in several; `reactionsCommunity`
+    is gone.
+- **What an app does**.
+  - Required: move any `delete_with_membership` and
+    `revive_with_membership` of the app's own tables from their
+    `impl SyncedTable` block to their `impl EventTable` block.
+  - Required, for an app that keeps the posts example: pass the
+    community to `comments::create` and `commentsCreate`, as the
+    template's posts pages do.
+
+## 2026-11-30: file reactions on the Elixir backend
+
+Commits: this one. See `files_reactions/*` in
+`docs/design/backend-protocol.md`.
+
+- **What changed**.
+  - `core_elixir` serves `app_files_reactions`: pushed events, the
+    pull and backfill, the three operations, and reactions leaving and
+    coming back with a membership.
+  - `files_reactions::list`, `create` and `delete` call the remote
+    backend when the deployment has one.
+  - `ReactionNew::as_kept` keeps an emoji as Rust keeps it before an
+    event is made, on every backend.
+- **What an app does**.
+  - Optional, for an app on the Elixir backend: build its own reactions
+    tables the same way, from `core_elixir/lib/core/app/files_reactions.ex`.
+
+## 2026-11-30: file reactions
+
+Commits: this one. See `docs/design/reactions.md`.
+
+- **What changed**.
+  - `app_files_reactions`, part of the files example: a reaction to a
+    file in a community, built as `app_posts_reactions` is. The reacted
+    file is `file_id`; a file given as the reaction is
+    `reaction_file_id`. Routes under `/api/files/{file_id}/reactions`,
+    Tauri commands `files_reactions_*`, and `filesReactions*` in
+    `svelte/src/lib/core/`. A file's page has the reactions control.
+  - `ReactionNew` moved to `core/src/app/reactions.rs`.
+  - `reactionsCommunity` and `reactionsGiven` are in
+    `svelte/src/lib/reactions/reactions.js`. The files example's
+    `files_as_reactions.js` draws reactions for every page, and
+    `svelte/src/posts/posts_reactions.js` is gone.
+  - `core/permissions.toml` gives members `app:files_reactions:delete`
+    and admins `app:files_reactions:delete:community` too.
+- **What an app does**.
+  - Required, for an app that keeps the files example: list
+    `files_reactions::Synced` after `files_communities::Synced` in
+    `core/src/app/synced_tables.rs`; add the permissions, the routes,
+    the commands, the functions in `svelte/src/lib/core/`, and
+    `FileReactionError` to `axum/src/api_error.rs` and
+    `tauri/src/command_error.rs`, as the template has them.
+  - An app that deleted the files example deletes
+    `core/src/app/files_reactions.rs`, `core/src/data/app_files_reactions/`
+    and the `app_files_reactions` migrations too. Its posts pages then
+    draw reactions without `files_as_reactions.js`.
+
+## 2026-11-30: a community's allowed reactions
+
+Commits: this one. See "Which reactions a community allows" in
+`docs/design/reactions.md`.
+
+- **What changed**.
+  - `CommunitySettings` has `reactions_emojis`, `null` for every emoji,
+    and `reactions_file_ids`, none by default. `reactions::allows`
+    checks a reaction against them, and a post reaction it refuses is
+    `reaction_not_allowed`.
+  - The community Edit page chooses the emojis, `CommunitiesReactionsForm`.
+    A file's page makes it a reaction in a community the person is an
+    admin of.
+  - `ReactionsButton` and `ReactionsPicker` take `emojis`, the ones
+    offered, every one when null.
+- **What an app does**.
+  - Required: add the two keys to the app's
+    `core/src/app/community_settings.rs`, as the template has them.
+  - Optional: an app with reactions of its own checks them with
+    `reactions::allows`.
+
+## 2026-11-30: post reactions on the pages
+
+Commits: this one. See "Pages" in `docs/design/reactions.md`.
+
+- **What changed**.
+  - Routes `GET` and `POST /api/posts/{post_id}/reactions` and `DELETE
+    /api/posts/{post_id}/reactions/{id}`, the Tauri commands
+    `posts_reactions_list`, `posts_reactions_create` and
+    `posts_reactions_delete`, and `postsReactionsList`,
+    `postsReactionsCreate` and `postsReactionsDelete` in
+    `svelte/src/lib/core/`.
+  - A post as the pages get it has `reactions`, its counts.
+  - `ReactionsButton` takes `counts` and `rows` and calls `ontakeback`
+    for a reaction the person gave already, beside `onpick`.
+  - The posts pages give and take back reactions.
+- **What an app does**.
+  - Required, for an app that keeps the posts example: add the routes
+    to `axum/src/router.rs`, the commands to `tauri/src/lib.rs`, the
+    functions to `svelte/src/lib/core/`, and `PostReactionError` to
+    `axum/src/api_error.rs` and `tauri/src/command_error.rs`, as the
+    template has them.
+
+## 2026-11-30: post reactions
+
+Commits: this one. See `docs/design/reactions.md`.
+
+- **What changed**.
+  - `app_posts_reactions`, part of the posts example: a person's
+    reaction to a post in a community, an emoji or a file. It syncs,
+    owned by its user, and goes with their membership.
+    `core/src/app/posts_reactions.rs` gives, lists and takes back
+    reactions.
+  - `core/src/app/reactions.rs` holds what every reactions table
+    shares: the `Reaction` trait and `count`. An app's own resource
+    gets reactions with a table modeled on `app_posts_reactions`.
+  - `helpers::emojis::one_as_kept` checks a text is one emoji, with the
+    `emojis` crate.
+  - `core/permissions.toml` gives members `app:posts_reactions:delete`
+    and admins `app:posts_reactions:delete:community` too.
+- **What an app does**.
+  - Required, for an app that keeps the posts example: list
+    `posts_reactions::Synced` after `posts_communities::Synced` in
+    `core/src/app/synced_tables.rs`, and add the two permissions to its
+    `core/permissions.toml`.
+  - An app that deleted the posts example deletes
+    `core/src/app/posts_reactions.rs`, `core/src/data/app_posts_reactions/`
+    and the `app_posts_reactions` migrations too.
+
+## 2026-11-30: the reactions control, and a dialog as a bottom sheet
+
+Commits: this one. See `docs/design/reactions.md`.
+
+- **What changed**.
+  - `Dialog` takes `placement="bottom-on-mobile"`, a bottom sheet on a
+    phone, and `label`, its accessible name.
+  - `svelte/src/lib/reactions/` holds the reactions control from Emoji
+    Status: `ReactionsButton`, `ReactionsPicker` and `ReactionsVisual`.
+    A page gives it the files to offer, `customList`, and gets a pick
+    through `onpick`. It saves nothing yet. A post's page shows it.
+  - The pages depend on `emojibase-data`, the picker's emojis.
+- **What an app does**.
+  - Optional: an app that changed `Dialog` the same way removes its
+    `[[divergence]]` for `svelte/src/lib/components/Dialog.svelte`.
+  - Optional: an app with its own reactions control, such as Emoji
+    Status's `StatusesReactions`, may use `ReactionsButton` instead.
+
+## 2026-11-30: deleting a suspended account and blocking its email
+
+Commits: this one. See "Deleting the account and blocking the email" in
+`docs/design/suspensions.md`.
+
+- **What changed**.
+  - `accounts_suspensions` has `account_deleted_at` and
+    `account_deleted_by_id`, in the migration that creates it.
+  - `accounts::suspensions::delete_account_and_block_email` deletes a
+    suspended account and keeps the suspension live, which blocks the
+    email, and any `+tag` of it, from getting an account until the
+    suspension ends. `ops:suspensions:update:all` allows it.
+  - A sign-up of a blocked email is answered as when the server takes
+    no sign-ups; a trial signing up with one is mailed nothing;
+    `accounts users create` refuses it, `AccountError::EmailBlocked`.
+  - `accounts users delete` refuses a suspended account,
+    `DeletionError::Suspended`. `accounts users delete_and_block
+    <email>` and `POST /api/ops/suspensions/delete-account-and-block-email`
+    do it, and the ops suspensions page has a button.
+  - Ending a suspension finds it by its email, so one whose account was
+    deleted ends too: it unblocks the email and brings nothing back.
+- **What an app does**.
+  - **Required**, for an app with code of its own that makes an account:
+    refuse an email `suspensions::email_blocked_in` answers true for.
+  - **Required**, for an app on a remote backend of its own: answer
+    `accounts/suspensions/delete_account_and_block_email`.
+
+## 2026-11-30: every write of the shared delete an event, with its source
+
+Commits: this one. See "Every write is an event" in
+`docs/design/suspensions.md`.
+
+- **What changed**.
+  - A migration inserts `source`, `source_id` and `source_reason` on
+    `app_events`: who acted for an event, `user`, `staff` or `server`,
+    the staff member, and why, `account_delete`, `suspension` or
+    `suspension_end`. `user_id` stays the person whose row it is.
+  - `Event` has `source`, an `EventSource`, never read from or written
+    to the wire, so a pushed event is always `user`. `Event::with_source`
+    sets another.
+  - `user_content::delete_in` and `revive_in` take an `EventSource`, and
+    every row they delete or revive is an event: posts, comments,
+    memberships and communities. Before, only posts were. A community
+    or post revived by an event revives the rows deleted with it.
+  - `EventTable::delete_of_user` and `revive_of_user` take the
+    `EventSource` as their last argument.
+  - Each table's apply runs the checks of what the person may do only
+    when `event.source.is_user()`. `events::record` counts a trial's
+    writes only then.
+  - A comment has `deleted_at`, and its delete and revive are updates.
+  - `accounts_suspensions.source` is `staff` or `server`, not
+    `automatic`.
+- **What an app does**.
+  - **Required**, for an app with a table of its own that implements
+    `delete_of_user` or `revive_of_user`: add the `source: &EventSource`
+    argument, make each row's change an event with
+    `.with_source(source)`, and apply it as a pushed one is.
+  - **Required**, for an app with a table of its own: in its apply, run
+    the checks of what the person may do (permissions, being the owner)
+    only when `event.source.is_user()`. Keep the checks of the row
+    itself for every source.
+  - **Required**, for an app on a remote backend of its own: run the
+    migration, which the Rust migrations do for the sample.
+
+## 2026-11-30: ops pages for suspensions and the notifications log
+
+Commits: this one. See `docs/design/suspensions.md`, step 3.
+
+- **What changed**.
+  - The ops app has pages at `/ops/suspensions`,
+    `/ops/suspensions/new` and `/ops/notifications`, and their API
+    under `/api/ops`. `svelte/src/ops/main.js` mounts the page of the
+    path, from `svelte/src/ops/routes.js`; each page is framed by
+    `svelte/src/ops/layouts/OpsLayout.svelte`.
+  - `notifications::list`, for staff holding
+    `ops:notifications:list:all`, which `ops_staff` holds.
+- **What an app does**.
+  - **Required**, for an app that changed `ops_staff` in
+    `core/permissions.toml`: keep `ops:notifications:list:all` in it.
+  - **Required**, for an app with ops pages of its own: list them in
+    `PAGES` of `svelte/src/ops/main.js`.
+  - **Required**, for an app on a remote backend of its own: answer
+    `notifications/list`.
+
+## 2026-11-30: suspensions
+
+Commits: this one. See `docs/design/suspensions.md`, step 2.
+
+- **What changed**.
+  - A migration inserts `accounts_suspensions`: one row per suspension,
+    with its reason, notes, who made it and who ended it.
+  - `accounts::suspensions::create`, `end` and `list`. Suspending
+    soft-deletes the person's content through `user_content`, expires
+    their invites, cancels their join requests and deletes their
+    tokens. Ending it revives the content.
+  - Signing in refuses a suspended account once it proved who it is:
+    403 with `"code": "account_suspended"`.
+  - `ops_staff` holds `ops:suspensions:create:all`, `list:all` and
+    `update:all`.
+  - The command line: `accounts users suspend <email> <reason>
+    [<notes>]`, `accounts users unsuspend <email> [<notes>]` and
+    `accounts suspensions list [<email>]`.
+- **What an app does**.
+  - **Required**, for an app that changed `ops_staff` in
+    `core/permissions.toml`: keep the three new permissions in it.
+  - **Required**, for an app on a remote backend of its own: answer
+    `accounts/suspensions/*`, and refuse a suspended account's sign-in.
+  - Optional: a table of the app's whose rows a person owns implements
+    `delete_of_user` and `revive_of_user`, so a suspension takes them.
+
+## 2026-11-30: one soft delete of a person's content
+
+Commits: this one. See `docs/design/suspensions.md`, step 1.
+
+- **What changed**.
+  - `accounts::user_content::delete_in(tx, user, at)` soft-deletes a
+    person's content at one moment: each table's `delete_of_user`, each
+    community nobody else is in, and each other membership.
+    `revive_in(tx, user, at)` brings back exactly that. An account
+    delete goes through it, and a suspension will.
+  - `delete_of_user` moved from `SyncedTable` to `EventTable`, with an
+    `at`, so an online table takes part. `EventTable` has
+    `revive_of_user` and `delete_deleted_before`, and `SyncedTable` has
+    `revive_with_community`, each doing nothing by default.
+  - Comments are soft-deleted: a migration inserts
+    `app_comments.deleted_at`, reads skip a deleted comment, and the
+    purge removes it after 90 days. A deleted account's comments now go
+    with it.
+- **What an app does**.
+  - **Required**, for an app table that implements `delete_of_user`:
+    move it to its `impl EventTable`, take `at: DateTime<Utc>` and
+    delete at that moment, and implement `revive_of_user`, which
+    revives the user's rows deleted at `at`.
+  - **Required**, for an app that kept the comments example: nothing
+    beyond the merge, unless it changed `app_comments`; then keep its
+    reads skipping `deleted_at`.
+  - Optional: an app table in communities that implements
+    `delete_with_community` implements `revive_with_community` too.
+
+## 2026-11-30: every email through notifications, and one file of limits
+
+Commits: this one. See `docs/design/limits.md`.
+
+- **What changed**.
+  - `core/limits.toml`, a seam, holds every limit: `[actions.*]` and
+    `[[notifications]]`. It replaces `core/src/app/limits.rs`, and an
+    action reads its limit with `limits::action("<name>")`.
+  - `core/src/notifications.rs`: every email is written to a new log,
+    `app_notifications`, inserted by a migration, and checked against
+    the notifications' limits before it is sent. Past one it is refused,
+    429, or suppressed. `Mail` has a `kind`, one of the constants of
+    `mails`.
+  - The in-memory limit on emails per address, `check_email` in
+    `axum/src/rate_limits.rs`, is gone: `codes_per_address` replaces it.
+    So is `accounts::resend_code_to`, and the protocol's
+    `accounts/resend_code_to`.
+  - A daily job, `notifications_delete`, deletes the log's rows past 90
+    days.
+  - The backend protocol has `notifications/create`, which Rust asks
+    before it sends each email.
+- **What an app does**.
+  - **Required**, for an app with limits of its own in
+    `core/src/app/limits.rs`: move them to `[actions.*]` in
+    `core/limits.toml`, and read each with `limits::action`.
+  - **Required**, for an app that sends email of its own: give each of
+    its `Mail`s a `kind`, and send it through
+    `notifications::create_in`, as "Adding a limit" in
+    `docs/design/limits.md` says.
+  - **Required**, for an app on a remote backend of its own: answer
+    `notifications/create`, and drop `accounts/resend_code_to`.
+  - Optional: tune the limits in `core/limits.toml`.
+
+## 2026-11-30: limits on invites and join requests
+
+Commits: this one. See `docs/design/limits.md`.
+
+- **What changed**.
+  - `core/src/limits.rs`: `Limit`, a name, a maximum and a window,
+    checked against a count of the rows an action keeps, and
+    `LimitReached`.
+  - `core/src/app/limits.rs`, a seam: the app's limits. Invites per
+    inviter and per email, and join requests per person and per
+    community, each a day. A new invite or request past one is refused,
+    429 in the API.
+  - A migration inserts an index on `app_invites (created_by_id)`.
+  - The backend protocol has `429 limit_reached` for `invites/create`
+    and `join_requests/create`.
+- **What an app does**.
+  - Optional: tune the limits in `core/src/app/limits.rs`.
+  - Optional: limit an action of the app's own, as "Adding a limit" in
+    `docs/design/limits.md` says.
+
+## 2026-11-30: a device's grace after a plan's end
+
+Commits: this one. See `docs/design/entitlements.md`.
+
+- **What changed**. `device_grace_hours` at the top of
+  `core/entitlements.toml`: how many hours past a plan's end a device
+  still trusts its grant, for a renewal it has not synced yet. 0.
+- **What an app does**. Optional: set it.
+
+## 2026-11-30: entitlements on the pages, and refusals that name them
+
+Commits: this one. See `docs/design/entitlements.md`, step 3.
+
+- **What changed**.
+  - `GET /api/users/current` and `current_user_get` answer
+    `entitlements`, `{features, limits}`, which pages read as
+    `currentUser.value.entitlements`. In the app, `AppLayout` asks for
+    the current user again after each sync.
+  - `entitlements::NeedsEntitlement`, `check_enabled` and
+    `check_under_limit`. The API answers the refusal as 403 with
+    `"code": "needs_entitlement"` and `"entitlement"`. `CommandError`
+    carries `code` and `entitlement` too, and both front ends put them
+    on the thrown Error. `entitlementNeededOf(problem)` reads them.
+- **What an app does**.
+  - **Required**, for an app with its own `CurrentUserShown` in
+    `axum/src/app/current_user.rs` or `tauri/src/app/current_user.rs`:
+    add `entitlements`, `entitlements::of_user(deployment, &user,
+    kind)`.
+  - Optional: gate a feature with `entitlements::check_enabled` or a
+    limit with `check_under_limit`, wrap `NeedsEntitlement` in the
+    resource's error, and convert it with `ApiError::from` and
+    `CommandError::from`.
+
+## 2026-11-30: what a person bought, synced to their devices
+
+Commits: this one. See `docs/design/entitlements.md`, step 2.
+
+- **What changed**.
+  - A migration inserts `accounts_users_product_grants`: one row per
+    grant of what a person bought, with a plan's `ends_at`. It syncs in
+    `own` mode, to its user's devices alone, listed in
+    `core/src/app/synced_tables.rs`.
+  - `accounts::user_product_grants::recompute_in` rewrites a user's rows
+    in the transaction of each write of a subscription or a purchase,
+    and of each refund. Account deletion and the purge remove them.
+  - `entitlements::of_user(deployment, user, kind)` answers what the
+    rows give. A device trusts a row until its `ends_at`.
+  - `Grant::from_key`.
+- **What an app does**.
+  - **Required**, for an app with its own `synced_tables.rs`: list
+    `user_product_grants::Synced` after `user_roles::Synced`.
+  - **Required**, for an app that writes `accounts_subscriptions` or
+    `accounts_purchases` other than through `subscriptions::upsert_in`,
+    `upsert_from_stripe_in`, `purchases::insert_if_missing_in` or
+    `refund_in`: call `user_product_grants::recompute_in` after the
+    write, in the same transaction.
+
+## 2026-11-30: entitlements, what a person may do because of what they bought
+
+Commits: this one. See `docs/design/entitlements.md`, step 1.
+
+- **What changed**.
+  - `core/entitlements.toml`, a seam, maps each grant to the features
+    and limits it gives: `local`, `trial` and `free`, one per kind of
+    user, and one per `accounts::product_grants::Grant`. All are empty.
+  - `core/src/entitlements.rs`: `of_grants(kind, grants)`, `enabled`
+    and `limit`. Nothing calls them yet. `Core.Entitlements` mirrors
+    them in core_elixir.
+  - `Grant` and `ProductKind` move from `accounts::products` to
+    `accounts::product_grants`, a seam, which builds without the
+    `stripe` feature, so a device has them. `Grant::ALL` lists every
+    grant, and `Grant::key` is its section in the file.
+  - The typo test of `permissions.rs` takes a string either file lists,
+    and a test fails on a string both list.
+- **What an app does**.
+  - **Required**, for an app that renamed or inserted a `Grant` in
+    `products.rs`: move its `Grant` to `product_grants.rs`, remove the
+    `[[divergence]]` for `products.rs` if that was its only change,
+    import `Grant` and `ProductKind` from `accounts::product_grants`,
+    list each grant in `Grant::ALL` and `Grant::key`, and give each its
+    `[grants.<key>]` section in `core/entitlements.toml`, or
+    `cargo test` fails.
+  - Optional: list the features and limits the app's products give.
+
+## 2026-11-30: searching communities
+
+Commits: this one. See `docs/design/search.md`, step 2.
+
+- **What changed**.
+  - `communities::list` takes a `CommunityFilter { name, membership,
+    offset, limit }`, `membership` `all` or `mine`, and answers
+    `Found<CommunityAndMembership>`, by name. `GET /api/communities`
+    takes them as query parameters, `limit` required, and answers
+    `{total, rows, permitted_ids}`, `permissions::ListedFound`; so does
+    the `communities_list` command, and `communitiesList(filter)`.
+  - The communities index searches by name, and All and My communities
+    are part of the query. The header's community menu and the post and
+    file forms ask for the person's own communities, `membership:
+    "mine"`.
+  - The backend protocol's `communities/list` takes the filter and
+    answers `{total, rows}`; the Elixir sample does.
+  - A device's merge of a local user into a single-community account
+    reads the server's communities as `{rows}`, which it read as a list
+    before and failed on.
+- **What an app does**.
+  - **Required**, where the app calls them: pass a filter to
+    `communities::list` and `communitiesList`, with a `limit`, and read
+    `rows`. A page that wants the person's own communities asks for
+    `membership: "mine"` rather than filtering them itself.
+  - **Required**, with a remote backend of the app's own: answer
+    `communities/list` with the filter.
+
+## 2026-11-30: what every search shares
+
+Commits: this one. See `docs/design/search.md`, step 1.
+
+- **What changed**.
+  - `helpers::search`: `Found { total, rows }`, the answer of every
+    search; `MAX_LIMIT` and `checked_limit`; and the name match,
+    `name_contains_sqlite!` and `name_contains_postgres!`.
+  - `files::list` answers `Found<FileWithState>`, so its JSON is
+    `{total, rows}` where it was `{total, files}`, on the web, from a
+    command, and from a remote backend's `files/list`.
+    `files::MAX_LIST_LIMIT` is `helpers::search::MAX_LIMIT`.
+  - `PagedSearch` reads `{total, rows}`, and lists: `listed`, the rows
+    up to the first not yet loaded, `loadMore()`,
+    `startOverAfterPause()` and `stopWaiting()`. `filesListWaitMs` is
+    `searchWaitMs`.
+- **What an app does**.
+  - **Required**, where the app reads them: `rows` for `files`, from
+    `filesList` or `files::list`; `searchWaitMs` for
+    `filesListWaitMs`; `search::MAX_LIMIT` for `MAX_LIST_LIMIT`.
+  - **Required**, with a remote backend of the app's own: answer
+    `files/list` with `rows`.
+  - **Optional**: search another resource as `docs/design/search.md`
+    says.
+
+## 2026-11-30: changing a community's visibility and join policy
+
+Commits: this one. See `docs/design/communities-visibility-and-joining.md`,
+step 4.
+
+- **What changed**.
+  - `communities::update` takes a `CommunityUpdate`, each field given or
+    left as it is: `name`, `visibility`, `join_policy`. The route and the
+    `communities_update` command take its fields, and
+    `communitiesUpdate(id, fields)` takes an object. The edit page
+    changes all three.
+  - `app_communities.made_private_global_sync_version` keeps the version
+    at which a community last went private. A pull sends a non-member
+    such a row, blanked, when it went private after their cursor, and
+    their device prunes it.
+- **What an app does**.
+  - **Required**: `bin/reset` the server's database and the devices',
+    since a baseline migration changed. With `core_elixir/`, also
+    `mix database.reset` there.
+  - **Required**, where the app calls them: pass
+    `&CommunityUpdate::renamed(name)` to `communities::update`, and an
+    object to `communitiesUpdate`.
+  - **Required**, with a remote backend of the app's own that answers
+    pulls: send the blanked rows, see "Visible to user U" in
+    `docs/design/backend-protocol.md`.
+
+## 2026-11-30: requests to join communities
+
+Commits: this one. See `docs/design/communities-visibility-and-joining.md`,
+step 3.
+
+- **What changed**.
+  - `app_join_requests`, a new migration: a person's request to join a
+    community whose join policy is `request`, kept with who approved
+    or declined it and when, or when it was cancelled. Only the server
+    holds it. `app::join_requests` creates, lists, cancels, approves
+    and declines requests; a device asks the server's API through
+    `join_requests::on_device`.
+  - An admin's role holds `app:join_requests:list:community` and
+    `app:join_requests:update:community`, and a community's
+    `permitted_ids` answer `join_requests_list` and
+    `join_requests_update`.
+  - The new community form offers public with requests. A community
+    taking requests shows Ask to join, then Cancel request; its page
+    lists the requests waiting to its admins, to approve or decline.
+  - The backend protocol specifies `join_requests/*`; the Elixir sample
+    does not answer them.
+- **What an app does**.
+  - **Required**, with its own `core/permissions.toml`: give the
+    community roles that answer requests
+    `app:join_requests:list:community` and
+    `app:join_requests:update:community`.
+  - **Required**, with a remote backend of the app's own: answer
+    `join_requests/*` to use requests, see
+    `docs/design/backend-protocol.md`.
+
+## 2026-11-30: invites to communities
+
+Commits: this one. See `docs/design/communities-visibility-and-joining.md`,
+step 2.
+
+- **What changed**.
+  - `app_invites`, a new migration: an email an admin invited to a
+    community, with the code mailed to it kept as its hash, who sent
+    it, and who accepted it and when, or when it was declined. Only the
+    server holds it, and keeps every invite. `app::invites` creates, lists, accepts and
+    declines invites; a device asks the server's API through
+    `invites::on_device`.
+  - An admin's role holds `app:invites:create:community`, and a
+    community's `permitted_ids` answer `invite`. The community page
+    has an invite form for admins. The communities index lists the
+    invites to the person's email. `/invites/:code` is the page the
+    mailed link opens.
+  - Accepting an invite joins any community, whatever its join policy.
+  - The backend protocol specifies `invites/*`; the Elixir sample does
+    not answer them.
+- **What an app does**.
+  - **Required**, with its own `core/permissions.toml`: give the
+    community roles that may invite `app:invites:create:community`.
+  - **Required**, with a remote backend of the app's own: answer
+    `invites/*` to use invites, see `docs/design/backend-protocol.md`.
+  - **Optional**: `bin/reset` is not needed; the migration is new.
+
+## 2026-11-30: public and private communities
+
+Commits: this one. See `docs/design/communities-visibility-and-joining.md`,
+step 1.
+
+- **What changed**.
+  - `app_communities` has `visibility` (`public` or `private`) and
+    `join_policy` (`open`, `request` or `invite`), public and open by
+    default. `AcceptedCommunity` allows public with open or request,
+    and private with invite.
+  - Only a private community's live members see it, on the server and
+    in what syncs. A device prunes one the user left.
+  - Joining needs an open community, or one with no member yet:
+    `MembershipError::JoinNotOpen`, a 403, `join_not_open` from a
+    remote backend.
+  - The community a person starts with, a sign-up's Personal, a
+    guest's and a local user's, is private and invite only.
+  - `communities::create` and `create_in` take a `CommunityNew`; the
+    route and the `communities_create` command take its fields, and
+    `communitiesCreate` takes `{name, visibility, join_policy}`. The new
+    community form offers public and open, or private and invite only.
+  - The backend protocol has `communities/create`, which the sample
+    Elixir backend answers, and `communities::create` calls on a remote
+    backend.
+- **What an app does**.
+  - **Required**: `bin/reset` the server's database and the devices',
+    since a baseline migration changed. With `core_elixir/`, also
+    `mix database.reset` there.
+  - **Required**, where the app calls them: pass a `CommunityNew`
+    (`public_open` or `private_invite`) to `communities::create` and
+    `create_in`, and an object to `communitiesCreate`. A test that had
+    one user join another's starting community needs a public one now.
+  - **Required**, with a remote backend of the app's own: answer
+    `communities/create`, see `docs/design/backend-protocol.md`.
+
+## 2026-11-29: user roles sync to their user's devices
+
+Commits: this one. See "Roles" in `docs/design/permissions.md` and
+"Modes" in `docs/design/sync-modes.md`.
+
+- **What changed**.
+  - `accounts_users_roles` is a synced table in `own` mode, owned by
+    nobody: each device holds its user's roles, and no device writes
+    them. Its baseline migration has the sync columns and no foreign
+    key, as `accounts_preferences` has; an account's delete and the
+    purge remove its rows.
+  - `accounts::user_roles::create` and `delete` publish the row; taking
+    a role is a soft delete, so it reaches the devices. A pushed event
+    for the table is refused, `set_from_the_command_line`.
+  - A device's `permissions::Access` holds the user's roles, so its
+    `permitted_ids` match the server's, and the app's current user
+    answers `permissions` as the web's does.
+- **What an app does**.
+  - **Required**: `bin/reset` the server's database and the devices',
+    since a baseline migration changed. With `core_elixir/`, also
+    `mix database.reset` there. Then give staff their roles again.
+
+## 2026-11-29: the last admin on account deletion
+
+Commits: this one. See "The last admin" in `docs/design/permissions.md`,
+step 8.
+
+- **What changed**.
+  - Deleting one's own account is `DeletionError::LastAdmin`, a 409,
+    `last_admin` from a remote backend, while the person is the last
+    admin of a community others are still in. It is refused before the
+    code is checked, so the code still works once someone else is an
+    admin.
+  - `accounts::deletions::preview`, `GET /api/accounts/deletions/preview`
+    and `accounts_deletions_preview`, answer those communities, and the
+    ones nobody else is in, which go with the account. The delete page
+    lists them first and offers no code until none need an admin.
+  - Only the command line's delete makes the oldest member an admin,
+    as nobody is asked.
+- **What an app does**.
+  - **Required**, for an app with a remote backend of its own: answer
+    `accounts/deletions/preview`, and refuse `accounts/deletions/create`
+    with `409 last_admin`, as `docs/design/backend-protocol.md` says.
+
+## 2026-11-29: community settings
+
+Commits: this one. See "Community settings" in
+`docs/design/permissions.md`, step 7.
+
+- **What changed**.
+  - `app_communities` has `settings`, in its baseline migration: what a
+    community's admins chose for it, synced with its row.
+    `Community.settings` is a `CommunitySettings`, the seam
+    `core/src/app/community_settings.rs`, with no keys yet.
+  - `communities::update_settings`, `PUT /api/communities/{id}/settings`
+    and `communities_settings_update`, takes them whole, as
+    `app:communities:update` allows, and refuses a key the struct lacks.
+  - The pages read `currentCommunity.value.settings`. core_elixir's
+    `AppCommunities` carries `settings` too.
+- **What an app does**.
+  - **Required**: `bin/reset` the server's database and the devices',
+    since a baseline migration changed. With `core_elixir/`, also
+    `mix database.reset` there.
+  - **Optional**: add the app's keys to `CommunitySettings`, with their
+    defaults, a page for admins to change them with
+    `communitiesSettingsUpdate`, and a check beside the permissions
+    where each applies.
+
+## 2026-11-29: feature flags
+
+Commits: this one. See "Feature flags" in `docs/design/permissions.md`,
+step 6.
+
+- **What changed**.
+  - `ServerSettings` has `feature_flags`, each flag by its key with
+    `user_ids`, `community_ids`, `percent` and `everyone`: on when any
+    matches. `SERVER_SETTINGS` gives them; a percent over 100, or a key
+    a flag does not have, stops the server at start.
+  - `feature_flags::enabled(&flags, key, user_id, community_id)` and
+    `list_enabled`, the same on the server and on a device, offline too.
+  - `GET /api/feature-flags/current` and `feature_flags_current_list`
+    answer the keys on for the user in their current community; the
+    pages read `currentFeatureFlags.value` from
+    `svelte/src/lib/current_feature_flags.svelte.js`, after
+    `currentFeatureFlagsLoad()`.
+- **What an app does**.
+  - **Required**: add `feature_flags: FeatureFlags::new()` to the
+    `Default` of `core/src/app/server_settings.rs`, a seam, and the
+    field beside it, if the merge leaves them out.
+  - **Optional**: turn new code on with a flag: check
+    `feature_flags::enabled` in Rust and `currentFeatureFlags` in the
+    pages, and delete the flag and its checks once it is on for
+    everyone.
+
+## 2026-11-29: taking another's post down
+
+Commits: this one. See `docs/design/permissions.md`, step 5.
+
+- **What changed**.
+  - A community admin takes another's post out of their community
+    alone, `app:posts_communities:delete:community`:
+    `posts_communities::remove`, `DELETE
+    /api/posts/{post_id}/communities/{community_id}` and
+    `posts_communities_delete`, a "Remove from" button on the post's
+    page. A post's get answers `remove_from_community` beside its own
+    permitted ids.
+  - Staff delete anyone's post everywhere, `app:posts:delete:all`,
+    which the `ops_staff` role holds.
+  - `permissions::PermittedIds::extend` joins two resources' ids for
+    one row.
+- **What an app does**.
+  - Nothing, unless it deleted the posts example: then also take the
+    posts permissions out of `core/permissions.toml`, as
+    `docs/design/examples-delete.md` now says.
+
+## 2026-11-29: user roles replace staff
+
+Commits: this one. See "Roles" in `docs/design/permissions.md`, step 4.
+
+- **What changed**.
+  - `accounts_users_roles (user_id, role)` replaces `ops_staff`, in
+    its baseline migration: a person's roles on the server, outside any
+    community. `accounts::user_roles` reads and writes them, and
+    `core/permissions.toml` gains `[user_roles]`.
+  - Staff are the `ops_staff` role, which holds `ops:app:get`.
+    `ops::staff`, `data::ops_staff` and `StaffError` are gone.
+  - `permissions::Access` holds the user roles' permissions too:
+    `enabled_for_user(&access, permission)`, `of_user_roles` and
+    `list_for_user`.
+  - `GET /api/users/current` answers `permissions`, the user roles'
+    permissions, in place of `is_staff`; the nav shows Ops for
+    `ops:app:get`. `GET /api/ops/current-staff` answers
+    `{user_id, permissions}`.
+  - The command line is `app_web accounts users roles create <email>
+    <role>` and `delete <email> <role>`, in place of `ops staff`.
+- **What an app does**.
+  - **Required**: `bin/reset` the server's database and the devices',
+    since a baseline migration changed. With `core_elixir/`, also
+    `mix database.reset` there. Then give staff their role again with
+    the new command, on each deployment too.
+  - **Required**: read `currentUser.value.permissions` where the app's
+    pages read `is_staff`.
+  - **Optional**: add the app's own user roles to `[user_roles]`, such
+    as a support agent's, and check them with `enabled_for_user`.
+
+## 2026-11-29: which rows a person may act on
+
+Commits: this one. See "Which rows a person may act on" in
+`docs/design/permissions.md`, step 3.
+
+- **What changed**.
+  - `permissions::Access` holds the user's role in each of their
+    communities: `permissions::of_user`, then `enabled(&access,
+    community_id, permission)`, `enabled_in_any` and
+    `enabled_on_own_row`.
+  - The lists and gets of posts, comments and communities answer
+    `{rows, permitted_ids}` and `{row, permitted_ids}`, the ids the user
+    may `update` or `delete`, `permissions::Listed` and `Shown`. Each
+    resource's `permitted_ids` works them out from its rows. The pages
+    ask `permits(permitted_ids, action, id)` from
+    `svelte/src/lib/permitted_ids.js`, in place of an owner check.
+  - Posts check `app:posts:update` and `app:posts:delete`. Comments
+    check `app:comments:update` and `app:comments:delete`, and an admin
+    deletes another's with `app:comments:delete:community`.
+  - The community page lists its members, `memberships::list_of_community`
+    at `GET /api/communities/{id}/memberships` and `memberships_list`,
+    where an admin gives a member another role.
+- **What an app does**.
+  - **Required**: read `rows` and `row` from `postsList`, `postsGet`,
+    `communitiesList`, `communitiesGet` and `commentsList` in the app's
+    own pages.
+  - **Required**: an app's resource that answers these lists does the
+    same: a `permitted_ids` of its own, and `Listed` or `Shown` from
+    its route and command. Its pages use `permits` instead of comparing
+    `user_id`.
+  - **Optional**: give the app's resources permissions in
+    `core/permissions.toml`, checked in `apply_in` as posts do.
+
+## 2026-11-29: permissions and community roles
+
+Commits: this one. See `docs/design/permissions.md`, step 2.
+
+- **What changed**.
+  - `core/permissions.toml` maps each community role to the permissions
+    it holds, `<app>:<resource>:<action>[:<qualifier>]`, with nothing
+    implied. `permissions::enabled(&access, "app:communities:update")`
+    checks one; `permissions::in_community` loads the user's `Access`.
+    core_elixir reads the same file, `Core.Permissions`, with the `toml_elixir`
+    package.
+  - A community's first live member, its creator, is its `admin`;
+    everyone after is a `member`. A rejoin gets the role a join would.
+  - Renaming a community takes `app:communities:update`, deleting it
+    `app:communities:delete`: an admin's, no longer any member's. The
+    refusal is `CommunityError::PermissionMissing`, a 403,
+    `permission_missing` in an event's answer.
+  - `memberships::update` gives a membership another role, `PUT
+    /api/memberships/{id}` and `memberships_update`. The last admin can
+    neither leave while others remain nor step down:
+    `MembershipError::LastAdmin`, a 409, `last_admin`.
+  - Deleting an account from the command line makes the oldest other
+    member an admin where the user was the last.
+  - A test fails on a permission written in the code that no role in
+    the file holds.
+- **What an app does**.
+  - **Required**: `bin/reset` the server's database and the devices'.
+    Communities made before have no admin, so nobody could rename or
+    delete them. With `core_elixir/`, also `mix deps.get` and `mix
+    database.reset` there.
+  - **Required**, for an app with a remote backend of its own: make the
+    first live member `admin`, and refuse a leave with `403
+    permission_missing` and `409 last_admin`, as
+    `docs/design/backend-protocol.md` says.
+  - **Optional**: add the app's own permissions to the roles of
+    `core/permissions.toml`, and check them with `permissions::enabled`
+    in the app's `apply_in`.
+
+## 2026-11-29: server settings flattened
+
+Commits: this one. See "Server settings" in `docs/design/permissions.md`
+and `docs/design/multi-server.md`.
+
+- **What changed**.
+  - `ServerSettings` is the seam `core/src/app/server_settings.rs`,
+    with every key at the top level: `{"accounts_sign_up": false}`, not
+    `{"features": {"accounts_sign_up": false}}`. `Communities` moved
+    there too.
+  - `core/src/app/features.rs` and `Features` are gone.
+    `servers::settings` keeps the reading, the version and
+    `SettingsDocument`.
+  - The pages read `currentServer.value.settings.accounts_sign_up`.
+    `APP_PAGES_REQUIRED_FEATURES` is `APP_PAGES_REQUIRED_SETTINGS`.
+- **What an app does**.
+  - **Required**: move the app's own keys from `Features` into
+    `ServerSettings` and its `Default`, and delete
+    `core/src/app/features.rs`. Read them as `settings.key`, in Rust and
+    in the pages.
+  - **Required**: rewrite `SERVER_SETTINGS` wherever it is set, in
+    `.env` and in each deployment's secrets, with the keys of
+    `features` at the top level. The server refuses to start with a
+    `features` key.
+
+## 2026-11-29: backfills keyed by grant
+
+Commits: this one. See "Audience and grants" in `docs/design/sync-modes.md`.
+
+- **What changed**.
+  - `sync::grants::Grant` names what lets a user see others' rows. A
+    membership is the only kind: `Grant::Membership { community_id }`.
+  - `app_sync_backfills` is keyed by `(grant_kind, grant_id)`, in its
+    baseline migration, in place of `community_id`.
+  - `POST /api/sync/backfill` and the backend's `sync/backfill` take
+    `{"grant": {"kind": "membership", "community_id"}}` in place of
+    `community_id`. A grant the user does not hold is
+    `SyncError::GrantMissing`, a 403, `grant_missing` from a remote
+    backend. It was `NotAMember`.
+- **What an app does**.
+  - **Required**: `bin/reset` the server's database and the devices',
+    since a baseline migration changed. With `core_elixir/`, also
+    `mix database.reset` there.
+  - **Required**, for an app with a remote backend of its own: take
+    the grant in `sync/backfill` and answer `403 grant_missing`, as
+    `core_elixir/lib/core/sync.ex` does.
+
+## 2026-11-29: comments, an online table
+
+Commits: this one. See "Build order", step 4, in `docs/design/sync-modes.md`.
+
+- **What changed**.
+  - Comments on posts, part of the posts example: `app_comments`, an
+    online table listed in `core/src/app/online_tables.rs`. No device
+    holds a comment. A device reads them from the server and sends
+    each write to it at once. A local user sees the "needs an account"
+    notice instead.
+  - `sync::online_reads::get` reads an online table on a device, from
+    the API path the browser reads.
+  - `WebServer` holds an `OnlineRequests`, with `push` and `get`. It
+    was an `OnlinePush`.
+  - `online_writes::send` answers the server's row or none, for an
+    event that removed its row.
+  - The purge removes the events of missing rows for online tables too.
+- **What an app does**.
+  - **Required**, for an app that deleted the posts example: delete the
+    comments with it. The files and lines to take out are under "How
+    an app deletes an example" in `docs/design/examples-delete.md`.
+  - **Required**, for an app that calls `online_writes::send`: it
+    answers an `Option<TableRow>` now.
+  - **Optional**: make a table of the app's online, as
+    `core/src/app/comments.rs` does, listed in `online_tables.rs`.
+
+## 2026-11-29: sync modes and online writes
+
+Commits: this one. See `docs/design/sync-modes.md`.
+
+- **What changed**.
+  - Every app table implements `EventTable` (`core/src/sync/event_table.rs`):
+    its `table`, `mode`, `owner` and `apply_in`. `SyncedTable` extends
+    it, so these methods moved out of each `impl SyncedTable`.
+  - `SyncedTable::owner_column` is now `maker_column`.
+  - A new seam, `core/src/app/online_tables.rs`, lists the tables written
+    through events but never synced. A push answers both lists.
+  - A device's `Deployment` carries its `web_server` once an account is
+    active. `sync::online_writes::send` sends an event to it at once,
+    and `applies_here` says when a write is applied locally instead.
+  - Renaming and deleting a community are online on a device.
+  - The pages have `currentConnection` (`svelte/src/lib/current_connection.svelte.js`),
+    `writableNow` and `readableNow` (`svelte/src/lib/sync_modes.svelte.js`),
+    and `loaded(load, { table })` with `needsConnection`. Each `synced`
+    event carries `online`.
+- **What an app does**.
+  - **Required**, for each synced table the app added: move `table` and
+    `apply_in` (and `apply_event`, if it overrides it) from its
+    `impl SyncedTable` into an `impl EventTable`, and declare `mode`
+    and `owner` there. Rename `owner_column` to `maker_column`.
+  - **Required**, for each write the app added to a row the user does
+    not own: on a device, send it with `online_writes::send` when
+    `applies_here` is false, and call `sync::run_when_pending` in its
+    Tauri command first, as `communities::update` does.
+  - **Optional**: disable a page's actions that cannot run now with
+    `writableNow(table, row)`, as `CommunitiesShowPage.svelte` does.
+
 ## 2026-11-28: bottom navigation at every width
 
 Commits: this one.

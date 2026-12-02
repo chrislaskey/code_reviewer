@@ -145,6 +145,7 @@ mod tests {
     use super::*;
     use crate::app::{memberships, users};
     use crate::database::{Database, with_each_database};
+    use crate::services::web_server::{InProcess, WebServer};
 
     #[tokio::test]
     async fn current_community_get_is_the_choice_while_a_member_else_the_first_by_name() {
@@ -155,12 +156,20 @@ mod tests {
                 .expect("a user");
             assert_eq!(get(&deployment, &alice, None).await.expect("none"), None);
 
-            let weeding = communities::create(&deployment, &alice, "Weeding")
-                .await
-                .expect("a community");
-            let baking = communities::create(&deployment, &alice, "Baking")
-                .await
-                .expect("a community");
+            let weeding = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Weeding"),
+            )
+            .await
+            .expect("a community");
+            let baking = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Baking"),
+            )
+            .await
+            .expect("a community");
             assert_eq!(
                 get(&deployment, &alice, None).await.expect("the first"),
                 Some(baking.clone())
@@ -207,22 +216,31 @@ mod tests {
             Database::open_sqlite_in_memory().await.expect("a database"),
             Role::Server,
         );
-        let alice = users::create(&server, "alice@example.com", "Alice")
+        let (alice, token) =
+            crate::sync::tests::user_with_token(&server, "alice@example.com").await;
+        let device = users::tests::device_of(&alice, &token)
             .await
-            .expect("a user");
-        let device = users::tests::device_of(&alice, "a token").await;
+            .with_web_server(WebServer::new(server.clone()));
         assert_eq!(get_on_device(&device, &alice).await.expect("none"), None);
 
-        let weeding = communities::create(&device, &alice, "Weeding")
-            .await
-            .expect("a community");
+        let weeding = communities::create(
+            &device,
+            &alice,
+            &communities::CommunityNew::public_open("Weeding"),
+        )
+        .await
+        .expect("a community");
         assert_eq!(
             get_on_device(&device, &alice).await.expect("the only one"),
             Some(weeding.clone())
         );
-        let baking = communities::create(&device, &alice, "Baking")
-            .await
-            .expect("a community");
+        let baking = communities::create(
+            &device,
+            &alice,
+            &communities::CommunityNew::public_open("Baking"),
+        )
+        .await
+        .expect("a community");
         assert_eq!(
             get_on_device(&device, &alice)
                 .await
@@ -238,12 +256,19 @@ mod tests {
             get_on_device(&device, &alice).await.expect("the choice"),
             Some(baking.clone())
         );
+        // Pushed first, as a community is deleted online
+        crate::sync::run(&device, &InProcess { server: &server })
+            .await
+            .expect("a sync");
         communities::delete(&device, &alice, baking.id)
             .await
             .expect("deleted");
         assert_eq!(
-            get_on_device(&device, &alice).await.expect("the one left"),
-            Some(weeding)
+            get_on_device(&device, &alice)
+                .await
+                .expect("the one left")
+                .map(|community| community.id),
+            Some(weeding.id)
         );
 
         let error = get_on_device(&server, &alice)

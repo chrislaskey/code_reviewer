@@ -64,6 +64,18 @@ Server settings:
                    when there is none), so an
                    app's dev server runs as it does in production. See
                    core/src/servers/settings.rs.
+  APPLE_PUSH_*     The web server's key to push to iPhones, from the
+                   environment or else from .env: APPLE_PUSH_KEY,
+                   APPLE_PUSH_KEY_ID, APPLE_PUSH_TEAM_ID, APPLE_PUSH_TOPIC.
+                   None set, it pushes nothing. See
+                   docs/design/notifications.md.
+
+The pages:
+  The web server serves the built pages in svelte/dist, so the web target
+  builds them (\`pnpm build\`) before it starts, and the dev server on the
+  Vite port serves the current ones as they are edited. BUILD_PAGES=false,
+  from the environment or else from .env, skips the build; a warning says
+  when svelte/dist is then older than svelte/src.
 
 The tailnet:
   Off unless TAILSCALE_SERVE=true, from the environment or else from .env.
@@ -355,6 +367,15 @@ wait_for_backend() {
 # the dev service token, and opens no database of its own.
 web_backend_env=(BACKEND=rust)
 web_env_unset=()
+# The web server's push to iPhones, from the environment or else from .env,
+# each passed only when set, see docs/design/notifications.md.
+web_push_env=()
+for name in APPLE_PUSH_KEY APPLE_PUSH_KEY_ID APPLE_PUSH_TEAM_ID APPLE_PUSH_TOPIC; do
+  value="$(read_setting "$name")"
+  if [ -n "$value" ]; then
+    web_push_env+=("$name=$value")
+  fi
+done
 if [ "$starts_web" = true ] && [ "$backend" = elixir ]; then
   command -v mix > /dev/null || fail "BACKEND=elixir needs Elixir; \`brew install elixir\`"
   backend_database_url="$(read_setting BACKEND_DATABASE_URL)"
@@ -372,6 +393,29 @@ if [ "$starts_web" = true ] && [ "$backend" = elixir ]; then
   wait_for_backend "$backend_pid"
   web_backend_env=(BACKEND=remote BACKEND_URL="http://localhost:$backend_port" BACKEND_SERVICE_TOKEN=dev-service-token)
   web_env_unset=(-u DATABASE_URL)
+fi
+
+# The pages the web server serves, built before it starts, see the help.
+build_pages_setting="$(read_setting BUILD_PAGES)"
+case "$build_pages_setting" in
+  ''|true|false) ;;
+  *) fail "BUILD_PAGES must be true, false or empty, got '$build_pages_setting'" ;;
+esac
+pages_built=false
+if [ "$starts_web" = true ] && [ "$build_pages_setting" != false ]; then
+  echo "bin/dev: building the pages for the web server"
+  if (cd "$ROOT/svelte" && pnpm build); then
+    pages_built=true
+  else
+    echo "bin/dev: warning: the pages did not build" >&2
+  fi
+fi
+if [ "$starts_web" = true ] && [ "$pages_built" = false ]; then
+  newer_page_file=$(find "$ROOT/svelte/src" "$ROOT/svelte/index.html" "$ROOT/svelte/package.json" \
+    -type f -newer "$ROOT/svelte/dist/index.html" -print -quit 2> /dev/null || true)
+  if [ ! -f "$ROOT/svelte/dist/index.html" ] || [ -n "$newer_page_file" ]; then
+    echo "bin/dev: warning: the pages in svelte/dist are older than their source, so the web server on port $web_port serves an old build; the dev server on port $vite_port serves the current pages, or run \`pnpm build\` in svelte/" >&2
+  fi
 fi
 
 # The web server on the tailnet, see the help. In the foreground, so it
@@ -395,8 +439,10 @@ if [ "$starts_web" = true ] && [ "$tailscale_serve" = true ]; then
     [ -n "$leftover_pids" ]; then
     echo "bin/dev: warning: a \`tailscale ${tailscale_serve_args[*]}\` from an earlier run holds port $web_port on the tailnet, so a phone can't reach this web server; stop it with \`kill ${leftover_pids% }\`" >&2
   else
-    echo "bin/dev: building the pages for the tailnet"
-    (cd "$ROOT/svelte" && pnpm build)
+    if [ "$pages_built" = false ]; then
+      echo "bin/dev: building the pages for the tailnet"
+      (cd "$ROOT/svelte" && pnpm build)
+    fi
     (exec tailscale "${tailscale_serve_args[@]}") &
     tailscale_pid=$!
   fi
@@ -406,7 +452,7 @@ for target in "${targets[@]}"; do
   case "$target" in
     web)
       echo "bin/dev: the web server on http://localhost:$web_port"
-      (cd "$ROOT" && exec env ${web_env_unset[@]+"${web_env_unset[@]}"} ${storage_env[@]+"${storage_env[@]}"} "${web_backend_env[@]}" PORT="$web_port" PAGES_DEV_URL="http://localhost:$vite_port" TRIAL_USERS_MAX="${TRIAL_USERS_MAX:-100}" SERVER_SETTINGS="$(read_setting SERVER_SETTINGS)" cargo run -p app_web) &
+      (cd "$ROOT" && exec env ${web_env_unset[@]+"${web_env_unset[@]}"} ${storage_env[@]+"${storage_env[@]}"} ${web_push_env[@]+"${web_push_env[@]}"} "${web_backend_env[@]}" PORT="$web_port" PAGES_DEV_URL="http://localhost:$vite_port" TRIAL_USERS_MAX="${TRIAL_USERS_MAX:-100}" SERVER_SETTINGS="$(read_setting SERVER_SETTINGS)" cargo run -p app_web) &
       pids+=($!)
       ;;
     desktop)

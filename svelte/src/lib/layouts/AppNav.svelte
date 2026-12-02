@@ -6,11 +6,12 @@
      takes its place. A visitor sees Home only; staff on the web see Ops,
      another entry, which the router leaves to the browser (`target`).
      The open tab is the one whose path the page's starts with. An app
-     whose required feature is disabled (APP_PAGES_REQUIRED_FEATURES) has
+     whose required setting is false (APP_PAGES_REQUIRED_SETTINGS) has
      no tab, nor has Communities on a server with a single community. -->
 <script>
   import { t } from "ttag";
   import BottomBar from "./BottomBar.svelte";
+  import Badge from "../components/Badge.svelte";
   import Icon from "../components/Icon.svelte";
   import ThemeMenu from "./ThemeMenu.svelte";
   import { folderTabPath } from "./folder_tab.js";
@@ -27,9 +28,9 @@
   } from "../routes.js";
   import { currentUser } from "../current_user.svelte.js";
   import { currentServer, currentServerHasSingleCommunity, currentServerLoad } from "../current_server.svelte.js";
-  import { APP_PAGES_REQUIRED_FEATURES } from "../pages.js";
+  import { APP_PAGES_REQUIRED_SETTINGS } from "../pages.js";
 
-  /** @typedef {{ id: string, label: string, icon: string, href: string, target?: string }} Link */
+  /** @typedef {{ id: string, label: string, icon: string, href: string, target?: string, count?: string, opens?: (pathname: string) => boolean }} Link */
 
 
   currentServerLoad().catch(() => {});
@@ -37,9 +38,9 @@
   /** @param {Link} link */
   function linkEnabled({ id, href }) {
     if (id === "communities") return !currentServerHasSingleCommunity();
-    const feature = APP_PAGES_REQUIRED_FEATURES[href];
-    const features = /** @type {Record<string, boolean> | undefined} */ (currentServer.value?.settings.features);
-    return !feature || (features?.[feature] ?? true);
+    const setting = APP_PAGES_REQUIRED_SETTINGS[href];
+    const settings = /** @type {Record<string, unknown> | undefined} */ (currentServer.value?.settings);
+    return !setting || (settings?.[setting] ?? true);
   }
 
   /** @type {Link[]} */
@@ -55,7 +56,7 @@
           { id: "forum", label: t`Forum`, icon: "hero-chat-bubble-left-right", href: forumIndexUrl() },
         ]
       : []),
-    ...(currentUser.value?.is_staff
+    ...(currentUser.value?.permissions?.includes("ops:app:get")
       ? [{ id: "ops", label: t`Ops`, icon: "hero-wrench-screwdriver", href: opsHomeUrl(), target: "_self" }]
       : []),
   ]);
@@ -63,7 +64,9 @@
   let links = $derived(everyLink.filter(linkEnabled));
 
   let current = $derived(
-    links.find(({ href }) => currentPathname() === href || currentPathname().startsWith(`${href}/`))?.id ?? "",
+    links.find(({ href, opens }) =>
+      opens ? opens(currentPathname()) : currentPathname() === href || currentPathname().startsWith(`${href}/`),
+    )?.id ?? "",
   );
 
   /* The shape spills this far under the page, so the two never show a seam;
@@ -102,6 +105,9 @@
     <a href={link.href} target={link.target} class="tile" class:current={current === link.id} bind:this={tiles[link.id]}>
       <Icon name={link.icon} class="tile-icon" />
       {link.label}
+      {#if link.count}
+        <Badge tone="primary">{link.count}</Badge>
+      {/if}
     </a>
   {/each}
   <div class="spacer" data-tauri-drag-region></div>

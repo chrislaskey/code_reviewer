@@ -8,14 +8,14 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::data::app_communities::Community;
-use crate::data::app_events::{Event, Fields};
+use crate::data::app_events::Fields;
 use crate::data::app_sync_state;
 use crate::data::app_users::User;
 use crate::data::app_users_communities::Membership;
 use crate::database::Transaction;
-use crate::deployment::{Deployment, Role};
+use crate::deployment::Role;
 use crate::sync::bytes::SyncedBytes;
-use crate::sync::events::Answer;
+use crate::sync::event_table::{EventTable, Mode, Owner};
 use crate::sync::{TableRow, VersionRange};
 
 /// The error of a table's own module, as the machinery passes it on.
@@ -39,17 +39,26 @@ pub struct CurrentFields {
     pub fields: Fields,
 }
 
-/// One synced table. Every operation the machinery runs on each table
-/// is required, so a table the app adds cannot miss one; only what some
-/// tables do has a default.
+/// One synced table: its sync, beside the events it is written
+/// through, `EventTable`. Every operation the machinery runs on each
+/// table is required, so a table the app adds cannot miss one; only what
+/// some tables do has a default.
 #[async_trait]
-pub trait SyncedTable: Send + Sync {
-    /// The table's name, as in `app_events.table_name` and on the wire.
-    fn table(&self) -> &'static str;
-
+pub trait SyncedTable: EventTable {
     /// The column naming the user who made a row, which a local user's
     /// move gives to the account; none when the row has no maker.
-    fn owner_column(&self) -> Option<&'static str>;
+    fn maker_column(&self) -> Option<&'static str>;
+
+    /// The column naming the user whose devices hold a row, for a table
+    /// in `own` mode, whom the updates tell of its changes, see
+    /// `docs/design/updates.md`; none for any other table. The owner's
+    /// column by default; a table its user does not own names it here.
+    fn own_user_column(&self) -> Option<&'static str> {
+        match (self.mode(), self.owner()) {
+            (Mode::Own, Owner::User { column }) => Some(column),
+            _ => None,
+        }
+    }
 
     /// Foreign keys from this table to other synced rows, as (column, table).
     /// Resync and purge keep parents until their dependent rows can go.
@@ -61,30 +70,6 @@ pub trait SyncedTable: Send + Sync {
     /// the app's remote backend serves instead, see
     /// `docs/design/backend-seam.md`.
     fn server(&self) -> Option<&dyn SyncedTableServer>;
-
-    /// Applies an event of the user's in the caller's transaction and
-    /// answers it, recording it on the server or queueing it on a device.
-    async fn apply_in(
-        &self,
-        tx: &mut Transaction,
-        role: Role,
-        user: &User,
-        event: &Event,
-    ) -> Result<Answer, TableError>;
-
-    /// Applies an event in a transaction of its own: what the server
-    /// does with a pushed event.
-    async fn apply_event(
-        &self,
-        deployment: &Deployment,
-        user: &User,
-        event: &Event,
-    ) -> Result<Answer, TableError> {
-        let mut tx = deployment.begin().await?;
-        let answer = self.apply_in(&mut tx, deployment.role, user, event).await?;
-        tx.commit().await?;
-        Ok(answer)
-    }
 
     /// Writes the server's row over the device's, unless an event of the
     /// device's for it is still pending; true when it was written.
@@ -138,41 +123,6 @@ pub trait SyncedTable: Send + Sync {
         Ok(())
     }
 
-    /// Deletes the user's rows with their account, as events in their
-    /// name; nothing for a table whose rows outlive their maker.
-    async fn delete_of_user(
-        &self,
-        _tx: &mut Transaction,
-        _role: Role,
-        _user: &User,
-    ) -> Result<(), TableError> {
-        Ok(())
-    }
-
-    /// Deletes the live rows under the membership at its moment, when it
-    /// is left or its community deleted; nothing for a table whose rows
-    /// are not a member's.
-    async fn delete_with_membership(
-        &self,
-        _tx: &mut Transaction,
-        _role: Role,
-        _membership: &Membership,
-    ) -> Result<(), TableError> {
-        Ok(())
-    }
-
-    /// Revives the rows that left with the membership at `left_at`, when
-    /// it is joined again.
-    async fn revive_with_membership(
-        &self,
-        _tx: &mut Transaction,
-        _role: Role,
-        _membership: &Membership,
-        _left_at: DateTime<Utc>,
-    ) -> Result<(), TableError> {
-        Ok(())
-    }
-
     /// Deletes the live rows in the community at its moment, when it is
     /// deleted; nothing for a table not in communities.
     async fn delete_with_community(
@@ -180,6 +130,18 @@ pub trait SyncedTable: Send + Sync {
         _tx: &mut Transaction,
         _role: Role,
         _community: &Community,
+    ) -> Result<(), TableError> {
+        Ok(())
+    }
+
+    /// Revives the rows deleted with the community at `deleted_at`, when
+    /// it is revived with a suspension lifted.
+    async fn revive_with_community(
+        &self,
+        _tx: &mut Transaction,
+        _role: Role,
+        _community: &Community,
+        _deleted_at: DateTime<Utc>,
     ) -> Result<(), TableError> {
         Ok(())
     }

@@ -7,8 +7,10 @@ defmodule CoreWeb.Router do
     CommunitiesController,
     DeletionsController,
     FilesCommunitiesController,
+    FilesReactionsController,
     FilesController,
     MembershipsController,
+    NotificationsController,
     NotImplementedController,
     PasswordController,
     SyncController,
@@ -32,7 +34,6 @@ defmodule CoreWeb.Router do
     post "/accounts/users/get", AccountsController, :users_get
     post "/accounts/sign_in", AccountsController, :sign_in
     post "/accounts/sign_in_with_code", AccountsController, :sign_in_with_code
-    post "/accounts/resend_code_to", AccountsController, :resend_code_to
     post "/accounts/resend_code", AccountsController, :resend_code
     post "/accounts/sign_in_confirm", AccountsController, :sign_in_confirm
     post "/accounts/sign_in_confirm_for_device", AccountsController, :sign_in_confirm_for_device
@@ -46,8 +47,11 @@ defmodule CoreWeb.Router do
     post "/accounts/password/get_hash", PasswordController, :get_hash
     post "/accounts/deletions/code/create", DeletionsController, :code_create
     post "/accounts/deletions/create", DeletionsController, :create
+    post "/accounts/deletions/preview", DeletionsController, :preview
     post "/accounts/preferences/get", PreferencesController, :get
     post "/accounts/preferences/update", PreferencesController, :update
+
+    post "/notifications/create", NotificationsController, :create
 
     post "/trial_users/count", TrialUsersController, :count
     post "/trial_users/create", TrialUsersController, :create
@@ -57,6 +61,7 @@ defmodule CoreWeb.Router do
     post "/sync/backfill", SyncController, :backfill
 
     post "/communities/list", CommunitiesController, :list
+    post "/communities/create", CommunitiesController, :create
     post "/memberships/create", MembershipsController, :create
     post "/memberships/delete", MembershipsController, :delete
 
@@ -71,6 +76,9 @@ defmodule CoreWeb.Router do
 
     post "/files_communities/create", FilesCommunitiesController, :create
     post "/files_communities/delete", FilesCommunitiesController, :delete
+    post "/files_reactions/list", FilesReactionsController, :list
+    post "/files_reactions/create", FilesReactionsController, :create
+    post "/files_reactions/delete", FilesReactionsController, :delete
 
     post "/:resource/:action", NotImplementedController, :show
   end

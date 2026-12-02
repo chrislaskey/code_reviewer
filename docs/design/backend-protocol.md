@@ -32,11 +32,12 @@ them `501 not_implemented`.
 | --- | --- |
 | 400 | `invalid` (with `fields`), `invalid_continuation` |
 | 401 | `unauthorized` (a wrong service token), `unknown_token` |
-| 403 | `not_a_member` |
+| 403 | `not_a_member`, `grant_missing`, `permission_missing`, `account_suspended` |
 | 404 | `not_found` |
-| 409 | `exists`, `full` |
+| 409 | `exists`, `full`, `last_admin` |
 | 410 | `account_deleted` |
 | 422 | `sign_in_expired`, `wrong_code`, `unknown_device_code` |
+| 429 | `limit_reached` (a limit of `core/limits.toml`, see `limits.md`) |
 | 501 | `not_implemented` |
 
 ## Shared shapes
@@ -59,7 +60,7 @@ them as they arrive, so the backend must write exactly these fields.
 | Table | Fields beside the sync columns |
 | --- | --- |
 | `app_users` | `name`, `avatar_url` |
-| `app_communities` | `name` |
+| `app_communities` | `name`, `settings`, `visibility` (`"public"`), `join_policy` (`"open"`), `made_private_global_sync_version` (`null`) |
 | `app_users_communities` | `user_id`, `community_id`, `role` (`"member"`) |
 | `app_files` | `created_by_id`, `name`, `content_type`, `size`, `sha256`, `content` |
 | `app_files_communities` | `file_id`, `community_id`, `created_by_id` |
@@ -142,7 +143,7 @@ current user's page: its email and whether it is a trial.
 - `pending` identifies the sign-in for `sign_in_with_code`.
 - An unknown address without sign-up gets the `no_account` mail.
 - Rust sends the mail after the answer. The backend never sends mail
-  itself.
+  itself. Before it sends one, Rust asks `notifications/create`.
 
 **`accounts/sign_in_with_code`** (sample). Takes the code that was
 mailed, as `accounts::sign_in_with_code` does.
@@ -200,16 +201,35 @@ token.
   only matches the code and the challenge together. A wrong, used or
   expired code is `unknown_device_code`.
 
-**`accounts/resend_code_to`** (sample). `{"pending"} → {"email"}`: the
-address a pending sign-in's code went to, for Rust's limit on how often
-one address is mailed. An unknown or expired `pending` is `wrong_code`.
-
 **`accounts/resend_code`** (sample). `{"pending", "locale"} → {"mail": Mail}`:
 a new code for the pending sign-in, which starts its ten minutes and
 its five attempts again. The old code no longer matches. Rust sends the
 mail.
 
 **`accounts/sign_out`** (sample). `{"token": "…"} → {}`. Forgets the token.
+
+**`accounts/suspensions/create`**, **`accounts/suspensions/end`**,
+**`accounts/suspensions/list`**,
+**`accounts/suspensions/delete_account_and_block_email`**. As
+`accounts::suspensions` does, see
+`suspensions.md`, with `"actor_id"` null from the command line. While a
+suspension is live, each sign-in step that finishes one answers `403
+account_suspended`. Not in the sample.
+
+**`notifications/list`**. `{"actor_id", "recipient": "…" | null} →
+[Notification]`: the log, newest first, as `notifications::list`, for
+staff holding `ops:notifications:list:all`. A row's `recipient` and
+`user_id` may each be null: a push has no address. Not in the sample.
+
+**`notifications/create`** (sample).
+`{"kind": "sign_in_code", "channel": "email", "recipient": "…", "actor_id": "…" | null, "subject_id": "…" | null}
+→ {"sent": true | false}`: logs a mail Rust is about to send, as
+`notifications::create` does, see `limits.md`. The backend writes it to
+`app_notifications` and checks the `[[notifications]]` limits of
+`core/limits.toml`, which count that table. `"sent": false` is a mail a
+limit suppressed: it is logged, and Rust does not send it. A limit that
+refuses is `429 limit_reached`, and Rust refuses the action. The backend
+also deletes the rows older than 90 days, daily.
 
 **`trial_users/count`** (sample). `{} → {"count": 3}`: how many trial
 users there are, for the cap.
@@ -323,6 +343,12 @@ and full is `sign_in_expired`.
 the account, ten minutes, in place of any earlier one. Rust mails it,
 kind `delete_code`. A trial is `trial_has_no_code` (422).
 
+**`accounts/deletions/preview`** (sample). `{"user_id"} →
+{"needing_an_admin": [Community], "deleted_with_account": [Community]}`:
+what deleting the account would do to the user's communities, as
+`accounts::deletions::preview` does: those they are the last admin of
+with others still in, and those nobody else is in.
+
 **`accounts/deletions/create`** (sample). Deletes the account, as
 `accounts::deletions::create` does.
 
@@ -340,6 +366,9 @@ kind `delete_code`. A trial is `trial_has_no_code` (422).
   else is in, with its memberships and the files' links in it, a file
   with no link left deleted; their membership of every other one; and
   their user, named `"Deleted user"`, with no picture.
+- A community keeps an admin: while the user is the last admin of one
+  others are still in, the delete is `409 last_admin`, before the code
+  is checked, so it is not used up.
 - Their preferences go outright, and their staff row. The account gets
   `deleted_at`, so its tokens are answered `account_deleted`.
 - The mail is in the language the account chose, read before the
@@ -443,40 +472,89 @@ The rows a user sees:
 | Table | Visible to user U |
 | --- | --- |
 | `app_users` | U, and every live member of a community U is a live member of |
-| `app_communities` | Every community, except those of another user's trial; a trial user sees only their own |
+| `app_communities` | Public communities and those U is a live member of, except those of another user's trial; a trial user sees only their own. Beside those, a private one whose `made_private_global_sync_version` is after the cursor, with `name` empty and `settings` `{}`, which the device then prunes |
 | `app_users_communities` | U's own, and every row of a community U is a live member of |
 | `app_files` | Files with a live row in a community U is a live member of |
 | `app_files_communities` | Every row of a community U is a live member of |
 
 Deleted rows go out like any other, as tombstones.
 
-**`sync/backfill`** (sample). The same `Page`, of the live rows of
-`app_files_communities` in one community, with their parents. The
-answer is `403 not_a_member` when the actor has no live membership of
-it. Its continuation is its own. It never carries a `cursor`.
+**`sync/backfill`** (sample). `{"actor_id", "grant", "after",
+"limit"}` → the same `Page`, of the live rows the grant grants, with
+their parents. A grant is `{"kind": "membership", "community_id"}`, the
+only kind, which grants the live rows of `app_files_communities` in the
+community. The answer is `403 grant_missing` when the actor does not
+hold the grant, a live membership of it, and `400 invalid` for a kind
+the backend does not have. Its continuation is its own. It never
+carries a `cursor`. See "Audience and grants" in `sync-modes.md`.
 
 ### Communities and memberships
 
-**`communities/list`** (sample). `{"actor_id"} → [CommunityAndMembership]`,
-as `{"community": Community, "membership": Membership | null}`:
-each community the actor sees, by name, with the actor's live
-membership or `null`.
+**`communities/list`** (sample). `{"actor_id", "filter": {"name",
+"membership", "offset", "limit"}} → {"total", "rows"}`, each row a
+CommunityAndMembership, `{"community": Community, "membership":
+Membership | null}`: a page of the communities the actor sees, by name,
+with the actor's live membership or `null`, see
+`docs/design/search.md`. `name` is contained in any case; `membership`
+is `"all"`, or `"mine"` for those the actor is a live member of.
+
+**`communities/create`** (sample). `{"actor_id", "name", "visibility",
+"join_policy"} → Community`. Creates the community and the actor's
+membership of it, as its admin, both published. `400 invalid` for a
+blank name or one over 80 characters, and for a visibility and join
+policy other than public with `open` or `request`, or private with
+`invite`. A sign-up's own community is private and invite only.
+
+A membership's `role` is a community role of `core/permissions.toml`,
+which the backend reads too, see `docs/design/permissions.md`.
 
 **`memberships/create`** (sample). `{"actor_id", "community_id"} →
 Membership`. Joins, or revives a membership left before. It is
-published.
+published. The role is `admin` for the community's first live member,
+`member` otherwise, never the role a revived membership left with. A
+community whose `join_policy` is not `"open"`, and which has a live
+member, is `403 join_not_open`.
 
 **`memberships/delete`** (sample). `{"actor_id", "community_id"} → {}`.
 Leaves: it soft-deletes the membership, and publishes it. The actor's
-file community rows stay.
+file community rows stay. It is `403 permission_missing` when the
+actor's role lacks `app:memberships:delete`, and `409 last_admin` for
+the last admin while others remain.
 
-Specified, not in the sample: `communities/create`, `update`, `delete`,
+**`invites/create`**, **`invites/list`**, **`invites/get_by_code`**,
+**`invites/accept_by_code`**, **`invites/accept`**, **`invites/decline`**.
+As `app::invites` does, see
+`docs/design/communities-visibility-and-joining.md`. A new invite past
+`invites_per_inviter` or `invites_per_email` is `429 limit_reached`.
+Not in the sample.
+
+**`join_requests/create`**, **`join_requests/list`**,
+**`join_requests/cancel`**, **`join_requests/list_of_community`**,
+**`join_requests/approve`**, **`join_requests/decline`**. As
+`app::join_requests` does. A new request past
+`join_requests_per_user_and_community` or `join_requests_per_user` is
+`429 limit_reached`. Not in the sample.
+
+**`memberships/list`**. `{"actor_id", "community_id"} →
+[{"membership": Membership, "user": User}]`: the live members of a
+community the actor is a member of, oldest first, else `404
+not_found`. Not in the sample.
+
+**`memberships/update`**. `{"actor_id", "id", "role"} → Membership`.
+Gives a live membership another role. The actor's own takes
+`app:memberships:update`, another's `app:memberships:update:community`,
+else `403 permission_missing`. The last admin stays one: `409
+last_admin`. A role the file lacks is `400 invalid`. Not in the sample.
+
+Specified, not in the sample: `communities/update`, `delete`,
 and the community rules for posts.
 
 ### Files
 
-**`files/list`** (sample). `{"actor_id", "filter": FileFilter} → FileList`.
-The live files the actor sees, newest first. The name match ignores
+**`files/list`** (sample). `{"actor_id", "filter": FileFilter} → {"total",
+"rows"}`, see `docs/design/search.md`.
+The live files the actor sees in `filter.community_id`, a community
+they are a live member of, newest first. The name match ignores
 case. A content type matches by the type before any `;`. `total`
 counts them all. Each file has its creator (`null` unless they are a
 live member of one of the file's communities that the actor is in),
@@ -514,6 +592,86 @@ of every file row, deleted or not, for Rust's bucket sweep.
 **`files_communities/create`** and **`files_communities/delete`**
 (sample). `{"actor_id", "file_id", "community_id"} → FileCommunity`.
 Puts the file in a community, or takes it out.
+
+**`files_reactions/list`** (sample). `{"actor_id", "file_id"} →
+{"rows": [{"reaction": FileReaction, "user": User | null}]}`: the
+file's live reactions the actor sees, newest first, see
+`reactions.md`. Rust keeps those of the community the page asked for,
+and counts them.
+
+**`files_reactions/create`** (sample). `{"actor_id", "file_id",
+"community_id", "reaction": {"emoji"} | {"file"}} → FileReaction`.
+Gives the reaction, or gives it again on the same row. Rust sends the
+emoji as it is kept. A refusal is `invalid` with the reason, such as
+`reaction_not_allowed`.
+
+**`files_reactions/delete`** (sample). `{"actor_id", "id"} → {}`. Takes
+the reaction back: the actor's own, or anyone's as an admin of its
+community.
+
+A pushed `app_files_reactions` event is applied as these are, and a
+membership left or joined again takes its reactions with it.
+
+### Feeds
+
+See `feeds.md`. None is in the sample yet, which answers them `501
+not_implemented`.
+
+**`communities_feed/get`**. `{"actor_id", "community_id", "filter":
+FeedFilter} → FeedPage`: a page of the community's feed for a live
+member of it, newest first, its kinds merged and grouped as
+`app::feeds::page` does. Not a member is `forbidden`.
+
+**`personal_feed/get`**. `{"actor_id", "filter": FeedFilter} →
+FeedPage`: a page of what others did with what the actor made.
+
+**`feeds_viewed/get`**. `{"actor_id", "feed", "community_id"} →
+FeedViewed | null`.
+
+**`feeds_viewed/update`**. `{"actor_id", "feed", "community_id",
+"viewed_until"} → FeedViewed`: moves the marker forward, never back.
+
+A pushed `app_feeds_viewed` event keeps the later `viewed_until` and is
+never a conflict, see `feeds_viewed::apply_in`. The sample rejects it
+`unknown_table` until it serves the table.
+
+### Updates
+
+See `updates.md`. Axum holds the clients' streams; the backend, which
+holds the change log, says what to send on them. Not in the sample yet,
+which answers it `501 not_implemented`.
+
+**`updates/list_after`**. `{"after": version | null, "limit"} →
+{"updates": [{"user_id", "update": Update}], "last": version}`: the
+updates of the changes after the version, each to its user, at most
+`limit` changes, and the version of the last one read, else `after`.
+`after` null asks where to start: no updates, and the head as `last`.
+Axum asks again at once while there are more, and every half second
+when there are none. An `Update` is `{"kind": "sync"}` for the user of
+a row of an `own` table, or `{"kind": "notification", "feed":
+"personal"}` for whose personal feed shows the row, never its own
+maker, as `updates::ChangesReader` reads them.
+
+Answered `not_implemented`, Axum logs it once and sends nothing: the
+streams stay open and silent, and the clients read on their own
+schedule.
+
+### Notifications
+
+See `notifications.md`. The push log and the email digest are not in
+the protocol: they are the backend's own jobs, as its purge is. The
+preferences `notifications_email` and `notifications_push` are served
+with the others, by `accounts/preferences/*`. Not in the sample yet,
+which answers these two `501 not_implemented`, and pushes and digests
+nothing:
+
+**`accounts/push_tokens/update`**. `{"actor_id", "sign_in_token",
+"platform", "environment", "token"} → {}`: keeps the phone's token
+under the app's sign-in, as `accounts::push_tokens::update` does.
+
+**`accounts/unsubscribes/create`**. `{"token"} → {}`: turns off the
+email digest of the person the token was made for, as
+`accounts::unsubscribes::create` does. An unknown token is `not_found`.
 
 ## Conformance
 

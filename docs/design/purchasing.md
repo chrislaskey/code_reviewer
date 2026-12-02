@@ -188,7 +188,7 @@ with no refund, and deletes the Stripe customer; built 2026-11-12, see
 Products and prices are made in Stripe's dashboard and copied here by
 the `product.*` and `price.*` webhooks. Our code knows a price by its
 Stripe **lookup key**, never by its id, which differs between test and
-live. `accounts::products::Grant` maps each lookup key the code knows to
+live. `accounts::product_grants::Grant` maps each lookup key the code knows to
 what it gives. A price in Stripe with a key the code does not know is
 not listed.
 
@@ -214,8 +214,8 @@ what they are, for a fork to rename:
   plan with free days still takes the card up front.
 - `credits` is there so the repeatable path has a product to be tested
   with. What a credit buys is a fork's.
-- Nothing calls `plans::current` or `purchases::list` to allow or
-  refuse anything yet. The pages show what the user has.
+- What a grant lets a person do is an entitlement, see
+  `entitlements.md`. The pages show what the user has.
 
 ## Tables
 

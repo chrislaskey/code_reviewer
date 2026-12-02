@@ -15,11 +15,11 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::accounts::preferences;
+use crate::accounts::{preferences, user_product_grants, user_roles};
 use crate::app::users;
-use crate::data::accounts_preferences;
 use crate::data::accounts_tokens;
 use crate::data::accounts_users;
+use crate::data::{accounts_preferences, accounts_users_product_grants, accounts_users_roles};
 use crate::deployment::{Deployment, Role};
 use crate::sync::tables;
 
@@ -45,6 +45,9 @@ pub enum PurgeError {
     User(#[from] crate::app::users::UserError),
     #[error(transparent)]
     AccountUser(#[from] crate::data::accounts_users::AccountUserError),
+    /// An online table's own module failed.
+    #[error(transparent)]
+    Table(#[from] crate::sync::synced_table::TableError),
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
 }
@@ -74,11 +77,18 @@ pub async fn run(deployment: &Deployment, now: DateTime<Utc>) -> Result<PurgeRep
     tx.commit().await?;
 
     let mut removed = delete_tombstones(deployment, horizon, floor).await?;
+    // An online table has no versions: no device to wait for
+    for online in crate::app::online_tables::list() {
+        let mut tx = deployment.begin().await?;
+        let count = online.delete_deleted_before(&mut tx, horizon).await?;
+        tx.commit().await?;
+        removed.insert(online.table().to_string(), count);
+    }
 
     let mut tx = deployment.begin().await?;
     let mut events = 0;
-    for synced in tables::list() {
-        events += app_events::maintenance::delete_of_missing_rows(&mut tx, synced.table()).await?;
+    for table in tables::list_event_tables() {
+        events += app_events::maintenance::delete_of_missing_rows(&mut tx, table.table()).await?;
     }
     removed.insert("app_events".to_string(), events);
     let expired_tokens = accounts_tokens::delete_expired(&mut tx, now).await?;
@@ -92,6 +102,16 @@ pub async fn run(deployment: &Deployment, now: DateTime<Utc>) -> Result<PurgeRep
     removed.insert(accounts_users::TABLE.to_string(), accounts);
     let preferences = preferences::delete_without_account_in(&mut tx).await?;
     removed.insert(accounts_preferences::TABLE.to_string(), preferences);
+    let roles = user_roles::delete_without_account_in(&mut tx).await?;
+    removed.insert(
+        format!("{} without account", accounts_users_roles::TABLE),
+        roles,
+    );
+    let grants = user_product_grants::delete_without_account_in(&mut tx).await?;
+    removed.insert(
+        format!("{} without account", accounts_users_product_grants::TABLE),
+        grants,
+    );
     tx.commit().await?;
     Ok(PurgeReport { horizon, removed })
 }
@@ -189,9 +209,13 @@ mod tests {
             let alice = users::create(&deployment, "alice@example.com", "Alice")
                 .await
                 .expect("a user");
-            let gardening = communities::create(&deployment, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &deployment,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let gone = test_notes::create(&deployment, &alice, "gone", Some(gardening.id))
                 .await
                 .expect("a note");

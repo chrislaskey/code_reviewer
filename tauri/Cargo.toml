@@ -24,7 +24,7 @@ percent-encoding = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "macros", "migrate", "chrono", "uuid"] }
 thiserror = { workspace = true }
-tokio = { version = "1", features = ["sync", "time", "fs", "rt"] }
+tokio = { version = "1", features = ["sync", "time", "fs", "rt", "macros"] }
 uuid = { version = "1", features = ["serde"] }
 
 # The device's name, for the community a local user starts with; not on
@@ -59,12 +59,13 @@ objc2-core-foundation = { version = "0.3", features = ["CFCGTypes"] }
 block2 = "0.6"
 # StoreKit 2, our own plugin, see plugins/storekit and docs/design/purchasing-phones.md
 tauri-plugin-storekit = { path = "plugins/storekit" }
+# The phone's push token and taps on its notifications, see
+# src/accounts/push_tokens.rs and docs/design/notifications.md; pinned, the
+# version Code Reviewer runs
+tauri-plugin-notifications = { version = "=0.4.6", default-features = false, features = ["push-notifications"] }
 # The sign-in sheet, our own plugin, see plugins/web-auth-session and
 # docs/design/accounts-sign-in.md
 tauri-plugin-web-auth-session = { path = "plugins/web-auth-session" }
-# A phone's session notifications come pushed by Apple: its push token, see
-# src/app/apple_push_registration.rs
-tauri-plugin-notifications = { version = "0.4.6", default-features = false, features = ["push-notifications"] }
 
 [dev-dependencies]
 app_core = { workspace = true, features = ["test-tables"] }

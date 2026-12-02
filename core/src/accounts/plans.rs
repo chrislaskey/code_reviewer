@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::accounts::products::Grant;
+use crate::accounts::product_grants::Grant;
 use crate::accounts::subscriptions;
 use crate::data::accounts_prices;
 use crate::data::accounts_purchases::Store;

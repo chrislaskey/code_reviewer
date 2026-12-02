@@ -1,6 +1,9 @@
-//! The server's change log: one row of `app_sync_changes` per published
-//! change, by its global sync version, naming the table and row it
-//! changed. It holds no row data. Callers own and commit the transaction.
+//! The server's change log: one row of `app_sync_changes` per change to
+//! a row of a synced or an online table, by its global sync version,
+//! naming the table and row it changed. It holds no row data. The pull
+//! reads each synced table's own versions, not this log; the updates
+//! read the log, see `docs/design/updates.md`. Callers own and commit
+//! the transaction.
 
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
@@ -25,7 +28,8 @@ macro_rules! query {
 
 /// Publishes a change to a row on the server: gives out the next global
 /// sync version and records the change under it. None on a device,
-/// which publishes nothing.
+/// which publishes nothing. An online table's row keeps no version, so
+/// its writes call this and drop the answer.
 pub(crate) async fn record(
     tx: &mut Transaction,
     role: Role,
@@ -50,6 +54,37 @@ pub(crate) async fn stamp(
     current: Option<i64>,
 ) -> Result<Option<i64>, sqlx::Error> {
     Ok(record(tx, role, table, row_id).await?.or(current))
+}
+
+/// A change to a server row, as the log keeps it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Change {
+    pub global_sync_version: i64,
+    pub table_name: String,
+    pub row_id: Uuid,
+    /// When the server wrote it.
+    pub written_at: DateTime<Utc>,
+}
+
+/// The changes after the version, oldest first, at most `limit`.
+pub(crate) async fn list_after(
+    tx: &mut Transaction,
+    after: i64,
+    limit: i64,
+) -> Result<Vec<Change>, sqlx::Error> {
+    query!(tx, list_after(after, limit))
+}
+
+/// The user a changed row's column names, whatever its table: the row
+/// may be deleted, and none when it is gone. For the updates, which read
+/// the column a table names, `SyncedTable::own_user_column`.
+pub(crate) async fn user_of_row(
+    tx: &mut Transaction,
+    table: &str,
+    column: &str,
+    row_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    query!(tx, user_of_row(table, column, row_id))
 }
 
 /// Explicit maintenance operations.

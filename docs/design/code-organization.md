@@ -18,15 +18,16 @@ core/src/
   lib.rs, database.rs, deployment.rs   the foundation: connection, transaction, migrations, deployment
   jobs.rs      the recurring jobs: the runner and the template's jobs
   sync.rs, sync/   push, pull, events, conflicts, pending changes, purge, bytes, and the SyncedTable trait
+  updates.rs   the streams of updates open on the server, see updates.md
   data/        schemas and low-level contexts, one per table
   services/    stripe, app_store, mailer (+ mails), storage, web_server (a device's client of our server)
-  helpers/     field_errors, content_type, json, sha256, random
+  helpers/     field_errors, content_type, json, sha256, random, server_sent_events
   app/         the app's high-level contexts, its synced tables (synced_tables.rs) and its own jobs (jobs.rs)
   accounts/    the accounts app's, trial_users included
   ops/         the ops app's
 ```
 
-`database.rs` (with the embedded migrations) and `deployment.rs` fit none of the four, as Elixir's `Repo` and `Application` sit outside them; they stay at the root, and so do the template's machinery every app shares, `jobs.rs` and `sync/`, which reach the app's tables and jobs through the lists in `app/`, see `template-and-apps.md`.
+`database.rs` (with the embedded migrations) and `deployment.rs` fit none of the four, as Elixir's `Repo` and `Application` sit outside them; they stay at the root, and so do the template's machinery every app shares, `jobs.rs`, `sync/` and `updates.rs`, which reach the app's tables and jobs through the lists in `app/`, see `template-and-apps.md`.
 
 ## Decisions
 

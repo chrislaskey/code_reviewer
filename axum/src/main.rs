@@ -37,6 +37,7 @@ mod api_error;
 mod app;
 mod command_line;
 mod config;
+mod feature_flags;
 mod jobs;
 mod ops;
 mod public_pages;
@@ -49,14 +50,16 @@ mod state;
 mod sync;
 #[cfg(test)]
 mod tests;
+mod updates;
 mod user_auth;
 
 use std::env;
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use app_core::deployment::FileStore;
+use app_core::deployment::{FileStore, Mailing};
 use app_core::servers::settings::SettingsDocument;
+use app_core::updates::Updates;
 
 use crate::config::{ServerUrl, TrialUsersMax};
 use crate::rate_limits::RateLimits;
@@ -73,6 +76,11 @@ async fn main() -> Result<(), String> {
 
     let deployment = config::backend::open().await?;
     let mailer = config::mailer::open()?;
+    let server_url = ServerUrl::open()?;
+    let deployment = deployment.with_mailing(Mailing {
+        mailer: mailer.clone(),
+        server_url: server_url.0.trim_end_matches('/').to_string(),
+    });
     let deployment = match config::storage::open_public()? {
         Some(public) => deployment.with_avatar_bucket(public),
         None => deployment,
@@ -88,6 +96,10 @@ async fn main() -> Result<(), String> {
     };
     let deployment = match config::app_store::open()? {
         Some(app_store) => deployment.with_app_store(app_store),
+        None => deployment,
+    };
+    let deployment = match config::push::open()? {
+        Some(push) => deployment.with_push(push),
         None => deployment,
     };
     let arguments: Vec<String> = env::args().skip(1).collect();
@@ -108,10 +120,12 @@ async fn main() -> Result<(), String> {
     });
     jobs::spawn(deployment.clone());
     let server_state = std::sync::Arc::default();
-    // The app's tasks work on its database, which a remote backend owns
-    if !deployment.has_remote_backend() {
-        server_tasks::spawn(deployment.clone(), std::sync::Arc::clone(&server_state));
-    }
+    let updates = Updates::default();
+    server_tasks::spawn(
+        deployment.clone(),
+        std::sync::Arc::clone(&server_state),
+        updates.clone(),
+    );
     let server_settings = config::server_settings()?;
     let state = AppState {
         deployment,
@@ -121,10 +135,11 @@ async fn main() -> Result<(), String> {
         trial_users_max: TrialUsersMax::open()?,
         stripe_signing_secret: config::stripe::open_signing_secret(),
         stripe,
-        server_url: ServerUrl::open()?,
+        server_url,
         server_description: config::server_description(&server_settings)?,
         server_settings: std::sync::Arc::new(SettingsDocument::of(server_settings)),
         listed_servers: std::sync::Arc::new(config::listed_servers()?),
+        updates,
         server_state,
     };
 

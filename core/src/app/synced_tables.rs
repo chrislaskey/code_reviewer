@@ -1,10 +1,13 @@
 //! The app's synced tables, which sync, conflicts, pending changes,
 //! purge and a local user's move run over, through `sync::tables`: a
-//! table the app adds is listed here, see `sync::synced_table`. `accounts_preferences` is the
-//! one accounts table among them, see `docs/design/locales.md`.
+//! table the app adds is listed here, see `sync::synced_table`. Three
+//! accounts tables are among them, each synced to its own user's devices
+//! alone, `own` mode: `accounts_preferences`, see `docs/design/locales.md`,
+//! `accounts_users_roles`, see `docs/design/permissions.md`, and
+//! `accounts_users_product_grants`, see `docs/design/entitlements.md`.
 
-use crate::accounts::preferences;
-use crate::app::{communities, memberships, users};
+use crate::accounts::{preferences, user_product_grants, user_roles};
+use crate::app::{communities, feeds_viewed, memberships, users};
 use crate::sync::synced_table::SyncedTable;
 
 /// Every synced table, parents before the rows that point at them: the
@@ -14,7 +17,10 @@ pub fn list() -> &'static [&'static dyn SyncedTable] {
     &[
         &users::Synced,
         &preferences::Synced,
+        &user_roles::Synced,
+        &user_product_grants::Synced,
         &communities::Synced,
         &memberships::Synced,
+        &feeds_viewed::Synced,
     ]
 }

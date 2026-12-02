@@ -458,7 +458,7 @@ an app's own resources.
 - The desktop and phone apps sign in: `accounts/sign_in_confirm_for_device`
   and `accounts/sign_in_with_device_code`. Rust keeps the check of the
   device's verifier, and sends its challenge.
-- Resending a code: `accounts/resend_code_to` and `accounts/resend_code`.
+- Resending a code: `accounts/resend_code`.
 - A restored backup gets a new feed id: `mix core.feed_id_renew`, or
   `Core.Migrations.feed_id_renew/0` in a release.
 

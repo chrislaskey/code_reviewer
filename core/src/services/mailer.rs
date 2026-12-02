@@ -14,9 +14,15 @@ use thiserror::Error;
 /// One email, text only.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Mail {
+    /// Which of `mails` it is, such as `mails::INVITE`.
+    pub kind: &'static str,
     pub to: String,
     pub subject: String,
     pub text: String,
+    /// The address a mail client posts to, to stop emails like it at
+    /// once, sent as the one-click unsubscribe headers (RFC 8058); none
+    /// for an email a person asked for.
+    pub list_unsubscribe: Option<String>,
 }
 
 #[derive(Debug, Error)]
@@ -100,6 +106,8 @@ pub use resend::Resend;
 
 #[cfg(feature = "mail-resend")]
 mod resend {
+    use std::collections::BTreeMap;
+
     use secrecy::{ExposeSecret, SecretString};
     use serde::Serialize;
 
@@ -121,6 +129,8 @@ mod resend {
         to: [&'a str; 1],
         subject: &'a str,
         text: &'a str,
+        #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+        headers: BTreeMap<&'static str, String>,
     }
 
     impl Resend {
@@ -139,11 +149,20 @@ mod resend {
         }
 
         pub async fn send(&self, mail: Mail) -> Result<(), MailError> {
+            let mut headers = BTreeMap::new();
+            if let Some(url) = &mail.list_unsubscribe {
+                headers.insert("List-Unsubscribe", format!("<{url}>"));
+                headers.insert(
+                    "List-Unsubscribe-Post",
+                    "List-Unsubscribe=One-Click".to_string(),
+                );
+            }
             let request = SendRequest {
                 from: &self.from,
                 to: [&mail.to],
                 subject: &mail.subject,
                 text: &mail.text,
+                headers,
             };
             let response = self
                 .client
@@ -174,9 +193,11 @@ mod tests {
     async fn mailer_memory_keeps_what_was_sent_and_log_keeps_nothing() {
         let mailer = Mailer::memory();
         let mail = Mail {
+            kind: mails::SIGN_IN_CODE,
             to: "alice@example.com".to_string(),
             subject: "Hello".to_string(),
             text: "Hi".to_string(),
+            list_unsubscribe: None,
         };
         mailer.send(mail.clone()).await.expect("sent");
         assert_eq!(mailer.sent(), vec![mail.clone()]);
@@ -185,9 +206,11 @@ mod tests {
 
         let log = Mailer::Log;
         log.send(Mail {
+            kind: mails::SIGN_IN_CODE,
             to: "bob@example.com".to_string(),
             subject: "Hello".to_string(),
             text: "Hi".to_string(),
+            list_unsubscribe: None,
         })
         .await
         .expect("logged");

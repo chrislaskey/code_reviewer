@@ -215,3 +215,33 @@ pub async fn delete_row(connection: &mut PgConnection, id: Uuid) -> Result<(), s
         .await?;
     Ok(())
 }
+
+pub async fn list_of_user_deleted_at(
+    connection: &mut PgConnection,
+    user_id: Uuid,
+    deleted_at: DateTime<Utc>,
+) -> Result<Vec<Membership>, sqlx::Error> {
+    let rows: Vec<MembershipRow> = sqlx::query_as(select!(
+        "WHERE user_id = $1 AND deleted_at = $2 ORDER BY inserted_at, id"
+    ))
+    .bind(user_id)
+    .bind(deleted_at)
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(Membership::from).collect())
+}
+
+pub async fn list_of_community_deleted_at(
+    connection: &mut PgConnection,
+    community_id: Uuid,
+    deleted_at: DateTime<Utc>,
+) -> Result<Vec<Membership>, sqlx::Error> {
+    let rows: Vec<MembershipRow> = sqlx::query_as(select!(
+        "WHERE community_id = $1 AND deleted_at = $2 ORDER BY inserted_at, id"
+    ))
+    .bind(community_id)
+    .bind(deleted_at)
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(Membership::from).collect())
+}

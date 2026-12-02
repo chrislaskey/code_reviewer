@@ -1,7 +1,9 @@
 //! The web server, as a device reaches it: the `Transport` a sync and a
 //! sign-in go through, with the device's token. `Http` is the real one,
 //! behind the `sync-http` feature, for the apps; `InProcess` calls the
-//! server's own functions in this process, for tests.
+//! server's own functions in this process, for tests. `WebServer` is what the
+//! device's `Deployment` keeps, for what it asks at once: its online
+//! writes and reads.
 
 use crate::accounts::{self, AccountError, Session};
 #[cfg(feature = "sync-http")]
@@ -22,11 +24,16 @@ use crate::sync::{self, BackfillRequest, Page, PullRequest, PushRequest, PushRes
 #[cfg(feature = "sync-http")]
 use crate::sync::{PROTOCOL_VERSION, PROTOCOL_VERSION_HEADER};
 #[cfg(feature = "sync-http")]
-use serde::{Deserialize, Serialize};
+use crate::updates::Update;
+use async_trait::async_trait;
+use serde::de::DeserializeOwned;
 #[cfg(feature = "sync-http")]
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::fmt;
 use std::future::Future;
 use std::path::Path;
+use std::sync::Arc;
 use uuid::Uuid;
 
 /// The server, as a device reaches it, with the device's token.
@@ -82,6 +89,76 @@ pub trait Transport {
         id: Uuid,
         path: &Path,
     ) -> impl Future<Output = Result<(), SyncError>> + Send;
+}
+
+/// What a device asks of the web server at once rather than syncing:
+/// an online write's event, see `sync::online_writes`, and an online
+/// table's read, see `sync::online_reads`.
+#[async_trait]
+pub trait OnlineRequests: Send + Sync {
+    /// Pushes the events now, as a sync's push does.
+    async fn push(&self, token: &str, request: PushRequest) -> Result<PushResponse, SyncError>;
+
+    /// The JSON answer of a GET of the API's path, as the token's user.
+    async fn get(&self, token: &str, path: &str) -> Result<Value, SyncError>;
+}
+
+#[cfg(feature = "sync-http")]
+#[async_trait]
+impl OnlineRequests for Http {
+    async fn push(&self, token: &str, request: PushRequest) -> Result<PushResponse, SyncError> {
+        Transport::push(self, Some(token), request).await
+    }
+
+    async fn get(&self, token: &str, path: &str) -> Result<Value, SyncError> {
+        self.json(reqwest::Method::GET, token, path, None).await
+    }
+}
+
+/// A server deployment in this process, as a test's device reaches it.
+/// It has no routes, so it answers no read.
+#[async_trait]
+impl OnlineRequests for Deployment {
+    async fn push(&self, token: &str, request: PushRequest) -> Result<PushResponse, SyncError> {
+        InProcess { server: self }.push(Some(token), request).await
+    }
+
+    async fn get(&self, _token: &str, path: &str) -> Result<Value, SyncError> {
+        Err(SyncError::Transport(format!(
+            "a server in this process has no route {path}"
+        )))
+    }
+}
+
+/// The web server a device's `Deployment` keeps, for what it asks at
+/// once.
+#[derive(Clone)]
+pub struct WebServer(Arc<dyn OnlineRequests>);
+
+impl WebServer {
+    pub fn new(requests: impl OnlineRequests + 'static) -> WebServer {
+        WebServer(Arc::new(requests))
+    }
+
+    pub async fn push(&self, token: &str, request: PushRequest) -> Result<PushResponse, SyncError> {
+        self.0.push(token, request).await
+    }
+
+    /// The answer of a GET of the API's path, as the token's user.
+    pub async fn get<Answer: DeserializeOwned>(
+        &self,
+        token: &str,
+        path: &str,
+    ) -> Result<Answer, SyncError> {
+        let answer = self.0.get(token, path).await?;
+        serde_json::from_value(answer).map_err(|error| SyncError::Malformed(error.to_string()))
+    }
+}
+
+impl fmt::Debug for WebServer {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("WebServer")
+    }
 }
 
 /// The server in this process: its functions called directly, for tests,
@@ -257,12 +334,49 @@ fn refused(error: AccountError) -> SyncError {
     }
 }
 
+/// The user's stream of updates, as `Http::updates_open` opened it.
+#[cfg(feature = "sync-http")]
+pub struct UpdatesStream {
+    response: reqwest::Response,
+    parser: crate::helpers::server_sent_events::Parser,
+    read: std::collections::VecDeque<String>,
+}
+
+#[cfg(feature = "sync-http")]
+impl UpdatesStream {
+    /// The next update; none once the server ended the stream. An error
+    /// when the connection is lost, or silent past its keep-alive. An
+    /// event that is no update this build knows is passed over.
+    pub async fn next(&mut self) -> Result<Option<Update>, SyncError> {
+        loop {
+            while let Some(data) = self.read.pop_front() {
+                match serde_json::from_str(&data) {
+                    Ok(update) => return Ok(Some(update)),
+                    Err(error) => tracing::warn!("an update not read: {error}"),
+                }
+            }
+            let chunk = self
+                .response
+                .chunk()
+                .await
+                .map_err(|error| SyncError::Transport(error.to_string()))?;
+            let Some(chunk) = chunk else {
+                return Ok(None);
+            };
+            self.read.extend(self.parser.read(&chunk));
+        }
+    }
+}
+
 /// The server over HTTP, at its base URL, for the apps; a clone shares
 /// its connections.
 #[cfg(feature = "sync-http")]
 #[derive(Clone)]
 pub struct Http {
     client: reqwest::Client,
+    /// For the stream of updates, which stays open: no limit on the
+    /// whole request, only on a silence longer than its keep-alive.
+    streaming: reqwest::Client,
     /// For a file's content, which the server answers by a redirect to
     /// the bucket: the bucket is asked without the device's token.
     not_following_redirects: reqwest::Client,
@@ -271,6 +385,11 @@ pub struct Http {
     /// the clones.
     settings_version_seen: std::sync::Arc<std::sync::Mutex<Option<String>>>,
 }
+
+/// How long the stream of updates may be silent before it counts as
+/// lost: past three of the server's keep-alives.
+#[cfg(feature = "sync-http")]
+const UPDATES_SILENCE_LIMIT: std::time::Duration = std::time::Duration::from_secs(70);
 
 /// How long a file's bytes may take to send or fetch, far longer than
 /// any other request.
@@ -290,8 +409,14 @@ impl Http {
             .redirect(reqwest::redirect::Policy::none())
             .build()
             .map_err(|error| SyncError::Transport(error.to_string()))?;
+        let streaming = reqwest::Client::builder()
+            .connect_timeout(timeout)
+            .read_timeout(UPDATES_SILENCE_LIMIT)
+            .build()
+            .map_err(|error| SyncError::Transport(error.to_string()))?;
         Ok(Http {
             client,
+            streaming,
             not_following_redirects,
             base_url: base_url.trim_end_matches('/').to_string(),
             settings_version_seen: std::sync::Arc::default(),
@@ -384,6 +509,50 @@ impl Http {
             .await
     }
 
+    /// Opens the token's user's stream of updates,
+    /// `/api/users/current/updates`, see `docs/design/updates.md`.
+    pub async fn updates_open(&self, token: &str) -> Result<UpdatesStream, SyncError> {
+        let path = "/api/users/current/updates";
+        let response = self
+            .streaming
+            .get(format!("{}{path}", self.base_url))
+            .header(PROTOCOL_VERSION_HEADER, PROTOCOL_VERSION.to_string())
+            .header(reqwest::header::ACCEPT, "text/event-stream")
+            .bearer_auth(token)
+            .send()
+            .await
+            .map_err(|error| SyncError::Transport(error.to_string()))?;
+        let status = response.status();
+        if status == reqwest::StatusCode::UNAUTHORIZED {
+            return Err(SyncError::Unauthorized);
+        }
+        if status == reqwest::StatusCode::GONE {
+            return Err(SyncError::AccountDeleted);
+        }
+        if !status.is_success() {
+            return Err(SyncError::Transport(format!(
+                "the server refused {path} with {status}"
+            )));
+        }
+        Ok(UpdatesStream {
+            response,
+            parser: crate::helpers::server_sent_events::Parser::default(),
+            read: std::collections::VecDeque::new(),
+        })
+    }
+
+    /// Gives the server this phone's push token, as the token's user,
+    /// `accounts::push_tokens::update`.
+    pub async fn accounts_push_token_update(
+        &self,
+        token: &str,
+        push_token: &accounts::push_tokens::PushTokenNew,
+    ) -> Result<(), SyncError> {
+        let path = "/api/accounts/current/push-token";
+        self.send(reqwest::Method::PUT, Some(token), path, push_token)
+            .await
+    }
+
     /// What the server says it is, `/api/servers/current`, asked of a
     /// server before signing in to it.
     pub async fn servers_current_get(&self) -> Result<ServerDescription, SyncError> {
@@ -398,14 +567,20 @@ impl Http {
         self.send(reqwest::Method::GET, None, path, &()).await
     }
 
-    /// Every community the token's user sees on the server, with their
-    /// membership when they are in it, `/api/communities`.
-    pub async fn communities_list(
+    /// The communities the token's user is a member of on the server,
+    /// each with their membership, `/api/communities?membership=mine`.
+    pub async fn communities_list_mine(
         &self,
         token: &str,
     ) -> Result<Vec<CommunityAndMembership>, SyncError> {
-        self.send(reqwest::Method::GET, Some(token), "/api/communities", &())
-            .await
+        let path = format!(
+            "/api/communities?membership=mine&limit={}",
+            crate::helpers::search::MAX_LIMIT
+        );
+        let found: crate::permissions::ListedFound<CommunityAndMembership> = self
+            .send(reqwest::Method::GET, Some(token), &path, &())
+            .await?;
+        Ok(found.rows)
     }
 
     /// The server this server lists by the name at the origin, or none,
@@ -478,18 +653,12 @@ impl Http {
             return Err(protocol_version_error(response).await);
         }
         if status == reqwest::StatusCode::FORBIDDEN && path == "/api/sync/backfill" {
-            // This endpoint returns 403 when the caller is no longer a member.
-            let community_id = serde_json::to_value(request)
+            // This endpoint returns 403 when the caller no longer holds the grant.
+            let grant = serde_json::to_value(request)
                 .ok()
-                .and_then(|request| {
-                    request["community_id"]
-                        .as_str()
-                        .and_then(|id| uuid::Uuid::parse_str(id).ok())
-                })
-                .ok_or_else(|| {
-                    SyncError::Malformed("a backfill without a community id".to_string())
-                })?;
-            return Err(SyncError::NotAMember { community_id });
+                .and_then(|request| serde_json::from_value(request["grant"].clone()).ok())
+                .ok_or_else(|| SyncError::Malformed("a backfill without a grant".to_string()))?;
+            return Err(SyncError::GrantMissing { grant });
         }
         if !status.is_success() {
             let answer: Option<ErrorAnswer> = response.json().await.ok();
@@ -743,4 +912,62 @@ impl Transport for Http {
 struct DeviceCodeExchange<'a> {
     code: &'a str,
     verifier: &'a str,
+}
+
+#[cfg(all(test, feature = "sync-http"))]
+mod tests {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    use super::*;
+    use crate::data::app_feeds_viewed::Feed;
+
+    /// A server on a free port that answers one request with `answer`,
+    /// then closes; its base URL.
+    async fn answering_once(answer: &'static str) -> String {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("a port");
+        let url = format!("http://{}", listener.local_addr().expect("its address"));
+        tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.expect("a request");
+            let mut request = [0; 4096];
+            let _ = socket.read(&mut request).await;
+            socket.write_all(answer.as_bytes()).await.expect("answered");
+        });
+        url
+    }
+
+    #[tokio::test]
+    async fn web_server_updates_stream_reads_each_update_it_knows() {
+        let url = answering_once(
+            "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n\
+             : keep-alive\n\n\
+             data: {\"kind\":\"sync\"}\n\n\
+             data: {\"kind\":\"from_a_later_server\"}\n\n\
+             data: {\"kind\":\"notification\",\"feed\":\"personal\"}\n\n",
+        )
+        .await;
+        let server = Http::new(&url).expect("a transport");
+        let mut stream = server.updates_open("token").await.expect("opened");
+        assert_eq!(stream.next().await.expect("read"), Some(Update::Sync));
+        assert_eq!(
+            stream.next().await.expect("read"),
+            Some(Update::Notification {
+                feed: Feed::Personal
+            }),
+            "past the kind it does not know"
+        );
+        assert_eq!(stream.next().await.expect("read"), None, "ended");
+    }
+
+    #[tokio::test]
+    async fn web_server_updates_stream_refused_for_a_token_the_server_forgot() {
+        let url = answering_once(
+            "HTTP/1.1 401 Unauthorized\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
+        )
+        .await;
+        let server = Http::new(&url).expect("a transport");
+        let error = server.updates_open("token").await.err().expect("refused");
+        assert!(matches!(error, SyncError::Unauthorized));
+    }
 }

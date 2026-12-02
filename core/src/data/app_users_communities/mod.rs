@@ -13,8 +13,11 @@ use crate::deployment::Role;
 use crate::sync::VersionRange;
 
 pub const TABLE: &str = "app_users_communities";
-/// The one role yet.
+/// The role of someone who joins a community.
 pub const ROLE_MEMBER: &str = "member";
+/// The role of a community's first member, its creator; see
+/// `core/permissions.toml` for what each role may do.
+pub const ROLE_ADMIN: &str = "admin";
 
 /// A user's membership in a community, with the sync columns every
 /// synced row carries.
@@ -117,6 +120,24 @@ pub(crate) async fn update(
 /// Explicit replication access for internal resource workflows.
 pub mod replication {
     use super::*;
+
+    /// The community's memberships deleted at the time, for a revive.
+    pub async fn list_of_community_deleted_at(
+        tx: &mut Transaction,
+        community_id: Uuid,
+        deleted_at: DateTime<Utc>,
+    ) -> Result<Vec<Membership>, sqlx::Error> {
+        query!(tx, list_of_community_deleted_at(community_id, deleted_at))
+    }
+
+    /// The user's memberships deleted at the time, for a revive.
+    pub async fn list_of_user_deleted_at(
+        tx: &mut Transaction,
+        user_id: Uuid,
+        deleted_at: DateTime<Utc>,
+    ) -> Result<Vec<Membership>, sqlx::Error> {
+        query!(tx, list_of_user_deleted_at(user_id, deleted_at))
+    }
 
     /// Reads protocol state, including tombstones, in the caller transaction.
     pub async fn get(tx: &mut Transaction, id: Uuid) -> Result<Option<Membership>, sqlx::Error> {

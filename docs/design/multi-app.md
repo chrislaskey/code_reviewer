@@ -56,21 +56,32 @@ other app carries its name:
   `svelte/dist`. A link to it loads the page in full.
 - **The nav** (`svelte/src/lib/layouts/AppNav.svelte`) links the apps: Support,
   Forum, the person's email to their account, and Ops for staff. A
-  server turns Support or Forum off with `features.support` or
-  `features.forum`, see "Server settings" in `multi-server.md`.
+  server turns Support or Forum off with `support` or
+  `forum` in its settings, see "Server settings" in `multi-server.md`.
 - **Depends on**: `accounts`, then `app`, then every other app. Never
   the other way.
 
 ## Only `app_*` syncs
 
 The prefix says which app a table is, and that says whether it leaves
-the server: `app_*` tables sync to devices, every other table is the
-server's alone, but one.
+the server: `app_*` tables listed in `core/src/app/synced_tables.rs`
+sync to devices, every other table is the server's alone, but one. An
+`app_*` table in `core/src/app/online_tables.rs` is written through
+events like a synced one and never leaves the server, see
+`sync-modes.md`.
 
-- **`accounts_preferences` is the one exception**: a person's own
-  choices, their language first, synced to their own devices only, so
-  every app reads them, `accounts` included, and a device changes them
-  offline. See `locales.md`.
+- **Three exceptions sync**, each to its own user's devices only, `own`
+  mode:
+  - `accounts_preferences`: a person's own choices, their language
+    first, so every app reads them, `accounts` included, and a device
+    changes them offline. See `locales.md`.
+  - `accounts_users_roles`: their roles outside any community, such as
+    `ops_staff`, so a device checks them as the server does. Only the
+    server's command line writes them. See `permissions.md`.
+  - `accounts_users_product_grants`: the grants of what they bought,
+    so a device checks their entitlements as the server does. Only the
+    server writes them, from its copy of the stores. See
+    `entitlements.md`.
 - The sync's own tables are the app's: `app_events`, `app_jobs`,
   `app_purges`, `app_sync_state`, `app_sync_backfills`.
 - `device_*` tables are a device's own and never synced.
@@ -101,7 +112,7 @@ One id, two tables, written together at sign-up:
   `accounts_users`. A device has the `accounts_` tables and leaves them
   empty.
 - A person is shown their own email by `GET /api/users/current`, which
-  adds it and `is_staff` to their user; a device adds it from its list
+  adds it and the permissions of their user roles to their user; a device adds it from its list
   of accounts, which a sign-in's answer fills.
 - The purge removes an unconfirmed sign-up's two rows after a day, and
   the account of any user it removes.
@@ -118,16 +129,17 @@ One id, two tables, written together at sign-up:
 
 ## Staff
 
-`ops_staff` has a row per account that may use `ops`
-(`core/src/ops/staff.rs`).
+Staff are the accounts whose user roles hold `ops:app:get`: the
+`ops_staff` role, a row of `accounts_users_roles`
+(`core/src/accounts/user_roles.rs`), see `permissions.md`.
 
 - To anyone who is not staff, signed in or not, every path of the ops
   app is a 404: the API under `/api/ops`, answered as an API path with
   no route is, and the pages and their files under `/ops`
   (`axum/src/ops.rs`). A 403 would say there is something there.
 - Someone becomes staff from the server's command line, never from a
-  page: `app_web ops staff create <email>`, and `ops staff delete
-  <email>`.
+  page: `app_web accounts users roles create <email> ops_staff`, and
+  `accounts users roles delete <email> ops_staff`.
 - In dev the Svelte dev server gives the ops page to anyone; its API is
   the web server's, so it shows nothing.
 

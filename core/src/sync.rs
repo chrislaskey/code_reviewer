@@ -19,9 +19,13 @@
 
 pub mod bytes;
 pub mod conflicts;
+pub mod event_table;
 pub mod events;
 #[cfg(feature = "remote-backend")]
 mod from_backend;
+pub mod grants;
+pub mod online_reads;
+pub mod online_writes;
 pub mod pending_changes;
 pub mod purge;
 pub mod synced_table;
@@ -43,7 +47,7 @@ use serde_json::Value;
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::app::memberships::{self, MembershipError};
+use crate::app::memberships::MembershipError;
 use crate::app::users::{self, UserError};
 use crate::data::app_events::{self, Event, EventKind, EventStatus, StoredEvent};
 use crate::data::app_sync_state::Cursor;
@@ -54,6 +58,7 @@ use crate::deployment::{Deployment, Role, now};
 use crate::services::web_server::Transport;
 use bytes::BytesError;
 use events::{Answer, AnswerStatus};
+use grants::Grant;
 use purge::PurgeError;
 use synced_table::{SyncedTable, SyncedTableServer, TableError};
 
@@ -162,10 +167,11 @@ pub struct PullRequest {
     pub limit: Option<usize>,
 }
 
-/// Everything in one community, for a device that just joined it.
+/// Everything a grant grants, for a device whose user just gained it,
+/// such as a community just joined, see `grants`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct BackfillRequest {
-    pub community_id: Uuid,
+    pub grant: Grant,
     /// The `next` of the page before.
     #[serde(default)]
     pub after: Option<Continuation>,
@@ -212,9 +218,9 @@ pub enum SyncError {
     /// The token's account was deleted: a 410.
     #[error("This account was deleted")]
     AccountDeleted,
-    /// A backfill of a community the user is not in.
-    #[error("not a member of community {community_id}")]
-    NotAMember { community_id: Uuid },
+    /// A backfill of a grant the user does not hold.
+    #[error("the user does not hold {grant}")]
+    GrantMissing { grant: Grant },
     /// The server could not be reached, or answered with an error of
     /// its own: the message is for the person, the detail inside for
     /// the log.
@@ -257,11 +263,11 @@ pub async fn push(
     }
     let mut answers = Vec::with_capacity(request.events.len());
     for event in &request.events {
-        let answer = match tables::get(&event.table) {
-            Some(synced) => {
+        let answer = match tables::get_event_table(&event.table) {
+            Some(table) => {
                 let mut retries_left = 2;
                 loop {
-                    match synced.apply_event(deployment, user, event).await {
+                    match table.apply_event(deployment, user, event).await {
                         Err(error) if retries_left > 0 && database_rolled_back(error.as_ref()) => {
                             retries_left -= 1;
                         }
@@ -367,7 +373,7 @@ pub async fn pull(
     Ok(page)
 }
 
-/// Lists live rows in a community the caller can currently access.
+/// Lists the live rows a grant the caller holds grants.
 pub async fn backfill(
     deployment: &Deployment,
     user: &User,
@@ -378,16 +384,15 @@ pub async fn backfill(
         return from_backend::backfill(backend, user, request).await;
     }
     let mut tx = deployment.database.begin_snapshot().await?;
-    if memberships::get_live_in(&mut tx, user.id, request.community_id)
-        .await?
-        .is_none()
-    {
-        return Err(SyncError::NotAMember {
-            community_id: request.community_id,
+    if !request.grant.is_held_in(&mut tx, user).await? {
+        return Err(SyncError::GrantMissing {
+            grant: request.grant,
         });
     }
     let feed = app_sync_versions::get(&mut tx).await?;
-    let scan = Scan::Community(request.community_id);
+    let scan = match request.grant {
+        Grant::Membership { community_id } => Scan::Community(community_id),
+    };
     let continuation = request.after.unwrap_or(Continuation {
         feed_id: feed.id,
         scan,
@@ -950,9 +955,10 @@ async fn reset(deployment: &Deployment, user: &User) -> Result<(), SyncError> {
     Ok(())
 }
 
-/// Asks for everything in each community the user has just joined,
-/// since the cursor cannot see rows that became visible without
-/// changing, and forgets the community once every page is in.
+/// Asks for everything each grant the user has just gained grants,
+/// such as a community joined, since the cursor cannot see rows that
+/// became visible without changing, and forgets the grant once every
+/// page is in.
 async fn backfill_pending<T: Transport>(
     deployment: &Deployment,
     transport: &T,
@@ -964,7 +970,7 @@ async fn backfill_pending<T: Transport>(
     let backfills = app_sync_backfills::list(&mut tx).await?;
     tx.commit().await?;
     for backfill in backfills {
-        let community_id = backfill.community_id;
+        let grant = backfill.grant;
         // A backfill cut short goes on from its last page
         let mut after = backfill.continuation;
         loop {
@@ -972,7 +978,7 @@ async fn backfill_pending<T: Transport>(
                 .backfill(
                     token,
                     BackfillRequest {
-                        community_id,
+                        grant,
                         after,
                         limit: Some(DEFAULT_LIMIT),
                     },
@@ -980,9 +986,9 @@ async fn backfill_pending<T: Transport>(
                 .await;
             let page = match result {
                 Ok(page) => page,
-                Err(SyncError::NotAMember { .. }) => {
+                Err(SyncError::GrantMissing { .. }) => {
                     let mut tx = deployment.begin().await?;
-                    app_sync_backfills::delete(&mut tx, community_id).await?;
+                    app_sync_backfills::delete(&mut tx, grant).await?;
                     tx.commit().await?;
                     // Apply any membership revocation that committed after the pull.
                     pull_pages(deployment, transport, token, user, report).await?;
@@ -991,11 +997,11 @@ async fn backfill_pending<T: Transport>(
                 Err(error) => return Err(error),
             };
             if page.resync {
-                // Keep this community queued and start it again after the
+                // Keep this grant queued and start it again after the
                 // next pull.
                 let mut tx = deployment.begin().await?;
-                app_sync_backfills::delete(&mut tx, community_id).await?;
-                app_sync_backfills::create(&mut tx, community_id).await?;
+                app_sync_backfills::delete(&mut tx, grant).await?;
+                app_sync_backfills::create(&mut tx, grant).await?;
                 tx.commit().await?;
                 break;
             }
@@ -1005,10 +1011,8 @@ async fn backfill_pending<T: Transport>(
             }
             report.backfilled += page.rows.len();
             match &page.next {
-                Some(next) => {
-                    app_sync_backfills::update_continuation(&mut tx, community_id, next).await?
-                }
-                None => app_sync_backfills::delete(&mut tx, community_id).await?,
+                Some(next) => app_sync_backfills::update_continuation(&mut tx, grant, next).await?,
+                None => app_sync_backfills::delete(&mut tx, grant).await?,
             }
             tx.commit().await?;
             match page.next {
@@ -1040,7 +1044,11 @@ async fn prune(deployment: &Deployment, user: &User, report: &mut Report) -> Res
 /// event for it still pending; true when it was written. A live
 /// membership of the device's user that the device did not have, or
 /// had left, records the community to backfill.
-async fn apply_row(tx: &mut Transaction, user: &User, row: &TableRow) -> Result<bool, SyncError> {
+pub(crate) async fn apply_row(
+    tx: &mut Transaction,
+    user: &User,
+    row: &TableRow,
+) -> Result<bool, SyncError> {
     let synced = synced_table_of(&row.table)?;
     let id = row
         .id()
@@ -1068,7 +1076,6 @@ pub(crate) mod tests {
 
     use super::*;
     use crate::accounts::{self, Session};
-    use crate::app::communities::CommunityError;
     pub(crate) use crate::app::users::tests::device_of;
     use crate::app::{communities, memberships};
     use crate::data::{app_communities, app_users, app_users_communities};
@@ -1162,6 +1169,10 @@ pub(crate) mod tests {
             let community = app_communities::Community {
                 id: Uuid::now_v7(),
                 name: "Gardening".to_string(),
+                settings: Default::default(),
+                visibility: "public".to_string(),
+                join_policy: "open".to_string(),
+                made_private_global_sync_version: None,
                 inserted_at: now,
                 updated_at: now,
                 version: 1,
@@ -1227,16 +1238,18 @@ pub(crate) mod tests {
                         .is_some(),
                     commit
                 );
-                let backfills: Vec<Uuid> = app_sync_backfills::list(&mut tx)
+                let backfills: Vec<Grant> = app_sync_backfills::list(&mut tx)
                     .await
                     .expect("backfills")
                     .into_iter()
-                    .map(|backfill| backfill.community_id)
+                    .map(|backfill| backfill.grant)
                     .collect();
                 assert_eq!(
                     backfills,
                     if commit {
-                        vec![community.id]
+                        vec![Grant::Membership {
+                            community_id: community.id,
+                        }]
                     } else {
                         Vec::new()
                     }
@@ -1301,7 +1314,9 @@ pub(crate) mod tests {
             let server = Deployment::new(database, Role::Server);
             let session = user_with_token_and_first_community(&server, "alice@example.com").await;
             let (alice, token) = (session.user, session.token);
-            let on_server = communities::list(&server, &alice).await.expect("listed");
+            let on_server = communities::list_all(&server, &alice)
+                .await
+                .expect("listed");
             assert_eq!(on_server.len(), 1);
             assert_eq!(
                 on_server[0].community.name,
@@ -1311,7 +1326,7 @@ pub(crate) mod tests {
 
             let a = device_of(&alice, &token).await;
             sync(&a, &server).await;
-            let on_device = communities::list(&a, &alice).await.expect("listed");
+            let on_device = communities::list_all(&a, &alice).await.expect("listed");
             assert_eq!(on_device, on_server);
         })
         .await;
@@ -2467,9 +2482,13 @@ pub(crate) mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, _) = user_with_token(&server, "alice@example.com").await;
             let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let note = test_notes::create(&server, &alice, "roses", Some(gardening.id))
                 .await
                 .expect("a note");
@@ -2477,7 +2496,9 @@ pub(crate) mod tests {
             let report = sync(&b, &server).await;
             assert_eq!(report.backfilled, 0);
             assert!(bodies(&b, &bob).await.is_empty());
-            let listed = communities::list(&b, &bob).await.expect("the communities");
+            let listed = communities::list_all(&b, &bob)
+                .await
+                .expect("the communities");
             assert_eq!(listed[0].community.name, "Gardening");
             assert!(listed[0].membership.is_none());
 
@@ -2501,7 +2522,9 @@ pub(crate) mod tests {
                 .expect("pulled with the note");
             tx.commit().await.expect("committed");
             assert_eq!(owner.name, "alice");
-            let listed = communities::list(&b, &bob).await.expect("the communities");
+            let listed = communities::list_all(&b, &bob)
+                .await
+                .expect("the communities");
             assert!(listed[0].membership.is_some());
 
             let report = sync(&b, &server).await;
@@ -2525,9 +2548,13 @@ pub(crate) mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, _) = user_with_token(&server, "alice@example.com").await;
             let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             memberships::create(&server, &bob, gardening.id)
                 .await
                 .expect("joined");
@@ -2545,7 +2572,7 @@ pub(crate) mod tests {
             assert_eq!(report.pruned, 1);
             assert!(bodies(&b, &bob).await.is_empty());
             assert!(
-                communities::list(&b, &bob)
+                communities::list_all(&b, &bob)
                     .await
                     .expect("the communities")
                     .is_empty()
@@ -2566,9 +2593,13 @@ pub(crate) mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, alice_token) = user_with_token(&server, "alice@example.com").await;
             let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             memberships::create(&server, &bob, gardening.id)
                 .await
                 .expect("joined");
@@ -2621,68 +2652,18 @@ pub(crate) mod tests {
     }
 
     #[tokio::test]
-    async fn sync_a_community_renamed_and_deleted_on_a_device_reaches_the_server() {
-        with_each_database(|database| async move {
-            let server = Deployment::new(database, Role::Server);
-            let (alice, alice_token) = user_with_token(&server, "alice@example.com").await;
-            let (bob, _) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
-            memberships::create(&server, &bob, gardening.id)
-                .await
-                .expect("joined");
-            let a = device_of(&alice, &alice_token).await;
-            sync(&a, &server).await;
-
-            let renamed = communities::update(&a, &alice, gardening.id, "Weeding")
-                .await
-                .expect("renamed offline");
-            assert_eq!(renamed.version, 1, "a device leaves the version");
-            sync(&a, &server).await;
-            let on_server = communities::get(&server, &bob, gardening.id)
-                .await
-                .expect("found");
-            assert_eq!(on_server.community.name, "Weeding");
-            assert_eq!(on_server.community.version, 2);
-
-            communities::delete(&a, &alice, gardening.id)
-                .await
-                .expect("deleted offline");
-            assert!(
-                memberships::list_mine(&a, &alice)
-                    .await
-                    .expect("memberships")
-                    .is_empty(),
-                "left at once on the device"
-            );
-            assert_eq!(pending(&a).await, 1, "one event, the rest copied down");
-            sync(&a, &server).await;
-            assert_eq!(pending(&a).await, 0);
-            let error = communities::get(&server, &bob, gardening.id)
-                .await
-                .expect_err("gone on the server");
-            assert!(matches!(error, CommunityError::NotFound { .. }));
-            assert!(
-                memberships::list_mine(&server, &bob)
-                    .await
-                    .expect("memberships")
-                    .is_empty(),
-                "bob's membership went with it"
-            );
-        })
-        .await;
-    }
-
-    #[tokio::test]
     async fn sync_joining_from_the_device_pushes_the_membership_and_backfills() {
         with_each_database(|database| async move {
             let server = Deployment::new(database, Role::Server);
             let (alice, _) = user_with_token(&server, "alice@example.com").await;
             let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             test_notes::create(&server, &alice, "roses", Some(gardening.id))
                 .await
                 .expect("a note");
@@ -2718,9 +2699,13 @@ pub(crate) mod tests {
         with_each_database(|database| async move {
             let server = Deployment::new(database, Role::Server);
             let (alice, alice_token) = user_with_token(&server, "alice@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let first = memberships::list_mine(&server, &alice)
                 .await
                 .expect("memberships")
@@ -2773,9 +2758,13 @@ pub(crate) mod tests {
             let bob = users::create(&server, "bob@example.com", "Bob")
                 .await
                 .expect("a user");
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             memberships::create(&server, &bob, gardening.id)
                 .await
                 .expect("joined");
@@ -2784,9 +2773,14 @@ pub(crate) mod tests {
                 .expect("a note");
             // The community changes last, so by the cursor alone it would
             // come after the note
-            communities::update(&server, &alice, gardening.id, "Gardens")
-                .await
-                .expect("renamed");
+            communities::update(
+                &server,
+                &alice,
+                gardening.id,
+                &communities::CommunityUpdate::renamed("Gardens"),
+            )
+            .await
+            .expect("renamed");
 
             let page = pull(
                 &server,
@@ -2842,9 +2836,13 @@ pub(crate) mod tests {
         with_each_database(|database| async move {
             let server = Deployment::new(database, Role::Server);
             let (alice, token) = user_with_token(&server, "alice@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             let kept = test_notes::create(&server, &alice, "kept", Some(gardening.id))
                 .await
                 .expect("a note");
@@ -2894,9 +2892,13 @@ pub(crate) mod tests {
         with_each_database(|database| async move {
             let server = Deployment::new(database, Role::Server);
             let (alice, token) = user_with_token(&server, "alice@example.com").await;
-            let community = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("the note's parent");
+            let community = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("the note's parent");
             let note = test_notes::create(&server, &alice, "start", Some(community.id))
                 .await
                 .expect("a note");
@@ -3010,9 +3012,13 @@ pub(crate) mod tests {
         accounts::keep_signed_in(&b, session)
             .await
             .expect("signed in on b");
-        let community = communities::create(&a, &alice, "Made on a")
-            .await
-            .expect("a community");
+        let community = communities::create(
+            &a,
+            &alice,
+            &communities::CommunityNew::public_open("Made on a"),
+        )
+        .await
+        .expect("a community");
         run(&a, &server).await.expect("a sync");
         run(&b, &server).await.expect("a sync");
         assert_eq!(
@@ -3024,21 +3030,17 @@ pub(crate) mod tests {
             "Made on a"
         );
 
-        communities::update(&a, &alice, community.id, "A's name")
+        users::update(&a, &alice, "A's name")
             .await
             .expect("renamed on a");
-        communities::update(&b, &alice, community.id, "B's name")
+        users::update(&b, &alice, "B's name")
             .await
             .expect("renamed on b");
         run(&a, &server).await.expect("a sync");
         let report = run(&b, &server).await.expect("a sync");
         assert_eq!(report.conflicts, 1);
         assert_eq!(
-            communities::get(&b, &alice, community.id)
-                .await
-                .expect("the community on b")
-                .community
-                .name,
+            users::get(&b, alice.id).await.expect("alice on b").name,
             "A's name"
         );
         conflicts::delete(&b, conflicts::list(&b).await.expect("one")[0].id)
@@ -3261,9 +3263,13 @@ pub(crate) mod tests {
             let server = Deployment::new(database, Role::Server);
             let (alice, _) = user_with_token(&server, "alice@example.com").await;
             let (bob, bob_token) = user_with_token(&server, "bob@example.com").await;
-            let gardening = communities::create(&server, &alice, "Gardening")
-                .await
-                .expect("a community");
+            let gardening = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
             for index in 0..DEFAULT_LIMIT + 10 {
                 test_notes::create(
                     &server,

@@ -6,6 +6,7 @@ use crate::accounts::preferences;
 use crate::data::accounts_tokens;
 use crate::data::app_users::User;
 use crate::deployment::{Deployment, Role};
+use crate::notifications::{self, Cause};
 use crate::services::mailer::Mailer;
 use crate::services::mailer::mails;
 
@@ -32,9 +33,11 @@ pub async fn create(
     }
     let code = accounts_tokens::create_delete_code(&mut tx, account.id).await?;
     let locale = preferences::mail_locale_in(&mut tx, Some(account.id), requested).await?;
+    let mail = mails::delete_code(locale, &account.email, &code);
+    let mail = notifications::create_in(&mut tx, mail, Cause::actor(user.id)).await?;
     tx.commit().await?;
-    mailer
-        .send(mails::delete_code(locale, &account.email, &code))
-        .await?;
+    if let Some(mail) = mail {
+        mailer.send(mail).await?;
+    }
     Ok(())
 }

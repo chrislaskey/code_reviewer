@@ -242,6 +242,19 @@ mod on_server {
         ask(deployment, server, Method::POST, path, Some(proof)).await
     }
 
+    /// What deleting the account would do to the person's communities,
+    /// as the server says, see `accounts::deletions::preview`.
+    pub async fn deletions_preview(
+        deployment: &Deployment,
+        server: &Http,
+    ) -> Result<crate::accounts::deletions::DeletionPreview, OnlineError> {
+        let path = "/api/accounts/deletions/preview";
+        let answer = ask(deployment, server, Method::GET, path, None).await?;
+        serde_json::from_value(answer).map_err(|error| {
+            OnlineError::Server(crate::sync::SyncError::Malformed(error.to_string()))
+        })
+    }
+
     /// Has the server mail the code that confirms deleting the account,
     /// see `accounts::deletions`.
     pub async fn deletions_code_create(

@@ -3,9 +3,15 @@
 
 pub mod avatars;
 pub mod communities;
+pub mod communities_feed;
 pub mod current_community;
 pub mod current_user;
+pub mod feeds;
+pub mod feeds_viewed;
+pub mod invites;
+pub mod join_requests;
 pub mod memberships;
+pub mod personal_feed;
 pub mod reviews;
 pub mod sessions;
 pub mod traces;

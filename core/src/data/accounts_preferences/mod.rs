@@ -26,8 +26,36 @@ pub const LOCALE: &str = "locale";
 /// or null to follow the device's light or dark setting.
 pub const THEME: &str = "theme";
 
+/// How often the person is emailed what they missed, see
+/// `notifications::digests`: one of `NOTIFICATIONS_EMAIL_VALUES`, or null
+/// for `NOTIFICATIONS_EMAIL_DAILY`.
+pub const NOTIFICATIONS_EMAIL: &str = "notifications_email";
+
+/// At most once a day, the default.
+pub const NOTIFICATIONS_EMAIL_DAILY: &str = "daily";
+
+/// Never.
+pub const NOTIFICATIONS_EMAIL_OFF: &str = "off";
+
+/// The values `NOTIFICATIONS_EMAIL` takes.
+pub const NOTIFICATIONS_EMAIL_VALUES: &[&str] = &["daily", "off"];
+
+/// Whether the person's phones are pushed what is for them, see
+/// `notifications::changes_logger`: one of `NOTIFICATIONS_PUSH_VALUES`,
+/// or null for `NOTIFICATIONS_PUSH_ON`.
+pub const NOTIFICATIONS_PUSH: &str = "notifications_push";
+
+/// Pushed, the default.
+pub const NOTIFICATIONS_PUSH_ON: &str = "on";
+
+/// Never pushed.
+pub const NOTIFICATIONS_PUSH_OFF: &str = "off";
+
+/// The values `NOTIFICATIONS_PUSH` takes.
+pub const NOTIFICATIONS_PUSH_VALUES: &[&str] = &["on", "off"];
+
 /// Every key a preference may have.
-pub const KEYS: &[&str] = &[LOCALE, THEME];
+pub const KEYS: &[&str] = &[LOCALE, THEME, NOTIFICATIONS_EMAIL, NOTIFICATIONS_PUSH];
 
 /// One of a person's choices, with the sync columns every synced row
 /// carries, see `docs/design/offline-sync.md`.
@@ -87,6 +115,16 @@ pub fn checked_value(key: &str, value: &Value) -> Result<(), PreferenceInvalid> 
         THEME => match value {
             Value::Null => true,
             Value::String(theme) => themes::is_supported(theme),
+            _ => false,
+        },
+        NOTIFICATIONS_EMAIL => match value {
+            Value::Null => true,
+            Value::String(chosen) => NOTIFICATIONS_EMAIL_VALUES.contains(&chosen.as_str()),
+            _ => false,
+        },
+        NOTIFICATIONS_PUSH => match value {
+            Value::Null => true,
+            Value::String(chosen) => NOTIFICATIONS_PUSH_VALUES.contains(&chosen.as_str()),
             _ => false,
         },
         _ => return Err(PreferenceInvalid::Key(key.to_string())),

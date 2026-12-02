@@ -1,11 +1,12 @@
 // app_core over the web server's JSON API (../../../../axum/src/). An
 // error answer, `{"error": "..."}`, is thrown with its message and its
 // `status`, as a FormError with the fields' messages when it has
-// `"errors"`. An answer that is not JSON is thrown too, naming the
+// `"errors"`, and with its `code` and `entitlement` when it has them. An answer that is not JSON is thrown too, naming the
 // request, so a server without the route never passes for one with it.
 import { t } from "ttag";
 import { FormError } from "./form_error.js";
 import { putFile } from "./uploads.js";
+import { updatesListen, updatesSignedIn } from "./updates.js";
 
 /**
  * @param {string} method
@@ -35,9 +36,9 @@ async function errorOf(response) {
 /** @param {Response} response */
 async function errorWithMessageOf(response) {
   try {
-    const { error, errors } = await response.json();
+    const { error, errors, code, entitlement } = await response.json();
     if (errors) return new FormError(error, errors);
-    if (typeof error === "string") return new Error(error);
+    if (typeof error === "string") return Object.assign(new Error(error), { code, entitlement });
   } catch {
     // Not the API's JSON: fall back to the status
   }
@@ -45,12 +46,22 @@ async function errorWithMessageOf(response) {
 }
 
 /** The user signed in, whom the server takes the request to be from; null when nobody is. */
+
+/**
+ * The user signed in, whom the server takes the request to be from; null
+ * when nobody is. The stream of updates follows it, see `updates.js`.
+ */
 export async function currentUserGet() {
   try {
-    return await send("GET", "/api/users/current");
+    const user = await send("GET", "/api/users/current");
+    updatesSignedIn(true);
+    return user;
   } catch (problem) {
     // 410: the account of this browser's cookie was deleted
-    if ([401, 410].includes(/** @type {{status?: number}} */ (problem).status ?? 0)) return null;
+    if ([401, 410].includes(/** @type {{status?: number}} */ (problem).status ?? 0)) {
+      updatesSignedIn(false);
+      return null;
+    }
     throw problem;
   }
 }
@@ -66,6 +77,11 @@ export function currentUserUpdate(name) {
 /** The community the person works in, kept by this browser; null when they are in none. */
 export function currentCommunityGet() {
   return send("GET", "/api/communities/current");
+}
+
+/** The keys of the feature flags on for the person in the community they work in. @returns {Promise<string[]>} */
+export function featureFlagsCurrentList() {
+  return send("GET", "/api/feature-flags/current");
 }
 
 /** @param {string} communityId one the person is a member of */
@@ -167,8 +183,11 @@ export function accountsPasswordUpdate(password) {
 
 /**
  * The signed-in person's preferences: `locale`, the language chosen, and
- * `theme`, the theme chosen, each null to follow the device.
- * @returns {Promise<{locale: string | null, theme: string | null}>}
+ * `theme`, the theme chosen, each null to follow the device; and
+ * `notifications_email`, how often they are emailed what they missed,
+ * `daily` or `off`, null for `daily`; and `notifications_push`, whether
+ * their phones are pushed what is for them, `on` or `off`, null for `on`.
+ * @returns {Promise<{locale: string | null, theme: string | null, notifications_email: string | null, notifications_push: string | null}>}
  */
 export function accountsPreferencesGet() {
   return send("GET", "/api/accounts/current/preferences");
@@ -177,9 +196,9 @@ export function accountsPreferencesGet() {
 /**
  * One of the signed-in person's preferences, null for its default, then
  * all of them.
- * @param {"locale" | "theme"} key
+ * @param {"locale" | "theme" | "notifications_email" | "notifications_push"} key
  * @param {unknown} value
- * @returns {Promise<{locale: string | null, theme: string | null}>}
+ * @returns {Promise<{locale: string | null, theme: string | null, notifications_email: string | null, notifications_push: string | null}>}
  */
 export function accountsPreferencesUpdate(key, value) {
   return send("PUT", "/api/accounts/current/preferences", { key, value });
@@ -264,7 +283,7 @@ export function deviceAccountsRemove(_id, _losingChanges) {
 /**
  * The server the pages are on, which on the web is the one they came from,
  * with what it offers.
- * @returns {Promise<{display_name: string, host: string, default: boolean, settings: {features: {accounts_sign_up: boolean, accounts_sign_in_code: boolean, accounts_purchasing: boolean, support: boolean, forum: boolean}, communities: "multiple" | "single"}}>}
+ * @returns {Promise<{display_name: string, host: string, default: boolean, settings: {accounts_sign_up: boolean, accounts_sign_in_code: boolean, accounts_purchasing: boolean, support: boolean, forum: boolean, communities: "multiple" | "single", feature_flags: Record<string, {user_ids: string[], community_ids: string[], percent: number, everyone: boolean}>}}>}
  */
 export async function serversCurrentGet() {
   const [server, document] = await Promise.all([
@@ -407,35 +426,199 @@ export function localUsersKeepSeparate() {
   return Promise.reject(new Error("only the app has local users"));
 }
 
-/** Every community, each with the user's membership when they are in it. */
-export function communitiesList() {
-  return send("GET", "/api/communities");
+/** How long a search waits for a pause in typing: each a request to the server. */
+export const searchWaitMs = 200;
+
+/**
+ * @param {Blob} image
+ * @returns {Promise<Blob>}
+ */
+async function asPng(image) {
+  if (image.type === "image/png") return image;
+  const bitmap = await createImageBitmap(image);
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((png) => (png ? resolve(png) : reject(new Error(t`Could not copy the image`))), "image/png"),
+  );
+}
+
+/**
+ * The communities the user sees that pass the filter, by name, each with
+ * the user's membership when they are in it: `{total, rows, permitted_ids}`,
+ * see docs/design/search.md.
+ * @param {{name?: string, membership?: "all" | "mine", offset?: number, limit: number}} filter at most 500 at once
+ */
+export function communitiesList({ name = "", membership = "all", offset = 0, limit }) {
+  const query = new URLSearchParams({ name, membership, offset: String(offset), limit: String(limit) });
+  return send("GET", `/api/communities?${query}`);
 }
 
 /** @param {string} id */
 const communityPath = (id) => `/api/communities/${encodeURIComponent(id)}`;
 
-/** One community, `{community, membership}`. @param {string} id */
+/** One community, `{row: {community, membership}, permitted_ids}`. @param {string} id */
 export function communitiesGet(id) {
   return send("GET", communityPath(id));
 }
 
-/** @param {string} name */
-export function communitiesCreate(name) {
-  return send("POST", "/api/communities", { name });
+/**
+ * A feed's filter as its route's query: the cursor, the kinds and the limit.
+ * @param {{before?: {at: string, id: string} | null, kinds?: string[], limit?: number}} filter
+ */
+function feedQuery({ before = null, kinds = [], limit } = {}) {
+  const query = new URLSearchParams();
+  if (limit !== undefined) query.set("limit", String(limit));
+  if (kinds.length > 0) query.set("kinds", kinds.join(","));
+  if (before) {
+    query.set("before_at", before.at);
+    query.set("before_id", before.id);
+  }
+  const text = query.toString();
+  return text ? `?${text}` : "";
 }
 
 /**
- * @param {string} id
- * @param {string} name
+ * A page of the community's feed, newest first: `{rows, viewed_until, next}`.
+ * @param {string} communityId
+ * @param {{before?: {at: string, id: string} | null, kinds?: string[], limit?: number}} [filter]
  */
-export function communitiesUpdate(id, name) {
-  return send("PUT", communityPath(id), { name });
+export function communitiesFeedGet(communityId, filter = {}) {
+  return send("GET", `${communityPath(communityId)}/feed${feedQuery(filter)}`);
+}
+
+/**
+ * How many of the community's newest items the person has not seen, `{count}`.
+ * @param {string} communityId
+ */
+export function communitiesFeedUnseenCount(communityId) {
+  return send("GET", `${communityPath(communityId)}/feed/unseen`);
+}
+
+/**
+ * A page of the person's own feed, what others did with what they made.
+ * @param {{before?: {at: string, id: string} | null, kinds?: string[], limit?: number}} [filter]
+ */
+export function personalFeedGet(filter = {}) {
+  return send("GET", `/api/users/current/feed${feedQuery(filter)}`);
+}
+
+/** How many of the newest items of the person's own feed they have not seen, `{count}`. */
+export function personalFeedUnseenCount() {
+  return send("GET", "/api/users/current/feed/unseen");
+}
+
+/**
+ * Moves how far the person has seen a feed to the newest item shown.
+ * @param {"community" | "personal"} feed
+ * @param {string | null} communityId the community of a community's feed
+ * @param {string} viewedUntil
+ */
+export function feedsViewedUpdate(feed, communityId, viewedUntil) {
+  const path = feed === "community" ? `${communityPath(communityId ?? "")}/feed/viewed` : "/api/users/current/feed/viewed";
+  return send("PUT", path, { viewed_until: viewedUntil });
+}
+
+/**
+ * A community: its name, who sees it, `public` or `private`, and how
+ * others join, `open`, `request` or `invite`.
+ * @param {{name: string, visibility: string, join_policy: string}} community
+ */
+export function communitiesCreate(community) {
+  return send("POST", "/api/communities", community);
+}
+
+/**
+ * Writes the fields given over the community, an admin's: its name, who
+ * sees it, `public` or `private`, and how others join, `open`,
+ * `request` or `invite`.
+ * @param {string} id
+ * @param {{name?: string, visibility?: string, join_policy?: string}} fields
+ */
+export function communitiesUpdate(id, fields) {
+  return send("PUT", communityPath(id), fields);
+}
+
+/**
+ * Writes the community's settings, whole: an admin's.
+ * @param {string} id
+ * @param {Record<string, unknown>} settings
+ */
+export function communitiesSettingsUpdate(id, settings) {
+  return send("PUT", `${communityPath(id)}/settings`, settings);
 }
 
 /** @param {string} id */
 export function communitiesDelete(id) {
   return send("DELETE", communityPath(id));
+}
+
+/**
+ * Invites the email to the community, an admin's; the server mails it
+ * the link.
+ * @param {string} communityId
+ * @param {string} email
+ */
+export function invitesCreate(communityId, email) {
+  return send("POST", `${communityPath(communityId)}/invites`, { email });
+}
+
+/** The invites to the person's email, each `{invite, community, created_by}`. */
+export function invitesList() {
+  return send("GET", "/api/invites");
+}
+
+/** @param {string} code a link's */
+export function invitesGetByCode(code) {
+  return send("GET", `/api/invites/codes/${encodeURIComponent(code)}`);
+}
+
+/** Joins the community of the invite a link's code is for. @param {string} code */
+export function invitesAcceptByCode(code) {
+  return send("POST", `/api/invites/codes/${encodeURIComponent(code)}/accept`);
+}
+
+/** Joins the invite's community. @param {string} id */
+export function invitesAccept(id) {
+  return send("POST", `/api/invites/${encodeURIComponent(id)}/accept`);
+}
+
+/** @param {string} id */
+export function invitesDecline(id) {
+  return send("DELETE", `/api/invites/${encodeURIComponent(id)}`);
+}
+
+/** Asks to join the community, one whose join policy is `request`. @param {string} communityId */
+export function joinRequestsCreate(communityId) {
+  return send("POST", `${communityPath(communityId)}/join-requests`);
+}
+
+/** The person's requests waiting. */
+export function joinRequestsList() {
+  return send("GET", "/api/join-requests");
+}
+
+/** @param {string} id one of the person's requests */
+export function joinRequestsCancel(id) {
+  return send("DELETE", `/api/join-requests/${encodeURIComponent(id)}`);
+}
+
+/** The community's requests waiting, each `{request, user}`, an admin's. @param {string} communityId */
+export function joinRequestsListOfCommunity(communityId) {
+  return send("GET", `${communityPath(communityId)}/join-requests`);
+}
+
+/** Its person joins. @param {string} id */
+export function joinRequestsApprove(id) {
+  return send("POST", `/api/join-requests/${encodeURIComponent(id)}/approve`);
+}
+
+/** @param {string} id */
+export function joinRequestsDecline(id) {
+  return send("POST", `/api/join-requests/${encodeURIComponent(id)}/decline`);
 }
 
 /** @param {string} communityId */
@@ -446,6 +629,19 @@ export function membershipsCreate(communityId) {
 /** @param {string} communityId */
 export function membershipsDelete(communityId) {
   return send("DELETE", `${communityPath(communityId)}/membership`);
+}
+
+/** A community's members, `{rows, permitted_ids}`. @param {string} communityId */
+export function membershipsList(communityId) {
+  return send("GET", `${communityPath(communityId)}/memberships`);
+}
+
+/**
+ * @param {string} id
+ * @param {string} role
+ */
+export function membershipsUpdate(id, role) {
+  return send("PUT", `/api/memberships/${encodeURIComponent(id)}`, { role });
 }
 
 // The web has nothing to sync: it is the server. The nav shows no sync
@@ -464,12 +660,19 @@ export function syncSetOffline(_offline) {
   return Promise.resolve(null);
 }
 
+/** Holding nothing, and always online, the web needs no modes. */
+export function syncModesList() {
+  return Promise.resolve([]);
+}
+
 /**
- * @param {(outcome: unknown) => void} _callback
+ * Calls back after every update the server sends, `{online: true}`: the
+ * web's sync is reading again, see `updates.js`.
+ * @param {(outcome: unknown) => void} callback
  * @returns {() => void} stops listening
  */
-export function onSynced(_callback) {
-  return () => {};
+export function onSynced(callback) {
+  return updatesListen(callback);
 }
 
 export function conflictsList() {
@@ -495,6 +698,7 @@ export function conflictsDelete(_id) {
   return Promise.reject(new Error("nothing to let go on the web"));
 }
 
+
 /**
  * Opens a public page, `terms` or `privacy`, in a new tab, in the
  * language the pages show: `/es/terms`, or `/terms` in English.
@@ -512,11 +716,43 @@ export function accountsDeletionsCodeCreate() {
 }
 
 /**
+ * What deleting the signed-in person's account would do to their
+ * communities: `{needing_an_admin, deleted_with_account}`.
+ * @returns {Promise<{needing_an_admin: {id: string, name: string}[], deleted_with_account: {id: string, name: string}[]}>}
+ */
+export function accountsDeletionsPreview() {
+  return send("GET", "/api/accounts/deletions/preview");
+}
+
+/**
  * Deletes the signed-in person's account with the mailed code, none for a trial.
  * @param {string | null} code
  */
 export function accountsDeletionsCreate(code) {
   return send("POST", "/api/accounts/deletions", { code });
+}
+
+/** A browser is never pushed to: no phone. */
+export function accountsPushTokensAvailable() {
+  return Promise.resolve(false);
+}
+
+export function accountsPushTokensUpdate() {
+  return Promise.reject(new Error("a browser has no phone to push to"));
+}
+
+/** @param {(path: string) => unknown} _callback */
+export function onPushTapped(_callback) {
+  return Promise.resolve();
+}
+
+/**
+ * Turns off the email digest of the person the link in it was for, with
+ * no sign-in, see docs/design/notifications.md.
+ * @param {string} token the link's
+ */
+export function accountsUnsubscribesCreate(token) {
+  return send("POST", `/api/accounts/unsubscribes?token=${encodeURIComponent(token)}`);
 }
 
 /** The store this app sells through: on the web, Stripe. */

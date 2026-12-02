@@ -6,7 +6,7 @@ use sqlx::types::Json;
 use sqlx::{AssertSqlSafe, FromRow, PgConnection};
 use uuid::Uuid;
 
-use super::{Conflicts, Event, EventKind, EventStatus, Fields, StoredEvent};
+use super::{Conflicts, Event, EventKind, EventSource, EventStatus, Fields, Source, StoredEvent};
 use crate::database::identifier;
 
 #[derive(FromRow)]
@@ -26,6 +26,9 @@ struct EventRow {
     version: Option<i64>,
     last_error: Option<String>,
     attempts: i64,
+    source: String,
+    source_id: Option<Uuid>,
+    source_reason: Option<String>,
 }
 
 impl TryFrom<EventRow> for StoredEvent {
@@ -38,6 +41,9 @@ impl TryFrom<EventRow> for StoredEvent {
         let status = EventStatus::parse(&row.status).ok_or_else(|| {
             sqlx::Error::Decode(format!("unknown event status '{}'", row.status).into())
         })?;
+        let source = Source::parse(&row.source).ok_or_else(|| {
+            sqlx::Error::Decode(format!("unknown event source '{}'", row.source).into())
+        })?;
         Ok(StoredEvent {
             event: Event {
                 id: row.id,
@@ -48,6 +54,11 @@ impl TryFrom<EventRow> for StoredEvent {
                 base: row.base.0,
                 changes: row.changes.0,
                 made_at: row.made_at,
+                source: EventSource {
+                    source,
+                    id: row.source_id,
+                    reason: row.source_reason,
+                },
             },
             user_id: row.user_id,
             status,
@@ -62,7 +73,7 @@ impl TryFrom<EventRow> for StoredEvent {
 macro_rules! select {
     ($rest:literal) => {
         concat!(
-            "SELECT id, user_id, table_name, row_id, type, base_version, base, changes, made_at, status, conflicts, version, last_error, attempts FROM app_events ",
+            "SELECT id, user_id, table_name, row_id, type, base_version, base, changes, made_at, status, conflicts, version, last_error, attempts, source, source_id, source_reason FROM app_events ",
             $rest
         )
     };
@@ -74,8 +85,8 @@ pub async fn insert(
 ) -> Result<(), sqlx::Error> {
     let event = &stored.event;
     sqlx::query(
-        "INSERT INTO app_events (id, user_id, table_name, row_id, type, base_version, base, changes, made_at, status, conflicts, version, last_error)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+        "INSERT INTO app_events (id, user_id, table_name, row_id, type, base_version, base, changes, made_at, status, conflicts, version, last_error, source, source_id, source_reason)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)",
     )
     .bind(event.id)
     .bind(stored.user_id)
@@ -90,6 +101,9 @@ pub async fn insert(
     .bind(Json(&stored.conflicts))
     .bind(stored.version)
     .bind(&stored.last_error)
+    .bind(event.source.source.as_str())
+    .bind(event.source.id)
+    .bind(&event.source.reason)
     .execute(connection)
     .await?;
     Ok(())

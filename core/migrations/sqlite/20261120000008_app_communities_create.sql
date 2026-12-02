@@ -1,9 +1,17 @@
 -- Communities, see src/app/communities.rs: the soft boundary inside a
--- deployment, see docs/design/offline-sync.md. Any user creates one, and
--- every user sees every one, so a device can list them and join.
+-- deployment, see docs/design/offline-sync.md. Any user creates one. Who
+-- sees it and how they join is its visibility and join policy, see
+-- docs/design/communities-visibility-and-joining.md. Its settings are
+-- what its admins chose, see src/app/community_settings.rs.
+-- made_private_global_sync_version is the version at which it last went
+-- private, so a pull tells the devices that held it to remove it.
 CREATE TABLE app_communities (
   id TEXT PRIMARY KEY NOT NULL,
   name TEXT NOT NULL,
+  settings TEXT NOT NULL DEFAULT '{}',
+  visibility TEXT NOT NULL DEFAULT 'public',
+  join_policy TEXT NOT NULL DEFAULT 'open',
+  made_private_global_sync_version INTEGER,
   inserted_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   version INTEGER NOT NULL DEFAULT 0,

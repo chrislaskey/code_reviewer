@@ -18,15 +18,17 @@ use tower_http::trace::TraceLayer;
 
 use crate::accounts::{
     app_store_notifications, checkouts, deletions, password, preferences, products, purchases,
-    store_transactions, stripe_events, subscriptions, trial_users,
+    push_tokens, store_transactions, stripe_events, subscriptions, trial_users, unsubscribes,
 };
 use crate::api_error::ApiError;
 use crate::app::{
-    avatars, communities, current_community, current_user, memberships, reviews, sessions, traces,
+    avatars, communities, communities_feed, current_community, current_user, feeds_viewed,
+    invites, join_requests, memberships, personal_feed, reviews, sessions, traces,
 };
 use crate::state::AppState;
 use crate::sync;
-use crate::{accounts, ops, public_pages, rate_limits, servers};
+use crate::updates;
+use crate::{accounts, feature_flags, ops, public_pages, rate_limits, servers};
 
 pub fn router(svelte_dist: &Path, ops_dist: &Path, state: AppState) -> Router {
     let pages = ServeDir::new(svelte_dist).fallback(ServeFile::new(svelte_dist.join("index.html")));
@@ -56,6 +58,20 @@ fn app_api() -> Router<AppState> {
             "/api/communities/current",
             get(current_community::get).put(current_community::update),
         )
+        .route(
+            "/api/feature-flags/current",
+            get(feature_flags::list_current),
+        )
+        .route("/api/users/current/feed", get(personal_feed::get))
+        .route(
+            "/api/users/current/feed/unseen",
+            get(personal_feed::unseen_count),
+        )
+        .route(
+            "/api/users/current/feed/viewed",
+            put(feeds_viewed::personal_update),
+        )
+        .route("/api/users/current/updates", get(updates::get))
         .route("/api/users/current/avatar", put(avatars::update))
         .route(
             "/api/users/current/avatar/uploads",
@@ -70,6 +86,22 @@ fn app_api() -> Router<AppState> {
             get(communities::get)
                 .put(communities::update)
                 .delete(communities::delete),
+        )
+        .route(
+            "/api/communities/{community_id}/feed",
+            get(communities_feed::get),
+        )
+        .route(
+            "/api/communities/{community_id}/feed/unseen",
+            get(communities_feed::unseen_count),
+        )
+        .route(
+            "/api/communities/{community_id}/feed/viewed",
+            put(feeds_viewed::community_update),
+        )
+        .route(
+            "/api/communities/{id}/settings",
+            put(communities::settings_update),
         )
         .route(
             "/api/communities/{community_id}/membership",
@@ -139,6 +171,37 @@ fn app_api() -> Router<AppState> {
         .route("/artifacts", get(sessions::artifacts::index))
         .route("/artifacts/", get(sessions::artifacts::index))
         .route("/artifacts/{*path}", get(sessions::artifacts::get))
+        .route(
+            "/api/communities/{community_id}/memberships",
+            get(memberships::list),
+        )
+        .route("/api/memberships/{id}", put(memberships::update))
+        .route(
+            "/api/communities/{community_id}/invites",
+            post(invites::create),
+        )
+        .route("/api/invites", get(invites::list))
+        .route("/api/invites/{id}", delete(invites::decline))
+        .route("/api/invites/{id}/accept", post(invites::accept))
+        .route("/api/invites/codes/{code}", get(invites::get_by_code))
+        .route(
+            "/api/invites/codes/{code}/accept",
+            post(invites::accept_by_code),
+        )
+        .route(
+            "/api/communities/{community_id}/join-requests",
+            get(join_requests::list_of_community).post(join_requests::create),
+        )
+        .route("/api/join-requests", get(join_requests::list))
+        .route("/api/join-requests/{id}", delete(join_requests::cancel))
+        .route(
+            "/api/join-requests/{id}/approve",
+            post(join_requests::approve),
+        )
+        .route(
+            "/api/join-requests/{id}/decline",
+            post(join_requests::decline),
+        )
 }
 
 /// The sync API, `sync`, for the devices: every route requires the
@@ -203,6 +266,7 @@ fn accounts_api(state: &AppState) -> Router<AppState> {
             "/api/accounts/current/preferences",
             get(preferences::get).put(preferences::update),
         )
+        .route("/api/accounts/current/push-token", put(push_tokens::update))
         .route("/api/accounts/device-token", post(accounts::device_token))
         .route("/api/accounts/sign-out", delete(accounts::sign_out))
         .route(
@@ -210,10 +274,12 @@ fn accounts_api(state: &AppState) -> Router<AppState> {
             post(deletions::code::create),
         )
         .route("/api/accounts/deletions", post(deletions::create))
+        .route("/api/accounts/deletions/preview", get(deletions::preview))
         .route(
             "/api/accounts/trial",
             get(trial_users::get).post(trial_users::create),
         )
+        .route("/api/accounts/unsubscribes", post(unsubscribes::create))
         .layer(rate_limits::per_ip_layer(state.trust_proxy_headers));
     let purchasing = Router::new()
         .route("/api/accounts/webhooks/stripe", post(stripe_events::create))

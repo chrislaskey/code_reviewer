@@ -21,15 +21,19 @@ use serde_json::{Value, json};
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::app::feeds::{CommunityFeedKind, FeedAbout, FeedKind, FeedRow, PersonalFeedKind};
 use crate::data::app_communities::Community;
-use crate::data::app_events::{self, Conflicts, Event, EventKind, Fields};
+use crate::data::app_events::{self, Conflicts, Event, EventKind, EventSource, Fields};
 use crate::data::app_users::User;
 use crate::data::app_users_communities::{self, Membership};
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
 use crate::helpers::json;
+use crate::helpers::search::Before;
+use crate::notifications::{NotificationKind, Notified};
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
+use crate::sync::event_table::{EventTable, Mode, Owner};
 use crate::sync::events::{self, Answer, AnswerStatus};
 use crate::sync::synced_table::{
     CurrentFields, LocalCreate, SyncedTable, SyncedTableServer, TableError,
@@ -266,13 +270,17 @@ async fn get_own(tx: &mut Transaction, user: &User, id: Uuid) -> Result<Note, No
 }
 
 fn deleted_event(note: &Note) -> Event {
+    deleted_event_at(note, now())
+}
+
+fn deleted_event_at(note: &Note, at: DateTime<Utc>) -> Event {
     Event::update(
         TABLE,
         note.id,
         note.version,
         json::object_fields(json!({ "deleted_at": null })),
-        json::object_fields(json!({ "deleted_at": now() })),
-        now(),
+        json::object_fields(json!({ "deleted_at": at })),
+        at,
     )
 }
 
@@ -403,7 +411,7 @@ async fn apply_in(
             let Some(note) = get_in(tx, event.row_id).await? else {
                 return rejected(event, "unknown_note", None);
             };
-            if note.user_id != user.id {
+            if event.source.is_user() && note.user_id != user.id {
                 return rejected(event, "not_owner", Some(note));
             }
             let (changes, conflicts) = events::merge(
@@ -522,24 +530,17 @@ impl Note {
 pub struct Synced;
 
 #[async_trait]
-impl SyncedTable for Synced {
-    fn foreign_keys(&self) -> &'static [(&'static str, &'static str)] {
-        &[
-            ("user_id", "app_users"),
-            ("community_id", "app_communities"),
-        ]
-    }
-
+impl EventTable for Synced {
     fn table(&self) -> &'static str {
         TABLE
     }
 
-    fn server(&self) -> Option<&dyn SyncedTableServer> {
-        Some(self)
+    fn mode(&self) -> Mode {
+        Mode::Offline
     }
 
-    fn owner_column(&self) -> Option<&'static str> {
-        Some("user_id")
+    fn owner(&self) -> Owner {
+        Owner::User { column: "user_id" }
     }
 
     async fn apply_in(
@@ -550,6 +551,87 @@ impl SyncedTable for Synced {
         event: &Event,
     ) -> Result<Answer, TableError> {
         Ok(apply_in(tx, role, user, event).await?.answer)
+    }
+
+    /// A note is its owner's, so it goes with their account.
+    async fn delete_of_user(
+        &self,
+        tx: &mut Transaction,
+        role: Role,
+        user: &User,
+        at: DateTime<Utc>,
+        source: &EventSource,
+    ) -> Result<(), TableError> {
+        for note in query!(tx, list_live_of_user(user.id))? {
+            let event = deleted_event_at(&note, at).with_source(source);
+            apply_in(tx, role, user, &event).await?.note()?;
+        }
+        Ok(())
+    }
+
+    /// The owner's notes in the community go with their membership, at
+    /// its moment.
+    async fn delete_with_membership(
+        &self,
+        tx: &mut Transaction,
+        role: Role,
+        membership: &Membership,
+    ) -> Result<(), TableError> {
+        let notes = query!(
+            tx,
+            list_live_of_user_in_community(membership.user_id, membership.community_id)
+        )?;
+        for note in notes {
+            write_copied(
+                tx,
+                role,
+                note,
+                membership.deleted_at,
+                membership.deleted_by_id,
+            )
+            .await?;
+        }
+        Ok(())
+    }
+
+    /// The notes that went with the membership at `left_at` come back.
+    async fn revive_with_membership(
+        &self,
+        tx: &mut Transaction,
+        role: Role,
+        membership: &Membership,
+        left_at: DateTime<Utc>,
+    ) -> Result<(), TableError> {
+        let notes = query!(
+            tx,
+            list_of_user_in_community_deleted_at(
+                membership.user_id,
+                membership.community_id,
+                left_at
+            )
+        )?;
+        for note in notes {
+            write_copied(tx, role, note, None, None).await?;
+        }
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl SyncedTable for Synced {
+    fn foreign_keys(&self) -> &'static [(&'static str, &'static str)] {
+        &[
+            ("user_id", "app_users"),
+            ("community_id", "app_communities"),
+        ]
+    }
+
+    fn server(&self) -> Option<&dyn SyncedTableServer> {
+        Some(self)
+    }
+
+    fn maker_column(&self) -> Option<&'static str> {
+        Some("user_id")
     }
 
     async fn apply_server_row(
@@ -623,68 +705,6 @@ impl SyncedTable for Synced {
         )?)
     }
 
-    /// A note is its owner's, so it goes with their account.
-    async fn delete_of_user(
-        &self,
-        tx: &mut Transaction,
-        role: Role,
-        user: &User,
-    ) -> Result<(), TableError> {
-        for note in query!(tx, list_live_of_user(user.id))? {
-            apply_in(tx, role, user, &deleted_event(&note))
-                .await?
-                .note()?;
-        }
-        Ok(())
-    }
-
-    /// The owner's notes in the community go with their membership, at
-    /// its moment.
-    async fn delete_with_membership(
-        &self,
-        tx: &mut Transaction,
-        role: Role,
-        membership: &Membership,
-    ) -> Result<(), TableError> {
-        let notes = query!(
-            tx,
-            list_live_of_user_in_community(membership.user_id, membership.community_id)
-        )?;
-        for note in notes {
-            write_copied(
-                tx,
-                role,
-                note,
-                membership.deleted_at,
-                membership.deleted_by_id,
-            )
-            .await?;
-        }
-        Ok(())
-    }
-
-    /// The notes that went with the membership at `left_at` come back.
-    async fn revive_with_membership(
-        &self,
-        tx: &mut Transaction,
-        role: Role,
-        membership: &Membership,
-        left_at: DateTime<Utc>,
-    ) -> Result<(), TableError> {
-        let notes = query!(
-            tx,
-            list_of_user_in_community_deleted_at(
-                membership.user_id,
-                membership.community_id,
-                left_at
-            )
-        )?;
-        for note in notes {
-            write_copied(tx, role, note, None, None).await?;
-        }
-        Ok(())
-    }
-
     /// A note in a community goes with it, at its moment.
     async fn delete_with_community(
         &self,
@@ -754,5 +774,135 @@ impl SyncedTableServer for Synced {
     ) -> Result<Vec<TableRow>, TableError> {
         let notes = query!(tx, list_live_in_community_after(community_id, range, limit))?;
         Ok(notes.iter().map(table_row).collect::<Result<_, _>>()?)
+    }
+}
+
+/// The kinds of a community's feed the test notes are, see `app::feeds`:
+/// a note whose body starts `online:` as a kind on the server alone, so a
+/// device asks for it, and every other note as a kind a device holds.
+pub static COMMUNITY_FEED_KINDS: [&dyn CommunityFeedKind; 2] = [
+    &CommunityFeed { online: false },
+    &CommunityFeed { online: true },
+];
+
+/// Notes in a community's feed and in the personal feed.
+pub struct CommunityFeed {
+    online: bool,
+}
+
+impl FeedKind for CommunityFeed {
+    fn kind(&self) -> &'static str {
+        if self.online { "online_note" } else { "note" }
+    }
+
+    fn online(&self) -> bool {
+        self.online
+    }
+}
+
+#[async_trait]
+impl CommunityFeedKind for CommunityFeed {
+    async fn list_in_community_before(
+        &self,
+        tx: &mut Transaction,
+        community_id: Uuid,
+        before: Option<Before>,
+        limit: usize,
+    ) -> Result<Vec<FeedRow>, TableError> {
+        let notes = query!(
+            tx,
+            list_live_in_community_before(community_id, before, limit, self.online)
+        )?;
+        Ok(notes.into_iter().map(feed_row).collect())
+    }
+}
+
+/// The kinds of the personal feed the test notes are, see `app::feeds`:
+/// the notes of others in the user's communities, split as
+/// `COMMUNITY_FEED_KINDS` are.
+pub static PERSONAL_FEED_KINDS: [&dyn PersonalFeedKind; 2] = [
+    &CommunityFeed { online: false },
+    &CommunityFeed { online: true },
+];
+
+/// Whom a note is for: the other live members of its community, for
+/// the note of this kind, see `notifications`.
+#[async_trait]
+impl NotificationKind for CommunityFeed {
+    fn name(&self) -> &'static str {
+        self.kind()
+    }
+
+    /// Never translated: the test notes are no app's.
+    fn push_text(&self, _locale: &str, actor_name: &str) -> String {
+        format!("{actor_name} wrote a note")
+    }
+
+    fn table(&self) -> &'static str {
+        TABLE
+    }
+
+    async fn notified_of_row(
+        &self,
+        tx: &mut Transaction,
+        id: Uuid,
+    ) -> Result<Option<Notified>, TableError> {
+        let Some(note) = query!(tx, get(id))? else {
+            return Ok(None);
+        };
+        let (None, Some(community_id)) = (note.deleted_at, note.community_id) else {
+            return Ok(None);
+        };
+        if note.body.starts_with("online:") != self.online {
+            return Ok(None);
+        }
+        let members = crate::data::app_users_communities::list(
+            tx,
+            crate::data::app_users_communities::Filter::Community(community_id),
+        )
+        .await?;
+        Ok(Some(Notified::of_others(
+            note.user_id,
+            members.into_iter().map(|membership| membership.user_id),
+        )))
+    }
+}
+
+/// The notification kinds the test notes are, as `PERSONAL_FEED_KINDS`.
+pub static NOTIFICATION_KINDS: [&dyn NotificationKind; 2] = [
+    &CommunityFeed { online: false },
+    &CommunityFeed { online: true },
+];
+
+#[async_trait]
+impl PersonalFeedKind for CommunityFeed {
+    async fn list_of_user_before(
+        &self,
+        tx: &mut Transaction,
+        user_id: Uuid,
+        before: Option<Before>,
+        limit: usize,
+    ) -> Result<Vec<FeedRow>, TableError> {
+        let notes = query!(
+            tx,
+            list_live_by_others_before(user_id, before, limit, self.online)
+        )?;
+        Ok(notes.into_iter().map(feed_row).collect())
+    }
+}
+
+/// The note as a feed row, about itself.
+fn feed_row(note: Note) -> FeedRow {
+    FeedRow {
+        id: note.id,
+        at: note.inserted_at,
+        community_id: note.community_id.unwrap_or_default(),
+        user_id: note.user_id,
+        about: Some(FeedAbout {
+            kind: "note".to_string(),
+            id: note.id,
+            label: Some(note.body),
+        }),
+        fields: serde_json::Map::new(),
     }
 }

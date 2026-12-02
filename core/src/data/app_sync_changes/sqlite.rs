@@ -1,8 +1,19 @@
 //! The `app_sync_changes` table on SQLite.
 
 use chrono::{DateTime, Utc};
-use sqlx::SqliteConnection;
+use sqlx::{FromRow, SqliteConnection};
 use uuid::Uuid;
+use uuid::fmt::Hyphenated;
+
+use super::Change;
+
+#[derive(FromRow)]
+struct ChangeRow {
+    global_sync_version: i64,
+    table_name: String,
+    written_at: DateTime<Utc>,
+    row_id: Hyphenated,
+}
 
 pub async fn insert(
     connection: &mut SqliteConnection,
@@ -22,6 +33,49 @@ pub async fn insert(
     .execute(connection)
     .await?;
     Ok(())
+}
+
+pub async fn list_after(
+    connection: &mut SqliteConnection,
+    after: i64,
+    limit: i64,
+) -> Result<Vec<Change>, sqlx::Error> {
+    let rows: Vec<ChangeRow> = sqlx::query_as(
+        "SELECT global_sync_version, table_name, row_id, written_at FROM app_sync_changes
+         WHERE global_sync_version > $1 ORDER BY global_sync_version LIMIT $2",
+    )
+    .bind(after)
+    .bind(limit)
+    .fetch_all(connection)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| Change {
+            global_sync_version: row.global_sync_version,
+            table_name: row.table_name,
+            written_at: row.written_at,
+            row_id: row.row_id.into_uuid(),
+        })
+        .collect())
+}
+
+pub async fn user_of_row(
+    connection: &mut SqliteConnection,
+    table: &str,
+    column: &str,
+    row_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    let (name, column) = (
+        crate::database::identifier(table)?,
+        crate::database::identifier(column)?,
+    );
+    let user_id: Option<Hyphenated> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "SELECT {column} FROM {name} WHERE id = $1"
+    )))
+    .bind(row_id.hyphenated())
+    .fetch_optional(connection)
+    .await?;
+    Ok(user_id.map(Hyphenated::into_uuid))
 }
 
 pub async fn first_written_at_or_after(

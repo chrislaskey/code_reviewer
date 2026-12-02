@@ -57,6 +57,85 @@ impl EventKind {
     }
 }
 
+/// Who acted for an event: the person whose row it is, staff, or the
+/// server on its own, see `docs/design/suspensions.md`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Source {
+    #[default]
+    User,
+    Staff,
+    Server,
+}
+
+impl Source {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Source::User => "user",
+            Source::Staff => "staff",
+            Source::Server => "server",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Source> {
+        match text {
+            "user" => Some(Source::User),
+            "staff" => Some(Source::Staff),
+            "server" => Some(Source::Server),
+            _ => None,
+        }
+    }
+}
+
+/// Why staff or the server made an event: the delete of an account.
+pub const SOURCE_REASON_ACCOUNT_DELETE: &str = "account_delete";
+/// The delete of a suspended person's content.
+pub const SOURCE_REASON_SUSPENSION: &str = "suspension";
+/// The revive of it when the suspension is lifted.
+pub const SOURCE_REASON_SUSPENSION_END: &str = "suspension_end";
+
+/// Who acted for an event and why, as `app_events` keeps it. The
+/// default is the person themselves, with no reason.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EventSource {
+    pub source: Source,
+    /// The staff member who acted, when one did.
+    pub id: Option<Uuid>,
+    /// One of the `SOURCE_REASON_*`; none for a person's own edit.
+    pub reason: Option<String>,
+}
+
+impl EventSource {
+    pub fn user(reason: &str) -> EventSource {
+        EventSource {
+            source: Source::User,
+            id: None,
+            reason: Some(reason.to_string()),
+        }
+    }
+
+    /// Staff, by the member's id, or none from the command line.
+    pub fn staff(id: Option<Uuid>, reason: &str) -> EventSource {
+        EventSource {
+            source: Source::Staff,
+            id,
+            reason: Some(reason.to_string()),
+        }
+    }
+
+    pub fn server(reason: &str) -> EventSource {
+        EventSource {
+            source: Source::Server,
+            id: None,
+            reason: Some(reason.to_string()),
+        }
+    }
+
+    /// Whether the person acted, so their checks run.
+    pub fn is_user(&self) -> bool {
+        self.source == Source::User
+    }
+}
+
 /// One change, sent once and answered once.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Event {
@@ -74,6 +153,10 @@ pub struct Event {
     pub changes: Fields,
     /// The clock of the device that made it, for ordering and display only.
     pub made_at: DateTime<Utc>,
+    /// Who acted and why. Never read from the wire, so a pushed event is
+    /// always the person's own; the server sets another for staff.
+    #[serde(skip)]
+    pub source: EventSource,
 }
 
 impl Event {
@@ -87,7 +170,14 @@ impl Event {
             base: Fields::new(),
             changes,
             made_at,
+            source: EventSource::default(),
         }
+    }
+
+    /// The event with who acted and why.
+    pub fn with_source(mut self, source: &EventSource) -> Event {
+        self.source = source.clone();
+        self
     }
 
     /// When the row a create makes was made: the clock of the device
@@ -114,6 +204,7 @@ impl Event {
             base,
             changes,
             made_at,
+            source: EventSource::default(),
         }
     }
 }

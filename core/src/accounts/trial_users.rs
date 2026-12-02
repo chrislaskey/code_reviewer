@@ -129,7 +129,13 @@ pub async fn create(deployment: &Deployment, max: i64) -> Result<Session, TrialU
     let account =
         accounts_users::create_trial(&mut tx, Uuid::now_v7(), &email, trial_expires_at).await?;
     let user = users::create_in(&mut tx, account.id, &name).await?;
-    communities::create_in(&mut tx, Role::Server, &user, COMMUNITY_NAME).await?;
+    communities::create_in(
+        &mut tx,
+        Role::Server,
+        &user,
+        &communities::CommunityNew::private_invite(COMMUNITY_NAME),
+    )
+    .await?;
     let token = accounts_tokens::create(&mut tx, user.id, Context::Session).await?;
     tx.commit().await?;
     Ok(Session {
@@ -242,7 +248,7 @@ mod tests {
     }
 
     async fn names_seen_by(server: &Deployment, user: &User) -> Vec<String> {
-        communities::list(server, user)
+        communities::list_all(server, user)
             .await
             .expect("listed")
             .into_iter()
@@ -330,11 +336,17 @@ mod tests {
         with_each_database(|database| async move {
             let server = server(database);
             let alice = full_user(&server, "alice@example.com").await;
-            let baking = communities::create(&server, &alice, "Baking")
-                .await
-                .expect("a community");
+            let baking = communities::create(
+                &server,
+                &alice,
+                &communities::CommunityNew::public_open("Baking"),
+            )
+            .await
+            .expect("a community");
             let trial = create(&server, 10).await.expect("a trial").user;
-            let theirs = communities::list(&server, &trial).await.expect("listed");
+            let theirs = communities::list_all(&server, &trial)
+                .await
+                .expect("listed");
             let trial_community = theirs
                 .iter()
                 .find(|listed| listed.community.name == "Guest")
@@ -392,9 +404,13 @@ mod tests {
                     .all(|(_, id)| *id != baking.id),
                 "nor pulls anyone else's"
             );
-            let second = communities::create(&server, &trial, "Second")
-                .await
-                .expect("a trial user makes more of their own");
+            let second = communities::create(
+                &server,
+                &trial,
+                &communities::CommunityNew::public_open("Second"),
+            )
+            .await
+            .expect("a trial user makes more of their own");
             assert!(!names_seen_by(&server, &alice).await.contains(&second.name));
         })
         .await;
@@ -442,9 +458,13 @@ mod tests {
                 "a push is a write like any other"
             );
             assert!(
-                communities::create(&server, &trial, "Another")
-                    .await
-                    .is_err(),
+                communities::create(
+                    &server,
+                    &trial,
+                    &communities::CommunityNew::public_open("Another")
+                )
+                .await
+                .is_err(),
                 "whatever the resource"
             );
             let mut tx = server.begin().await.expect("a transaction");
@@ -516,6 +536,18 @@ mod tests {
             let note = test_notes::create(&server, &trial, "made on a trial", None)
                 .await
                 .expect("a note");
+            communities::create(
+                &server,
+                &trial,
+                &communities::CommunityNew::public_open("Garden"),
+            )
+            .await
+            .expect("a public community");
+            assert_eq!(
+                names_seen_by(&server, &alice).await,
+                ["Personal"],
+                "a trial's is hidden"
+            );
 
             let matched = signed_up(&server, &trial, " Bob@Example.com ").await;
             assert!(matched.new_account, "a sign-up");
@@ -546,10 +578,14 @@ mod tests {
             assert_eq!(kept, note);
             assert_eq!(
                 names_seen_by(&server, &signed_up.user).await,
-                ["Guest", "Personal"],
-                "alice's, and their own, still called Guest, with no Personal of their own"
+                ["Garden", "Guest"],
+                "their own, still called Guest, with no Personal of their own; alice's is private"
             );
-            assert_eq!(names_seen_by(&server, &alice).await, ["Guest", "Personal"]);
+            assert_eq!(
+                names_seen_by(&server, &alice).await,
+                ["Garden", "Personal"],
+                "the public one shows, their private Guest does not"
+            );
             let page = sync::pull(
                 &server,
                 &alice,
@@ -643,7 +679,9 @@ mod tests {
             let alice = full_user(&server, "alice@example.com").await;
             let session = create(&server, 10).await.expect("a trial");
             let trial = session.user.clone();
-            let community = communities::list(&server, &trial).await.expect("listed");
+            let community = communities::list_all(&server, &trial)
+                .await
+                .expect("listed");
             let community = community
                 .iter()
                 .find(|listed| listed.membership.is_some())

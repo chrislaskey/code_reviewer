@@ -6,6 +6,16 @@ defmodule CoreWeb.FallbackController do
   def call(conn, {:error, :unknown_token}), do: error(conn, 401, "unknown_token", "the token is not known")
   def call(conn, {:error, :account_deleted}), do: error(conn, 410, "account_deleted", "this account was deleted")
   def call(conn, {:error, :not_a_member}), do: error(conn, 403, "not_a_member", "not a member of the community")
+  def call(conn, {:error, :grant_missing}), do: error(conn, 403, "grant_missing", "the actor does not hold the grant")
+
+  def call(conn, {:error, :permission_missing}),
+    do: error(conn, 403, "permission_missing", "Only an admin of the community can do this")
+
+  def call(conn, {:error, :last_admin}), do: error(conn, 409, "last_admin", "The community needs another admin first")
+
+  def call(conn, {:error, :join_not_open}),
+    do: error(conn, 403, "join_not_open", "This community takes new members by invite or request")
+
   def call(conn, {:error, :not_found}), do: error(conn, 404, "not_found", "not found")
   def call(conn, {:error, :exists}), do: error(conn, 409, "exists", "it exists already")
   def call(conn, {:error, :full}), do: error(conn, 503, "full", "Trials are full right now; sign up instead")
@@ -17,6 +27,9 @@ defmodule CoreWeb.FallbackController do
 
   def call(conn, {:error, :trial_writes_full}),
     do: error(conn, 403, "trial_writes_full", "This trial has reached its limit. Sign up to keep going.")
+
+  def call(conn, {:error, :limit_reached}),
+    do: error(conn, 429, "limit_reached", "This was done too many times recently. Try again later.")
 
   def call(conn, {:error, :sign_in_expired}), do: error(conn, 422, "sign_in_expired", "the sign-in expired")
 

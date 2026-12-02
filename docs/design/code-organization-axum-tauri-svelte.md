@@ -54,10 +54,11 @@ axum/src/
   config.rs         host, port, proxy, trial cap; config/: database,
   config/           mailer, storage, stripe, app_store, server_url
   jobs.rs           the recurring jobs' loop
-  command_line.rs   `app_web <command>`; command_line/: jobs, ops_staff,
-  command_line/     accounts_products
+  command_line.rs   `app_web <command>`; command_line/: jobs,
+  command_line/     accounts_products, accounts_users, accounts_users_roles
   public_pages.rs   the public website's pages
   sync.rs, sync/    sync's routes: push, pull, backfill, and the bytes of synced rows
+  updates.rs        the stream of updates, see updates.md
   app.rs, app/      the app's routes, one module per resource
   accounts.rs, accounts/   the accounts app's
   ops.rs, ops/      the ops app's: the staff gate, its API and pages
@@ -74,6 +75,7 @@ tauri/src/
   device_accounts.rs  the accounts on this device and their files
   sync.rs, sync/    the sync runner and its commands, with conflicts and
                     pending changes
+  updates.rs        the stream of updates, which starts a sync on each
   server_urls.rs    where the web server is
   public_pages.rs   the public pages, opened in the browser
   app.rs, app/      the app's commands, one module per resource

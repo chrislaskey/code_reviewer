@@ -1,0 +1,98 @@
+# Limits on how often an action may happen, so nobody floods another
+# person, see docs/design/limits.md. Each is high: it stops a flood,
+# never everyday use. Read by core (core/src/limits.rs) and by
+# core_elixir (lib/core/limits.ex). Every app tunes this file.
+
+# Actions, each counted from the rows it keeps: the most in the window,
+# and the window in minutes. The action's code names its limit, as
+# `limits::action("invites_per_inviter")`.
+
+# Invites one person sends, to any emails.
+[actions.invites_per_inviter]
+max = 50
+window_minutes = 1440
+
+# Invites one email is sent, by anyone.
+[actions.invites_per_email]
+max = 5
+window_minutes = 1440
+
+# Requests one person makes to join one community, those they cancelled
+# included.
+[actions.join_requests_per_user_and_community]
+max = 3
+window_minutes = 1440
+
+# Requests one person makes to join any communities.
+[actions.join_requests_per_user]
+max = 20
+window_minutes = 1440
+
+# Notifications, counted from the log every email and push is written to
+# before it is sent, app_notifications, see core/src/notifications.rs.
+# Each counts those sent on its `channel`, `email` when it names none, or
+# `push`, of its `kinds`, every kind when it lists none: per `recipient`,
+# per `actor`, the person who caused them, or for the whole `server`.
+# Past its max, `when_reached` says what happens: `refuse` refuses the
+# notification and the action that sent it; `suppress` lets the action
+# go on and does not send it. A push is never refused, only suppressed:
+# what it would have said waits for the email digest, see
+# docs/design/notifications.md.
+
+# The codes a person asks for with an address, and the answer that no
+# account has it.
+[[notifications]]
+name = "codes_per_address"
+kinds = ["sign_in_code", "no_account", "delete_code"]
+per = "recipient"
+max = 10
+window_minutes = 60
+when_reached = "refuse"
+
+# Emails other people caused to one address.
+[[notifications]]
+name = "from_others_per_address"
+kinds = ["invite"]
+per = "recipient"
+max = 20
+window_minutes = 1440
+when_reached = "suppress"
+
+# The email of what a person missed, see docs/design/notifications.md:
+# the digest waits a day between two itself, so this only stops a fault.
+[[notifications]]
+name = "digests_per_address"
+kinds = ["feed_digest"]
+per = "recipient"
+max = 2
+window_minutes = 1440
+when_reached = "suppress"
+
+# Every email the server sends, so a flood cannot use up the mail
+# service's quota.
+[[notifications]]
+name = "per_server"
+per = "server"
+max = 10000
+window_minutes = 1440
+when_reached = "refuse"
+
+# Pushes of reactions: the first of the day to a person, the rest wait
+# for the digest.
+[[notifications]]
+name = "reaction_pushes_per_person"
+channel = "push"
+kinds = ["post_reaction", "file_reaction"]
+per = "recipient"
+max = 1
+window_minutes = 1440
+when_reached = "suppress"
+
+# Every push to one person, so no kind floods a phone.
+[[notifications]]
+name = "pushes_per_person"
+channel = "push"
+per = "recipient"
+max = 50
+window_minutes = 1440
+when_reached = "suppress"

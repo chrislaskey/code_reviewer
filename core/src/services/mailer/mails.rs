@@ -8,9 +8,20 @@ use crate::app::identity::APP_NAME;
 use crate::helpers::translations::t;
 use crate::services::mailer::Mail;
 
+/// Each mail's kind, which `notifications` logs and counts, and the
+/// backend protocol names.
+pub const SIGN_IN_CODE: &str = "sign_in_code";
+pub const NO_ACCOUNT: &str = "no_account";
+pub const DELETE_CODE: &str = "delete_code";
+pub const ACCOUNT_DELETED: &str = "account_deleted";
+pub const PASSWORD_CHANGED: &str = "password_changed";
+pub const INVITE: &str = "invite";
+pub const FEED_DIGEST: &str = "feed_digest";
+
 /// The code a sign-in is finished with.
 pub fn sign_in_code(locale: &str, to: &str, code: &str) -> Mail {
     Mail {
+        kind: SIGN_IN_CODE,
         to: to.to_string(),
         subject: t!(locale, "Your {app} code", app = APP_NAME),
         text: t!(
@@ -19,6 +30,7 @@ pub fn sign_in_code(locale: &str, to: &str, code: &str) -> Mail {
              If you did not ask for it, ignore this email.",
             code = code,
         ),
+        list_unsubscribe: None,
     }
 }
 
@@ -27,6 +39,7 @@ pub fn sign_in_code(locale: &str, to: &str, code: &str) -> Mail {
 /// `accounts::sign_in`.
 pub fn no_account(locale: &str, to: &str) -> Mail {
     Mail {
+        kind: NO_ACCOUNT,
         to: to.to_string(),
         subject: t!(locale, "No {app} account for this email", app = APP_NAME),
         text: t!(
@@ -37,6 +50,7 @@ pub fn no_account(locale: &str, to: &str) -> Mail {
              If this was not you, ignore this email.",
             app = APP_NAME,
         ),
+        list_unsubscribe: None,
     }
 }
 
@@ -44,6 +58,7 @@ pub fn no_account(locale: &str, to: &str) -> Mail {
 /// `accounts::deletions::code::create`.
 pub fn delete_code(locale: &str, to: &str, code: &str) -> Mail {
     Mail {
+        kind: DELETE_CODE,
         to: to.to_string(),
         subject: t!(
             locale,
@@ -58,12 +73,14 @@ pub fn delete_code(locale: &str, to: &str, code: &str) -> Mail {
              log in and change your password.",
             code = code,
         ),
+        list_unsubscribe: None,
     }
 }
 
 /// To the address an account had, once it was deleted.
 pub fn account_deleted(locale: &str, to: &str) -> Mail {
     Mail {
+        kind: ACCOUNT_DELETED,
         to: to.to_string(),
         subject: t!(locale, "Your {app} account was deleted", app = APP_NAME),
         text: t!(
@@ -74,6 +91,7 @@ pub fn account_deleted(locale: &str, to: &str) -> Mail {
              You can sign up again with this email at any time.",
             app = APP_NAME,
         ),
+        list_unsubscribe: None,
     }
 }
 
@@ -81,6 +99,7 @@ pub fn account_deleted(locale: &str, to: &str) -> Mail {
 /// `accounts::password::update`.
 pub fn password_changed(locale: &str, to: &str) -> Mail {
     Mail {
+        kind: PASSWORD_CHANGED,
         to: to.to_string(),
         subject: t!(locale, "Your password was changed"),
         text: t!(
@@ -90,6 +109,77 @@ pub fn password_changed(locale: &str, to: &str) -> Mail {
              change it, then check who else can read your email.",
             app = APP_NAME,
         ),
+        list_unsubscribe: None,
+    }
+}
+
+/// An invite to a community, with the link that accepts it, see
+/// `app::invites::create`.
+pub fn invite(locale: &str, to: &str, inviter: &str, community: &str, link: &str) -> Mail {
+    Mail {
+        kind: INVITE,
+        to: to.to_string(),
+        subject: t!(
+            locale,
+            "{inviter} invited you to {community} on {app}",
+            inviter = inviter,
+            community = community,
+            app = APP_NAME,
+        ),
+        text: t!(
+            locale,
+            "{inviter} invited you to join {community} on {app}. To accept, \
+             open this link, then log in or sign up with this email:\n\n{link}\n\n\
+             The link works for seven days. If you do not want to join, ignore \
+             this email.",
+            inviter = inviter,
+            community = community,
+            app = APP_NAME,
+            link = link,
+        ),
+        list_unsubscribe: None,
+    }
+}
+
+/// What a person missed in their personal feed, see
+/// `notifications::digests`: a line for each item, whether there were
+/// more than the lines, and the links to the feed, to the page that
+/// stops the digest, and to the route a mail client posts to for it.
+pub struct FeedDigest<'a> {
+    pub lines: &'a [String],
+    pub more: bool,
+    pub link: &'a str,
+    pub unsubscribe_link: &'a str,
+    pub unsubscribe_post_url: &'a str,
+}
+
+/// The digest of `FeedDigest`.
+pub fn feed_digest(locale: &str, to: &str, digest: &FeedDigest) -> Mail {
+    let FeedDigest {
+        lines,
+        more,
+        link,
+        unsubscribe_link,
+        unsubscribe_post_url,
+    } = digest;
+    let mut listed: String = lines.iter().map(|line| format!("- {line}\n")).collect();
+    if *more {
+        listed.push_str(&format!("- {}\n", t!(locale, "And more.")));
+    }
+    Mail {
+        kind: FEED_DIGEST,
+        to: to.to_string(),
+        subject: t!(locale, "What you missed on {app}", app = APP_NAME),
+        text: t!(
+            locale,
+            "While you were away:\n\n{listed}\nSee it all: {link}\n\n\
+             You get this email at most once a day, when there is something \
+             you have not seen. To stop it: {unsubscribe_link}",
+            listed = &listed,
+            link = link,
+            unsubscribe_link = unsubscribe_link,
+        ),
+        list_unsubscribe: Some(unsubscribe_post_url.to_string()),
     }
 }
 

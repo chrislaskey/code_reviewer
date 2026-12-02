@@ -14,7 +14,8 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::data::accounts_preferences::{
-    self, AcceptedPreference, LOCALE, Preference, PreferenceInvalid, TABLE, THEME,
+    self, AcceptedPreference, LOCALE, NOTIFICATIONS_EMAIL, NOTIFICATIONS_PUSH, Preference,
+    PreferenceInvalid, TABLE, THEME,
 };
 use crate::data::app_events::{self, Conflicts, Event, EventKind, Fields};
 use crate::data::app_users::User;
@@ -23,6 +24,7 @@ use crate::deployment::{Deployment, Role, now};
 use crate::helpers::locales;
 use crate::sync::TableRow;
 use crate::sync::VersionRange;
+use crate::sync::event_table::{EventTable, Mode, Owner};
 use crate::sync::events::{self, Answer};
 use crate::sync::synced_table::{LocalCreate, SyncedTable, SyncedTableServer, TableError};
 
@@ -39,6 +41,12 @@ pub struct Preferences {
     pub locale: Option<String>,
     /// The theme chosen, or none to follow the device's light or dark setting.
     pub theme: Option<String>,
+    /// How often they are emailed what they missed, `daily` or `off`;
+    /// none for `daily`.
+    pub notifications_email: Option<String>,
+    /// Whether their phones are pushed what is for them, `on` or `off`;
+    /// none for `on`.
+    pub notifications_push: Option<String>,
 }
 
 #[derive(Debug, Error)]
@@ -85,6 +93,8 @@ pub async fn get_in(tx: &mut Transaction, user_id: Uuid) -> Result<Preferences, 
         match row.key.as_str() {
             LOCALE => preferences.locale = value,
             THEME => preferences.theme = value,
+            NOTIFICATIONS_EMAIL => preferences.notifications_email = value,
+            NOTIFICATIONS_PUSH => preferences.notifications_push = value,
             _ => {}
         }
     }
@@ -363,17 +373,17 @@ async fn apply_server_row(tx: &mut Transaction, row: &Value) -> Result<bool, Pre
 pub struct Synced;
 
 #[async_trait]
-impl SyncedTable for Synced {
+impl EventTable for Synced {
     fn table(&self) -> &'static str {
         TABLE
     }
 
-    fn server(&self) -> Option<&dyn SyncedTableServer> {
-        Some(self)
+    fn mode(&self) -> Mode {
+        Mode::Own
     }
 
-    fn owner_column(&self) -> Option<&'static str> {
-        Some("user_id")
+    fn owner(&self) -> Owner {
+        Owner::User { column: "user_id" }
     }
 
     async fn apply_in(
@@ -384,6 +394,17 @@ impl SyncedTable for Synced {
         event: &Event,
     ) -> Result<Answer, TableError> {
         Ok(apply_in(tx, role, user, event).await?)
+    }
+}
+
+#[async_trait]
+impl SyncedTable for Synced {
+    fn server(&self) -> Option<&dyn SyncedTableServer> {
+        Some(self)
+    }
+
+    fn maker_column(&self) -> Option<&'static str> {
+        Some("user_id")
     }
 
     async fn apply_server_row(

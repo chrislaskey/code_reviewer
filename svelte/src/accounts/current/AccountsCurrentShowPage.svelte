@@ -23,7 +23,7 @@
   currentServerLoad().catch((problem) => (error = errorMessageOf(problem)));
   /** Whether this account buys anywhere: on the app's own server alone, when it sells. */
   let sells = $derived(
-    (currentServer.value?.default ?? false) && (currentServer.value?.settings.features.accounts_purchasing ?? true),
+    (currentServer.value?.default ?? false) && (currentServer.value?.settings.accounts_purchasing ?? true),
   );
 </script>
 

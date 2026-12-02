@@ -108,7 +108,11 @@ pub trait SyncedTable: Send + Sync {
 ```
 
 The signatures are a sketch. They take their final shape as each `match`
-is converted.
+is converted. As built, a table's name, mode and owner and its applying
+of an event are a trait of their own, `EventTable`, which `SyncedTable`
+extends; an online table, written through events but never synced,
+implements `EventTable` alone and is listed in
+`core/src/app/online_tables.rs`, see `sync-modes.md`.
 
 The registry is a single file the app owns, `core/src/app/synced_tables.rs`:
 
@@ -150,11 +154,15 @@ These are trait methods with defaults that do nothing:
   backfill, and each table lists its live rows in a community.
 - **Bytes**: `fn bytes(&self) -> Option<&dyn SyncedBytes>`, for a
   table whose rows carry bytes, see below.
-- **What goes with a user, a membership or a community**:
-  `delete_of_user`, `delete_with_membership`, `revive_with_membership`
-  and `delete_with_community`, so deleting an account, leaving or
+- **What goes with a membership or a community**:
+  `delete_with_membership`, `revive_with_membership`,
+  `delete_with_community` and `revive_with_community`, so leaving or
   rejoining a community and deleting one name no table of the app's,
-  see `examples-delete.md`.
+  see `examples-delete.md`. What goes with a user, `delete_of_user`
+  and `revive_of_user`, are `EventTable` hooks, so an online table
+  takes part; each row's change is an event with the source it is
+  given, and a table's apply runs the person's checks only for `user`,
+  see `suspensions.md`.
 
 ### Communities are framework
 

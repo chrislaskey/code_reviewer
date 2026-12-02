@@ -1,0 +1,52 @@
+# The roles and the permissions each holds, see docs/design/permissions.md.
+# A permission is <app>:<resource>:<action>, with an optional :<qualifier>
+# that widens it: none is the person's own rows, `community` anyone's in a
+# community where they hold it. Nothing is implied: each role lists every
+# permission it holds. Read by core (core/src/permissions.rs) and by
+# core_elixir (lib/core/permissions.ex). Every app edits this file.
+
+# Community roles: one per membership, app_users_communities.role.
+# `member` is the role of someone who joins. The first member of a
+# community, its creator, is its `admin`.
+[community_roles]
+member = [
+    "app:comments:delete",
+    "app:comments:update",
+    "app:files_reactions:delete",
+    "app:memberships:delete",
+    "app:posts:delete",
+    "app:posts:update",
+    "app:posts_reactions:delete",
+]
+admin = [
+    "app:comments:delete",
+    "app:comments:delete:community",
+    "app:comments:update",
+    "app:communities:delete",
+    "app:communities:update",
+    "app:files_reactions:delete",
+    "app:files_reactions:delete:community",
+    "app:invites:create:community",
+    "app:join_requests:list:community",
+    "app:join_requests:update:community",
+    "app:memberships:delete",
+    "app:memberships:update",
+    "app:memberships:update:community",
+    "app:posts:delete",
+    "app:posts:update",
+    "app:posts_communities:delete:community",
+    "app:posts_reactions:delete",
+    "app:posts_reactions:delete:community",
+]
+
+# User roles: a person's on the server, outside any community,
+# accounts_users_roles. Given from the command line, never from a page.
+[user_roles]
+ops_staff = [
+    "app:posts:delete:all",
+    "ops:app:get",
+    "ops:notifications:list:all",
+    "ops:suspensions:create:all",
+    "ops:suspensions:list:all",
+    "ops:suspensions:update:all",
+]

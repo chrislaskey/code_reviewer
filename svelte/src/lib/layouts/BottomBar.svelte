@@ -7,6 +7,7 @@
 <script>
   import { t } from "ttag";
   import { fade, fly } from "svelte/transition";
+  import Badge from "../components/Badge.svelte";
   import Icon from "../components/Icon.svelte";
   import ThemeChoices from "./ThemeChoices.svelte";
   import SessionChoices from "../../sessions/SessionChoices.svelte";
@@ -17,7 +18,7 @@
     trackNavigationHistory,
   } from "./navigation_history.svelte.js";
 
-  /** @type {{ links: { id: string, label: string, icon: string, href: string, target?: string }[], current: string }} */
+  /** @type {{ links: { id: string, label: string, icon: string, href: string, target?: string, count?: string }[], current: string }} */
   let { links, current } = $props();
 
   let homeLink = $derived(links[0]);
@@ -49,6 +50,9 @@
           <a href={link.href} target={link.target} class="sheet-link" class:current={current === link.id} onclick={close}>
             <Icon name={link.icon} class="size-6" />
             {link.label}
+            {#if link.count}
+              <Badge tone="primary">{link.count}</Badge>
+            {/if}
           </a>
         </li>
       {/each}

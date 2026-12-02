@@ -43,7 +43,7 @@ pub struct Price {
     pub product_id: Uuid,
     /// `price_...`
     pub stripe_id: String,
-    /// What the code knows the price by, see `products::Grant`.
+    /// What the code knows the price by, see `product_grants::Grant`.
     pub lookup_key: Option<String>,
     /// In the currency's smallest unit, cents for `usd`.
     pub amount: i64,

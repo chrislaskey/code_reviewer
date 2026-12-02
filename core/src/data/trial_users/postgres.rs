@@ -49,31 +49,6 @@ pub async fn join_is_walled_off(
     Ok(walled_off)
 }
 
-/// Whether the community is not the viewer's to see: a trial user's
-/// other than the viewer, or anyone's the viewer, a trial user, was
-/// never in.
-pub async fn community_is_hidden_from(
-    connection: &mut PgConnection,
-    community_id: Uuid,
-    viewer_id: Uuid,
-) -> Result<bool, sqlx::Error> {
-    let (hidden,): (bool,) = sqlx::query_as(
-        "SELECT EXISTS (
-           SELECT 1 FROM app_users_communities uc
-           JOIN accounts_users a ON a.id = uc.user_id
-           WHERE uc.community_id = $1 AND uc.user_id != $2 AND a.trial_expires_at IS NOT NULL)
-         OR ((SELECT trial_expires_at FROM accounts_users WHERE id = $2) IS NOT NULL
-           AND NOT EXISTS (
-             SELECT 1 FROM app_users_communities
-             WHERE community_id = $1 AND user_id = $2))",
-    )
-    .bind(community_id)
-    .bind(viewer_id)
-    .fetch_one(connection)
-    .await?;
-    Ok(hidden)
-}
-
 /// Finds the communities exposed when an isolated trial joins the regular app.
 pub async fn community_ids(
     connection: &mut PgConnection,

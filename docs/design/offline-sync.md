@@ -24,7 +24,10 @@ it takes, since `core/` runs on the server and on every device.
   row's `global_sync_version` with the row and its `app_sync_changes`
   entry. The device stores the version it has pulled through for that
   feed. Row versions still decide conflicts. See
-  [the Rust implementation](global-sync-version-build.md).
+  [the Rust implementation](global-sync-version-build.md). An online
+  table's writes take a version and an entry too, which the pull never
+  reads: the log is how the server tells clients of a change, see
+  [updates](updates.md).
 - **A row from the server never replaces a row with a queued change.**
   The push decides that row first.
 - **A conflict is kept until the person resolves it.** Nothing is retried
@@ -32,6 +35,10 @@ it takes, since `core/` runs on the server and on every device.
 - **Every function acts as a user**, who owns what they write and sees
   what is theirs or in a community of theirs. The server takes the user
   from the request's bearer token.
+- **What a device holds, and what it changes offline, is each table's
+  mode and owner.** A person changes offline only the rows they own;
+  anything else, such as renaming a community, is sent to the server at
+  once, see `sync-modes.md`.
 - **Inside a deployment, communities are the boundary.** A user joins
   communities; a post is in the communities its owner chose, zero or
   more, all equal; leaving takes the member's own posts along and
@@ -84,8 +91,10 @@ app's view of each person, their name and picture, one row per person,
 written by the server at sign-up and synced like any row, so a post can
 show who wrote it. Their email is their account's, `accounts_users`
 (`core/src/data/accounts_users/`), a row with the same id that never
-leaves the server: only `app_` tables sync, and `accounts_preferences`,
-a person's own choices, see `multi-app.md` and `locales.md`.
+leaves the server: only the `app_` tables in `synced_tables.rs` sync, and `accounts_preferences`,
+a person's own choices, `accounts_users_roles`, their roles, and
+`accounts_users_product_grants`, the grants of what they bought, see
+`multi-app.md`, `locales.md`, `permissions.md` and `entitlements.md`.
 Credentials never leave the server either: `accounts_credentials` holds the
 password hash (`core/src/data/accounts_credentials/`) and `accounts_tokens` the API
 tokens (`core/src/data/accounts_tokens/`), as hashes, good for a year, both by the
@@ -134,7 +143,11 @@ replaced by the server's when its answer comes back.
 
 The synced tables, parents first, which is the order a device writes
 them in: `app_users`, `accounts_preferences` (a person's own choices,
-to their devices alone, see `locales.md`), `app_communities`, `app_users_communities` (a
+to their devices alone, see `locales.md`), `accounts_users_roles` (their
+roles outside any community, to their devices alone, see
+`permissions.md`), `accounts_users_product_grants` (the grants of what
+they bought, to their devices alone, see `entitlements.md`),
+`app_communities`, `app_users_communities` (a
 membership), `app_posts`, `app_posts_communities` (a post in a
 community, under the owner's membership there), `app_files` (a file's
 row; its bytes travel apart, see `offline-files-decisions.md`),
@@ -184,7 +197,10 @@ Any other field is refused as `not_editable: <field>`:
 
 Who made the event is not on the wire: the server records the user its
 token stood for, a device the user signed in, as `user_id` in
-`app_events`. The owner of a post is the user who created it, and only
+`app_events`, with `source` `user`. An event the server makes for staff
+or for itself, such as a suspension's deletes, is recorded under the
+person whose row it is, with `source`, `source_id` and `source_reason`
+saying who acted and why, see `suspensions.md`. The owner of a post is the user who created it, and only
 the owner's events change it; another user's are refused as `not_owner`
 with the server's row.
 
@@ -330,11 +346,13 @@ takes them away. So, as in Phoenix:
   brought along for another row does not advance it.
 - **Joining is the device asking for everything in that community.** When
   a device applies a live membership of its own user that it did not
-  have, or had left, it records the community in `app_sync_backfills` and,
-  after the pull, asks `POST /api/sync/backfill` for every live post row
-  in the community, paged, with the same rows brought along, until the
-  last page, then forgets the community. A backfill cut short by the
-  network is asked for again on the next sync.
+  have, or had left, it records the membership's grant in
+  `app_sync_backfills` and, after the pull, asks `POST /api/sync/backfill`
+  for every live post row in the community, paged, with the same rows
+  brought along, until the last page, then forgets the grant. A backfill
+  cut short by the network is asked for again on the next sync. A
+  membership is the one kind of grant, see "Audience and grants" in
+  `sync-modes.md`.
 - **Leaving and removal are one local prune.** After the pull and the
   backfills, a device deletes every post it does not own that is in no
   community its user is a live member of, and the rows under them go
@@ -362,8 +380,8 @@ POST /api/sync/pull
       "resync": false}
 
 POST /api/sync/backfill
-  {"community_id": "...", "after": {...} | null, "limit": 200}
-  -> the same page, of the community's live post rows; 403 for a community the user is not in
+  {"grant": {"kind": "membership", "community_id": "..."}, "after": {...} | null, "limit": 200}
+  -> the same page, of the rows the grant grants: the community's live post rows; 403 for a grant the user does not hold
 ```
 
 A push applies the events in the order given, each in its own transaction.
@@ -423,7 +441,7 @@ As the user signed in, with the device's token:
 2. **Pull** pages from the stored cursor until `next` is empty, upserting
    each row unless it has a pending event, and storing `cursor` after each
    page. A page that says `resync` starts over, see below.
-3. **Backfill** each community in `app_sync_backfills`, page by page.
+3. **Backfill** each grant in `app_sync_backfills`, page by page.
 4. **Prune** the posts the user no longer sees.
 5. **Upload** the bytes of the files held back, then push their events.
    Last, so nothing else waits on bytes.
@@ -434,7 +452,8 @@ Steps 0, 5 and 6 are `offline-files-decisions.md`.
 A push that fails as a whole changes nothing on the device, and the pull
 still runs. One sync runs at a time. A sync runs when the app starts,
 when it comes to the foreground, after every local write, from the Sync
-now button, and every half minute.
+now button, on each update the server sends, see `updates.md`, and on a
+timer.
 
 The device keeps its cursor in `app_sync_state`, one row, which the server has
 too and leaves empty, since every deployment has the same tables.
@@ -442,9 +461,13 @@ too and leaves empty, since every deployment has the same tables.
 ### How a sync is started and run
 
 A sync is a task, not a job in a queue. The app (`tauri/src/sync.rs`)
-starts one on five triggers: when the app starts, when it comes to the
-foreground, after every local write, from the Sync now button, and from
-a timer every half minute. Foreground is the window gaining focus on the
+starts one on six triggers: when the app starts, when it comes to the
+foreground, after every local write, from the Sync now button, on each
+update, and from a timer: every 2 minutes while the stream of updates
+is open, every 30 seconds while it is not, as the server's settings
+`sync_every_seconds_with_updates_stream` and
+`sync_every_seconds_without_updates_stream` say, see
+`notifications.md`. Foreground is the window gaining focus on the
 desktop and the app resuming on a phone, which Tauri reports as window
 events; since a resume is followed by a focus, and a click back into a
 desktop window is not news, a foreground sync is skipped when one

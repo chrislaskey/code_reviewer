@@ -4,1737 +4,78 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/reviews/ReviewsShowPage.svelte:30 src/traces/call_stack.js:12
-msgid "Your code"
-msgstr "Tu código"
+#: src/users/current/feed/UsersCurrentFeedShowPage.svelte:9
+msgid "Your feed"
+msgstr "Tus novedades"
 
-#: src/reviews/ReviewsShowPage.svelte:30 src/traces/call_stack.js:12
-msgid "Calls into dependencies and the standard library are hidden."
-msgstr "Las llamadas a dependencias y a la biblioteca estándar están ocultas."
-
-#: src/reviews/ReviewsShowPage.svelte:31 src/traces/call_stack.js:13
-msgid "All calls"
-msgstr "Todas las llamadas"
-
-#: src/traces/call_stack.js:13
-msgid ""
-"Calls into dependencies and the standard library are shown, as slim rows."
-msgstr ""
-"Las llamadas a dependencias y a la biblioteca estándar se muestran como "
-"filas finas."
-
-#: src/traces/call_stack.js:20
-msgid "All functions"
-msgstr "Todas las funciones"
-
-#: src/traces/call_stack.js:20
-msgid "Unchanged functions are shown, as one-line cards."
-msgstr "Las funciones sin cambios se muestran como tarjetas de una línea."
-
-#: src/traces/call_stack.js:23
-msgid "Changed only"
-msgstr "Solo cambios"
-
-#: src/traces/call_stack.js:24
-msgid ""
-"Unchanged functions are hidden, and each change notes the calls left out "
-"above it."
-msgstr ""
-"Las funciones sin cambios están ocultas, y cada cambio indica las llamadas "
-"omitidas encima."
-
-#: src/traces/call_stack.js:32
-msgid "cycle"
-msgstr "ciclo"
-
-#: src/traces/call_stack.js:33
-msgid "depth limit"
-msgstr "límite de profundidad"
-
-#: src/traces/call_stack.js:34
-msgid "frame limit"
-msgstr "límite de marcos"
-
-#: src/traces/TracesShowPage.svelte:20
-msgid "Tests"
-msgstr "Pruebas"
-
-#: src/traces/TracesShowPage.svelte:21
-msgid "Calls"
-msgstr "Llamadas"
-
-#: src/reviews/ReviewsShowPage.svelte:76
-#: src/reviews/nodes/GroupCardNode.svelte:37
-#: src/traces/TracesShowPage.svelte:59
-#, javascript-format
-msgid "${ count } function"
-msgid_plural "${ count } functions"
-msgstr[0] "${ count } función"
-msgstr[1] "${ count } funciones"
-
-#: src/sessions/SessionStatusBar.svelte:38 src/traces/TracesShowPage.svelte:103
-msgid "Trace"
-msgstr "Traza"
-
-#: src/communities/CommunitiesShowPage.svelte:42
-#: src/reviews/ReviewsShowPage.svelte:124 src/traces/TracesShowPage.svelte:107
-msgid "Edit"
-msgstr "Editar"
-
-#: src/traces/TracesShowPage.svelte:109
-msgid "Start a new trace."
-msgstr "Empieza una traza nueva."
-
-#: src/traces/TracesShowPage.svelte:110
-#, javascript-format
-msgid "This page needs a comparison to list the tests of. ${ newTraceLink }"
-msgstr ""
-"Esta página necesita una comparación de la que listar las pruebas. $"
-"{ newTraceLink }"
-
-#: src/traces/TracesShowPage.svelte:111
-msgid "Listing the tests…"
-msgstr "Listando las pruebas…"
-
-#: src/traces/TracesShowPage.svelte:117
-#, javascript-format
-msgid "${ counts.changed } changed"
-msgstr "${ counts.changed } con cambios"
-
-#: src/traces/TracesShowPage.svelte:119
-msgid "How to use this page, what its labels mean, and what was compared"
-msgstr "Cómo usar esta página, qué significan sus etiquetas y qué se comparó"
-
-#: src/traces/TracesShowPage.svelte:120
-msgid ""
-"Pick a test to walk its calls. Click a function to close its code and the "
-"calls below it, again to open them."
-msgstr ""
-"Elige una prueba para recorrer sus llamadas. Haz clic en una función para "
-"cerrar su código y las llamadas debajo, y otra vez para abrirlos."
-
-#: src/traces/CallStackFrame.svelte:32 src/traces/TracesShowPage.svelte:121
-msgid "shown above"
-msgstr "mostrada arriba"
-
-#: src/traces/TracesShowPage.svelte:122
-#, javascript-format
-msgid "${ shownAbove }: already walked above, its calls are listed there"
-msgstr "${ shownAbove }: ya recorrida arriba, sus llamadas están allí"
-
-#: src/traces/TracesShowPage.svelte:124
-#, javascript-format
-msgid "${ stopLabel }: the walk stopped here"
-msgstr "${ stopLabel }: el recorrido se detuvo aquí"
-
-#: src/traces/TracesShowPage.svelte:125
-#, javascript-format
-msgid "${ testCount } test"
-msgid_plural "${ testCount } tests"
-msgstr[0] "${ testCount } prueba"
-msgstr[1] "${ testCount } pruebas"
-
-#: src/reviews/ReviewsShowPage.svelte:154 src/traces/TracesShowPage.svelte:127
-msgid "working tree"
-msgstr "árbol de trabajo"
-
-#: src/traces/TracesShowPage.svelte:131
-#, javascript-format
-msgid ""
-"${ counts.changed } changed, ${ projectFunctions }, ${ systemCalls }, cut "
-"short by the limits"
-msgstr ""
-"${ counts.changed } con cambios, ${ projectFunctions }, ${ systemCalls }, "
-"cortado por los límites"
-
-#: src/traces/TracesShowPage.svelte:132
-#, javascript-format
-msgid "${ counts.changed } changed, ${ projectFunctions }, ${ systemCalls }"
-msgstr ""
-"${ counts.changed } con cambios, ${ projectFunctions }, ${ systemCalls }"
-
-#: src/traces/TracesShowPage.svelte:141
-msgid "Pick a test to walk its calls."
-msgstr "Elige una prueba para recorrer sus llamadas."
-
-#: src/traces/TracesShowPage.svelte:142
-msgid "Walking the calls…"
-msgstr "Recorriendo las llamadas…"
-
-#: src/traces/TracesNewPage.svelte:35
-msgid "New trace"
-msgstr "Traza nueva"
-
-#: src/traces/TracesNewPage.svelte:36
-msgid ""
-"A git repository with Elixir or Rust code, and what to compare. The next "
-"page lists its tests to pick one from."
-msgstr ""
-"Un repositorio git con código Elixir o Rust, y qué comparar. La página "
-"siguiente lista sus pruebas para elegir una."
-
-#: src/traces/TracesNewPage.svelte:40
-msgid "List tests"
-msgstr "Listar pruebas"
-
-#: src/reviews/ReviewsNewPage.svelte:60 src/traces/TracesNewPage.svelte:42
-#, javascript-format
-msgid "Could not read the branches: ${ refsError }"
-msgstr "No se pudieron leer las ramas: ${ refsError }"
-
-#: src/traces/TestPicker.svelte:35
-msgid "test added"
-msgstr "prueba añadida"
-
-#: src/traces/TestPicker.svelte:36
-msgid "test modified"
-msgstr "prueba modificada"
-
-#: src/traces/TestPicker.svelte:37
-msgid "test removed"
-msgstr "prueba eliminada"
-
-#: src/traces/TestPicker.svelte:38
-msgid "test renamed"
-msgstr "prueba renombrada"
-
-#: src/traces/TestPicker.svelte:39
-msgid "test unchanged"
-msgstr "prueba sin cambios"
-
-#: src/traces/TestPicker.svelte:42
-msgid "Find a test"
-msgstr "Buscar una prueba"
-
-#: src/traces/TestPicker.svelte:43
-msgid "LiveView tests only"
-msgstr "Solo pruebas de LiveView"
-
-#: src/traces/TestPicker.svelte:44
-#, javascript-format
-msgid "${ shown.length } of ${ tests.length } tests"
-msgstr "${ shown.length } de ${ tests.length } pruebas"
-
-#: src/traces/TestPicker.svelte:55
-msgid "No tests match."
-msgstr "Ninguna prueba coincide."
-
-#: src/traces/CallStackFrame.svelte:36
-#, javascript-format
-msgid "via ${ visible.skippedCallers } unchanged call"
-msgid_plural "via ${ visible.skippedCallers } unchanged calls"
-msgstr[0] "mediante ${ visible.skippedCallers } llamada sin cambios"
-msgstr[1] "mediante ${ visible.skippedCallers } llamadas sin cambios"
-
-#: src/traces/CallStackFrame.svelte:41
-#, javascript-format
-msgid "${ visible.childCount } hidden below"
-msgstr "${ visible.childCount } ocultas debajo"
-
-#: src/traces/CallStackFrame.svelte:48
-msgid "system"
-msgstr "sistema"
-
-#: src/lib/layouts/AppNav.svelte:44 src/support/SupportIndexPage.svelte:9
+#: src/lib/layouts/AppNav.svelte:75 src/support/SupportIndexPage.svelte:9
 msgid "Support"
 msgstr "Soporte"
 
-#: src/forum/ForumIndexPage.svelte:11 src/support/SupportIndexPage.svelte:11
+#: src/forum/ForumIndexPage.svelte:11 src/lib/feeds/FeedsList.svelte:76
+#: src/support/SupportIndexPage.svelte:11
 msgid "Nothing here yet."
 msgstr "Todavía no hay nada aquí."
 
-#: src/sessions/session_actions.js:17
-msgid "Brought its window to the front"
-msgstr "Trajo su ventana al frente"
+#: src/quick-picker/QuickPickerPage.svelte:135
+msgid "Search images by name…"
+msgstr "Buscar imágenes por nombre…"
 
-#: src/sessions/session_actions.js:18
-msgid "Opened a new window"
-msgstr "Abrió una ventana nueva"
+#: src/quick-picker/QuickPickerPage.svelte:148
+msgid "No images have that in their name"
+msgstr "Ninguna imagen tiene eso en su nombre"
 
-#: src/sessions/SessionsIndexPage.svelte:109 src/sessions/session_actions.js:43
-#, javascript-format
-msgid "${ name }: ${ outcomeText }"
-msgstr "${ name }: ${ outcomeText }"
-
-#: src/sessions/session_actions.js:45
-#, javascript-format
-msgid "Opening ${ name } failed: ${ error }"
-msgstr "No se pudo abrir ${ name }: ${ error }"
-
-#: src/sessions/session_actions.js:53
-#, javascript-format
-msgid "${ name }: Opened in the browser"
-msgstr "${ name }: abierta en el navegador"
-
-#: src/sessions/session_actions.js:55
-#, javascript-format
-msgid "Opening ${ name } in the browser failed: ${ error }"
-msgstr "No se pudo abrir ${ name } en el navegador: ${ error }"
-
-#: src/sessions/session_actions.js:62
-#, javascript-format
-msgid "${ name }: Opened its artifacts"
-msgstr "${ name }: abiertos sus artefactos"
-
-#: src/sessions/session_actions.js:64
-#, javascript-format
-msgid "Opening the artifacts of ${ name } failed: ${ error }"
-msgstr "No se pudieron abrir los artefactos de ${ name }: ${ error }"
-
-#: src/sessions/session_actions.js:72
-#, javascript-format
-msgid "Merging ${ name } failed: ${ error }"
-msgstr "No se pudo fusionar ${ name }: ${ error }"
-
-#: src/sessions/session_actions.js:75
-#, javascript-format
-msgid "Closing ${ name } failed: ${ error }"
-msgstr "No se pudo cerrar ${ name }: ${ error }"
-
-#: src/sessions/session_actions.js:82
-#, javascript-format
-msgid "Copied: ${ text }"
-msgstr "Copiado: ${ text }"
-
-#: src/sessions/session_actions.js:86
-msgid "Could not copy, the command is selected instead"
-msgstr "No se pudo copiar, el comando queda seleccionado"
-
-#: src/sessions/prompt_images.js:31
-#, javascript-format
-msgid "Reading ${ fileName } was cancelled"
-msgstr "Se canceló la lectura de ${ fileName }"
-
-#: src/sessions/formatting.js:6
-#, javascript-format
-msgid "${ seconds }s ago"
-msgstr "hace ${ seconds } s"
-
-#: src/sessions/formatting.js:8
-#, javascript-format
-msgid "${ minutes }m ago"
-msgstr "hace ${ minutes } min"
-
-#: src/sessions/formatting.js:10
-#, javascript-format
-msgid "${ hours }h ago"
-msgstr "hace ${ hours } h"
-
-#: src/sessions/formatting.js:12
-#, javascript-format
-msgid "${ days }d ago"
-msgstr "hace ${ days } d"
-
-#: src/sessions/formatting.js:20
-msgid "under a second later"
-msgstr "menos de un segundo después"
-
-#: src/sessions/formatting.js:21
-#, javascript-format
-msgid "${ seconds } second later"
-msgid_plural "${ seconds } seconds later"
-msgstr[0] "${ seconds } segundo después"
-msgstr[1] "${ seconds } segundos después"
-
-#: src/sessions/formatting.js:23
-#, javascript-format
-msgid "${ minutes } minute later"
-msgid_plural "${ minutes } minutes later"
-msgstr[0] "${ minutes } minuto después"
-msgstr[1] "${ minutes } minutos después"
-
-#: src/sessions/formatting.js:25
-#, javascript-format
-msgid "${ hours } hour later"
-msgid_plural "${ hours } hours later"
-msgstr[0] "${ hours } hora después"
-msgstr[1] "${ hours } horas después"
-
-#: src/sessions/formatting.js:27
-#, javascript-format
-msgid "${ days } day later"
-msgid_plural "${ days } days later"
-msgstr[0] "${ days } día después"
-msgstr[1] "${ days } días después"
-
-#: src/sessions/formatting.js:45
-#, javascript-format
-msgid "${ used } tokens"
-msgstr "${ used } tokens"
-
-#: src/sessions/formatting.js:47
-#, javascript-format
-msgid "${ used } of ${ window } tokens (${ percent_used }%)"
-msgstr "${ used } de ${ window } tokens (${ percent_used } %)"
-
-#: src/sessions/chat_filters.js:7
-msgid "All"
-msgstr "Todos"
-
-#: src/sessions/chat_filters.js:7
-msgid "Every message, with the notes the agent's CLI writes."
-msgstr "Cada mensaje, con las notas que escribe la CLI del agente."
-
-#: src/sessions/chat_filters.js:8
-msgid "Last"
-msgstr "Últimos"
-
-#: src/sessions/chat_filters.js:8
-msgid "Each of your prompts with the agent's final reply to it."
-msgstr "Cada uno de tus prompts con la respuesta final del agente."
-
-#: src/sessions/chat_filters.js:9
-msgid "Yours"
-msgstr "Tuyos"
-
-#: src/sessions/chat_filters.js:9
-msgid "Only the prompts you wrote."
-msgstr "Solo los prompts que escribiste."
-
-#: src/sessions/chat_filters.js:10
-msgid "None"
-msgstr "Ninguno"
-
-#: src/sessions/chat_filters.js:10
-msgid "No messages, to bring the logs below into view."
-msgstr "Sin mensajes, para ver los registros de abajo."
-
-#: src/sessions/WorktreeWithNoSession.svelte:13
-msgid "no session"
-msgstr "sin sesión"
-
-#: src/sessions/WorktreeWithNoSession.svelte:14
-msgid "No tmux session is running in the worktree"
-msgstr "No hay ninguna sesión de tmux en el worktree"
-
-#: src/sessions/WorktreeWithNoSession.svelte:15
-msgid ""
-"Starts a tmux session in the worktree, opens it in the terminal app and "
-"resumes the agent last chatting there"
-msgstr ""
-"Inicia una sesión de tmux en el worktree, la abre en la app de terminal y "
-"reanuda el último agente que chateó allí"
-
-#: src/sessions/WorktreeWithNoSession.svelte:17
-msgid "Open new tmux session"
-msgstr "Abrir una sesión de tmux nueva"
-
-#.  Toggles for the prompt box's layout, each on or off by itself.
-#: src/sessions/SessionsShowPage.svelte:40
-msgid "Pin the prompt in view while the chat scrolls"
-msgstr "Fijar el prompt a la vista mientras el chat se desplaza"
-
-#.  Toggles for the prompt box's layout, each on or off by itself.
-#: src/sessions/SessionsShowPage.svelte:41
-msgid "Make the prompt box taller"
-msgstr "Hacer más alto el cuadro del prompt"
-
-#: src/sessions/SessionsShowPage.svelte:64
-msgid "No running session to write to"
-msgstr "No hay ninguna sesión en marcha a la que escribir"
-
-#: src/sessions/SessionsShowPage.svelte:64
-msgid "No agent running in the session"
-msgstr "No hay ningún agente en marcha en la sesión"
-
-#: src/sessions/SessionsNewPage.svelte:45
-#: src/sessions/SessionsShowPage.svelte:137
-#, javascript-format
-msgid "Detecting the settings failed: ${ error }"
-msgstr "No se pudo detectar la configuración: ${ error }"
-
-#: src/sessions/SessionsShowPage.svelte:150
-msgid "Which messages the chat shows"
-msgstr "Qué mensajes muestra el chat"
-
-#: src/reviews/ReviewsShowPage.svelte:135
-#: src/sessions/SessionsShowPage.svelte:151
-msgid "Show"
-msgstr "Ver"
-
-#: src/sessions/SessionsShowPage.svelte:160
-msgid "No session"
-msgstr "Sin sesión"
-
-#: src/sessions/SessionsShowPage.svelte:161
-msgid ""
-"The session's status and actions, and the agent's chat history. Refreshes "
-"every 5 seconds."
-msgstr ""
-"El estado y las acciones de la sesión, y el historial de chat del agente. Se "
-"actualiza cada 5 segundos."
-
-#: src/sessions/SessionsShowPage.svelte:162
-msgid "The address names no session."
-msgstr "La dirección no indica ninguna sesión."
-
-#: src/sessions/SessionsShowPage.svelte:163
-#, javascript-format
-msgid "${ sessionError }. Showing it as it was last seen."
-msgstr "${ sessionError }. Se muestra como se vio por última vez."
-
-#: src/sessions/SessionsShowPage.svelte:165
-#: src/sessions/SessionsShowPage.svelte:192
-msgid "Loading…"
-msgstr "Cargando…"
-
-#: src/sessions/SessionsShowPage.svelte:166
-msgid "Chat"
-msgstr "Chat"
-
-#: src/sessions/SessionsShowPage.svelte:168
-#, javascript-format
-msgid "${ total } message"
-msgid_plural "${ total } messages"
-msgstr[0] "${ total } mensaje"
-msgstr[1] "${ total } mensajes"
-
-#: src/sessions/SessionsShowPage.svelte:169
-#, javascript-format
-msgid "${ shown } of ${ total } message"
-msgid_plural "${ shown } of ${ total } messages"
-msgstr[0] "${ shown } de ${ total } mensaje"
-msgstr[1] "${ shown } de ${ total } mensajes"
-
-#: src/sessions/SessionsShowPage.svelte:170
-msgid "Context window used"
-msgstr "Ventana de contexto usada"
-
-#: src/sessions/SessionsShowPage.svelte:172
-msgid "What the chat holds, and how prompts are sent"
-msgstr "Qué contiene el chat y cómo se envían los prompts"
-
-#: src/sessions/SessionsShowPage.svelte:173
-msgid "Read from the transcript the agent writes as it works, once it has one."
-msgstr ""
-"Se lee de la transcripción que escribe el agente mientras trabaja, cuando ya "
-"tiene una."
-
-#: src/sessions/SessionsShowPage.svelte:174
-msgid ""
-"A prompt is typed into the agent's tmux pane, then Enter, as if you typed it "
-"there. Nothing is sent until you press Enter or Send, and Shift+Enter starts "
-"a new line. A pasted, dropped or attached image is saved in the session's "
-"artifacts and its path put in the prompt, for the agent to read."
-msgstr ""
-"Un prompt se escribe en el panel de tmux del agente y luego Intro, como si "
-"lo escribieras allí. No se envía nada hasta que pulsas Intro o Enviar, y "
-"Mayús+Intro empieza una línea nueva. Una imagen pegada, soltada o adjunta se "
-"guarda en los artefactos de la sesión y su ruta se pone en el prompt, para "
-"que el agente la lea."
-
-#: src/sessions/SessionsIndexPage.svelte:145
-#: src/sessions/SessionsShowPage.svelte:177
-msgid "Refresh"
-msgstr "Actualizar"
-
-#: src/sessions/SessionsShowPage.svelte:184
-#, javascript-format
-msgid "${ name }: ${ message }"
-msgstr "${ name }: ${ message }"
-
-#: src/sessions/SessionsShowPage.svelte:190
-msgid "No chat history without a running session."
-msgstr "No hay historial de chat sin una sesión en marcha."
-
-#: src/sessions/SessionsShowPage.svelte:191
-msgid "No agent is running in the session."
-msgstr "No hay ningún agente en marcha en la sesión."
-
-#: src/sessions/SessionsShowPage.svelte:88
-#, javascript-format
-msgid "Refreshing ${ name } failed: ${ refreshError }"
-msgstr "No se pudo actualizar ${ name }: ${ refreshError }"
-
-#: src/sessions/SessionsShowPage.svelte:97
-#, javascript-format
-msgid "${ name }: Refreshed"
-msgstr "${ name }: actualizada"
-
-#: src/sessions/SessionsShowPage.svelte:103
-#, javascript-format
-msgid "${ name }: Sent the prompt"
-msgstr "${ name }: prompt enviado"
-
-#: src/sessions/SessionsShowPage.svelte:105
-#, javascript-format
-msgid "Sending the prompt to ${ name } failed: ${ error }"
-msgstr "No se pudo enviar el prompt a ${ name }: ${ error }"
-
-#: src/sessions/SessionsShowPage.svelte:116
-#, javascript-format
-msgid "${ name }: Saved the image at ${ path }"
-msgstr "${ name }: imagen guardada en ${ path }"
-
-#: src/sessions/SessionsShowPage.svelte:119
-#, javascript-format
-msgid "Saving the image for ${ name } failed: ${ error }"
-msgstr "No se pudo guardar la imagen para ${ name }: ${ error }"
-
-#: src/sessions/SessionsNewPage.svelte:50
-#, javascript-format
-msgid "Finding a free port failed: ${ error }"
-msgstr "No se pudo encontrar un puerto libre: ${ error }"
-
-#: src/sessions/SessionsIndexPage.svelte:131
-#: src/sessions/SessionsIndexPage.svelte:133
-#: src/sessions/SessionsNewPage.svelte:54
-msgid "New session"
-msgstr "Sesión nueva"
-
-#: src/sessions/SessionsNewPage.svelte:55
-#, javascript-format
-msgid ""
-"Creates a git worktree of a repository and a tmux session, both named $"
-"{ prefix }-…, running your shell in the worktree with a command typed in, "
-"and opens it in your terminal app."
-msgstr ""
-"Crea un worktree de git de un repositorio y una sesión de tmux, ambos "
-"llamados ${ prefix }-…, con tu shell en el worktree y un comando escrito, y "
-"la abre en tu app de terminal."
-
-#: src/communities/components/CommunitiesForm.svelte:25
-#: src/profile/ProfileEditPage.svelte:121
-#: src/sessions/SessionsNewPage.svelte:57
-msgid "Name"
-msgstr "Nombre"
-
-#: src/sessions/SessionsNewPage.svelte:58
-msgid "What the name sets"
-msgstr "Qué fija el nombre"
-
-#: src/sessions/SessionsNewPage.svelte:59
-#, javascript-format
-msgid ""
-"The worktree goes in the repository's ${ worktreeDirectory } directory, on a "
-"new branch of that name from the base branch, or on the existing branch. The "
-"prefix tells the sessions list which tmux sessions and worktrees were made "
-"here."
-msgstr ""
-"El worktree va en el directorio ${ worktreeDirectory } del repositorio, en "
-"una rama nueva con ese nombre a partir de la rama base, o en la rama "
-"existente. El prefijo le dice a la lista de sesiones qué sesiones de tmux y "
-"worktrees se crearon aquí."
-
-#: src/sessions/SessionsNewPage.svelte:60
-msgid "Sessions started here are named with this prefix"
-msgstr "Las sesiones iniciadas aquí llevan este prefijo"
-
-#: src/sessions/SessionsNewPage.svelte:62
-msgid "fix-login"
-msgstr "arreglar-login"
-
-#: src/sessions/SessionsNewPage.svelte:63
-msgid "Repository"
-msgstr "Repositorio"
-
-#: src/sessions/SessionsNewPage.svelte:64
-msgid "What the repository is"
-msgstr "Qué es el repositorio"
-
-#: src/sessions/SessionsNewPage.svelte:65
-#, javascript-format
-msgid ""
-"The repository to make the worktree of. A leading ${ homeTilde } is your "
-"home directory."
-msgstr ""
-"El repositorio del que crear el worktree. Un ${ homeTilde } al principio es "
-"tu directorio personal."
-
-#: src/sessions/SessionsIndexPage.svelte:140
-#: src/sessions/SessionsNewPage.svelte:66
-msgid "Detecting…"
-msgstr "Detectando…"
-
-#: src/sessions/SessionsNewPage.svelte:67
-msgid "Base branch"
-msgstr "Rama base"
-
-#: src/sessions/SessionsNewPage.svelte:68
-msgid "What the base branch is"
-msgstr "Qué es la rama base"
-
-#: src/sessions/SessionsNewPage.svelte:69
-msgid ""
-"The branch a new worktree branch starts from. It's not used when a branch "
-"with the session's name already exists."
-msgstr ""
-"La rama de la que parte la rama nueva del worktree. No se usa cuando ya "
-"existe una rama con el nombre de la sesión."
-
-#: src/sessions/ChatMessage.svelte:15 src/sessions/SessionsNewPage.svelte:70
-msgid "Command"
-msgstr "Comando"
-
-#: src/sessions/SessionsNewPage.svelte:71
-msgid "What the command does"
-msgstr "Qué hace el comando"
-
-#: src/sessions/SessionsNewPage.svelte:72
-msgid ""
-"The command typed into the shell. Leave it empty for a shell at a prompt."
-msgstr ""
-"El comando que se escribe en el shell. Déjalo vacío para un shell en el "
-"prompt."
-
-#: src/sessions/SessionsNewPage.svelte:73
-msgid "Port"
-msgstr "Puerto"
-
-#: src/sessions/SessionsNewPage.svelte:74
-msgid "What the port is for"
-msgstr "Para qué es el puerto"
-
-#: src/sessions/SessionsNewPage.svelte:75
-#, javascript-format
-msgid ""
-"Set in the session's ${ portVariable } variable, for the servers started in "
-"the worktree to listen on, so each session's app runs on a port of its own. "
-"The suggested one is the lowest from 4001 up that no session started here "
-"holds."
-msgstr ""
-"Se fija en la variable ${ portVariable } de la sesión, para que los "
-"servidores iniciados en el worktree escuchen en él, y así la app de cada "
-"sesión use su propio puerto. El sugerido es el más bajo desde 4001 que no "
-"ocupa ninguna sesión iniciada aquí."
-
-#: src/sessions/SessionsNewPage.svelte:76
-msgid "Finding…"
-msgstr "Buscando…"
-
-#: src/sessions/SessionsNewPage.svelte:78
-msgid "Creating…"
-msgstr "Creando…"
-
-#: src/sessions/SessionsNewPage.svelte:78
-msgid "Create and open"
-msgstr "Crear y abrir"
-
-#: src/sessions/SessionsNewPage.svelte:33
-#, javascript-format
-msgid "Creating ${ name } failed: ${ error }"
-msgstr "No se pudo crear ${ name }: ${ error }"
-
-#: src/sessions/SessionsIndexPage.svelte:40
-msgid "Shell"
-msgstr "Shell"
-
-#: src/sessions/SessionsIndexPage.svelte:41
-msgid "Terminal app"
-msgstr "App de terminal"
-
-#: src/sessions/SessionsIndexPage.svelte:43
-msgid "Session prefix"
-msgstr "Prefijo de sesión"
-
-#: src/sessions/SessionsIndexPage.svelte:44
-msgid "Watched directories"
-msgstr "Directorios vigilados"
-
-#: src/sessions/SessionsIndexPage.svelte:72
-#, javascript-format
-msgid "${ name }: agent ${ from } → ${ to }"
-msgstr "${ name }: agente ${ from } → ${ to }"
-
-#: src/home/HomePage.svelte:13 src/lib/layouts/BottomBar.svelte:43
-#: src/sessions/SessionsIndexPage.svelte:128
-msgid "Sessions"
-msgstr "Sesiones"
-
-#: src/sessions/SessionsIndexPage.svelte:129
-msgid ""
-"The tmux sessions started here, with the agent status in each, then the "
-"worktrees with no session running. Refreshes every 2 seconds."
-msgstr ""
-"Las sesiones de tmux iniciadas aquí, con el estado del agente en cada una, y "
-"luego los worktrees sin sesión en marcha. Se actualiza cada 2 segundos."
-
-#: src/sessions/SessionsIndexPage.svelte:132
-msgid "New"
-msgstr "Nueva"
-
-#: src/sessions/SessionsIndexPage.svelte:134
-msgid "Current sessions"
-msgstr "Sesiones actuales"
-
-#: src/sessions/SessionsIndexPage.svelte:135
-msgid "Which sessions are listed, and what the actions do"
-msgstr "Qué sesiones se listan y qué hacen las acciones"
-
-#: src/sessions/SessionsIndexPage.svelte:136
-#, javascript-format
-msgid ""
-"Only tmux sessions named ${ prefix }-… are listed, and the worktrees named $"
-"{ prefix }-… of the repositories in ${ watchedDirectories } that have no "
-"session, as after a restart. A session opens its page, with the agent's chat "
-"and the Open, Review, Trace and Git menus."
-msgstr ""
-"Solo se listan las sesiones de tmux llamadas ${ prefix }-…, y los worktrees "
-"llamados ${ prefix }-… de los repositorios en ${ watchedDirectories } que no "
-"tienen sesión, como tras un reinicio. Una sesión abre su página, con el chat "
-"del agente y los menús Abrir, Revisión, Traza y Git."
-
-#: src/sessions/SessionsIndexPage.svelte:137
-#, javascript-format
-msgid ""
-"Open new tmux session starts a session in the worktree, types the command "
-"that resumes the agent last chatting there (${ claudeContinue }, $"
-"{ codexResume } or ${ cursorResume }) and opens its page. The agent is "
-"Claude Code, Cursor's ${ cursorAgent } or ${ codex }. Claude Code's status "
-"is read from ${ claudeSessions }, which it doesn't document, so it may "
-"change. ${ cursorAgent } and ${ codex } report none, so each is busy when "
-"its chat was written to in the last few seconds, else idle."
-msgstr ""
-"Abrir una sesión de tmux nueva inicia una sesión en el worktree, escribe el "
-"comando que reanuda el último agente que chateó allí (${ claudeContinue }, $"
-"{ codexResume } o ${ cursorResume }) y abre su página. El agente es Claude "
-"Code, ${ cursorAgent } de Cursor o ${ codex }. El estado de Claude Code se "
-"lee de ${ claudeSessions }, que no está documentado, así que puede cambiar. $"
-"{ cursorAgent } y ${ codex } no informan de ninguno, así que cada uno está "
-"ocupado cuando se escribió en su chat en los últimos segundos, y si no, "
-"inactivo."
-
-#: src/sessions/SessionsIndexPage.svelte:138
-msgid "The settings detected on this Mac"
-msgstr "La configuración detectada en este Mac"
-
-#: src/sessions/SessionsIndexPage.svelte:139
-#, javascript-format
-msgid "Detecting failed: ${ detectError }"
-msgstr "No se pudo detectar: ${ detectError }"
-
-#: src/sessions/SessionsIndexPage.svelte:143
-msgid ""
-"The shell, terminal app and tmux the app found on this Mac, the prefix of "
-"the sessions and worktrees it creates, and the directories whose "
-"repositories are looked in for worktrees. New sessions run the shell, and "
-"Open uses the terminal app."
-msgstr ""
-"El shell, la app de terminal y tmux que la app encontró en este Mac, el "
-"prefijo de las sesiones y worktrees que crea, y los directorios en cuyos "
-"repositorios se buscan worktrees. Las sesiones nuevas usan el shell, y Abrir "
-"usa la app de terminal."
-
-#: src/sessions/SessionsIndexPage.svelte:146
-#, javascript-format
-msgid "No sessions or worktrees. New session starts one, named ${ prefix }-…"
-msgstr ""
-"No hay sesiones ni worktrees. Sesión nueva inicia una, llamada ${ prefix }-…"
-
-#: src/sessions/SessionsIndexPage.svelte:63
-#, javascript-format
-msgid "Listing the sessions failed: ${ error }"
-msgstr "No se pudieron listar las sesiones: ${ error }"
-
-#: src/sessions/SessionsIndexPage.svelte:88
-#, javascript-format
-msgid "${ sessionCount } session"
-msgid_plural "${ sessionCount } sessions"
-msgstr[0] "${ sessionCount } sesión"
-msgstr[1] "${ sessionCount } sesiones"
-
-#: src/sessions/SessionsIndexPage.svelte:89
-#, javascript-format
-msgid "${ worktreeCount } worktree"
-msgid_plural "${ worktreeCount } worktrees"
-msgstr[0] "${ worktreeCount } worktree"
-msgstr[1] "${ worktreeCount } worktrees"
-
-#: src/sessions/SessionsIndexPage.svelte:90
-#, javascript-format
-msgid "Refreshed: ${ sessions } and ${ worktrees } with no session"
-msgstr "Actualizado: ${ sessions } y ${ worktrees } sin sesión"
-
-#: src/sessions/SessionsIndexPage.svelte:111
-#, javascript-format
-msgid "Continuing ${ name } failed: ${ error }"
-msgstr "No se pudo continuar ${ name }: ${ error }"
-
-#: src/sessions/SessionChoices.svelte:40
-#: src/sessions/SessionStatusBar.svelte:21
-#: src/sessions/SessionSummary.svelte:17
-msgid "no agent"
-msgstr "sin agente"
-
-#: src/sessions/SessionChoices.svelte:41
-#: src/sessions/SessionStatusBar.svelte:22
-#: src/sessions/SessionSummary.svelte:18
-msgid "No agent is running in the session"
-msgstr "No hay ningún agente en marcha en la sesión"
-
-#: src/sessions/SessionStatusBar.svelte:23
-msgid "detached"
-msgstr "desconectada"
-
-#: src/sessions/SessionStatusBar.svelte:24
-msgid "No terminal window is attached to the session, so Open starts a new one"
-msgstr ""
-"No hay ninguna ventana de terminal conectada a la sesión, así que Abrir "
-"inicia una nueva"
-
-#: src/reviews/ReviewsShowPage.svelte:120
-#: src/sessions/SessionStatusBar.svelte:32
-msgid "Review"
-msgstr "Revisión"
-
-#: src/sessions/SessionStatusBar.svelte:33
-msgid "Open the changes in Reviews"
-msgstr "Abrir los cambios en Revisiones"
-
-#: src/sessions/SessionStatusBar.svelte:39
-msgid "Trace a test through the changes in Traces"
-msgstr "Trazar una prueba a través de los cambios en Trazas"
-
-#: src/sessions/PromptForm.svelte:67
-msgid "No readable image found. Choose a PNG, JPEG, GIF or WebP file."
-msgstr ""
-"No se encontró ninguna imagen legible. Elige un archivo PNG, JPEG, GIF o "
-"WebP."
-
-#: src/sessions/PromptForm.svelte:104
-msgid "Write to the agent. Enter sends, Shift+Enter starts a new line."
-msgstr "Escribe al agente. Intro envía, Mayús+Intro empieza una línea nueva."
-
-#: src/sessions/PromptForm.svelte:110
-msgid ""
-"Add an image: its path is put in the prompt. You can also paste or drop one."
-msgstr ""
-"Añadir una imagen: su ruta se pone en el prompt. También puedes pegar o "
-"soltar una."
-
-#: src/sessions/PromptForm.svelte:113
-msgid "Adding…"
-msgstr "Añadiendo…"
-
-#: src/sessions/PromptForm.svelte:113
-msgid "Add"
-msgstr "Añadir"
-
-#: src/sessions/PromptForm.svelte:114 src/sessions/PromptForm.svelte:115
-#: src/sessions/PromptForm.svelte:117
-msgid "Send"
-msgstr "Enviar"
-
-#: src/sessions/PromptForm.svelte:117
-msgid "Sending…"
-msgstr "Enviando…"
-
-#: src/sessions/PromptForm.svelte:49
-#, javascript-format
-msgid "Could not add ${ file.name }. See recent logs for details."
-msgstr ""
-"No se pudo añadir ${ file.name }. Consulta los registros recientes para ver "
-"los detalles."
-
-#: src/sessions/PromptForm.svelte:51
-#, javascript-format
-msgid "Could not add ${ file.name }: ${ error }"
-msgstr "No se pudo añadir ${ file.name }: ${ error }"
-
-#: src/sessions/OpenMenu.svelte:14
-msgid "Open"
-msgstr "Abrir"
-
-#: src/sessions/OpenMenu.svelte:15
-msgid "Get to the session"
-msgstr "Ir a la sesión"
-
-#: src/sessions/OpenMenu.svelte:17
-msgid "Open in browser"
-msgstr "Abrir en el navegador"
-
-#: src/sessions/OpenMenu.svelte:18
-#, javascript-format
-msgid ""
-"Opens http://localhost:${ port } in the web browser, at the computer's "
-"tailnet name on a phone."
-msgstr ""
-"Abre http://localhost:${ port } en el navegador web, con el nombre del "
-"ordenador en la tailnet en un teléfono."
-
-#: src/sessions/OpenMenu.svelte:23
-msgid "Open artifacts"
-msgstr "Abrir artefactos"
-
-#: src/sessions/OpenMenu.svelte:24
-msgid ""
-"Opens the screenshots, previews and other files made in the session's "
-"checkout in the web browser. Needs bin/dev running in the main checkout."
-msgstr ""
-"Abre en el navegador web las capturas, vistas previas y otros archivos "
-"creados en la copia de la sesión. Necesita bin/dev en marcha en la copia "
-"principal."
-
-#: src/sessions/OpenMenu.svelte:29
-msgid "Open in the terminal app"
-msgstr "Abrir en la app de terminal"
-
-#: src/sessions/OpenMenu.svelte:30
-msgid ""
-"Brings the session's window to the front, or opens a new window attached to "
-"it."
-msgstr ""
-"Trae al frente la ventana de la sesión, o abre una ventana nueva conectada a "
-"ella."
-
-#: src/sessions/OpenMenu.svelte:35
-msgid "Copy attach command"
-msgstr "Copiar el comando para conectarse"
-
-#: src/sessions/OpenMenu.svelte:36
-msgid "To paste into any terminal:"
-msgstr "Para pegar en cualquier terminal:"
+#: src/quick-picker/QuickPickerPage.svelte:148
+msgid "No images yet"
+msgstr "Todavía no hay imágenes"
 
-#: src/sessions/NotificationsEnabledIcon.svelte:5
-msgid "Notifying when the agent finishes"
-msgstr "Avisando cuando el agente termine"
+#: src/quick-picker/QuickPickerPage.svelte:152
+msgid "allow Accessibility access"
+msgstr "permite el acceso de Accesibilidad"
 
-#: src/sessions/NotificationBell.svelte:20
-msgid "Notifying when the agent finishes. Turn off"
-msgstr "Avisando cuando el agente termine. Desactivar"
-
-#: src/sessions/NotificationBell.svelte:20
-msgid "Notify me each time the agent finishes"
-msgstr "Avisarme cada vez que el agente termine"
-
-#: src/sessions/NotificationBell.svelte:39
-#, javascript-format
-msgid "Reading the notifications for ${ name } failed: ${ error }"
-msgstr "No se pudieron leer los avisos de ${ name }: ${ error }"
-
-#: src/sessions/NotificationBell.svelte:27
-#, javascript-format
-msgid "${ name }: Notifying when the agent finishes"
-msgstr "${ name }: avisando cuando el agente termine"
-
-#: src/sessions/NotificationBell.svelte:27
-#, javascript-format
-msgid "${ name }: Stopped notifying"
-msgstr "${ name }: avisos desactivados"
-
-#: src/sessions/NotificationBell.svelte:29
-#, javascript-format
-msgid "Changing the notifications for ${ name } failed: ${ error }"
-msgstr "No se pudieron cambiar los avisos de ${ name }: ${ error }"
-
-#: src/sessions/GitStatus.svelte:6
-msgid "no commits"
-msgstr "sin commits"
-
-#: src/sessions/GitStatus.svelte:9
-#, javascript-format
-msgid "Branch ${ branch }, tracking ${ upstream }"
-msgstr "Rama ${ branch }, siguiendo a ${ upstream }"
-
-#: src/sessions/GitStatus.svelte:9
-#, javascript-format
-msgid "Branch ${ branch }"
-msgstr "Rama ${ branch }"
-
-#: src/sessions/GitStatus.svelte:10
-#, javascript-format
-msgid "Detached HEAD at ${ commit }"
-msgstr "HEAD desconectado en ${ commit }"
-
-#: src/sessions/GitStatus.svelte:10
-msgid "Detached HEAD"
-msgstr "HEAD desconectado"
-
-#: src/sessions/GitStatus.svelte:14
-#, javascript-format
-msgid "${ git.staged } staged"
-msgid_plural "${ git.staged } staged"
-msgstr[0] "${ git.staged } preparado"
-msgstr[1] "${ git.staged } preparados"
-
-#: src/sessions/GitStatus.svelte:15
-#, javascript-format
-msgid "${ git.unstaged } unstaged"
-msgid_plural "${ git.unstaged } unstaged"
-msgstr[0] "${ git.unstaged } sin preparar"
-msgstr[1] "${ git.unstaged } sin preparar"
-
-#: src/sessions/GitStatus.svelte:16
-#, javascript-format
-msgid "${ git.untracked } untracked"
-msgid_plural "${ git.untracked } untracked"
-msgstr[0] "${ git.untracked } sin seguimiento"
-msgstr[1] "${ git.untracked } sin seguimiento"
-
-#: src/sessions/GitStatus.svelte:17
-#, javascript-format
-msgid "${ git.conflicted } conflicted"
-msgid_plural "${ git.conflicted } conflicted"
-msgstr[0] "${ git.conflicted } en conflicto"
-msgstr[1] "${ git.conflicted } en conflicto"
-
-#: src/sessions/GitStatus.svelte:26
-#, javascript-format
-msgid "${ git.ahead } ahead of, ${ git.behind } behind ${ git.upstream }"
-msgstr ""
-"${ git.ahead } por delante de ${ git.upstream } y ${ git.behind } por detrás"
-
-#: src/sessions/GitMenu.svelte:9
-msgid "Conflicted"
-msgstr "En conflicto"
-
-#: src/sessions/GitMenu.svelte:10
-msgid "Unstaged"
-msgstr "Sin preparar"
-
-#: src/sessions/GitMenu.svelte:11
-msgid "Untracked"
-msgstr "Sin seguimiento"
-
-#: src/sessions/GitMenu.svelte:12
-msgid "Staged"
-msgstr "Preparados"
-
-#: src/sessions/GitMenu.svelte:17
-#, javascript-format
-msgid "${ count } conflicted file"
-msgid_plural "${ count } conflicted files"
-msgstr[0] "${ count } archivo en conflicto"
-msgstr[1] "${ count } archivos en conflicto"
-
-#: src/sessions/GitMenu.svelte:18
-#, javascript-format
-msgid "${ count } unstaged change"
-msgid_plural "${ count } unstaged changes"
-msgstr[0] "${ count } cambio sin preparar"
-msgstr[1] "${ count } cambios sin preparar"
-
-#: src/sessions/GitMenu.svelte:19
-#, javascript-format
-msgid "${ count } untracked file"
-msgid_plural "${ count } untracked files"
-msgstr[0] "${ count } archivo sin seguimiento"
-msgstr[1] "${ count } archivos sin seguimiento"
-
-#: src/sessions/GitMenu.svelte:20
-#, javascript-format
-msgid "${ count } staged change"
-msgid_plural "${ count } staged changes"
-msgstr[0] "${ count } cambio preparado"
-msgstr[1] "${ count } cambios preparados"
-
-#: src/sessions/GitMenu.svelte:26
-msgid "no git status"
-msgstr "sin estado de git"
-
-#: src/sessions/GitMenu.svelte:27
-msgid "no changes"
-msgstr "sin cambios"
-
-#: src/sessions/GitMenu.svelte:32
-#, javascript-format
-msgid "detached at ${ commit }"
-msgstr "desconectado en ${ commit }"
-
-#: src/sessions/GitMenu.svelte:37
-msgid "Git"
-msgstr "Git"
-
-#: src/sessions/GitMenu.svelte:38
-#, javascript-format
-msgid "Git: ${ summary }"
-msgstr "Git: ${ summary }"
-
-#: src/sessions/GitMenu.svelte:41
-msgid "Branch"
-msgstr "Rama"
-
-#: src/sessions/GitMenu.svelte:43
-msgid "Upstream"
-msgstr "Upstream"
-
-#: src/sessions/GitMenu.svelte:45
-msgid "Commits"
-msgstr "Commits"
-
-#: src/sessions/GitMenu.svelte:46
-#, javascript-format
-msgid "${ git.ahead } ahead, ${ git.behind } behind"
-msgstr "${ git.ahead } por delante, ${ git.behind } por detrás"
-
-#: src/sessions/GitMenu.svelte:50
-#, javascript-format
-msgid ""
-"Commit or remove the changes before turning it into a branch or merging it "
-"into ${ mergeBranch }."
-msgstr ""
-"Haz commit de los cambios o quítalos antes de convertirlo en una rama o "
-"fusionarlo en ${ mergeBranch }."
-
-#: src/sessions/GitMenu.svelte:51
-msgid "Turn into branch"
-msgstr "Convertir en rama"
-
-#: src/sessions/GitMenu.svelte:52
-#, javascript-format
-msgid ""
-"Removes the worktree and closes the session but keeps the branch $"
-"{ branch }, to check out, merge or delete later from the main checkout."
-msgstr ""
-"Quita el worktree y cierra la sesión pero conserva la rama ${ branch }, para "
-"cambiarte a ella, fusionarla o eliminarla más tarde desde la copia principal."
-
-#: src/sessions/GitMenu.svelte:57
-#, javascript-format
-msgid "Merge into ${ baseBranch }"
-msgstr "Fusionar en ${ baseBranch }"
-
-#: src/sessions/GitMenu.svelte:58
-#, javascript-format
-msgid ""
-"Fast-forwards ${ baseBranch }, the branch ${ branch } was created from, with "
-"${ branch }, then removes the worktree, deletes the branch and closes the "
-"session. The work lives on in ${ baseBranch }."
-msgstr ""
-"Avanza ${ baseBranch }, la rama de la que se creó ${ branch }, hasta $"
-"{ branch } (fast-forward), luego quita el worktree, elimina la rama y cierra "
-"la sesión. El trabajo sigue en ${ baseBranch }."
-
-#: src/sessions/GitMenu.svelte:63
-#, javascript-format
-msgid "Merge into ${ mainBranch }"
-msgstr "Fusionar en ${ mainBranch }"
-
-#: src/sessions/GitMenu.svelte:65
-#, javascript-format
-msgid ""
-"Fast-forwards ${ mainBranch } with ${ branch }, which brings $"
-"{ baseBranch }'s commits too, then removes the worktree, deletes the branch "
-"and closes the session. The work lives on in ${ mainBranch }."
-msgstr ""
-"Avanza ${ mainBranch } hasta ${ branch } (fast-forward), lo que trae también "
-"los commits de ${ baseBranch }, luego quita el worktree, elimina la rama y "
-"cierra la sesión. El trabajo sigue en ${ mainBranch }."
-
-#: src/sessions/GitMenu.svelte:66
-#, javascript-format
-msgid ""
-"Fast-forwards ${ mainBranch } with ${ branch }, then removes the worktree, "
-"deletes the branch and closes the session. The work lives on in $"
-"{ mainBranch }."
-msgstr ""
-"Avanza ${ mainBranch } hasta ${ branch } (fast-forward), luego quita el "
-"worktree, elimina la rama y cierra la sesión. El trabajo sigue en $"
-"{ mainBranch }."
-
-#: src/sessions/ChatSummary.svelte:9
-msgid "The agent"
-msgstr "El agente"
-
-#: src/sessions/ChatSummary.svelte:12
-msgid "Your prompts"
-msgstr "Tus prompts"
-
-#: src/sessions/ChatSummary.svelte:13
-msgid "Agent messages"
-msgstr "Mensajes del agente"
-
-#: src/sessions/ChatSummary.svelte:14
-#, javascript-format
-msgid "${ agentName } notes"
-msgstr "Notas de ${ agentName }"
-
-#: src/sessions/ChatMessage.svelte:35 src/sessions/ChatSummary.svelte:15
-msgid "Thinking"
-msgstr "Razonamiento"
-
-#: src/sessions/ChatSummary.svelte:16
-msgid "Tool calls"
-msgstr "Llamadas a herramientas"
-
-#: src/sessions/AgentBadge.svelte:6 src/sessions/ChatSummary.svelte:20
-msgid "unknown"
-msgstr "desconocido"
-
-#: src/sessions/ChatSummary.svelte:25
-#, javascript-format
-msgid "${ messageCount } message"
-msgid_plural "${ messageCount } messages"
-msgstr[0] "${ messageCount } mensaje"
-msgstr[1] "${ messageCount } mensajes"
-
-#: src/sessions/ChatSummary.svelte:29
-msgid "Failed tool calls"
-msgstr "Llamadas a herramientas fallidas"
-
-#: src/sessions/ChatSummary.svelte:31
-msgid "Without a result yet"
-msgstr "Todavía sin resultado"
-
-#: src/sessions/ChatSummary.svelte:33
-msgid "Context window"
-msgstr "Ventana de contexto"
-
-#: src/sessions/ChatSummary.svelte:35
-msgid "Started"
-msgstr "Iniciada"
-
-#: src/sessions/ChatSummary.svelte:37
-msgid "Last message"
-msgstr "Último mensaje"
-
-#: src/sessions/ChatSummary.svelte:39
-msgid "Tool calls by tool"
-msgstr "Llamadas a herramientas por herramienta"
-
-#: src/sessions/ChatSummary.svelte:42
-#, javascript-format
-msgid ""
-"${ agentName } notes are lines it writes as yours, like context it adds and "
-"commands you run. All shows them folded."
-msgstr ""
-"Las notas de ${ agentName } son líneas que escribe como tuyas, como el "
-"contexto que añade y los comandos que ejecutas. Todos las muestra plegadas."
-
-#: src/sessions/ChatSummary.svelte:43
-#, javascript-format
-msgid ""
-"${ agentName }'s transcript leaves out tool results, and only your prompts "
-"have a time."
-msgstr ""
-"La transcripción de ${ agentName } omite los resultados de las herramientas, "
-"y solo tus prompts tienen hora."
-
-#: src/sessions/ChatSummary.svelte:44
-#, javascript-format
-msgid ""
-"Read from ${ transcriptPath }, the transcript ${ agentName } writes as it "
-"works. It isn't documented, so lines it can't read are left out, and long "
-"tool inputs and results are cut short."
-msgstr ""
-"Se lee de ${ transcriptPath }, la transcripción que ${ agentName } escribe "
-"mientras trabaja. No está documentada, así que se omiten las líneas que no "
-"puede leer, y las entradas y resultados largos de herramientas se recortan."
-
-#: src/sessions/ChatMessage.svelte:11
-msgid "You"
-msgstr "Tú"
-
-#: src/sessions/ChatMessage.svelte:11
-msgid "Agent"
-msgstr "Agente"
-
-#: src/sessions/ChatMessage.svelte:11
-msgid "Agent CLI"
-msgstr "CLI del agente"
-
-#: src/sessions/ChatMessage.svelte:13
-msgid "Context"
-msgstr "Contexto"
-
-#: src/sessions/ChatMessage.svelte:14
-msgid "Conversation summary"
-msgstr "Resumen de la conversación"
-
-#: src/sessions/ChatMessage.svelte:16
-msgid "Command output"
-msgstr "Salida del comando"
-
-#: src/sessions/ChatMessage.svelte:17
-msgid "Background task"
-msgstr "Tarea en segundo plano"
-
-#: src/sessions/ChatMessage.svelte:18
-msgid "Interrupted"
-msgstr "Interrumpido"
-
-#: src/sessions/ChatMessage.svelte:19
-msgid "Note"
-msgstr "Nota"
-
-#: src/sessions/ChatMessage.svelte:26
-msgid "Cut short, the rest is in the transcript."
-msgstr "Recortado, el resto está en la transcripción."
-
-#: src/sessions/ChatMessage.svelte:39
-msgid "no result yet"
-msgstr "todavía sin resultado"
-
-#: src/sessions/ChatMessage.svelte:40
-msgid "failed"
-msgstr "falló"
-
-#: src/sessions/ChatMessage.svelte:41
-msgid "Input"
-msgstr "Entrada"
-
-#: src/sessions/ChatMessage.svelte:42
-msgid "Result"
-msgstr "Resultado"
-
-#: src/sessions/ChatMessage.svelte:43
-msgid "Tool result"
-msgstr "Resultado de la herramienta"
-
-#: src/lib/code_reviewer/comparison_form.js:13
-#: src/sessions/ChangesMenu.svelte:31
-msgid "Uncommitted changes"
-msgstr "Cambios sin commit"
-
-#: src/sessions/ChangesMenu.svelte:32
-msgid "The uncommitted changes in the worktree, compared with its last commit."
-msgstr "Los cambios sin commit del worktree, comparados con su último commit."
-
-#: src/sessions/ChangesMenu.svelte:35
-msgid "Committed changes"
-msgstr "Cambios con commit"
-
-#: src/sessions/ChangesMenu.svelte:36
-#, javascript-format
-msgid ""
-"Everything the branch committed since it branched off ${ baseBranch }, like "
-"a pull request."
-msgstr ""
-"Todo lo que la rama confirmó desde que salió de ${ baseBranch }, como un "
-"pull request."
-
-#: src/sessions/AgentBadge.svelte:6
-msgid "working"
-msgstr "trabajando"
-
-#: src/sessions/AgentBadge.svelte:6
-msgid "idle"
-msgstr "inactivo"
-
-#: src/sessions/AgentBadge.svelte:17
-#, javascript-format
-msgid ""
-"The agent looks “${ statusText }”, judged by its recent writes to its chat"
-msgstr ""
-"El agente parece “${ statusText }”, a juzgar por lo que escribió hace poco "
-"en su chat"
-
-#: src/sessions/AgentBadge.svelte:18
-#, javascript-format
-msgid "The agent reports “${ statusText }”"
-msgstr "El agente informa “${ statusText }”"
-
-#: src/sessions/AgentBadge.svelte:21
-#, javascript-format
-msgid "${ reported }, last changed ${ changedAgo }"
-msgstr "${ reported }, último cambio ${ changedAgo }"
-
-#: src/reviews/view_model.js:37
-msgid "All changes by group"
-msgstr "Todos los cambios por grupo"
-
-#: src/reviews/view_model.js:38
-msgid "Default group"
-msgstr "Grupo por defecto"
-
-#: src/reviews/StaleIcon.svelte:8
-#, javascript-format
-msgid "${ count } caller still calling a removed or renamed function"
-msgid_plural "${ count } callers still calling a removed or renamed function"
-msgstr[0] ""
-"${ count } llamador que todavía llama a una función eliminada o renombrada"
-msgstr[1] ""
-"${ count } llamadores que todavía llaman a una función eliminada o renombrada"
-
-#: src/reviews/ReviewsShowPage.svelte:24
-#: src/reviews/nodes/GroupCardNode.svelte:55
-msgid "Files"
-msgstr "Archivos"
-
-#: src/lib/components/CodeInput.svelte:15 src/reviews/ReviewsShowPage.svelte:25
-#: src/reviews/ledger/CodeFooter.svelte:40
-#: src/reviews/ledger/FileCodeFooter.svelte:53
-msgid "Code"
-msgstr "Código"
-
-#.  How the Code tab draws calls into dependencies and the standard library.
-#: src/reviews/ReviewsShowPage.svelte:31
-msgid "Calls into dependencies and the standard library are shown, dimmed."
-msgstr ""
-"Las llamadas a dependencias y a la biblioteca estándar se muestran atenuadas."
-
-#: src/reviews/ReviewsShowPage.svelte:72
-#: src/reviews/nodes/GroupCardNode.svelte:33
-#, javascript-format
-msgid "${ count } file"
-msgid_plural "${ count } files"
-msgstr[0] "${ count } archivo"
-msgstr[1] "${ count } archivos"
-
-#: src/reviews/ReviewsShowPage.svelte:126
-msgid "Start a new review."
-msgstr "Empieza una revisión nueva."
-
-#: src/reviews/ReviewsShowPage.svelte:127
-#, javascript-format
-msgid "This page needs a review to show. ${ newReviewLink }"
-msgstr "Esta página necesita una revisión que mostrar. ${ newReviewLink }"
-
-#: src/reviews/ReviewsShowPage.svelte:128
-msgid "Analyzing the changes…"
-msgstr "Analizando los cambios…"
-
-#: src/reviews/ReviewsShowPage.svelte:130
-msgid "Nothing changed between the two."
-msgstr "No cambió nada entre los dos."
-
-#: src/reviews/ReviewsShowPage.svelte:134
-msgid "Which calls the code shows"
-msgstr "Qué llamadas muestra el código"
-
-#: src/reviews/ReviewsShowPage.svelte:146
-msgid "How to use this view, what its markers mean, and what was compared"
-msgstr "Cómo usar esta vista, qué significan sus marcas y qué se comparó"
-
-#: src/reviews/ReviewsShowPage.svelte:147
-msgid "Click a group to show it, a file to open its group's code."
-msgstr ""
-"Haz clic en un grupo para mostrarlo, en un archivo para abrir el código de "
-"su grupo."
-
-#: src/reviews/ReviewsShowPage.svelte:148
-msgid "Hover a function to see its code, click the code to keep it open."
-msgstr ""
-"Pasa el cursor sobre una función para ver su código, haz clic en el código "
-"para dejarlo abierto."
-
-#: src/reviews/ReviewsShowPage.svelte:149
-msgid "stale caller"
-msgstr "llamador desactualizado"
-
-#: src/reviews/ReviewsShowPage.svelte:150
-msgid "also changed, click to jump"
-msgstr "también cambió, haz clic para ir"
-
-#: src/reviews/ReviewsShowPage.svelte:151
-#, javascript-format
-msgid "${ result.files.length } changed file"
-msgid_plural "${ result.files.length } changed files"
-msgstr[0] "${ result.files.length } archivo con cambios"
-msgstr[1] "${ result.files.length } archivos con cambios"
-
-#: src/reviews/ReviewsShowPage.svelte:152
-#, javascript-format
-msgid "${ functionCount } changed function"
-msgid_plural "${ functionCount } changed functions"
-msgstr[0] "${ functionCount } función con cambios"
-msgstr[1] "${ functionCount } funciones con cambios"
-
-#: src/reviews/ReviewsShowPage.svelte:155
-#, javascript-format
-msgid "${ skippedCount } skipped file:"
-msgid_plural "${ skippedCount } skipped files:"
-msgstr[0] "${ skippedCount } archivo omitido:"
-msgstr[1] "${ skippedCount } archivos omitidos:"
-
-#: src/reviews/ReviewsNewPage.svelte:32
-msgid "New review"
-msgstr "Revisión nueva"
-
-#: src/reviews/ReviewsNewPage.svelte:33
-msgid "A git repository with Elixir or Rust code, and what to compare."
-msgstr "Un repositorio git con código Elixir o Rust, y qué comparar."
-
-#: src/reviews/ReviewsNewPage.svelte:37
-msgid "Highlight or ignore modules"
-msgstr "Resaltar o ignorar módulos"
-
-#: src/reviews/ReviewsNewPage.svelte:38
-msgid "Also highlight (one per line)"
-msgstr "Resaltar también (uno por línea)"
-
-#: src/reviews/ReviewsNewPage.svelte:41
-msgid "Ignore (one per line)"
-msgstr "Ignorar (uno por línea)"
-
-#: src/reviews/ReviewsNewPage.svelte:44
-#, javascript-format
-msgid ""
-"Calls to modules the project defines are always highlighted. A line is a "
-"module (${ shop } covers ${ shopOrders } but not ${ shopWeb }), a function ($"
-"{ enumReduce } or ${ enumReduceArity }), or a prefix ending in ${ star } ($"
-"{ shopStar } covers ${ shopWeb } too). Ignored callers and calls disappear; "
-"ignoring beats highlighting."
-msgstr ""
-"Las llamadas a módulos que define el proyecto siempre se resaltan. Una línea "
-"es un módulo (${ shop } abarca ${ shopOrders } pero no ${ shopWeb }), una "
-"función (${ enumReduce } o ${ enumReduceArity }), o un prefijo que termina "
-"en ${ star } (${ shopStar } abarca también ${ shopWeb }). Los llamadores y "
-"llamadas ignorados desaparecen; ignorar gana a resaltar."
-
-#: src/reviews/ReviewTree.svelte:55 src/reviews/ReviewsNewPage.svelte:46
-#: src/reviews/nodes/GroupCardNode.svelte:55
-msgid "Groups"
-msgstr "Grupos"
-
-#: src/reviews/ReviewsNewPage.svelte:47
-msgid "Group config file (optional)"
-msgstr "Archivo de configuración de grupos (opcional)"
-
-#: src/reviews/ReviewsNewPage.svelte:48
-msgid ".code_reviewer.toml in the repository is used when this is empty"
-msgstr "Se usa .code_reviewer.toml del repositorio cuando esto está vacío"
-
-#: src/reviews/ReviewsNewPage.svelte:50
-msgid "Add to a group (one per line)"
-msgstr "Añadir a un grupo (uno por línea)"
-
-#: src/reviews/ReviewsNewPage.svelte:53
-msgid "Leave out of a group (one per line)"
-msgstr "Dejar fuera de un grupo (uno por línea)"
-
-#: src/reviews/ReviewsNewPage.svelte:56
-#, javascript-format
-msgid ""
-"A line is ${ groupPattern }, where the group is a name (${ data }) and the "
-"pattern is a glob or ${ regex } expression matched against the path from the "
-"repository root. These add to ${ groupConfigFile }. With no groups defined, "
-"every file is in the default group."
-msgstr ""
-"Una línea es ${ groupPattern }, donde el grupo es un nombre (${ data }) y el "
-"patrón es un glob o una expresión ${ regex } que se compara con la ruta "
-"desde la raíz del repositorio. Se suman a ${ groupConfigFile }. Sin grupos "
-"definidos, todos los archivos están en el grupo por defecto."
-
-#: src/reviews/ReviewsNewPage.svelte:58
-msgid "Review changes"
-msgstr "Revisar los cambios"
-
-#: src/reviews/LinesLabel.svelte:7
-msgid "Lines added and removed"
-msgstr "Líneas añadidas y quitadas"
-
-#: src/reviews/nodes/LinkChipNode.svelte:19
-#, javascript-format
-msgid "${ groupLabel } · calls ${ lineLabel }"
-msgstr "${ groupLabel } · llama a ${ lineLabel }"
-
-#: src/reviews/nodes/LinkChipNode.svelte:19
+#: src/quick-picker/QuickPickerPage.svelte:153
 #, javascript-format
-msgid "${ groupLabel } · called from ${ lineLabel }"
-msgstr "${ groupLabel } · llamado desde ${ lineLabel }"
+msgid "Copies only: ${ accessibilityButton } to paste."
+msgstr "Solo copia: ${ accessibilityButton } para pegar."
 
-#: src/reviews/nodes/LinkChipNode.svelte:20
-msgid "Click to show its group"
-msgstr "Haz clic para mostrar su grupo"
+#: src/quick-picker/QuickPickerPage.svelte:155
+msgid "select"
+msgstr "elegir"
 
-#: src/reviews/nodes/GroupCardNode.svelte:20
-msgid "every group"
-msgstr "todos los grupos"
+#: src/quick-picker/QuickPickerPage.svelte:156
+msgid "paste"
+msgstr "pegar"
 
-#: src/reviews/nodes/GroupCardNode.svelte:20
-msgid "files in no group"
-msgstr "archivos sin grupo"
+#: src/quick-picker/QuickPickerPage.svelte:157
+#: src/quick-picker/QuickPickerPage.svelte:163
+msgid "close"
+msgstr "cerrar"
 
-#: src/reviews/nodes/GroupCardNode.svelte:29
-#, javascript-format
-msgid "Show ${ label }"
-msgstr "Mostrar ${ label }"
-
-#: src/reviews/nodes/GroupCardNode.svelte:29
-#, javascript-format
-msgid "Open the functions of ${ label }"
-msgstr "Abrir las funciones de ${ label }"
-
-#: src/reviews/nodes/GroupCardNode.svelte:52
-#, javascript-format
-msgid "Group · ${ subtitle }"
-msgstr "Grupo · ${ subtitle }"
-
-#: src/reviews/ledger/ReviewLedgerView.svelte:29
-#, javascript-format
-msgid "${ row.stats.file_count } file"
-msgid_plural "${ row.stats.file_count } files"
-msgstr[0] "${ row.stats.file_count } archivo"
-msgstr[1] "${ row.stats.file_count } archivos"
-
-#: src/reviews/ledger/OpenAllButtons.svelte:9
-msgid "Open all the files and their code"
-msgstr "Abrir todos los archivos y su código"
-
-#: src/reviews/ledger/OpenAllButtons.svelte:10
-msgid "Close all the files and their code"
-msgstr "Cerrar todos los archivos y su código"
-
-#: src/reviews/ledger/LedgerFile.svelte:74
-#, javascript-format
-msgid "${ file.functions.length } function"
-msgid_plural "${ file.functions.length } functions"
-msgstr[0] "${ file.functions.length } función"
-msgstr[1] "${ file.functions.length } funciones"
+#: src/quick-picker/QuickPickerPage.svelte:158
+msgid "Log in to Starter Pack to pick from your images."
+msgstr "Inicia sesión en Starter Pack para elegir entre tus imágenes."
 
-#: src/reviews/ledger/LedgerFile.svelte:76
-msgid "File"
-msgstr "Archivo"
+#: src/quick-picker/QuickPickerPage.svelte:160
+msgid "Open Starter Pack"
+msgstr "Abrir Starter Pack"
 
-#: src/reviews/ledger/LedgerFile.svelte:85
-msgid "Outputs"
-msgstr "Salidas"
+#: src/quick-picker/QuickPickerPage.svelte:162
+msgid "open"
+msgstr "abrir"
 
-#: src/reviews/ledger/LedgerFile.svelte:94
-msgid "none"
-msgstr "ninguna"
-
-#: src/reviews/ledger/LedgerFile.svelte:95
-msgid "Inputs"
-msgstr "Entradas"
-
-#: src/reviews/ledger/LedgerFile.svelte:106
-msgid "none outside this file"
-msgstr "ninguna fuera de este archivo"
-
-#: src/reviews/ledger/FileCodeFooter.svelte:18
-msgid "Raw"
-msgstr "Sin formato"
-
-#: src/reviews/ledger/CodeFooter.svelte:41
-#: src/reviews/ledger/FileCodeFooter.svelte:54
-msgid "Loading code…"
-msgstr "Cargando el código…"
-
-#: src/reviews/ledger/FileCodeFooter.svelte:58
-msgid "Binary file"
-msgstr "Archivo binario"
-
-#: src/reviews/ledger/FileCodeFooter.svelte:58
-msgid "Changed lines"
-msgstr "Líneas con cambios"
-
-#: src/reviews/ledger/FileCodeFooter.svelte:63
-msgid "The contents of a binary file are not shown."
-msgstr "El contenido de un archivo binario no se muestra."
-
-#: src/reviews/ledger/FileCodeFooter.svelte:64
-msgid ""
-"Nothing is left of this text in the new version. Choose Raw to see the "
-"removed lines."
-msgstr ""
-"No queda nada de este texto en la versión nueva. Elige Sin formato para ver "
-"las líneas quitadas."
-
-#: src/reviews/ledger/FileCodeFooter.svelte:68
-#, javascript-format
-msgid "${ diff.omitted_line_count } more line is not shown."
-msgid_plural "${ diff.omitted_line_count } more lines are not shown."
-msgstr[0] "${ diff.omitted_line_count } línea más no se muestra."
-msgstr[1] "${ diff.omitted_line_count } líneas más no se muestran."
-
-#: src/reviews/ledger/CodeFooter.svelte:46
-#, javascript-format
-msgid "${ functions.length } changed function"
-msgid_plural "${ functions.length } changed functions"
-msgstr[0] "${ functions.length } función con cambios"
-msgstr[1] "${ functions.length } funciones con cambios"
+#: src/quick-picker/QuickPickerPage.svelte:80
+msgid "Copying…"
+msgstr "Copiando…"
 
-#: src/lib/layouts/AccountMenu.svelte:67 src/profile/ProfileEditPage.svelte:112
+#: src/lib/layouts/AccountMenu.svelte:67 src/profile/ProfileEditPage.svelte:149
 msgid "Profile"
 msgstr "Perfil"
 
-#: src/profile/ProfileEditPage.svelte:113
+#: src/profile/ProfileEditPage.svelte:150
 msgid "This account is only on this device."
 msgstr "Esta cuenta solo está en este dispositivo."
 
-#: src/profile/ProfileEditPage.svelte:114
+#: src/profile/ProfileEditPage.svelte:151
 msgid ""
 "Nothing is backed up: if the device is lost or reset, or the app is removed, "
 "what you made is gone. Sign up or log in to keep it safe and use it on your "
@@ -1745,40 +86,197 @@ msgstr ""
 "guardarlo y usarlo en tus otros dispositivos."
 
 #: src/accounts/AccountsIndexPage.svelte:53 src/lib/AccountsNeeded.svelte:16
-#: src/profile/ProfileEditPage.svelte:116
+#: src/profile/ProfileEditPage.svelte:153
 msgid "Sign up or log in"
 msgstr "Regístrate o inicia sesión"
 
-#: src/profile/ProfileEditPage.svelte:124
+#: src/communities/components/CommunitiesForm.svelte:55
+#: src/files/FilesEditPage.svelte:53 src/profile/ProfileEditPage.svelte:158
+msgid "Name"
+msgstr "Nombre"
+
+#: src/profile/ProfileEditPage.svelte:161
 msgid "Save name"
 msgstr "Guardar nombre"
 
-#: src/profile/ProfileEditPage.svelte:125
+#: src/profile/ProfileEditPage.svelte:162
 msgid "Language"
 msgstr "Idioma"
 
-#: src/profile/ProfileEditPage.svelte:129
+#: src/profile/ProfileEditPage.svelte:166
 #, javascript-format
 msgid "Follow the system (${ systemLanguage })"
 msgstr "Seguir al sistema (${ systemLanguage })"
 
-#: src/profile/ProfileEditPage.svelte:135
+#: src/profile/ProfileEditPage.svelte:171
+msgid "Email me what I missed"
+msgstr "Envíame por correo lo que me perdí"
+
+#: src/profile/ProfileEditPage.svelte:175
+msgid "At most once a day"
+msgstr "Como mucho una vez al día"
+
+#: src/profile/ProfileEditPage.svelte:176
+#: src/profile/ProfileEditPage.svelte:182
+msgid "Never"
+msgstr "Nunca"
+
+#: src/profile/ProfileEditPage.svelte:177
+msgid "Notify my phones"
+msgstr "Avisar a mis teléfonos"
+
+#: src/profile/ProfileEditPage.svelte:181
+msgid "When something is for me"
+msgstr "Cuando algo es para mí"
+
+#: src/profile/ProfileEditPage.svelte:183
+msgid "This phone is notified."
+msgstr "Este teléfono recibe avisos."
+
+#: src/profile/ProfileEditPage.svelte:186
+msgid "Notify this phone"
+msgstr "Avisar a este teléfono"
+
+#: src/profile/ProfileEditPage.svelte:189
 msgid "Picture"
 msgstr "Foto"
 
-#: src/profile/ProfileEditPage.svelte:142
+#: src/profile/ProfileEditPage.svelte:196
 msgid "Save picture"
 msgstr "Guardar foto"
 
-#: src/lib/router.js:76
+#: src/posts/PostsShowPage.svelte:81 src/posts/components/PostsForm.svelte:48
+msgid "Post"
+msgstr "Publicación"
+
+#: src/posts/PostsShowPage.svelte:82
+#, javascript-format
+msgid "Switched to ${ name }, where this post is."
+msgstr "Cambiaste a ${ name }, donde está esta publicación."
+
+#: src/files/FilesIndexPage.svelte:99 src/files/FilesShowPage.svelte:101
+#: src/posts/PostsIndexPage.svelte:49 src/posts/PostsShowPage.svelte:86
+#, javascript-format
+msgid "in ${ communityNames }"
+msgstr "en ${ communityNames }"
+
+#: src/communities/CommunitiesShowPage.svelte:80
+#: src/files/FilesShowPage.svelte:130 src/posts/PostsShowPage.svelte:94
+msgid "Edit"
+msgstr "Editar"
+
+#: src/communities/CommunitiesShowPage.svelte:83
+#: src/files/FilesShowPage.svelte:132 src/posts/PostsShowPage.svelte:96
+#: src/posts/components/PostsComments.svelte:57
+msgid "Delete"
+msgstr "Eliminar"
+
+#: src/posts/PostsShowPage.svelte:98
+#, javascript-format
+msgid "Remove from ${ name }"
+msgstr "Quitar de ${ name }"
+
+#: src/posts/PostsShowPage.svelte:99
+#: src/posts/components/PostsComments.svelte:49
+msgid "Comments"
+msgstr "Comentarios"
+
+#: src/posts/PostsNewPage.svelte:44 src/posts/PostsShowPage.svelte:103
+msgid "Back to posts"
+msgstr "Volver a las publicaciones"
+
+#: src/posts/PostsShowPage.svelte:60
+#, javascript-format
+msgid "Remove this post from ${ name }?"
+msgstr "¿Quitar esta publicación de ${ name }?"
+
+#: src/posts/PostsShowPage.svelte:71
+msgid "Delete this post?"
+msgstr "¿Eliminar esta publicación?"
+
+#: src/posts/PostsIndexPage.svelte:44 src/posts/PostsNewPage.svelte:40
+msgid "New post"
+msgstr "Nueva publicación"
+
+#: src/lib/layouts/AppNav.svelte:72 src/posts/PostsIndexPage.svelte:42
+msgid "Posts"
+msgstr "Publicaciones"
+
+#: src/posts/PostsIndexPage.svelte:46
+msgid "No posts yet."
+msgstr "Todavía no hay publicaciones."
+
+#: src/posts/PostsIndexPage.svelte:56
+msgid "Show"
+msgstr "Ver"
+
+#: src/posts/PostsEditPage.svelte:43
+msgid "Edit post"
+msgstr "Editar publicación"
+
+#: src/communities/CommunitiesEditPage.svelte:54
+#: src/files/FilesEditPage.svelte:59 src/posts/PostsEditPage.svelte:44
+msgid "Save"
+msgstr "Guardar"
+
+#: src/posts/PostsEditPage.svelte:48
+msgid "Back to the post"
+msgstr "Volver a la publicación"
+
+#: src/posts/components/PostsForm.svelte:49
+msgid "What's on your mind?"
+msgstr "¿Qué estás pensando?"
+
+#: src/files/components/FilesCommunitiesField.svelte:40
+#: src/posts/components/PostsForm.svelte:50
+msgid "In"
+msgstr "En"
+
+#: src/posts/components/PostsComments.svelte:50
+msgid "Comments need a connection."
+msgstr "Los comentarios necesitan conexión."
+
+#: src/posts/components/PostsComments.svelte:58
+msgid "No comments yet."
+msgstr "Todavía no hay comentarios."
+
+#: src/posts/components/PostsComments.svelte:60
+#: src/posts/components/PostsComments.svelte:61
+msgid "Add a comment"
+msgstr "Añade un comentario"
+
+#: src/posts/components/PostsComments.svelte:63
+msgid "Comment"
+msgstr "Comentar"
+
+#: src/posts/components/PostsComments.svelte:39
+msgid "Delete this comment?"
+msgstr "¿Eliminar este comentario?"
+
+#: src/lib/router.js:80
 #, javascript-format
 msgid "Could not check who is signed in: ${ reason }"
 msgstr "No se pudo comprobar quién inició sesión: ${ reason }"
 
-#: src/lib/router.js:97
+#: src/lib/router.js:101
 #, javascript-format
 msgid "This page could not load: ${ reason }"
 msgstr "Esta página no se pudo cargar: ${ reason }"
+
+#: src/lib/file_size.js:9
+#, javascript-format
+msgid "${ bytes } B"
+msgstr "${ bytes } B"
+
+#: src/lib/file_size.js:11
+#, javascript-format
+msgid "${ kilobytes } KB"
+msgstr "${ kilobytes } KB"
+
+#: src/lib/file_size.js:13
+#, javascript-format
+msgid "${ megabytes } MB"
+msgstr "${ megabytes } MB"
 
 #: src/lib/PublicPagesLinks.svelte:18
 msgid "Terms of Service"
@@ -1792,6 +290,18 @@ msgstr "Política de privacidad"
 #, javascript-format
 msgid "${ termsLink } and ${ privacyLink }"
 msgstr "${ termsLink } y la ${ privacyLink }"
+
+#. *
+#.    * @typedef {Object} Props
+#.    * @property {string} src
+#.    * @property {string} alt
+#.    * @property {string} [class]
+#.    * @property {string} [missing]
+#.    
+#. * @type {Props} 
+#: src/lib/FileImage.svelte:15
+msgid "Not on this device"
+msgstr "No está en este dispositivo"
 
 #: src/lib/AnimationsToggle.svelte:12
 msgid "Play animations"
@@ -1844,12 +354,100 @@ msgstr ""
 "Tu visita como invitado terminó. Regístrate antes de ${ deletedAt } para "
 "conservar lo que hiciste."
 
+#: src/lib/reactions/ReactionsPicker.svelte:58
+#: src/lib/reactions/ReactionsPicker.svelte:59
+msgid "Search reactions"
+msgstr "Buscar reacciones"
+
+#: src/lib/reactions/ReactionsPicker.svelte:61
+msgid "No matching reactions."
+msgstr "No se encontraron reacciones."
+
+#: src/communities/CommunitiesIndexPage.svelte:74
+#: src/files/FilesIndexPage.svelte:104
+#: src/lib/reactions/ReactionsPicker.svelte:66
+msgid "Show more"
+msgstr "Mostrar más"
+
+#: src/lib/reactions/ReactionsButton.svelte:36
+msgid "Heart"
+msgstr "Corazón"
+
+#: src/lib/reactions/ReactionsButton.svelte:37
+msgid "Fire"
+msgstr "Fuego"
+
+#: src/lib/reactions/ReactionsButton.svelte:38
+msgid "Raised hands"
+msgstr "Manos levantadas"
+
+#: src/lib/reactions/ReactionsButton.svelte:39
+msgid "Laugh"
+msgstr "Risa"
+
+#: src/lib/reactions/ReactionsButton.svelte:91
+#, javascript-format
+msgid "${ total } reaction"
+msgid_plural "${ total } reactions"
+msgstr[0] "${ total } reacción"
+msgstr[1] "${ total } reacciones"
+
+#: src/communities/components/CommunitiesReactionsForm.svelte:49
+#: src/files/components/FilesReactionsSwitches.svelte:38
+#: src/lib/reactions/ReactionsButton.svelte:91
+#: src/lib/reactions/ReactionsButton.svelte:92
+#: src/lib/reactions/ReactionsButton.svelte:95
+#: src/lib/reactions/ReactionsButton.svelte:104
+msgid "Reactions"
+msgstr "Reacciones"
+
+#: src/lib/reactions/ReactionsButton.svelte:95
+#: src/lib/reactions/ReactionsButton.svelte:104
+msgid "Pick a reaction"
+msgstr "Elegir una reacción"
+
+#: src/lib/reactions/ReactionsButton.svelte:97
+msgid "Dismiss reaction sheet"
+msgstr "Cerrar panel de reacciones"
+
+#: src/lib/reactions/ReactionsButton.svelte:102
+msgid "Back to reactions"
+msgstr "Volver a las reacciones"
+
+#: src/lib/reactions/ReactionsButton.svelte:105
+msgid "Close reactions"
+msgstr "Cerrar reacciones"
+
+#: src/lib/reactions/ReactionsButton.svelte:108
+msgid "Reactions given"
+msgstr "Reacciones dadas"
+
+#: src/lib/reactions/ReactionsButton.svelte:111
+#, javascript-format
+msgid "${ label }, given ${ count } time"
+msgid_plural "${ label }, given ${ count } times"
+msgstr[0] "${ label }, dada ${ count } vez"
+msgstr[1] "${ label }, dada ${ count } veces"
+
+#: src/lib/reactions/ReactionsButton.svelte:115
+#: src/lib/reactions/ReactionsButton.svelte:116
+msgid "Open reaction picker"
+msgstr "Abrir selector de reacciones"
+
+#: src/lib/reactions/ReactionsButton.svelte:121
+msgid "Reaction history"
+msgstr "Historial de reacciones"
+
+#: src/lib/reactions/ReactionsButton.svelte:126
+msgid "No reactions yet."
+msgstr "Aún no hay reacciones."
+
 #: src/lib/layouts/ThemeMenu.svelte:27
 #, javascript-format
 msgid "Theme: ${ current }"
 msgstr "Tema: ${ current }"
 
-#: src/lib/layouts/BottomBar.svelte:45 src/lib/layouts/ThemeMenu.svelte:28
+#: src/lib/layouts/BottomBar.svelte:41 src/lib/layouts/ThemeMenu.svelte:28
 msgid "Theme"
 msgstr "Tema"
 
@@ -1862,7 +460,7 @@ msgstr "Sistema"
 msgid "Could not keep the theme: ${ reason }"
 msgstr "No se pudo guardar el tema: ${ reason }"
 
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:53
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:61
 #: src/lib/layouts/SyncMenu.svelte:34
 msgid "This account was deleted, and removed from this device."
 msgstr "Esta cuenta se eliminó y se quitó de este dispositivo."
@@ -1917,74 +515,86 @@ msgstr "Sincronizar ahora"
 msgid "Work offline"
 msgstr "Trabajar sin conexión"
 
-#: src/lib/components/Dialog.svelte:18
-#: src/lib/layouts/CurrentCommunityMenu.svelte:64
+#: src/lib/components/Dialog.svelte:25
+#: src/lib/layouts/CurrentCommunityMenu.svelte:65
 #: src/lib/layouts/FlashMessages.svelte:10
 #: src/lib/layouts/FlashMessages.svelte:11
 msgid "Close"
 msgstr "Cerrar"
 
-#: src/lib/layouts/CurrentCommunityMenu.svelte:62
+#: src/lib/layouts/CurrentCommunityMenu.svelte:63
 msgid "No community"
 msgstr "Sin comunidad"
 
-#: src/communities/CommunitiesIndexPage.svelte:13
-#: src/lib/layouts/AppNav.svelte:43
-#: src/lib/layouts/CurrentCommunityMenu.svelte:63
+#: src/communities/CommunitiesIndexPage.svelte:47
+#: src/lib/layouts/AppNav.svelte:74
+#: src/lib/layouts/CurrentCommunityMenu.svelte:64
 msgid "Communities"
 msgstr "Comunidades"
 
-#: src/lib/layouts/CurrentCommunityMenu.svelte:67
 #: src/lib/layouts/CurrentCommunityMenu.svelte:68
+#: src/lib/layouts/CurrentCommunityMenu.svelte:69
 msgid "Filter communities"
 msgstr "Filtrar comunidades"
 
-#: src/lib/layouts/CurrentCommunityMenu.svelte:74
+#: src/communities/CommunitiesIndexPage.svelte:61
+#: src/lib/layouts/CurrentCommunityMenu.svelte:75
 msgid "You are not in a community yet."
 msgstr "Todavía no estás en ninguna comunidad."
 
-#: src/lib/layouts/CurrentCommunityMenu.svelte:74
+#: src/lib/layouts/CurrentCommunityMenu.svelte:75
 msgid "No community matches."
 msgstr "Ninguna comunidad coincide."
 
-#: src/lib/layouts/CurrentCommunityMenu.svelte:77
+#: src/lib/layouts/CurrentCommunityMenu.svelte:78
 msgid "Join / Manage Communities"
 msgstr "Unirse / Administrar comunidades"
 
-#: src/lib/layouts/BottomBar.svelte:35
+#: src/lib/layouts/BottomBar.svelte:32
 msgid "Close menu"
 msgstr "Cerrar menú"
 
-#: src/lib/layouts/BottomBar.svelte:37 src/lib/layouts/BottomBar.svelte:61
+#: src/lib/layouts/BottomBar.svelte:34 src/lib/layouts/BottomBar.svelte:57
 msgid "Menu"
 msgstr "Menú"
 
-#: src/lib/layouts/AppNav.svelte:85 src/lib/layouts/BottomBar.svelte:47
+#: src/lib/layouts/AppNav.svelte:118 src/lib/layouts/BottomBar.svelte:43
 msgid "Main"
 msgstr "Principal"
 
 #: src/lib/layouts/AppHeader.svelte:19 src/lib/layouts/AppHeader.svelte:20
-#: src/lib/layouts/BottomBar.svelte:54
+#: src/lib/layouts/BottomBar.svelte:50
 msgid "Back"
 msgstr "Atrás"
 
 #: src/lib/layouts/AppHeader.svelte:23 src/lib/layouts/AppHeader.svelte:24
-#: src/lib/layouts/BottomBar.svelte:57
+#: src/lib/layouts/BottomBar.svelte:53
 msgid "Forward"
 msgstr "Adelante"
 
 #. * @type {Link[]} 
-#: src/lib/layouts/AppNav.svelte:37
+#: src/lib/layouts/AppNav.svelte:68
 msgid "Home"
 msgstr "Inicio"
 
 #. * @type {Link[]} 
-#: src/forum/ForumIndexPage.svelte:9 src/lib/layouts/AppNav.svelte:45
+#: src/lib/layouts/AppNav.svelte:71
+msgid "Feed"
+msgstr "Novedades"
+
+#. * @type {Link[]} 
+#: src/files/FilesIndexPage.svelte:76 src/files/FilesNewPage.svelte:334
+#: src/lib/layouts/AppNav.svelte:73
+msgid "Files"
+msgstr "Archivos"
+
+#. * @type {Link[]} 
+#: src/forum/ForumIndexPage.svelte:9 src/lib/layouts/AppNav.svelte:76
 msgid "Forum"
 msgstr "Foro"
 
 #. * @type {Link[]} 
-#: src/lib/layouts/AppNav.svelte:49
+#: src/lib/layouts/AppNav.svelte:80
 msgid "Ops"
 msgstr "Operaciones"
 
@@ -2049,6 +659,90 @@ msgstr "Cambiaste a ${ name }"
 msgid "Could not switch accounts: ${ reason }"
 msgstr "No se pudo cambiar de cuenta: ${ reason }"
 
+#: src/lib/feeds/feeds_kinds.js:22
+msgid "Someone"
+msgstr "Alguien"
+
+#: src/lib/feeds/feeds_kinds.js:23
+msgid "something deleted"
+msgstr "algo eliminado"
+
+#: src/lib/feeds/feeds_kinds.js:27
+#, javascript-format
+msgid "${ name } posted “${ label }”"
+msgstr "${ name } publicó “${ label }”"
+
+#: src/lib/feeds/feeds_kinds.js:29
+#, javascript-format
+msgid "${ name } added the file ${ label }"
+msgstr "${ name } añadió el archivo ${ label }"
+
+#: src/lib/feeds/feeds_kinds.js:33
+#, javascript-format
+msgid "${ name } and ${ others } other reacted ${ reactions } to “${ label }”"
+msgid_plural ""
+"${ name } and ${ others } others reacted ${ reactions } to “${ label }”"
+msgstr[0] ""
+"${ name } y ${ others } persona más reaccionaron ${ reactions } a “$"
+"{ label }”"
+msgstr[1] ""
+"${ name } y ${ others } personas más reaccionaron ${ reactions } a “$"
+"{ label }”"
+
+#: src/lib/feeds/feeds_kinds.js:39
+#, javascript-format
+msgid "${ name } reacted ${ reactions } to “${ label }”"
+msgstr "${ name } reaccionó ${ reactions } a “${ label }”"
+
+#: src/lib/feeds/feeds_kinds.js:43
+#, javascript-format
+msgid "${ name } commented on “${ label }”: ${ body }"
+msgstr "${ name } comentó en “${ label }”: ${ body }"
+
+#: src/lib/feeds/feeds_kinds.js:46
+#, javascript-format
+msgid "${ name } did something new"
+msgstr "${ name } hizo algo nuevo"
+
+#: src/lib/feeds/FeedsSwitch.svelte:18
+msgid "Feeds"
+msgstr "Novedades"
+
+#: src/communities/CommunitiesShowPage.svelte:62
+#: src/communities/feed/CommunitiesFeedShowPage.svelte:14
+#: src/lib/feeds/FeedsSwitch.svelte:22
+msgid "Community"
+msgstr "Comunidad"
+
+#: src/lib/feeds/FeedsSwitch.svelte:27
+msgid "Personal"
+msgstr "Personal"
+
+#: src/lib/feeds/FeedsList.svelte:75
+msgid ""
+"Working offline: the items kept on the server alone show again once you are "
+"back online."
+msgstr ""
+"Sin conexión: lo que solo guarda el servidor vuelve a aparecer cuando "
+"vuelves a estar en línea."
+
+#: src/lib/feeds/FeedsList.svelte:80
+#, javascript-format
+msgid "in ${ communityName }"
+msgstr "en ${ communityName }"
+
+#: src/lib/feeds/FeedsList.svelte:81
+msgid "New"
+msgstr "Nuevo"
+
+#: src/lib/feeds/FeedsList.svelte:82
+msgid "Open"
+msgstr "Abrir"
+
+#: src/lib/feeds/FeedsList.svelte:85
+msgid "Load more"
+msgstr "Cargar más"
+
 #: src/lib/core/uploads.js:24
 #, javascript-format
 msgid "The upload failed with ${ request.status }; try again"
@@ -2058,195 +752,351 @@ msgstr "La subida falló con ${ request.status }; inténtalo de nuevo"
 msgid "The upload could not reach the storage; try again"
 msgstr "La subida no pudo llegar al almacenamiento; inténtalo de nuevo"
 
-#: src/lib/core/http-api.js:529
+#: src/lib/core/http-api.js:672
+#, javascript-format
+msgid "Could not read the image (${ response.status })"
+msgstr "No se pudo leer la imagen (${ response.status })"
+
+#: src/lib/core/http-api.js:1056
 msgid "On the web, plans and products are bought through Stripe"
 msgstr "En la web, los planes y productos se compran a través de Stripe"
 
-#: src/lib/core/http-api.js:533
+#: src/lib/core/http-api.js:1060
 msgid "Restoring purchases is in the iPhone app"
 msgstr "Restaurar compras está en la app de iPhone"
 
-#: src/lib/core/http-api.js:537
+#: src/lib/core/http-api.js:1064
 msgid "A plan from a phone's store is managed on the phone"
 msgstr "Un plan de la tienda de un teléfono se administra en el teléfono"
+
+#: src/lib/core/http-api.js:691
+msgid "Could not copy the image"
+msgstr "No se pudo copiar la imagen"
+
+#. *
+#.    * @typedef {Object} Props
+#.    * @property {string} [value]
+#.    * @property {number} [length]
+#.    * @property {boolean} [disabled]
+#.    * @property {string} [label] for screen readers
+#.    * @property {(code: string) => void} [oncomplete]
+#.    
+#. * @type {Props} 
+#: src/lib/components/CodeInput.svelte:15
+msgid "Code"
+msgstr "Código"
 
 #: src/lib/components/CodeInput.svelte:31
 #, javascript-format
 msgid "${ label }, digit ${ position } of ${ length }"
 msgstr "${ label }, dígito ${ position } de ${ length }"
 
-#: src/lib/code_reviewer/comparison_form.js:14
-msgid "One commit"
-msgstr "Un commit"
+#: src/invites/InvitesShowPage.svelte:34
+msgid "Invite"
+msgstr "Invitación"
 
-#: src/lib/code_reviewer/comparison_form.js:15
-msgid "Branch vs branch"
-msgstr "Rama contra rama"
+#: src/invites/InvitesShowPage.svelte:37
+#, javascript-format
+msgid "${ inviter } invited you to join ${ community }."
+msgstr "${ inviter } te invitó a unirte a ${ community }."
 
-#: src/lib/code_reviewer/comparison_form.js:93
+#: src/communities/components/CommunitiesInvites.svelte:49
+#: src/communities/components/CommunitiesJoinButton.svelte:50
+#: src/invites/InvitesShowPage.svelte:40
+msgid "Join"
+msgstr "Unirse"
+
+#: src/communities/CommunitiesNewPage.svelte:38
+#: src/communities/CommunitiesShowPage.svelte:97
+#: src/invites/InvitesShowPage.svelte:42
+msgid "Back to communities"
+msgstr "Volver a las comunidades"
+
+#: src/home/HomePage.svelte:7
+msgid "posts"
+msgstr "publicaciones"
+
+#: src/home/HomePage.svelte:9
 msgid ""
-"Everything changed but not yet committed, compared with the last commit."
+"The same pages on the web, on the desktop and on a phone, over the same Rust "
+"application."
 msgstr ""
-"Todo lo cambiado pero sin commit todavía, comparado con el último commit."
-
-#: src/lib/code_reviewer/comparison_form.js:95
-msgid "What the chosen commit changed, compared with the commit before it."
-msgstr "Lo que cambió el commit elegido, comparado con el commit anterior."
-
-#: src/lib/code_reviewer/comparison_form.js:98
-msgid "Pick two different branches."
-msgstr "Elige dos ramas distintas."
-
-#: src/lib/code_reviewer/comparison_form.js:100
-msgid "the branch"
-msgstr "la rama"
-
-#: src/lib/code_reviewer/comparison_form.js:101
-msgid "the other branch"
-msgstr "la otra rama"
-
-#: src/lib/code_reviewer/comparison_form.js:102
-#, javascript-format
-msgid ""
-"What ${ headBranch } changed since it branched off ${ baseBranch }, like a "
-"pull request."
-msgstr ""
-"Lo que cambió ${ headBranch } desde que salió de ${ baseBranch }, como un "
-"pull request."
-
-#: src/lib/code_reviewer/comparison_form.js:112
-#, javascript-format
-msgid "${ headRef } since it branched off ${ baseRef }"
-msgstr "${ headRef } desde que salió de ${ baseRef }"
-
-#: src/lib/code_reviewer/comparison_form.js:115
-#, javascript-format
-msgid "commit ${ shortSha }"
-msgstr "commit ${ shortSha }"
-
-#: src/lib/code_reviewer/comparison_form.js:117
-msgid "uncommitted changes"
-msgstr "cambios sin commit"
-
-#: src/lib/code_reviewer/change_styles.js:35
-msgid "added"
-msgstr "añadido"
-
-#: src/lib/code_reviewer/change_styles.js:36
-msgid "modified"
-msgstr "modificado"
-
-#: src/lib/code_reviewer/change_styles.js:37
-msgid "removed"
-msgstr "eliminado"
-
-#: src/lib/code_reviewer/change_styles.js:38
-msgid "renamed"
-msgstr "renombrado"
-
-#: src/lib/code_reviewer/change_styles.js:61
-msgid "Still calls a removed or renamed function"
-msgstr "Todavía llama a una función eliminada o renombrada"
-
-#: src/lib/code_reviewer/change_styles.js:62
-msgid "Also changed in this review. Click to jump to it."
-msgstr "También cambió en esta revisión. Haz clic para ir a ella."
-
-#: src/lib/code_reviewer/LogList.svelte:5
-msgid "Recent logs"
-msgstr "Registros recientes"
-
-#: src/lib/code_reviewer/LogList.svelte:8
-msgid "Nothing logged yet. What the buttons on this page do shows up here."
-msgstr ""
-"Todavía no hay nada registrado. Lo que hacen los botones de esta página "
-"aparece aquí."
-
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:60
-msgid "Repository path"
-msgstr "Ruta del repositorio"
-
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:61
-msgid "/path/to/project"
-msgstr "/ruta/al/proyecto"
-
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:66
-msgid "Commit"
-msgstr "Commit"
-
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:70
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:75
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:80
-msgid "None found"
-msgstr "No se encontró ninguno"
-
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:71
-msgid "This branch"
-msgstr "Esta rama"
-
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:76
-msgid "Against"
-msgstr "Contra"
+"Las mismas páginas en la web, en el escritorio y en el teléfono, sobre la "
+"misma aplicación en Rust."
 
 #: src/home/HomePage.svelte:10
+#, javascript-format
+msgid "Log in, then start with the ${ postsLink }."
+msgstr "Inicia sesión y empieza por las ${ postsLink }."
+
+#: src/files/files_as_reactions.js:81 src/files/files_as_reactions.js:113
+msgid "A file"
+msgstr "Un archivo"
+
+#: src/files/FilesShowPage.svelte:97
+msgid "File"
+msgstr "Archivo"
+
+#: src/files/FilesShowPage.svelte:98
+#, javascript-format
+msgid "Switched to ${ name }, where this file is."
+msgstr "Cambiaste a ${ name }, donde está este archivo."
+
+#: src/files/FilesShowPage.svelte:100
+msgid "A former member"
+msgstr "Un exmiembro"
+
+#: src/files/FilesShowPage.svelte:105
+msgid "waiting to upload"
+msgstr "esperando para subirse"
+
+#: src/files/FilesShowPage.svelte:106
+msgid "not saved on the server"
+msgstr "sin guardar en el servidor"
+
+#: src/files/FilesShowPage.svelte:109
+msgid "Try again or let it go"
+msgstr "Inténtalo de nuevo o descártalo"
+
+#: src/files/FilesShowPage.svelte:110
+msgid "Copy to the clipboard"
+msgstr "Copiar al portapapeles"
+
+#: src/accounts/components/AccountsDeviceCode.svelte:28
+#: src/files/FilesShowPage.svelte:114
+msgid "Copied"
+msgstr "Copiado"
+
+#: src/files/FilesShowPage.svelte:114
+msgid "Click the image to copy it"
+msgstr "Haz clic en la imagen para copiarla"
+
+#: src/files/FilesShowPage.svelte:121
+msgid "This kind of file is not shown here."
+msgstr "Este tipo de archivo no se muestra aquí."
+
+#: src/files/FilesShowPage.svelte:128
+msgid "Download"
+msgstr "Descargar"
+
+#: src/files/FilesNewPage.svelte:365 src/files/FilesShowPage.svelte:137
+msgid "Back to files"
+msgstr "Volver a los archivos"
+
+#: src/files/FilesShowPage.svelte:69
+#, javascript-format
+msgid "Saved to ${ path }"
+msgstr "Guardado en ${ path }"
+
+#: src/files/FilesShowPage.svelte:87
 msgid ""
-"Run Claude Code, Cursor or Codex agent sessions in tmux, review what a "
-"change did, and trace a test through it."
+"Delete this file from your communities? A community you are not in keeps it."
 msgstr ""
-"Ejecuta sesiones de agentes de Claude Code, Cursor o Codex en tmux, revisa "
-"lo que hizo un cambio y traza una prueba a través de él."
+"¿Eliminar este archivo de tus comunidades? Una comunidad en la que no estás "
+"lo conserva."
 
-#: src/home/HomePage.svelte:11
+#: src/files/FilesNewPage.svelte:130
+#, javascript-format
+msgid "A list holds ${ maxFiles } files; ${ leftOut } was left out."
+msgid_plural "A list holds ${ maxFiles } files; ${ leftOut } were left out."
+msgstr[0] "Una lista admite ${ maxFiles } archivos; ${ leftOut } quedó fuera."
+msgstr[1] ""
+"Una lista admite ${ maxFiles } archivos; ${ leftOut } quedaron fuera."
+
+#: src/files/FilesIndexPage.svelte:78 src/files/FilesNewPage.svelte:327
+msgid "New files"
+msgstr "Nuevos archivos"
+
+#: src/files/FilesNewPage.svelte:329
+msgid "Files to create"
+msgstr "Archivos para crear"
+
+#: src/files/FilesNewPage.svelte:337
+#, javascript-format
+msgid "Pick one file or many, or drop them here, up to ${ maxFiles }."
+msgstr "Elige uno o varios archivos, o suéltalos aquí, hasta ${ maxFiles }."
+
+#: src/files/FilesNewPage.svelte:347
+#, javascript-format
 msgid ""
-"Sessions, reviews and traces run in Code Reviewer's apps for the Mac and the "
-"iPhone. In a browser you can only manage your account."
+"Creating ${ run.done } of ${ run.total }. Stay on this page until they are "
+"done."
 msgstr ""
-"Las sesiones, revisiones y trazas funcionan en las apps de Code Reviewer "
-"para el Mac y el iPhone. En un navegador solo puedes gestionar tu cuenta."
+"Creando ${ run.done } de ${ run.total }. Quédate en esta página hasta que "
+"terminen."
 
-#: src/home/HomePage.svelte:14
-msgid "The agent sessions started here"
-msgstr "Las sesiones de agentes iniciadas aquí"
+#: src/files/FilesNewPage.svelte:350
+msgid "Creating…"
+msgstr "Creando…"
 
-#: src/home/HomePage.svelte:15
+#: src/files/FilesNewPage.svelte:351
+#, javascript-format
 msgid ""
-"See whether the agent is busy or idle in each tmux session this app started, "
-"open one in your terminal app, or start a new one."
+"${ counts.created } created, ${ counts.put } put in, ${ counts.skipped } "
+"skipped, ${ counts.failed } failed."
 msgstr ""
-"Mira si el agente está ocupado o inactivo en cada sesión de tmux que inició "
-"esta app, abre una en tu app de terminal o inicia una nueva."
+"${ counts.created } creados, ${ counts.put } añadidos, ${ counts.skipped } "
+"omitidos, ${ counts.failed } fallidos."
 
-#: src/home/HomePage.svelte:17
-msgid "Reviews"
-msgstr "Revisiones"
-
-#: src/home/HomePage.svelte:18
-msgid "Review the changes of a repository"
-msgstr "Revisar los cambios de un repositorio"
-
-#: src/home/HomePage.svelte:19
+#: src/files/FilesNewPage.svelte:352
+#, javascript-format
 msgid ""
-"Pick a git repository with Elixir or Rust code and what to compare: "
-"uncommitted changes, one commit, or one branch against another."
+"Looking for files already here… ${ hashedCount } of ${ askingCount } read."
 msgstr ""
-"Elige un repositorio git con código Elixir o Rust y qué comparar: cambios "
-"sin commit, un commit, o una rama contra otra."
+"Buscando archivos que ya están aquí… ${ hashedCount } de ${ askingCount } "
+"leídos."
 
-#: src/home/HomePage.svelte:21
-msgid "Traces"
-msgstr "Trazas"
+#: src/files/FilesNewPage.svelte:353
+msgid "One file is already here; choose what to do with it."
+msgid_plural ""
+"${ toDecideCount } files are already here; choose what to do with each."
+msgstr[0] "Un archivo ya está aquí; elige qué hacer con él."
+msgstr[1] ""
+"${ toDecideCount } archivos ya están aquí; elige qué hacer con cada uno."
 
-#: src/home/HomePage.svelte:22
-msgid "Trace a test through the changes"
-msgstr "Trazar una prueba a través de los cambios"
+#: src/files/FilesNewPage.svelte:359
+msgid "Create files"
+msgstr "Crear archivos"
 
-#: src/home/HomePage.svelte:23
+#: src/files/FilesNewPage.svelte:360
+msgid "Create file"
+msgid_plural "Create ${ openCount } files"
+msgstr[0] "Crear archivo"
+msgstr[1] "Crear ${ openCount } archivos"
+
+#: src/files/FilesNewPage.svelte:363
+msgid "Retry failed"
+msgstr "Reintentar los fallidos"
+
+#. * @type {{ view: import("./files_view.js").FilesView, label: string, icon: string }[]} 
+#: src/files/FilesIndexPage.svelte:19
+msgid "List"
+msgstr "Lista"
+
+#. * @type {{ view: import("./files_view.js").FilesView, label: string, icon: string }[]} 
+#: src/files/FilesIndexPage.svelte:20
+msgid "Grid"
+msgstr "Cuadrícula"
+
+#: src/files/FilesIndexPage.svelte:80
+msgid "No files yet."
+msgstr "Todavía no hay archivos."
+
+#: src/files/FilesIndexPage.svelte:82 src/files/FilesIndexPage.svelte:83
+msgid "Search by name"
+msgstr "Buscar por nombre"
+
+#: src/files/FilesIndexPage.svelte:89
+msgid "No files have that in their name."
+msgstr "Ningún archivo tiene eso en su nombre."
+
+#: src/files/FilesIndexPage.svelte:101 src/files/components/FilesGrid.svelte:23
+msgid "Waiting to upload"
+msgstr "Esperando para subirse"
+
+#: src/files/FilesIndexPage.svelte:102 src/files/components/FilesGrid.svelte:24
+msgid "Not saved on the server"
+msgstr "Sin guardar en el servidor"
+
+#: src/files/FilesIndexPage.svelte:105
+#, javascript-format
+msgid "${ cache.count } file kept on this device, ${ cachedSize }."
+msgid_plural "${ cache.count } files kept on this device, ${ cachedSize }."
+msgstr[0] ""
+"${ cache.count } archivo guardado en este dispositivo, ${ cachedSize }."
+msgstr[1] ""
+"${ cache.count } archivos guardados en este dispositivo, ${ cachedSize }."
+
+#: src/files/FilesIndexPage.svelte:110
 msgid ""
-"Pick a test and read every call below it, top to bottom like a stack trace, "
-"with each function marked against the base of the comparison."
+"Removing them frees the space; each is fetched again when it is next shown."
 msgstr ""
-"Elige una prueba y lee cada llamada debajo de ella, de arriba abajo como una "
-"traza de pila, con cada función marcada respecto a la base de la comparación."
+"Quitarlos libera el espacio; cada uno se descarga de nuevo la próxima vez "
+"que se muestre."
+
+#: src/files/FilesIndexPage.svelte:113
+msgid "Remove cached files"
+msgstr "Quitar los archivos guardados"
+
+#: src/files/FilesEditPage.svelte:51
+msgid "Edit file"
+msgstr "Editar archivo"
+
+#: src/files/FilesEditPage.svelte:62
+msgid "Back to the file"
+msgstr "Volver al archivo"
+
+#: src/files/components/FilesReactionsSwitches.svelte:43
+#, javascript-format
+msgid "Members of ${ name } react with it"
+msgstr "Los miembros de ${ name } reaccionan con él"
+
+#: src/files/components/FilesNewRow.svelte:25
+msgid "Put it in the communities chosen"
+msgstr "Ponerlo en las comunidades elegidas"
+
+#: src/files/components/FilesNewRow.svelte:25
+msgid "Create a copy"
+msgstr "Crear una copia"
+
+#: src/accounts/AccountsIndexPage.svelte:245
+#: src/files/components/FilesNewRow.svelte:25
+msgid "Skip"
+msgstr "Omitir"
+
+#: src/files/components/FilesNewRow.svelte:26
+msgid "Waiting"
+msgstr "En espera"
+
+#: src/files/components/FilesNewRow.svelte:26
+msgid "Created"
+msgstr "Creado"
+
+#: src/files/components/FilesNewRow.svelte:26
+msgid "Put in"
+msgstr "Añadido"
+
+#: src/files/components/FilesNewRow.svelte:26
+msgid "Skipped"
+msgstr "Omitido"
+
+#: src/files/components/FilesNewRow.svelte:50
+msgid "Rename"
+msgstr "Cambiar nombre"
+
+#: src/files/components/FilesNewRow.svelte:61
+msgid "Failed"
+msgstr "Falló"
+
+#: src/files/components/FilesNewRow.svelte:64
+msgid "Take it off the list"
+msgstr "Quitarlo de la lista"
+
+#: src/files/components/FilesNewRow.svelte:65
+msgid "Remove"
+msgstr "Quitar"
+
+#: src/files/components/FilesNewRow.svelte:68
+#, javascript-format
+msgid "Already here, as ${ existingLink }."
+msgstr "Ya está aquí, como ${ existingLink }."
+
+#: src/files/components/FilesNewRow.svelte:71
+#, javascript-format
+msgid "Already here, as ${ existingLink } in ${ communityNames }."
+msgstr "Ya está aquí, como ${ existingLink } en ${ communityNames }."
+
+#: src/files/components/FilesNewRow.svelte:72
+#, javascript-format
+msgid "The same file as ${ earlier.name }, earlier in this list."
+msgstr "El mismo archivo que ${ earlier.name }, antes en esta lista."
+
+#: src/files/components/FilesNewRow.svelte:77
+#, javascript-format
+msgid "The same for ${ count } more"
+msgid_plural "The same for ${ count } more"
+msgstr[0] "Lo mismo para ${ count } más"
+msgstr[1] "Lo mismo para ${ count } más"
 
 #: src/conflicts/ConflictsIndexPage.svelte:42
 msgid "Changes not on the server"
@@ -2297,64 +1147,218 @@ msgstr "Descartarlo"
 msgid "Back to Home"
 msgstr "Volver a Inicio"
 
-#: src/communities/CommunitiesShowPage.svelte:34
-msgid "Community"
-msgstr "Comunidad"
+#: src/communities/CommunitiesShowPage.svelte:64
+#, javascript-format
+msgid "Private · created ${ createdOn }"
+msgstr "Privada · creada el ${ createdOn }"
 
-#: src/communities/CommunitiesShowPage.svelte:36
+#: src/communities/CommunitiesShowPage.svelte:64
 #, javascript-format
 msgid "Created ${ createdOn }"
 msgstr "Creada el ${ createdOn }"
 
-#: src/communities/CommunitiesShowPage.svelte:37
+#: src/communities/CommunitiesShowPage.svelte:65
 msgid "you are a member"
 msgstr "eres miembro"
 
-#: src/communities/CommunitiesShowPage.svelte:44
-msgid "Delete"
-msgstr "Eliminar"
-
-#: src/communities/CommunitiesNewPage.svelte:36
-#: src/communities/CommunitiesShowPage.svelte:49
-msgid "Back to communities"
-msgstr "Volver a las comunidades"
-
-#: src/communities/CommunitiesIndexPage.svelte:15
-#: src/communities/CommunitiesNewPage.svelte:32
-msgid "New community"
-msgstr "Nueva comunidad"
-
-#: src/communities/CommunitiesNewPage.svelte:33
-msgid "Create"
-msgstr "Crear"
-
-#: src/communities/CommunitiesIndexPage.svelte:17
-msgid "No communities yet."
-msgstr "Todavía no hay comunidades."
-
-#: src/communities/CommunitiesIndexPage.svelte:20
-msgid "member"
-msgstr "miembro"
-
-#: src/communities/CommunitiesEditPage.svelte:45
-msgid "Edit community"
-msgstr "Editar comunidad"
-
-#: src/communities/CommunitiesEditPage.svelte:46
-msgid "Save"
-msgstr "Guardar"
-
-#: src/communities/CommunitiesEditPage.svelte:50
-msgid "Back to the community"
-msgstr "Volver a la comunidad"
-
-#: src/communities/components/CommunitiesMembershipButton.svelte:37
+#: src/communities/CommunitiesShowPage.svelte:69
 msgid "Leave"
 msgstr "Salir"
 
-#: src/communities/components/CommunitiesMembershipButton.svelte:37
-msgid "Join"
-msgstr "Unirse"
+#: src/communities/CommunitiesShowPage.svelte:84
+msgid "Editing or deleting a community needs a connection."
+msgstr "Editar o eliminar una comunidad necesita conexión."
+
+#: src/communities/CommunitiesIndexPage.svelte:49
+#: src/communities/CommunitiesNewPage.svelte:34
+msgid "New community"
+msgstr "Nueva comunidad"
+
+#: src/communities/CommunitiesNewPage.svelte:35
+msgid "Create"
+msgstr "Crear"
+
+#: src/communities/CommunitiesIndexPage.svelte:20
+msgid "All"
+msgstr "Todas"
+
+#: src/communities/CommunitiesIndexPage.svelte:21
+msgid "My communities"
+msgstr "Mis comunidades"
+
+#: src/communities/CommunitiesIndexPage.svelte:52
+msgid "No communities yet."
+msgstr "Todavía no hay comunidades."
+
+#: src/communities/CommunitiesIndexPage.svelte:54
+#: src/communities/CommunitiesIndexPage.svelte:55
+msgid "Search communities"
+msgstr "Buscar comunidades"
+
+#: src/communities/CommunitiesIndexPage.svelte:60
+msgid "No community has that in its name."
+msgstr "Ninguna comunidad tiene eso en su nombre."
+
+#: src/communities/CommunitiesIndexPage.svelte:64
+msgid "Private"
+msgstr "Privada"
+
+#: src/communities/CommunitiesIndexPage.svelte:65
+msgid "member"
+msgstr "miembro"
+
+#: src/communities/CommunitiesEditPage.svelte:52
+msgid "Edit community"
+msgstr "Editar comunidad"
+
+#: src/communities/CommunitiesEditPage.svelte:53
+msgid "Editing a community needs a connection."
+msgstr "Editar una comunidad necesita conexión."
+
+#: src/communities/CommunitiesEditPage.svelte:57
+msgid "Once private, only its members see it. Invite others to join."
+msgstr "Una vez privada, solo sus miembros la ven. Invita a otros a unirse."
+
+#: src/communities/CommunitiesEditPage.svelte:61
+msgid "Back to the community"
+msgstr "Volver a la comunidad"
+
+#: src/communities/components/CommunitiesReactionsForm.svelte:51
+msgid "Members react with every emoji"
+msgstr "Los miembros reaccionan con cualquier emoji"
+
+#: src/communities/components/CommunitiesReactionsForm.svelte:52
+msgid "Emojis members react with"
+msgstr "Emojis con los que reaccionan los miembros"
+
+#: src/communities/components/CommunitiesReactionsForm.svelte:53
+#, javascript-format
+msgid "Remove ${ emoji }"
+msgstr "Quitar ${ emoji }"
+
+#: src/communities/components/CommunitiesReactionsForm.svelte:56
+msgid "Pick the emojis members react with."
+msgstr "Elige los emojis con los que reaccionan los miembros."
+
+#: src/communities/components/CommunitiesReactionsForm.svelte:58
+msgid "Add a file as a reaction from its page."
+msgstr "Añade un archivo como reacción desde su página."
+
+#: src/communities/components/CommunitiesReactionsForm.svelte:62
+msgid "Save reactions"
+msgstr "Guardar reacciones"
+
+#: src/communities/components/CommunitiesReactionsForm.svelte:63
+msgid "Saved."
+msgstr "Guardado."
+
+#: src/communities/components/CommunitiesMembers.svelte:34
+msgid "Members"
+msgstr "Miembros"
+
+#: src/communities/components/CommunitiesMembers.svelte:38
+msgid "Admin"
+msgstr "Administrador"
+
+#: src/communities/components/CommunitiesMembers.svelte:38
+msgid "Member"
+msgstr "Miembro"
+
+#: src/communities/components/CommunitiesMembers.svelte:41
+msgid "Make member"
+msgstr "Hacer miembro"
+
+#: src/communities/components/CommunitiesMembers.svelte:41
+msgid "Make admin"
+msgstr "Hacer administrador"
+
+#: src/communities/components/CommunitiesMembers.svelte:42
+msgid "Changing a role needs a connection."
+msgstr "Cambiar un rol necesita conexión."
+
+#: src/communities/components/CommunitiesLeaveDialog.svelte:25
+#, javascript-format
+msgid "Leave ${ community.name }?"
+msgstr "¿Salir de ${ community.name }?"
+
+#: src/communities/components/CommunitiesLeaveDialog.svelte:26
+msgid "Your reactions and comments in it are removed."
+msgstr "Se eliminan tus reacciones y comentarios en ella."
+
+#: src/communities/components/CommunitiesLeaveDialog.svelte:29
+msgid "Stay"
+msgstr "Quedarme"
+
+#: src/communities/components/CommunitiesLeaveDialog.svelte:32
+msgid "Leave community"
+msgstr "Salir de la comunidad"
+
+#: src/communities/components/CommunitiesJoinRequests.svelte:34
+msgid "Requests to join"
+msgstr "Solicitudes para unirse"
+
+#: src/communities/components/CommunitiesJoinRequests.svelte:39
+msgid "Approve"
+msgstr "Aprobar"
+
+#: src/communities/components/CommunitiesInvites.svelte:52
+#: src/communities/components/CommunitiesJoinRequests.svelte:42
+msgid "Decline"
+msgstr "Rechazar"
+
+#: src/communities/components/CommunitiesJoinButton.svelte:53
+msgid "Cancel request"
+msgstr "Cancelar solicitud"
+
+#: src/communities/components/CommunitiesJoinButton.svelte:56
+msgid "Ask to join"
+msgstr "Pedir unirse"
+
+#: src/communities/components/CommunitiesInvites.svelte:43
+msgid "Invites"
+msgstr "Invitaciones"
+
+#: src/communities/components/CommunitiesInvites.svelte:46
+#, javascript-format
+msgid "Invited by ${ inviter }"
+msgstr "Invitación de ${ inviter }"
+
+#: src/communities/components/CommunitiesInviteForm.svelte:33
+msgid "Invite someone"
+msgstr "Invitar a alguien"
+
+#: src/accounts/AccountsSignInPage.svelte:95
+#: src/accounts/AccountsSignInPage.svelte:106
+#: src/accounts/AccountsSignInPage.svelte:107
+#: src/communities/components/CommunitiesInviteForm.svelte:35
+msgid "Email"
+msgstr "Correo electrónico"
+
+#: src/communities/components/CommunitiesInviteForm.svelte:38
+msgid "Send invite"
+msgstr "Enviar invitación"
+
+#: src/communities/components/CommunitiesInviteForm.svelte:40
+#, javascript-format
+msgid "Invite sent to ${ sentTo }. The link works for seven days."
+msgstr ""
+"Invitación enviada a ${ sentTo }. El enlace funciona durante siete días."
+
+#: src/communities/components/CommunitiesForm.svelte:32
+msgid "Public: anyone can find and join it"
+msgstr "Pública: cualquiera puede encontrarla y unirse"
+
+#: src/communities/components/CommunitiesForm.svelte:33
+msgid "Public: anyone can find it and ask to join"
+msgstr "Pública: cualquiera puede encontrarla y pedir unirse"
+
+#: src/communities/components/CommunitiesForm.svelte:34
+msgid "Private: only people invited can see and join it"
+msgstr "Privada: solo quienes reciban una invitación pueden verla y unirse"
+
+#: src/communities/components/CommunitiesForm.svelte:58
+msgid "Who can find and join it"
+msgstr "Quién puede encontrarla y unirse"
 
 #: src/communities/components/CommunitiesDeleteDialog.svelte:25
 #, javascript-format
@@ -2374,6 +1378,18 @@ msgstr "Conservar"
 #: src/communities/components/CommunitiesDeleteDialog.svelte:32
 msgid "Delete community"
 msgstr "Eliminar comunidad"
+
+#: src/communities/components/CommunitiesCurrentRow.svelte:9
+msgid "Your current community"
+msgstr "Tu comunidad actual"
+
+#: src/communities/components/CommunitiesCurrentButton.svelte:31
+msgid "Current community"
+msgstr "Comunidad actual"
+
+#: src/communities/components/CommunitiesCurrentButton.svelte:34
+msgid "Switch to"
+msgstr "Cambiar a esta"
 
 #: src/accounts/stores.js:13
 msgid "the App Store"
@@ -2457,12 +1473,6 @@ msgstr "Iniciando sesión para la app de tu dispositivo."
 msgid "or"
 msgstr "o"
 
-#: src/accounts/AccountsSignInPage.svelte:95
-#: src/accounts/AccountsSignInPage.svelte:106
-#: src/accounts/AccountsSignInPage.svelte:107
-msgid "Email"
-msgstr "Correo electrónico"
-
 #: src/accounts/AccountsSignInPage.svelte:96
 #: src/accounts/current/AccountsCurrentShowPage.svelte:32
 msgid "Password"
@@ -2537,10 +1547,6 @@ msgstr "Quitar del dispositivo"
 msgid "Add account"
 msgstr "Añadir cuenta"
 
-#: src/accounts/AccountsIndexPage.svelte:245
-msgid "Skip"
-msgstr "Omitir"
-
 #: src/accounts/AccountsIndexPage.svelte:246
 msgid ""
 "Use the app on this device only, with no account. You can sign up later."
@@ -2559,6 +1565,29 @@ msgstr "Vuelve a la app. Mostrará lo que cambió cuando lo hagas."
 #: src/accounts/AccountsBackToAppPage.svelte:8
 msgid "You can close this tab."
 msgstr "Puedes cerrar esta pestaña."
+
+#: src/accounts/unsubscribes/AccountsUnsubscribesNewPage.svelte:26
+msgid "Stop the emails of what you missed"
+msgstr "Dejar de recibir los correos de lo que te perdiste"
+
+#: src/accounts/unsubscribes/AccountsUnsubscribesNewPage.svelte:27
+msgid ""
+"Done: you will not get these emails. You can turn them on again on your "
+"profile page."
+msgstr ""
+"Listo: no recibirás estos correos. Puedes volver a activarlos en tu página "
+"de perfil."
+
+#: src/accounts/unsubscribes/AccountsUnsubscribesNewPage.svelte:28
+msgid ""
+"You get an email at most once a day when there is something you have not "
+"seen."
+msgstr ""
+"Recibes un correo como mucho una vez al día cuando hay algo que no has visto."
+
+#: src/accounts/unsubscribes/AccountsUnsubscribesNewPage.svelte:32
+msgid "Stop these emails"
+msgstr "Dejar de recibir estos correos"
 
 #: src/accounts/subscriptions/subscription_status.js:10
 msgid "In its free days"
@@ -2812,28 +1841,28 @@ msgstr[0] "${ recorded } compra restaurada."
 msgstr[1] "${ recorded } compras restauradas."
 
 #: src/accounts/current/AccountsCurrentShowPage.svelte:41
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:61
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:80
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:69
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:93
 msgid "Delete my account"
 msgstr "Eliminar mi cuenta"
 
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:62
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:70
 msgid ""
 "This account is only on this device, with nothing on the server to delete."
 msgstr ""
 "Esta cuenta solo está en este dispositivo, sin nada en el servidor que "
 "eliminar."
 
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:64
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:72
 msgid "this device's accounts"
 msgstr "las cuentas de este dispositivo"
 
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:65
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:73
 #, javascript-format
 msgid "To remove it and its data, remove it from ${ accountsLink }."
 msgstr "Para quitarla junto con sus datos, quítala de ${ accountsLink }."
 
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:66
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:74
 msgid ""
 "Deleting your account deletes everything you made, in every community and on "
 "every device, and your purchases. It cannot be undone."
@@ -2841,7 +1870,7 @@ msgstr ""
 "Eliminar tu cuenta elimina todo lo que hiciste, en todas las comunidades y "
 "en todos los dispositivos, y tus compras. No se puede deshacer."
 
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:67
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:75
 #, javascript-format
 msgid ""
 "Your plan, ${ currentUser.value.plan.product_name }, ends now, with no "
@@ -2850,7 +1879,7 @@ msgstr ""
 "Tu plan, ${ currentUser.value.plan.product_name }, termina ahora, sin "
 "reembolso."
 
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:68
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:76
 #, javascript-format
 msgid ""
 "Your plan, ${ currentUser.value.plan.product_name }, is billed by ${ store } "
@@ -2859,28 +1888,45 @@ msgstr ""
 "Tu plan, ${ currentUser.value.plan.product_name }, lo cobra ${ store } hasta "
 "que lo canceles allí. Eliminar tu cuenta no lo cancela."
 
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:70
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:78
 msgid "Manage it in the App Store"
 msgstr "Adminístralo en el App Store"
 
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:70
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:78
 msgid "Manage it in Google Play"
 msgstr "Adminístralo en Google Play"
 
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:72
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:80
+msgid ""
+"Before you delete your account, make someone else an admin of each community "
+"you are the last admin of:"
+msgstr ""
+"Antes de eliminar tu cuenta, haz administrador a otra persona en cada "
+"comunidad de la que eres el último administrador:"
+
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:83
+#, javascript-format
+msgid ""
+"Nobody else is in these communities, so they are deleted with your account: $"
+"{ names }."
+msgstr ""
+"Nadie más está en estas comunidades, así que se eliminan con tu cuenta: $"
+"{ names }."
+
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:85
 msgid "We email you a code to make sure it is you."
 msgstr "Te enviamos un código por correo para asegurarnos de que eres tú."
 
 #: src/accounts/components/AccountsSignInSteps.svelte:99
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:75
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:88
 msgid "Send a new code"
 msgstr "Enviar un código nuevo"
 
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:75
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:88
 msgid "Send code"
 msgstr "Enviar código"
 
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:76
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:89
 #, javascript-format
 msgid ""
 "A code is on its way to ${ currentUser.value.email }. It expires in ten "
@@ -2890,7 +1936,8 @@ msgstr ""
 "minutos."
 
 #: src/accounts/current/password/AccountsCurrentPasswordEditPage.svelte:50
-#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:82
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:95
+#: src/accounts/deletions/AccountsDeletionsNewPage.svelte:97
 msgid "Back to account"
 msgstr "Volver a la cuenta"
 
@@ -3130,10 +2177,6 @@ msgstr ""
 "puedes cerrar esta pestaña."
 
 #: src/accounts/components/AccountsDeviceCode.svelte:28
-msgid "Copied"
-msgstr "Copiado"
-
-#: src/accounts/components/AccountsDeviceCode.svelte:28
 msgid "Copy"
 msgstr "Copiar"
 
@@ -3234,270 +2277,28 @@ msgstr "El pago no se completó y no se cobró nada."
 msgid "This checkout expired, and nothing was charged."
 msgstr "Este pago caducó y no se cobró nada."
 
-#~ msgid "Search images by name…"
-#~ msgstr "Buscar imágenes por nombre…"
+#: src/posts/PostsNewPage.svelte:41
+msgctxt "verb"
+msgid "Post"
+msgstr "Publicar"
 
-#~ msgid "No images have that in their name"
-#~ msgstr "Ninguna imagen tiene eso en su nombre"
+#~ msgid "Yours"
+#~ msgstr "Tuyas"
 
-#~ msgid "allow Accessibility access"
-#~ msgstr "permite el acceso de Accesibilidad"
+#~ msgid "Search emojis and files"
+#~ msgstr "Buscar emojis y archivos"
 
-#, javascript-format
-#~ msgid "Copies only: ${ accessibilityButton } to paste."
-#~ msgstr "Solo copia: ${ accessibilityButton } para pegar."
+#~ msgid "No matching files."
+#~ msgstr "No se encontraron archivos."
 
-#~ msgid "select"
-#~ msgstr "elegir"
+#~ msgid "Show more files"
+#~ msgstr "Mostrar más archivos"
 
-#~ msgid "paste"
-#~ msgstr "pegar"
+#~ msgid "Emojis"
+#~ msgstr "Emojis"
 
-#~ msgid "close"
-#~ msgstr "cerrar"
-
-#~ msgid "Log in to Starter Pack to pick from your images."
-#~ msgstr "Inicia sesión en Starter Pack para elegir entre tus imágenes."
-
-#~ msgid "open"
-#~ msgstr "abrir"
-
-#~ msgid "Post"
-#~ msgstr "Publicación"
-
-#, javascript-format
-#~ msgid "in ${ communityNames }"
-#~ msgstr "en ${ communityNames }"
-
-#~ msgid "Back to posts"
-#~ msgstr "Volver a las publicaciones"
-
-#~ msgid "Delete this post?"
-#~ msgstr "¿Eliminar esta publicación?"
-
-#~ msgid "New post"
-#~ msgstr "Nueva publicación"
-
-#~ msgid "Posts"
-#~ msgstr "Publicaciones"
-
-#~ msgid "Edit post"
-#~ msgstr "Editar publicación"
-
-#~ msgid "Back to the post"
-#~ msgstr "Volver a la publicación"
-
-#~ msgid "What's on your mind?"
-#~ msgstr "¿Qué estás pensando?"
-
-#~ msgid "In"
-#~ msgstr "En"
-
-#, javascript-format
-#~ msgid "${ bytes } B"
-#~ msgstr "${ bytes } B"
-
-#, javascript-format
-#~ msgid "${ kilobytes } KB"
-#~ msgstr "${ kilobytes } KB"
-
-#, javascript-format
-#~ msgid "${ megabytes } MB"
-#~ msgstr "${ megabytes } MB"
-
-#~ msgid "Not on this device"
-#~ msgstr "No está en este dispositivo"
-
-#, javascript-format
-#~ msgid "Could not read the image (${ response.status })"
-#~ msgstr "No se pudo leer la imagen (${ response.status })"
-
-#~ msgid "posts"
-#~ msgstr "publicaciones"
-
-#~ msgid ""
-#~ "The same pages on the web, on the desktop and on a phone, over the same "
-#~ "Rust application."
-#~ msgstr ""
-#~ "Las mismas páginas en la web, en el escritorio y en el teléfono, sobre la "
-#~ "misma aplicación en Rust."
-
-#, javascript-format
-#~ msgid "Log in, then start with the ${ postsLink }."
-#~ msgstr "Inicia sesión y empieza por las ${ postsLink }."
-
-#~ msgid "A former member"
-#~ msgstr "Un exmiembro"
-
-#~ msgid "waiting to upload"
-#~ msgstr "esperando para subirse"
-
-#~ msgid "not saved on the server"
-#~ msgstr "sin guardar en el servidor"
-
-#~ msgid "Try again or let it go"
-#~ msgstr "Inténtalo de nuevo o descártalo"
-
-#~ msgid "Click the image to copy it"
-#~ msgstr "Haz clic en la imagen para copiarla"
-
-#~ msgid "Download"
-#~ msgstr "Descargar"
-
-#~ msgid "Back to files"
-#~ msgstr "Volver a los archivos"
-
-#, javascript-format
-#~ msgid "Saved to ${ path }"
-#~ msgstr "Guardado en ${ path }"
-
-#~ msgid ""
-#~ "Delete this file from your communities? A community you are not in keeps "
-#~ "it."
-#~ msgstr ""
-#~ "¿Eliminar este archivo de tus comunidades? Una comunidad en la que no "
-#~ "estás lo conserva."
-
-#, javascript-format
-#~ msgid "A list holds ${ maxFiles } files; ${ leftOut } was left out."
-#~ msgid_plural "A list holds ${ maxFiles } files; ${ leftOut } were left out."
-#~ msgstr[0] ""
-#~ "Una lista admite ${ maxFiles } archivos; ${ leftOut } quedó fuera."
-#~ msgstr[1] ""
-#~ "Una lista admite ${ maxFiles } archivos; ${ leftOut } quedaron fuera."
-
-#~ msgid "Files to create"
-#~ msgstr "Archivos para crear"
-
-#, javascript-format
-#~ msgid "Pick one file or many, or drop them here, up to ${ maxFiles }."
-#~ msgstr "Elige uno o varios archivos, o suéltalos aquí, hasta ${ maxFiles }."
-
-#, javascript-format
-#~ msgid ""
-#~ "Creating ${ run.done } of ${ run.total }. Stay on this page until they "
-#~ "are done."
-#~ msgstr ""
-#~ "Creando ${ run.done } de ${ run.total }. Quédate en esta página hasta que "
-#~ "terminen."
-
-#, javascript-format
-#~ msgid ""
-#~ "${ counts.created } created, ${ counts.put } put in, ${ counts.skipped } "
-#~ "skipped, ${ counts.failed } failed."
-#~ msgstr ""
-#~ "${ counts.created } creados, ${ counts.put } añadidos, $"
-#~ "{ counts.skipped } omitidos, ${ counts.failed } fallidos."
-
-#, javascript-format
-#~ msgid ""
-#~ "Looking for files already here… ${ hashedCount } of ${ askingCount } read."
-#~ msgstr ""
-#~ "Buscando archivos que ya están aquí… ${ hashedCount } de ${ askingCount } "
-#~ "leídos."
-
-#~ msgid "One file is already here; choose what to do with it."
-#~ msgid_plural ""
-#~ "${ toDecideCount } files are already here; choose what to do with each."
-#~ msgstr[0] "Un archivo ya está aquí; elige qué hacer con él."
-#~ msgstr[1] ""
-#~ "${ toDecideCount } archivos ya están aquí; elige qué hacer con cada uno."
-
-#~ msgid "Create files"
-#~ msgstr "Crear archivos"
-
-#~ msgid "Create file"
-#~ msgid_plural "Create ${ openCount } files"
-#~ msgstr[0] "Crear archivo"
-#~ msgstr[1] "Crear ${ openCount } archivos"
-
-#~ msgid "List"
-#~ msgstr "Lista"
-
-#~ msgid "Grid"
-#~ msgstr "Cuadrícula"
-
-#~ msgid "No files yet."
-#~ msgstr "Todavía no hay archivos."
-
-#~ msgid "Search by name"
-#~ msgstr "Buscar por nombre"
-
-#~ msgid "No files have that in their name."
-#~ msgstr "Ningún archivo tiene eso en su nombre."
-
-#~ msgid "Waiting to upload"
-#~ msgstr "Esperando para subirse"
-
-#~ msgid "Not saved on the server"
-#~ msgstr "Sin guardar en el servidor"
-
-#~ msgid "Show more"
-#~ msgstr "Mostrar más"
-
-#, javascript-format
-#~ msgid "${ cache.count } file kept on this device, ${ cachedSize }."
-#~ msgid_plural "${ cache.count } files kept on this device, ${ cachedSize }."
-#~ msgstr[0] ""
-#~ "${ cache.count } archivo guardado en este dispositivo, ${ cachedSize }."
-#~ msgstr[1] ""
-#~ "${ cache.count } archivos guardados en este dispositivo, ${ cachedSize }."
-
-#~ msgid ""
-#~ "Removing them frees the space; each is fetched again when it is next "
-#~ "shown."
-#~ msgstr ""
-#~ "Quitarlos libera el espacio; cada uno se descarga de nuevo la próxima vez "
-#~ "que se muestre."
-
-#~ msgid "Remove cached files"
-#~ msgstr "Quitar los archivos guardados"
-
-#~ msgid "Edit file"
-#~ msgstr "Editar archivo"
-
-#~ msgid "Back to the file"
-#~ msgstr "Volver al archivo"
-
-#~ msgid "Put it in the communities chosen"
-#~ msgstr "Ponerlo en las comunidades elegidas"
-
-#~ msgid "Waiting"
-#~ msgstr "En espera"
-
-#~ msgid "Created"
-#~ msgstr "Creado"
-
-#~ msgid "Put in"
-#~ msgstr "Añadido"
-
-#~ msgid "Skipped"
-#~ msgstr "Omitido"
-
-#~ msgid "Take it off the list"
-#~ msgstr "Quitarlo de la lista"
-
-#, javascript-format
-#~ msgid "Already here, as ${ existingLink }."
-#~ msgstr "Ya está aquí, como ${ existingLink }."
-
-#, javascript-format
-#~ msgid "Already here, as ${ existingLink } in ${ communityNames }."
-#~ msgstr "Ya está aquí, como ${ existingLink } en ${ communityNames }."
-
-#, javascript-format
-#~ msgid "The same file as ${ earlier.name }, earlier in this list."
-#~ msgstr "El mismo archivo que ${ earlier.name }, antes en esta lista."
-
-#, javascript-format
-#~ msgid "The same for ${ count } more"
-#~ msgid_plural "The same for ${ count } more"
-#~ msgstr[0] "Lo mismo para ${ count } más"
-#~ msgstr[1] "Lo mismo para ${ count } más"
-
-#~ msgctxt "verb"
-#~ msgid "Post"
-#~ msgstr "Publicar"
+#~ msgid "Show more emojis"
+#~ msgstr "Mostrar más emojis"
 
 #~ msgid ""
 #~ "Every member leaves it, and the posts in it are taken out of it. The "

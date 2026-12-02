@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/iOS-schema.json",
   "identifier": "ios-notifications",
-  "description": "The phone's pages learn which push the user tapped, to open its session",
+  "description": "The phone's pages learn which notification the person tapped, to open its page, see docs/design/notifications.md",
   "windows": ["main"],
   "platforms": ["iOS"],
   "permissions": [

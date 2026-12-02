@@ -6,7 +6,7 @@
 //! (`SyncedTable::delete_of_user`), their memberships, and a community
 //! nobody else is in, each soft-deleted as an event in their name, so
 //! every device that pulled a row sees it go; their user, named "Deleted
-//! user"; their staff row; and their account, so sign-in finds it no
+//! user"; their user roles; and their account, so sign-in finds it no
 //! longer and a token of theirs is answered `410`. A table's rows that
 //! belong to a community rather than their maker go with the community,
 //! or stay. Then, outside the transaction, a Stripe plan
@@ -18,37 +18,48 @@
 //! A trial user needs no code, having no real email, and goes outright,
 //! as their trial would. A local user has no account on the server.
 //!
+//! A community keeps an admin: `create` refuses while the person is the
+//! last admin of a community others are still in, and `preview` names
+//! those communities, and the ones nobody else is in, which go with the
+//! account, for the page to show first.
+//!
 //! The server's command line deletes an account by its email with
-//! `create_from_command_line`: no code, nothing mailed, the rest the
-//! same.
+//! `create_from_command_line`: no code, nothing mailed, and nobody to ask,
+//! so the oldest other member of each such community becomes its admin;
+//! the rest the same.
 
 pub mod code;
 
 #[cfg(feature = "stripe")]
 use crate::data::accounts_subscriptions;
-use crate::data::app_communities;
+use crate::data::app_communities::Community;
 use crate::data::app_users_communities;
-use crate::data::ops_staff;
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 
 use crate::accounts::preferences;
+use crate::accounts::suspensions;
 use crate::accounts::trial_users;
+use crate::accounts::user_content::{self, UserContentError};
+use crate::accounts::user_product_grants;
+use crate::accounts::user_roles;
 use crate::accounts::{AccountError, MAX_CODE_ATTEMPTS};
 use crate::app::communities::{self, CommunityError};
+use crate::app::feeds_viewed;
 use crate::app::memberships::{self, MembershipError};
 use crate::app::users::{self, UserError};
 use crate::data::accounts_tokens;
 use crate::data::accounts_users::{self, AccountUser, AccountUserError};
-use crate::data::app_events::{Event, Fields};
+use crate::data::app_events::{EventSource, SOURCE_REASON_ACCOUNT_DELETE};
 use crate::data::app_users::User;
 use crate::database::Transaction;
 use crate::deployment::{Deployment, Role, now};
+use crate::limits::LimitReached;
+use crate::notifications::{self, Cause, NotificationError};
 use crate::services::mailer::mails;
 use crate::services::mailer::{MailError, Mailer};
-use crate::sync::events::{Answer, AnswerStatus};
 use crate::sync::synced_table::TableError;
-use crate::sync::tables;
 
 #[derive(Debug, Error)]
 pub enum DeletionError {
@@ -60,8 +71,14 @@ pub enum DeletionError {
     TrialHasNoCode,
     #[error("no account has the email {email}")]
     NoAccount { email: String },
+    #[error("Make someone else an admin of each community you are the last admin of first")]
+    LastAdmin,
     #[error("the delete was refused: {0}")]
     Refused(String),
+    #[error(
+        "This account is suspended: delete it with `accounts users delete_and_block`, or lift the suspension first"
+    )]
+    Suspended,
     #[error(transparent)]
     User(#[from] UserError),
     #[error(transparent)]
@@ -75,6 +92,8 @@ pub enum DeletionError {
     Community(#[from] CommunityError),
     #[error("Could not send the email; try again")]
     Mail(#[from] MailError),
+    #[error(transparent)]
+    LimitReached(#[from] LimitReached),
     /// The remote backend failed, or answered what this error has no
     /// variant for.
     #[cfg(feature = "remote-backend")]
@@ -82,6 +101,17 @@ pub enum DeletionError {
     Backend(#[from] crate::services::backend::BackendError),
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
+}
+
+impl From<NotificationError> for DeletionError {
+    fn from(error: NotificationError) -> DeletionError {
+        match error {
+            NotificationError::LimitReached(error) => error.into(),
+            #[cfg(feature = "remote-backend")]
+            NotificationError::Backend(error) => error.into(),
+            NotificationError::Database(error) => error.into(),
+        }
+    }
 }
 
 impl From<AccountError> for DeletionError {
@@ -93,6 +123,60 @@ impl From<AccountError> for DeletionError {
             error => DeletionError::Refused(error.to_string()),
         }
     }
+}
+
+/// What deleting the user's account would do to their communities, for
+/// the page to show before it: those they are the last admin of with
+/// others still in, which need another admin first, and those nobody
+/// else is in, which are deleted with it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeletionPreview {
+    pub needing_an_admin: Vec<Community>,
+    pub deleted_with_account: Vec<Community>,
+}
+
+/// The preview of deleting the signed-in user's account.
+pub async fn preview(
+    deployment: &Deployment,
+    user: &User,
+) -> Result<DeletionPreview, DeletionError> {
+    if deployment.role != Role::Server {
+        return Err(DeletionError::ServerOnly);
+    }
+    #[cfg(feature = "remote-backend")]
+    if let Some(backend) = &deployment.remote_backend {
+        let request = serde_json::json!({ "user_id": user.id });
+        return Ok(backend.call("accounts/deletions/preview", &request).await?);
+    }
+    let mut tx = deployment.begin().await?;
+    let preview = preview_in(&mut tx, user).await?;
+    tx.commit().await?;
+    Ok(preview)
+}
+
+async fn preview_in(tx: &mut Transaction, user: &User) -> Result<DeletionPreview, DeletionError> {
+    let mut preview = DeletionPreview {
+        needing_an_admin: Vec::new(),
+        deleted_with_account: Vec::new(),
+    };
+    for membership in
+        app_users_communities::list(&mut *tx, app_users_communities::Filter::User(user.id)).await?
+    {
+        let members = app_users_communities::list(
+            &mut *tx,
+            app_users_communities::Filter::Community(membership.community_id),
+        )
+        .await?;
+        let Some(community) = communities::get_in(tx, membership.community_id).await? else {
+            continue;
+        };
+        if members.iter().all(|member| member.user_id == user.id) {
+            preview.deleted_with_account.push(community);
+        } else if memberships::is_last_admin(tx, &membership).await? {
+            preview.needing_an_admin.push(community);
+        }
+    }
+    Ok(preview)
 }
 
 /// Deletes the signed-in user's account, with the code `code::create`
@@ -122,16 +206,32 @@ pub async fn create(
         tx.commit().await?;
         return Ok(());
     }
+    // Refused before the code is used, so the person can come back
+    if !preview_in(&mut tx, user).await?.needing_an_admin.is_empty() {
+        return Err(DeletionError::LastAdmin);
+    }
     if let Err(error) = match_code_in(&mut tx, user.id, code.unwrap_or_default()).await {
         tx.commit().await?;
         return Err(error);
     }
-    delete_and_commit(deployment, tx, user).await?;
-    if let Err(error) = mailer
-        .send(mails::account_deleted(locale, &account.email))
-        .await
-    {
+    let source = EventSource::user(SOURCE_REASON_ACCOUNT_DELETE);
+    delete_and_commit(deployment, tx, user, &source).await?;
+    let mail = mails::account_deleted(locale, &account.email);
+    if let Err(error) = send_deleted(deployment, mailer, mail, user).await {
         tracing::warn!("could not mail {} that it was deleted: {error}", user.id);
+    }
+    Ok(())
+}
+
+/// Logs and sends the mail that the account was deleted, once it is.
+async fn send_deleted(
+    deployment: &Deployment,
+    mailer: &Mailer,
+    mail: crate::services::mailer::Mail,
+    user: &User,
+) -> Result<(), DeletionError> {
+    if let Some(mail) = notifications::create(deployment, mail, Cause::actor(user.id)).await? {
+        mailer.send(mail).await?;
     }
     Ok(())
 }
@@ -163,7 +263,27 @@ pub async fn create_from_command_line(
         .await?
         .filter(|user| user.deleted_at.is_none())
         .ok_or_else(no_account)?;
-    delete_and_commit(deployment, tx, &user).await
+    // A suspended account goes only with its email blocked, on purpose
+    if suspensions::get_live_in(&mut tx, user.id).await?.is_some() {
+        return Err(DeletionError::Suspended);
+    }
+    let source = EventSource::staff(None, SOURCE_REASON_ACCOUNT_DELETE);
+    memberships::promote_successors_in(&mut tx, Role::Server, &user, &source).await?;
+    delete_and_commit(deployment, tx, &user, &source).await
+}
+
+/// Deletes the suspended user's account as staff, by the actor's id, or
+/// none from the command line, in the caller's transaction, which it
+/// commits: `suspensions::delete_account_and_block_email`. Their content
+/// went with the suspension, and they are in no community.
+pub(crate) async fn delete_suspended_and_commit(
+    deployment: &Deployment,
+    tx: Transaction,
+    user: &User,
+    actor_id: Option<Uuid>,
+) -> Result<(), DeletionError> {
+    let source = EventSource::staff(actor_id, SOURCE_REASON_ACCOUNT_DELETE);
+    delete_and_commit(deployment, tx, user, &source).await
 }
 
 /// The delete of a full user once it is meant: the rows in the
@@ -172,10 +292,11 @@ async fn delete_and_commit(
     deployment: &Deployment,
     mut tx: Transaction,
     user: &User,
+    source: &EventSource,
 ) -> Result<(), DeletionError> {
     #[cfg(feature = "stripe")]
     let stripe_left = stripe_left_in(&mut tx, user.id).await?;
-    delete_in(&mut tx, user).await?;
+    delete_in(&mut tx, user, source).await?;
     tx.commit().await?;
 
     #[cfg(feature = "stripe")]
@@ -188,67 +309,32 @@ async fn delete_and_commit(
 }
 
 /// Steps 1 to 5 of the design's "What the delete does": everything of
-/// the user's soft-deleted as events in their name, then the user, the
-/// staff row and the account.
-async fn delete_in(tx: &mut Transaction, user: &User) -> Result<(), DeletionError> {
-    let role = Role::Server;
-    for table in tables::list().iter().rev() {
-        table.delete_of_user(tx, role, user).await?;
-    }
-    for membership in
-        app_users_communities::list(&mut *tx, app_users_communities::Filter::User(user.id)).await?
-    {
-        let members = app_users_communities::list(
-            &mut *tx,
-            app_users_communities::Filter::Community(membership.community_id),
-        )
-        .await?;
-        if members.iter().all(|member| member.user_id == user.id) {
-            community_delete_in(tx, user, membership.community_id).await?;
-        } else {
-            memberships::delete_in(tx, role, user, membership.community_id).await?;
-        }
-    }
+/// the user's soft-deleted, `user_content::delete_in`, then the user,
+/// the user roles and the account.
+async fn delete_in(
+    tx: &mut Transaction,
+    user: &User,
+    source: &EventSource,
+) -> Result<(), DeletionError> {
+    user_content::delete_in(tx, user, now(), source).await?;
     users::delete_in(tx, user.id).await?;
     preferences::delete_of_user_in(tx, user.id).await?;
-    ops_staff::delete(&mut *tx, user.id).await?;
+    feeds_viewed::delete_of_user_in(tx, user.id).await?;
+    user_roles::delete_of_user_in(tx, user.id).await?;
+    user_product_grants::delete_of_user_in(tx, user.id).await?;
     accounts_users::delete(tx, user.id).await?;
     Ok(())
 }
 
-/// The community soft-deleted, which takes its memberships along.
-async fn community_delete_in(
-    tx: &mut Transaction,
-    user: &User,
-    id: Uuid,
-) -> Result<(), DeletionError> {
-    let Some(community) = communities::get_in(tx, id).await? else {
-        return Ok(());
-    };
-    let event = deleted_event(app_communities::TABLE, id, community.version);
-    let applied = communities::apply_in(tx, Role::Server, user, &event).await?;
-    refused_unless_applied(&applied.answer)
-}
-
-/// The event a person deleting the row by hand would make.
-fn deleted_event(table: &str, id: Uuid, version: i64) -> Event {
-    let now = now();
-    Event::update(
-        table,
-        id,
-        version,
-        Fields::from_iter([("deleted_at".to_string(), serde_json::Value::Null)]),
-        Fields::from_iter([("deleted_at".to_string(), serde_json::json!(now))]),
-        now,
-    )
-}
-
-fn refused_unless_applied(answer: &Answer) -> Result<(), DeletionError> {
-    if answer.status == AnswerStatus::Rejected {
-        let reason = answer.reason.clone().unwrap_or_else(|| "rejected".into());
-        return Err(DeletionError::Refused(reason));
+impl From<UserContentError> for DeletionError {
+    fn from(error: UserContentError) -> DeletionError {
+        match error {
+            UserContentError::Community(error) => error.into(),
+            UserContentError::Membership(error) => error.into(),
+            UserContentError::Table(error) => error.into(),
+            UserContentError::Database(error) => error.into(),
+        }
     }
-    Ok(())
 }
 
 /// Checks the code against the user's delete code, which then goes; a
@@ -323,7 +409,12 @@ pub(super) mod from_backend {
             .await
             .map_err(|error| deletion_error(error, user))?;
         if let Some(mail) = answered.mail {
-            mailer.send(mail_of(mail)?).await?;
+            let cause = Cause::actor(user.id);
+            if let Some(mail) =
+                notifications::create_on_backend(backend, mail_of(mail)?, cause).await?
+            {
+                mailer.send(mail).await?;
+            }
         }
         Ok(())
     }
@@ -348,7 +439,7 @@ pub(super) mod from_backend {
         bucket_empty(deployment, user.id).await;
         #[cfg(not(feature = "object-storage"))]
         let _ = deployment;
-        if let Err(error) = mailer.send(mail_of(mail)?).await {
+        if let Err(error) = super::send_deleted(deployment, mailer, mail_of(mail)?, user).await {
             tracing::warn!("could not mail {} that it was deleted: {error}", user.id);
         }
         Ok(())
@@ -358,8 +449,8 @@ pub(super) mod from_backend {
     fn mail_of(mail: MailToSend) -> Result<Mail, DeletionError> {
         let locale = preferences::supported_locale(&mail.locale);
         match (mail.kind.as_str(), mail.code) {
-            ("delete_code", Some(code)) => Ok(mails::delete_code(locale, &mail.to, &code)),
-            ("account_deleted", _) => Ok(mails::account_deleted(locale, &mail.to)),
+            (mails::DELETE_CODE, Some(code)) => Ok(mails::delete_code(locale, &mail.to, &code)),
+            (mails::ACCOUNT_DELETED, _) => Ok(mails::account_deleted(locale, &mail.to)),
             (kind, _) => Err(BackendError::Malformed(format!("a mail of kind {kind}")).into()),
         }
     }
@@ -369,6 +460,7 @@ pub(super) mod from_backend {
         match error.code() {
             Some("wrong_code") => DeletionError::CodeDoesNotMatch,
             Some("trial_has_no_code") => DeletionError::TrialHasNoCode,
+            Some("last_admin") => DeletionError::LastAdmin,
             Some("not_found") => AccountUserError::NotFound { id: user.id }.into(),
             _ => error.into(),
         }
@@ -447,6 +539,7 @@ pub(crate) mod tests {
     use crate::accounts::{self, Session};
     use crate::app::users;
     use crate::app::users::tests::device_of;
+    use crate::data::app_events::{self, Source};
     use crate::database::with_each_database;
     use crate::services::web_server::InProcess;
     use crate::sync;
@@ -490,6 +583,32 @@ pub(crate) mod tests {
         bodies
     }
 
+    /// The sources of the user's events made for an account delete.
+    async fn account_delete_sources(server: &Deployment, user_id: Uuid) -> Vec<Source> {
+        let mut tx = server.begin().await.expect("a transaction");
+        let mut sources = Vec::new();
+        for table in [
+            test_notes::TABLE,
+            "app_communities",
+            "app_users_communities",
+        ] {
+            sources.extend(
+                app_events::list_of_table(&mut tx, table)
+                    .await
+                    .expect("listed")
+                    .into_iter()
+                    .filter(|stored| {
+                        stored.user_id == user_id
+                            && stored.event.source.reason.as_deref()
+                                == Some(SOURCE_REASON_ACCOUNT_DELETE)
+                    })
+                    .map(|stored| stored.event.source.source),
+            );
+        }
+        tx.commit().await.expect("committed");
+        sources
+    }
+
     #[tokio::test]
     async fn deletions_create_deletes_everything_of_the_user_everywhere() {
         with_each_database(|database| async move {
@@ -497,12 +616,20 @@ pub(crate) mod tests {
             let mailer = Mailer::memory();
             let alice = signed_up_for_a_device(&server, "alice@example.com").await;
             let bob = signed_up_for_a_device(&server, "bob@example.com").await;
-            let shared = communities::create(&server, &alice.user, "Shared")
-                .await
-                .expect("a community");
-            memberships::create(&server, &bob.user, shared.id)
+            let shared = communities::create(
+                &server,
+                &alice.user,
+                &communities::CommunityNew::public_open("Shared"),
+            )
+            .await
+            .expect("a community");
+            let bobs = memberships::create(&server, &bob.user, shared.id)
                 .await
                 .expect("joined");
+            // Alice is its admin, and the community keeps one
+            memberships::update(&server, &alice.user, bobs.id, "admin")
+                .await
+                .expect("bob is an admin");
             test_notes::create(&server, &alice.user, "alice's", Some(shared.id))
                 .await
                 .expect("a note");
@@ -563,6 +690,11 @@ pub(crate) mod tests {
             assert!(personal.deleted_at.is_some(), "her own community goes");
             assert!(deleted_user.deleted_at.is_some());
             assert_eq!(deleted_user.name, users::DELETED_NAME);
+            assert_eq!(
+                account_delete_sources(&server, alice.user.id).await,
+                [Source::User; 3],
+                "her note, her Personal community and her leave, as hers"
+            );
 
             assert!(matches!(
                 users::get_by_token(&server, &alice.token).await,
@@ -630,6 +762,11 @@ pub(crate) mod tests {
                 .expect("kept until the purge");
             tx.commit().await.expect("committed");
             assert!(deleted_user.deleted_at.is_some());
+            assert_eq!(
+                account_delete_sources(&server, dana.user.id).await,
+                [Source::Staff],
+                "her Personal community, by staff"
+            );
             assert!(matches!(
                 accounts::sign_in_with_password(&server, "dana@example.com", password).await,
                 Err(AccountError::EmailOrPasswordDoesNotMatch)
@@ -641,6 +778,131 @@ pub(crate) mod tests {
             crate::accounts::users::create(&server, "dana@example.com", password)
                 .await
                 .expect("the email is free again");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn deletions_create_waits_for_another_admin_and_preview_says_why() {
+        with_each_database(|database| async move {
+            let server = server(database);
+            let mailer = Mailer::memory();
+            let password = crate::accounts::tests::PASSWORD;
+            let mut people = Vec::new();
+            for email in ["dana@example.com", "erin@example.com"] {
+                crate::accounts::users::create(&server, email, password)
+                    .await
+                    .expect("created");
+                people.push(
+                    accounts::sign_in_with_password(&server, email, password)
+                        .await
+                        .expect("signed in")
+                        .user,
+                );
+            }
+            let [dana, erin] = [&people[0], &people[1]];
+            let gardening = communities::create(
+                &server,
+                dana,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
+            let cooking = communities::create(
+                &server,
+                dana,
+                &communities::CommunityNew::public_open("Cooking"),
+            )
+            .await
+            .expect("a community");
+            memberships::create(&server, erin, gardening.id)
+                .await
+                .expect("joined");
+
+            let shown = preview(&server, dana).await.expect("the preview");
+            let ids = |communities: &[Community]| -> Vec<Uuid> {
+                communities.iter().map(|community| community.id).collect()
+            };
+            assert_eq!(ids(&shown.needing_an_admin), [gardening.id]);
+            assert!(ids(&shown.deleted_with_account).contains(&cooking.id));
+            code::create(&server, &mailer, dana, "en")
+                .await
+                .expect("a code");
+            let code = code_sent_to(&mailer, "dana@example.com");
+            let error = create(&server, &mailer, dana, Some(&code), "en")
+                .await
+                .expect_err("gardening needs another admin");
+            assert!(matches!(error, DeletionError::LastAdmin));
+
+            let mut tx = server.begin().await.expect("a transaction");
+            let erins = app_users_communities::get(&mut tx, erin.id, gardening.id)
+                .await
+                .expect("read")
+                .expect("a member");
+            tx.commit().await.expect("committed");
+            memberships::update(&server, dana, erins.id, app_users_communities::ROLE_ADMIN)
+                .await
+                .expect("erin is an admin");
+            create(&server, &mailer, dana, Some(&code), "en")
+                .await
+                .expect("deleted with the same code");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn deletions_create_from_command_line_makes_the_oldest_member_an_admin_where_the_user_was_the_last()
+     {
+        with_each_database(|database| async move {
+            let server = server(database);
+            let password = crate::accounts::tests::PASSWORD;
+            let mut people = Vec::new();
+            for email in ["dana@example.com", "erin@example.com", "finn@example.com"] {
+                crate::accounts::users::create(&server, email, password)
+                    .await
+                    .expect("created");
+                people.push(
+                    accounts::sign_in_with_password(&server, email, password)
+                        .await
+                        .expect("signed in")
+                        .user,
+                );
+            }
+            let [dana, erin, finn] = [&people[0], &people[1], &people[2]];
+            let gardening = communities::create(
+                &server,
+                dana,
+                &communities::CommunityNew::public_open("Gardening"),
+            )
+            .await
+            .expect("a community");
+            for member in [erin, finn] {
+                memberships::create(&server, member, gardening.id)
+                    .await
+                    .expect("joined");
+            }
+
+            create_from_command_line(&server, "dana@example.com")
+                .await
+                .expect("deleted");
+
+            let mut tx = server.begin().await.expect("a transaction");
+            let role_of = |membership: Option<app_users_communities::Membership>| {
+                membership.expect("a member").role
+            };
+            let erins = app_users_communities::get(&mut tx, erin.id, gardening.id)
+                .await
+                .expect("read");
+            let finns = app_users_communities::get(&mut tx, finn.id, gardening.id)
+                .await
+                .expect("read");
+            tx.commit().await.expect("committed");
+            assert_eq!(
+                role_of(erins),
+                app_users_communities::ROLE_ADMIN,
+                "the oldest"
+            );
+            assert_eq!(role_of(finns), app_users_communities::ROLE_MEMBER);
         })
         .await;
     }

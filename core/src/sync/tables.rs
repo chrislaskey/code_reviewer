@@ -1,7 +1,9 @@
 //! The synced tables sync runs over: the app's, `app::synced_tables`,
-//! and in tests the framework's own `test_notes` after them.
+//! and in tests the framework's own `test_notes` after them; and every
+//! table written through events, the synced and `app::online_tables`.
 
-use crate::app::synced_tables;
+use crate::app::{online_tables, synced_tables};
+use crate::sync::event_table::{EventTable, TableMode};
 use crate::sync::synced_table::SyncedTable;
 
 /// Every synced table, parents before the rows that point at them: the
@@ -30,6 +32,38 @@ pub fn get(table: &str) -> Option<&'static dyn SyncedTable> {
         .iter()
         .copied()
         .find(|synced| synced.table() == table)
+}
+
+/// The table written through events of the name, synced or online, as
+/// an event names it.
+pub fn get_event_table(table: &str) -> Option<&'static dyn EventTable> {
+    match get(table) {
+        Some(synced) => Some(synced),
+        None => online_tables::list()
+            .iter()
+            .copied()
+            .find(|online| online.table() == table),
+    }
+}
+
+/// Every table written through events: the synced, then the online.
+pub fn list_event_tables() -> Vec<&'static dyn EventTable> {
+    let synced = list().iter().map(|&synced| synced as &dyn EventTable);
+    synced
+        .chain(online_tables::list().iter().copied())
+        .collect()
+}
+
+/// Every table's mode and owner, for the pages.
+pub fn list_modes() -> Vec<TableMode> {
+    list_event_tables()
+        .iter()
+        .map(|table| TableMode {
+            table: table.table(),
+            mode: table.mode(),
+            owner: table.owner(),
+        })
+        .collect()
 }
 
 /// The table's place in `list`, parents first; after every table for an
@@ -67,6 +101,7 @@ pub(crate) fn without_dependents(table: &str) -> Result<String, sqlx::Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sync::event_table::Mode;
 
     #[test]
     fn tables_list_only_tables_this_server_serves() {
@@ -77,6 +112,38 @@ mod tests {
             .collect();
         assert!(unserved.is_empty(), "no server part: {unserved:?}");
     }
+
+    #[test]
+    fn tables_modes_match_their_lists() {
+        let online: Vec<_> = list()
+            .iter()
+            .filter(|synced| synced.mode() == Mode::Online)
+            .map(|synced| synced.table())
+            .collect();
+        assert!(online.is_empty(), "synced, yet online: {online:?}");
+        let synced: Vec<_> = online_tables::list()
+            .iter()
+            .filter(|table| table.mode() != Mode::Online)
+            .map(|table| table.table())
+            .collect();
+        assert!(synced.is_empty(), "online, yet not online: {synced:?}");
+    }
+
+    #[test]
+    fn tables_list_each_event_table_once() {
+        let mut names: Vec<_> = list_event_tables()
+            .iter()
+            .map(|table| table.table())
+            .collect();
+        let count = names.len();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), count, "a table listed twice");
+        for name in names {
+            assert!(get_event_table(name).is_some(), "{name}");
+        }
+    }
+
     use crate::database::Database;
 
     /// A table the app adds that carries the sync columns but is left out

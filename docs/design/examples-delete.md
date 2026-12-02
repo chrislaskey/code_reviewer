@@ -49,13 +49,12 @@ Tests: about 250 references in 14 framework files, 117 of them in
 The three calls are rules that differ by table. A post is its writer's:
 it leaves with their membership and goes with their account. A file is
 its communities': it stays when its creator leaves, and goes when its
-last community is deleted. So each is a `SyncedTable` method with a
-default that does nothing, as `move_rows_to_community` and `prune` are:
+last community is deleted. So each is a method of the table with a
+default that does nothing, as `move_rows_to_community` and `prune` are.
+The two of a membership are `EventTable`'s, so an online table such as
+comments takes part; the one of a community is `SyncedTable`'s:
 
 ```rust
-/// The user's rows deleted with their account, as events in their name.
-async fn delete_of_user(&self, tx: &mut Transaction, role: Role, user: &User)
-    -> Result<(), TableError>;
 /// The rows under a membership deleted with it, at its moment.
 async fn delete_with_membership(&self, tx: &mut Transaction, role: Role, membership: &Membership)
     -> Result<(), TableError>;
@@ -69,9 +68,15 @@ async fn delete_with_community(&self, tx: &mut Transaction, role: Role, communit
 
 - The framework calls each on every listed table. Deletes run children
   first, as purge does; revives run parents first.
-- Posts implement `delete_of_user`. Posts' community rows implement the
-  two membership hooks. Files' community rows implement
-  `delete_with_community`.
+- Posts' community rows implement the two membership hooks. Files'
+  community rows implement `delete_with_community` and
+  `revive_with_community`.
+- What goes with a user, `delete_of_user` and `revive_of_user`, are
+  hooks of `EventTable`, at one moment, each row an event with the
+  given source, see `suspensions.md`. Posts implement them. Comments
+  and reactions go with a membership instead, through
+  `delete_with_membership` and `revive_with_membership`, which are
+  `EventTable` hooks too.
 - A table's error reaches its caller as a `Table` variant, a boxed
   source, as in `SyncError`.
 - A trial user's delete needs no hook. It deletes their `app_users` and
@@ -184,11 +189,14 @@ sqlx refuses a database with an applied migration that is missing.
    globs.
 2. Take its lines out of the seams:
    - `core/src/app.rs` and `core/src/data/mod.rs`: its modules.
-   - `core/src/app/synced_tables.rs`: its tables.
+   - `core/src/app/synced_tables.rs` and `online_tables.rs`: its
+     tables. Comments, in `online_tables.rs`, go with posts.
    - `axum/src/app.rs`, `axum/src/router.rs`: its module and routes.
    - `axum/src/api_error.rs`, `tauri/src/command_error.rs`: its errors.
    - `axum/src/tests/app.rs`, `axum/src/tests/router.rs`: its tests,
-     and `test_router_with_a_post` for posts.
+     and `test_router_with_a_post` for posts, with the comments test.
+   - `core/permissions.toml`: its permissions, `app:posts:…`,
+     `app:posts_communities:…` and `app:comments:…` for posts.
    - `tauri/src/app.rs`, `tauri/src/lib.rs`: its module and commands.
      For files also the `files` URI scheme, `quick_picker::register`,
      and the `clipboard`, `macos` and `quick_picker` modules.

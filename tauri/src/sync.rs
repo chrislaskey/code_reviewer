@@ -2,16 +2,19 @@
 //! `docs/design/offline-sync.md`: `app_core::sync::run` over HTTP to the
 //! active account's server, see `device_accounts::servers`. One
 //! sync runs at a time: when the app starts, when it comes
-//! to the foreground, after every write, from the Sync now button, and
-//! every half minute. Each one ends with a `synced` event to the pages,
-//! carrying the report or the error. A sync that went through also asks
+//! to the foreground, after every write, from the Sync now button, on
+//! each update, and on a timer. Each one ends with a `synced` event to the pages,
+//! carrying the report or the error, and whether the device is online:
+//! not working offline, and the server reached. A sync that went through also asks
 //! for the person's plan when the one kept is stale, see
 //! `app_core::accounts::online`.
 //! A device working offline, `sync_set_offline`, makes no request until
 //! it goes online again, and neither does one with no account active,
 //! see `device_accounts`, which holds the same lock while it switches
-//! files. A 401 means the server has forgotten the token: the account is
-//! signed out on the device, its data kept. A 410 means the account was
+//! files. How often the timer syncs is the server's to say: less often
+//! while the stream of updates is open, see `updates` and
+//! `docs/design/notifications.md`. A 401 means the server has forgotten
+//! the token: the account is signed out on the device, its data kept. A 410 means the account was
 //! deleted, on another device or the web: it is removed from the device
 //! with its file, and the pages are told, `account_deleted`.
 //! A sync is a spawned task, not a queued job, and the only queue is the
@@ -34,12 +37,16 @@ use tauri::{App, AppHandle, Emitter, Manager, State};
 use tokio::sync::{Mutex, MutexGuard};
 
 use app_core::accounts::online;
-use app_core::sync::{self, Report, Status, SyncError};
+use app_core::app::server_settings::ServerSettings;
+use app_core::deployment::Deployment;
+use app_core::servers::settings::SYNC_EVERY_SECONDS_MIN;
+use app_core::sync::event_table::TableMode;
+use app_core::sync::{self, Report, Status, SyncError, tables};
 
 use crate::command_error::CommandError;
 use crate::device_accounts::DeviceAccounts;
+use crate::updates::UpdatesStreamOpen;
 
-const INTERVAL: Duration = Duration::from_secs(30);
 /// A foreground sync is skipped this soon after the last sync started: a
 /// resume and a focus arrive together, and a click back into a desktop
 /// window is not news.
@@ -72,12 +79,32 @@ pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         loop {
-            tokio::time::sleep(INTERVAL).await;
+            tokio::time::sleep(interval(&handle).await).await;
             // Logged and reported to the pages by `run` itself
             let _ = run(&handle).await;
         }
     });
     Ok(())
+}
+
+/// How long the timer waits before the next sync: the active account's
+/// server's setting, with or without the stream of updates open; its
+/// default while no server is known.
+async fn interval(app: &AppHandle) -> Duration {
+    let settings = match app
+        .state::<DeviceAccounts>()
+        .active_or_default_server()
+        .await
+    {
+        Ok(server) => server.settings,
+        Err(_) => ServerSettings::default(),
+    };
+    let seconds = if app.state::<UpdatesStreamOpen>().get() {
+        settings.sync_every_seconds_with_updates_stream
+    } else {
+        settings.sync_every_seconds_without_updates_stream
+    };
+    Duration::from_secs(seconds.max(SYNC_EVERY_SECONDS_MIN))
 }
 
 /// An online call's error for the pages; one answered 410 starts a
@@ -90,6 +117,19 @@ pub fn online_error(app: &AppHandle, error: online::OnlineError) -> CommandError
         spawn(app.clone());
     }
     error.into()
+}
+
+/// Syncs first when the device has changes waiting, so an online write
+/// finds the server holding the rows it is about, see
+/// `app_core::sync::online_writes`.
+pub async fn run_when_pending(app: &AppHandle, deployment: &Deployment) {
+    if sync::status(deployment)
+        .await
+        .is_ok_and(|status| status.pending > 0)
+    {
+        // Logged and reported to the pages by `run` itself
+        let _ = run(app).await;
+    }
 }
 
 /// Starts a sync in the background, unless one started so is still
@@ -174,6 +214,10 @@ async fn run_after_waiting(app: &AppHandle, spawned: bool) -> Result<Report, Str
     if result.as_ref().is_ok_and(Report::more_files_to_send) {
         spawn(app.clone());
     }
+    let online = match &result {
+        Ok(report) => !report.offline,
+        Err(error) => !matches!(error, SyncError::Transport(_)),
+    };
     let result = result.map_err(|error| error.to_string());
     match &result {
         Ok(report) => log::info!("synced: {report:?}"),
@@ -183,6 +227,7 @@ async fn run_after_waiting(app: &AppHandle, spawned: bool) -> Result<Report, Str
         "report": result.as_ref().ok(),
         "error": result.as_ref().err(),
         "account_deleted": account_deleted,
+        "online": online,
     });
     if let Err(error) = app.emit("synced", event) {
         log::warn!("could not report the sync: {error}");
@@ -216,7 +261,8 @@ pub async fn sync_run(app: AppHandle) -> Result<Report, CommandError> {
     Ok(run(&app).await?)
 }
 
-/// Works offline, or online again, which syncs at once.
+/// Works offline, or online again, then syncs, which makes no request
+/// offline and tells the pages either way.
 #[tauri::command]
 pub async fn sync_set_offline(
     app: AppHandle,
@@ -225,10 +271,15 @@ pub async fn sync_set_offline(
 ) -> Result<(), CommandError> {
     let deployment = device.active().await?;
     sync::set_offline(&deployment, offline).await?;
-    if !offline {
-        spawn(app);
-    }
+    spawn(app);
     Ok(())
+}
+
+/// Every table's mode and owner, for the pages to know what they can
+/// change and read offline.
+#[tauri::command]
+pub fn sync_modes_list() -> Vec<TableMode> {
+    tables::list_modes()
 }
 
 #[tauri::command]

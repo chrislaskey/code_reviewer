@@ -16,11 +16,11 @@
 //! `rate_limits`. A
 //! sign-in from a trial user's browser may be theirs signing up, see
 //! `trial_users`. A server whose settings disable sign-ups,
-//! `features.accounts_sign_up`, makes no account for a new email,
+//! `accounts_sign_up`, makes no account for a new email,
 //! `sign_up_enabled`; one that disables codes,
-//! `features.accounts_sign_in_code`, signs in by password alone,
+//! `accounts_sign_in_code`, signs in by password alone,
 //! `sign_in_code_enabled`; one that disables purchasing,
-//! `features.accounts_purchasing`, refuses every route that buys,
+//! `accounts_purchasing`, refuses every route that buys,
 //! `purchasing_enabled`. The accounts app's other routes are its
 //! submodules, each at the path of the core module it calls.
 
@@ -31,10 +31,12 @@ pub mod password;
 pub mod preferences;
 pub mod products;
 pub mod purchases;
+pub mod push_tokens;
 pub mod store_transactions;
 pub mod stripe_events;
 pub mod subscriptions;
 pub mod trial_users;
+pub mod unsubscribes;
 
 use std::sync::Arc;
 
@@ -53,6 +55,7 @@ use app_core::data::app_users::User;
 use app_core::deployment::Deployment;
 use app_core::servers::settings::SettingsDocument;
 use app_core::services::mailer::Mailer;
+use app_core::updates::Updates;
 
 use crate::api_error::ApiError;
 use crate::rate_limits::RateLimits;
@@ -100,7 +103,7 @@ pub struct DeviceCodeExchange {
 /// Whether sign-ups are enabled, trial users included; a 403 when the
 /// server's settings disable them.
 pub(crate) fn sign_up_enabled(document: &SettingsDocument) -> Result<(), ApiError> {
-    if document.settings.features.accounts_sign_up {
+    if document.settings.accounts_sign_up {
         Ok(())
     } else {
         Err(ApiError::new(
@@ -113,7 +116,7 @@ pub(crate) fn sign_up_enabled(document: &SettingsDocument) -> Result<(), ApiErro
 /// Whether signing in with an emailed code is enabled; a 403 when the
 /// server's settings allow a password only.
 pub(crate) fn sign_in_code_enabled(document: &SettingsDocument) -> Result<(), ApiError> {
-    if document.settings.features.accounts_sign_in_code {
+    if document.settings.accounts_sign_in_code {
         Ok(())
     } else {
         Err(ApiError::new(
@@ -130,7 +133,7 @@ pub(crate) async fn purchasing_enabled(
     request: Request,
     next: Next,
 ) -> Response {
-    if document.settings.features.accounts_purchasing {
+    if document.settings.accounts_purchasing {
         next.run(request).await
     } else {
         ApiError::new(StatusCode::FORBIDDEN, "This server sells nothing").into_response()
@@ -143,14 +146,12 @@ pub(crate) async fn purchasing_enabled(
 pub async fn sign_in(
     State(deployment): State<Deployment>,
     State(mailer): State<Mailer>,
-    State(limits): State<RateLimits>,
     State(settings): State<Arc<SettingsDocument>>,
     jar: CookieJar,
     RequestLocale(requested): RequestLocale,
     Json(sign_in): Json<SignIn>,
 ) -> Result<(StatusCode, Json<CodeSent>), ApiError> {
     sign_in_code_enabled(&settings)?;
-    limits.check_email(&sign_in.email)?;
     let sign_up_is_enabled = sign_up_enabled(&settings).is_ok();
     let trial = if sign_up_is_enabled {
         trial_user_of(&deployment, &jar).await?
@@ -201,8 +202,6 @@ pub async fn code_resend(
 ) -> Result<StatusCode, ApiError> {
     sign_in_code_enabled(&settings)?;
     limits.check_resend(&resend.pending)?;
-    let email = accounts::resend_code_to(&deployment, &resend.pending).await?;
-    limits.check_email(&email)?;
     accounts::resend_code(&deployment, &mailer, &resend.pending, requested).await?;
     Ok(StatusCode::ACCEPTED)
 }
@@ -296,11 +295,13 @@ pub async fn device_token(
 
 pub async fn sign_out(
     State(deployment): State<Deployment>,
-    CurrentUser(_user): CurrentUser,
+    State(updates): State<Updates>,
+    CurrentUser(user): CurrentUser,
     CurrentToken(token): CurrentToken,
     jar: CookieJar,
 ) -> Result<(StatusCode, CookieJar), ApiError> {
     accounts::sign_out(&deployment, &token).await?;
+    updates.close_of_user(user.id);
     let jar = jar.remove(Cookie::build(TOKEN_COOKIE).path("/"));
     Ok((StatusCode::NO_CONTENT, jar))
 }

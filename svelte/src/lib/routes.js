@@ -14,6 +14,7 @@ export const ACCOUNTS_TRIAL_PATH = "/accounts/trial";
 export const ACCOUNTS_CURRENT_SHOW_PATH = "/accounts/current";
 export const ACCOUNTS_CURRENT_PASSWORD_EDIT_PATH = "/accounts/current/password/edit";
 export const ACCOUNTS_DELETIONS_NEW_PATH = "/accounts/deletions/new";
+export const ACCOUNTS_UNSUBSCRIBES_NEW_PATH = "/accounts/unsubscribes/new";
 export const ACCOUNTS_PRODUCTS_INDEX_PATH = "/accounts/products";
 export const ACCOUNTS_PRODUCTS_SHOW_PATH = "/accounts/products/:id";
 export const ACCOUNTS_CHECKOUTS_SHOW_PATH = "/accounts/checkouts/:id";
@@ -26,8 +27,11 @@ export const COMMUNITIES_INDEX_PATH = "/communities";
 export const COMMUNITIES_NEW_PATH = "/communities/new";
 export const COMMUNITIES_SHOW_PATH = "/communities/:id";
 export const COMMUNITIES_EDIT_PATH = "/communities/:id/edit";
+export const COMMUNITIES_FEED_SHOW_PATH = "/communities/:id/feed";
 export const CONFLICTS_INDEX_PATH = "/conflicts";
+export const INVITES_SHOW_PATH = "/invites/:code";
 export const PROFILE_EDIT_PATH = "/profile/edit";
+export const USERS_CURRENT_FEED_SHOW_PATH = "/users/current/feed";
 // The other apps, each under its own path, see docs/design/multi-app.md.
 export const SUPPORT_INDEX_PATH = "/support";
 export const FORUM_INDEX_PATH = "/forum";
@@ -42,6 +46,7 @@ export const OPEN_PATHS = [
   ACCOUNTS_SIGN_IN_PATH,
   ACCOUNTS_TRIAL_PATH,
   ACCOUNTS_BACK_TO_APP_PATH,
+  ACCOUNTS_UNSUBSCRIBES_NEW_PATH,
 ];
 
 export function homeUrl() {
@@ -136,6 +141,21 @@ export function communitiesShowUrl(id) {
 /** @param {string} id */
 export function communitiesEditUrl(id) {
   return COMMUNITIES_EDIT_PATH.replace(":id", encodeURIComponent(id));
+}
+
+/** The community's feed: what its members do there. @param {string} id */
+export function communitiesFeedShowUrl(id) {
+  return COMMUNITIES_FEED_SHOW_PATH.replace(":id", encodeURIComponent(id));
+}
+
+/** The person's own feed: what others did with what they made. */
+export function usersCurrentFeedShowUrl() {
+  return USERS_CURRENT_FEED_SHOW_PATH;
+}
+
+/** @param {string} code an invite's, as its link carries it */
+export function invitesShowUrl(code) {
+  return INVITES_SHOW_PATH.replace(":code", encodeURIComponent(code));
 }
 
 export function conflictsIndexUrl() {

@@ -24,10 +24,24 @@ owner chose, visibility, backfill and prune, see
 - **Undoing a community's delete.** A delete takes every membership
   along at one moment, so reviving them would mirror a rejoin; nothing
   revives a community today.
-- **Discoverable and public communities.** Every user sees every
-  community of the deployment, which is what lets a device list and join
-  them. An app that wants private communities needs a rule for who sees
-  which, in each table's `visible_to!` predicate.
+- **Invites, what was left out.** An admin sees no list of the
+  invites sent, though `app_invites` keeps each, with who sent and
+  accepted it and when, so none is cancelled but by sending another.
+  Old invites stay in `app_invites` until a purge removes them. Following
+  an invite's link signed out leads to sign-in, then Home, not back to
+  the invite: the invite is on the communities index when the email
+  matches. The nav shows no count of invites waiting.
+- **Join requests, what was left out.** Nobody is told of a request:
+  no email to the admins, nor to the person once it is answered, and no
+  count in the nav. A request carries no message from its person. The
+  admins see no history of those answered, though `app_join_requests`
+  keeps each.
+- **Requests when a community goes private.** The requests waiting stay,
+  and its admins may still approve them, though the people who asked no
+  longer see the community until they are in it.
+- **Unlisted communities.** A third visibility, `unlisted`: public to
+  anyone with its link, but kept out of search. See
+  `docs/design/communities-visibility-and-joining.md`.
 - **A user's name or profile.** `app_users` holds an email; the pages
   show it as the author.
 - **Registering, logging in, logging out, deleting an account.** Every

@@ -4,12 +4,18 @@
      avatarsUpload in lib/core/. A local user is told their account is
      only on this device; they and a trial user have no picture, which
      needs an account on the server. Their language, when the pages are in
-     more than one: a preference, synced, which reloads the page in it. -->
+     more than one: a preference, synced, which reloads the page in it.
+     How often an account is emailed what it missed, and whether its
+     phones are pushed what is for it, see docs/design/notifications.md:
+     preferences too. On a phone, a button asks its permission to notify
+     and gives the server its token. -->
 <script>
   import { t } from "ttag";
   import {
     FormError,
     accountsPreferencesUpdate,
+    accountsPushTokensAvailable,
+    accountsPushTokensUpdate,
     avatarsUpload,
     currentUserUpdate,
   } from "../lib/core/index.js";
@@ -47,6 +53,11 @@
   let progress = $state(null);
   let localeError = $state("");
   let localeBusy = $state(false);
+  let notificationsError = $state("");
+  let notificationsBusy = $state(false);
+  let pushAvailable = $state(false);
+  let pushAllowed = $state(false);
+  accountsPushTokensAvailable().then((available) => (pushAvailable = available), () => {});
 
   const profile = loaded(async () => {
     await currentUserLoad();
@@ -70,6 +81,36 @@
       localeError = errorMessageOf(problem);
     } finally {
       localeBusy = false;
+    }
+  }
+
+  /**
+   * @param {"notifications_email" | "notifications_push"} key
+   * @param {Event & {currentTarget: HTMLSelectElement}} event
+   */
+  async function chooseNotifications(key, event) {
+    notificationsBusy = true;
+    notificationsError = "";
+    try {
+      await accountsPreferencesUpdate(key, event.currentTarget.value);
+      await currentUserReload();
+    } catch (problem) {
+      notificationsError = errorMessageOf(problem);
+    } finally {
+      notificationsBusy = false;
+    }
+  }
+
+  async function allowPush() {
+    notificationsBusy = true;
+    notificationsError = "";
+    try {
+      await accountsPushTokensUpdate();
+      pushAllowed = true;
+    } catch (problem) {
+      notificationsError = errorMessageOf(problem);
+    } finally {
+      notificationsBusy = false;
     }
   }
 
@@ -159,6 +200,36 @@
       <ErrorMessage message={localeError} />
     {/if}
     {#if currentUser.value.kind === "full"}
+      <Label text={t`Email me what I missed`}>
+        <Select
+          value={currentUser.value.preferences?.notifications_email ?? "daily"}
+          onchange={(event) => chooseNotifications("notifications_email", event)}
+          disabled={notificationsBusy}
+        >
+          <option value="daily">{t`At most once a day`}</option>
+          <option value="off">{t`Never`}</option>
+        </Select>
+      </Label>
+      <Label text={t`Notify my phones`}>
+        <Select
+          value={currentUser.value.preferences?.notifications_push ?? "on"}
+          onchange={(event) => chooseNotifications("notifications_push", event)}
+          disabled={notificationsBusy}
+        >
+          <option value="on">{t`When something is for me`}</option>
+          <option value="off">{t`Never`}</option>
+        </Select>
+      </Label>
+      {#if pushAvailable && (currentUser.value.preferences?.notifications_push ?? "on") === "on"}
+        {#if pushAllowed}
+          <Text tone="muted">{t`This phone is notified.`}</Text>
+        {:else}
+          <div>
+            <Button onclick={allowPush} disabled={notificationsBusy}>{t`Notify this phone`}</Button>
+          </div>
+        {/if}
+      {/if}
+      <ErrorMessage message={notificationsError} />
       <form onsubmit={save} class="flex flex-col gap-3">
         <Label text={t`Picture`}>
           <FileInput

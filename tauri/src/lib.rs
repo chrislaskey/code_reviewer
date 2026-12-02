@@ -16,12 +16,14 @@ mod accounts;
 mod app;
 mod command_error;
 mod device_accounts;
+mod feature_flags;
 #[cfg(target_os = "ios")]
 mod keyboard_accessory_bar;
 mod public_pages;
 mod server_urls;
 mod servers;
 mod sync;
+mod updates;
 mod user_auth;
 #[cfg(target_os = "ios")]
 mod web_view_keyboard_resize;
@@ -50,12 +52,13 @@ pub fn run() {
             device_accounts::open_and_manage(app)?;
             #[cfg(desktop)]
             app.manage(accounts::sign_in_loopback::AccountsLoopback::default());
+            // Before the sync, whose timer reads whether the stream is open
+            updates::setup(app);
             sync::setup(app)?;
             accounts::store_transactions::spawn_send_unfinished(app.handle().clone());
             #[cfg(desktop)]
             app::session_notifications::spawn(app.handle().clone());
-            #[cfg(target_os = "ios")]
-            app::apple_push_registration::spawn_send_if_allowed(app.handle().clone());
+            accounts::push_tokens::spawn_send_if_allowed(app.handle().clone());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -81,18 +84,42 @@ pub fn run() {
             accounts::password::accounts_password_update,
             accounts::preferences::accounts_preferences_get,
             accounts::preferences::accounts_preferences_update,
+            accounts::push_tokens::accounts_push_tokens_available,
+            accounts::push_tokens::accounts_push_tokens_update,
             accounts::deletions::code::accounts_deletions_code_create,
             accounts::deletions::accounts_deletions_create,
+            accounts::deletions::accounts_deletions_preview,
             app::communities::communities_list,
             app::communities::communities_get,
             app::communities::communities_create,
             app::communities::communities_update,
+            app::communities::communities_settings_update,
             app::communities::communities_delete,
+            app::invites::invites_create,
+            app::invites::invites_list,
+            app::invites::invites_get_by_code,
+            app::invites::invites_accept_by_code,
+            app::invites::invites_accept,
+            app::invites::invites_decline,
+            app::join_requests::join_requests_create,
+            app::join_requests::join_requests_list,
+            app::join_requests::join_requests_cancel,
+            app::join_requests::join_requests_list_of_community,
+            app::join_requests::join_requests_approve,
+            app::join_requests::join_requests_decline,
             app::memberships::memberships_create,
+            app::memberships::memberships_list,
             app::memberships::memberships_delete,
+            app::memberships::memberships_update,
             public_pages::public_pages_open,
+            app::communities_feed::communities_feed_get,
+            app::communities_feed::communities_feed_unseen_count,
+            app::personal_feed::personal_feed_get,
+            app::personal_feed::personal_feed_unseen_count,
+            app::feeds_viewed::feeds_viewed_update,
             sync::sync_run,
             sync::sync_status,
+            sync::sync_modes_list,
             sync::sync_set_offline,
             sync::conflicts::conflicts_list,
             sync::conflicts::conflicts_reapply,
@@ -107,6 +134,7 @@ pub fn run() {
             device_accounts::servers::device_servers_create,
             servers::multi_server_get,
             servers::servers_current_get,
+            feature_flags::feature_flags_current_list,
             servers::servers_get,
             app::local_users::local_users_can_create,
             app::local_users::local_users_create,

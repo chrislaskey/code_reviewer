@@ -8,6 +8,7 @@ defmodule Core.Data.AppUsersCommunities do
 
   @table "app_users_communities"
   @role_member "member"
+  @role_admin "admin"
   @primary_key {:id, Ecto.UUID, autogenerate: false}
   schema @table do
     field :user_id, Ecto.UUID
@@ -18,6 +19,7 @@ defmodule Core.Data.AppUsersCommunities do
 
   def table, do: @table
   def role_member, do: @role_member
+  def role_admin, do: @role_admin
 
   @doc "The row as the wire carries it."
   def to_wire(membership) do
@@ -27,6 +29,9 @@ defmodule Core.Data.AppUsersCommunities do
       "role" => membership.role
     })
   end
+
+  @doc "Gets a row by id, deleted or not."
+  def get(id), do: Repo.get(__MODULE__, id)
 
   @doc "Gets the user's row for the community, deleted or not: there is one at most."
   def get_by_user_and_community(user_id, community_id),
@@ -44,9 +49,14 @@ defmodule Core.Data.AppUsersCommunities do
   def list_live_of_user(user_id),
     do: Repo.all(from m in __MODULE__, where: m.user_id == ^user_id and is_nil(m.deleted_at))
 
-  @doc "Lists the community's live memberships."
+  @doc "Lists the community's live memberships, oldest first."
   def list_live_of_community(community_id),
-    do: Repo.all(from m in __MODULE__, where: m.community_id == ^community_id and is_nil(m.deleted_at))
+    do:
+      Repo.all(
+        from m in __MODULE__,
+          where: m.community_id == ^community_id and is_nil(m.deleted_at),
+          order_by: [m.inserted_at, m.id]
+      )
 
   @doc "Inserts a new row, or writes over its stored one, and publishes it."
   def create(membership), do: SyncedRow.write(membership, @table)

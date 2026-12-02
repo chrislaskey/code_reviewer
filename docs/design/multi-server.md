@@ -175,18 +175,18 @@ values about what it offers, `app_core::servers::settings`; branding or
 features on or off are uses of it, not the design.
 
 ```json
-{ "features": { "accounts_sign_up": false } }
+{ "accounts_sign_up": false }
 ```
 
 - **Keys over values.** Mostly keys that turn on code the app already
   has; direct values only for small checked ones. Never code, markup or
   styles.
-- **One typed struct**, `ServerSettings`, of the known keys, each with
-  its default. The features are `Features` in `core/src/app/features.rs`,
-  a seam: one field per feature, named for the app whose code it turns
-  on, `accounts_sign_up`, `forum_posting`. A key never changes type; a
-  new meaning is a new key. Anything that is not a feature on or off is
-  a top-level key of its own beside `features`.
+- **One typed struct**, `ServerSettings` in
+  `core/src/app/server_settings.rs`, of the known keys, each with its
+  default. It is a seam: an app adds its own keys. A key that turns on
+  code is a boolean named for the app whose code it turns on,
+  `accounts_sign_up`, `forum_posting`. A key never changes type; a new
+  meaning is a new key. Every key is at the top level.
 - **A device reads leniently**: an unknown key ignored, a missing one
   defaulted, so a new setting needs no protocol version. The protocol
   version says whether two sides can talk at all, settings what a server
@@ -217,7 +217,7 @@ features on or off are uses of it, not the design.
   and store listing are compiled into the build and the stores; a server
   that needs its own ships its own build.
 
-The first key, `features.accounts_sign_up`, true by default: off, the
+The first key, `accounts_sign_up`, true by default: off, the
 server's sign-in registers no new email, answering it as any other and
 mailing it that it has no account, refuses a trial user with a 403,
 "This server takes no new sign-ups", and answers no trial available;
@@ -225,26 +225,31 @@ accounts sign in as before. The pages offer no Sign up: the sign-in
 page is headed "Sign in" and says the server takes no new sign-ups,
 and the app's accounts page says "Sign in".
 
-The second, `features.accounts_sign_in_code`, true by default: off, the
+The second, `accounts_sign_in_code`, true by default: off, the
 server signs in by password alone and mails no codes, see "Since
 2026-11-23" in `accounts-sign-in.md`. It needs `accounts_sign_up` off
 too, or the server stops at start.
 
-The third, `features.accounts_purchasing`, true by default: off, the
+The third, `accounts_purchasing`, true by default: off, the
 server answers every purchasing route, the webhooks included, with a
 403, "This server sells nothing", and the account page offers no plans,
 products or purchases. For an app that sells nothing; its code stays,
 since purchasing is the template's.
 
-The fourth and fifth, `features.support` and `features.forum`, true by
+The fourth and fifth, `support` and `forum`, true by
 default, one per app. Disabled, the nav shows no tab for the app and
 the router redirects its paths to Home, in the browser and the app
-alike. `APP_PAGES_REQUIRED_FEATURES` (`svelte/src/lib/pages.js`) maps
-each path to the feature its pages require. Both apps are placeholder
+alike. `APP_PAGES_REQUIRED_SETTINGS` (`svelte/src/lib/pages.js`) maps
+each path to the setting its pages require. Both apps are placeholder
 pages for now, with no routes; their first route must refuse requests
-while its feature is disabled.
+while its setting is false.
 
-The first key beside `features` is `communities`, `"multiple"` by
+Two keys say how often the app syncs on its timer:
+`sync_every_seconds_with_updates_stream`, 120 by default, and
+`sync_every_seconds_without_updates_stream`, 30. Each is at least 5, or
+the server stops at start. See `notifications.md`.
+
+The first key that is not a boolean is `communities`, `"multiple"` by
 default. `"single"` is for an app with no need for several groups of
 people (multi-tenancy). Each person still gets a community of their
 own, and everything is still put in a community; only the pages
@@ -262,6 +267,10 @@ creating, joining, leaving or deleting a community through the API
 still works, to be designed separately. When a local user signs up
 or signs in, their communities are merged into the account's, see 10a
 in `accounts-local-and-trial-users.md`.
+
+The second is `feature_flags`: new code on for some people first, by
+account, by community or by a share of users, see "Feature flags" in
+`permissions.md`.
 
 Later, for settings: files a document names, a logo, fetched when their
 content hash changes and kept under `servers/<id>/`, with limits on
@@ -337,7 +346,7 @@ Each step leaves every check green and the app working.
    `/api/servers/current/settings` and the version on every sync answer;
    the settings on `device_servers`, fetched again after a sync that
    carried another version; `current_server.svelte.js`; and the first
-   key, `features.accounts_sign_up`.
+   key, `accounts_sign_up`.
 
 ## Not built yet
 

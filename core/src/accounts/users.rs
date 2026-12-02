@@ -41,12 +41,22 @@ pub async fn create(
         return Err(AccountError::ServerOnly);
     }
     let mut tx = deployment.begin().await?;
+    if crate::accounts::suspensions::email_blocked_in(&mut tx, email).await? {
+        return Err(AccountError::EmailBlocked {
+            email: email.to_string(),
+        });
+    }
     let account = accounts_users::create(&mut tx, Uuid::now_v7(), email, true).await?;
     accounts_credentials::set(&mut tx, account.id, password).await?;
     let name = crate::app::users::name_from_email_in(&mut tx, &account.email, account.id).await?;
     let user = crate::app::users::create_in(&mut tx, account.id, &name).await?;
-    crate::app::communities::create_in(&mut tx, Role::Server, &user, SIGN_UP_COMMUNITY_NAME)
-        .await?;
+    crate::app::communities::create_in(
+        &mut tx,
+        Role::Server,
+        &user,
+        &crate::app::communities::CommunityNew::private_invite(SIGN_UP_COMMUNITY_NAME),
+    )
+    .await?;
     tx.commit().await?;
     Ok(account)
 }
@@ -75,7 +85,7 @@ mod tests {
                 .expect("signed in");
             assert_eq!(session.user.id, account.id);
             assert_eq!(session.user.name, "dana");
-            let listed = communities::list(&server, &session.user)
+            let listed = communities::list_all(&server, &session.user)
                 .await
                 .expect("listed");
             assert_eq!(listed.len(), 1);

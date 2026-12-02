@@ -1,21 +1,29 @@
-//! `app_web accounts users ...`: accounts made, their passwords reset and
-//! deleted from the server's command line, for a server that takes no
-//! sign-ups, see `app_core::accounts::users::create`,
-//! `accounts::password::update_from_command_line` and
-//! `accounts::deletions::create_from_command_line`. Nothing is mailed. A
+//! `app_web accounts users ...`: accounts made, their passwords reset,
+//! deleted, suspended, unsuspended, and deleted with their email
+//! blocked from the server's command line,
+//! see `app_core::accounts::users::create`,
+//! `accounts::password::update_from_command_line`,
+//! `accounts::deletions::create_from_command_line` and
+//! `accounts::suspensions`. Nothing is mailed. A
 //! password is asked for twice without echo at a terminal, or read as one
 //! line from standard input, so it never sits in the shell's history; a
 //! delete asks first at a terminal.
 
 use std::io::{self, BufRead, IsTerminal, Write};
 
+use app_core::accounts::suspensions::{self, SuspensionEnd, SuspensionNew};
 use app_core::accounts::{deletions, password, users};
 use app_core::deployment::Deployment;
 
 const COMMANDS: &str = "commands: accounts users create <email>, accounts users password <email>, \
-                        accounts users delete <email>";
+                        accounts users delete <email>, \
+                        accounts users suspend <email> <reason> [<notes>], \
+                        accounts users unsuspend <email> [<notes>], \
+                        accounts users delete_and_block <email>";
 
-/// `create <email>`, `password <email>` and `delete <email>`.
+/// `create <email>`, `password <email>`, `delete <email>`,
+/// `suspend <email> <reason> [<notes>]`, `unsuspend <email> [<notes>]`
+/// and `delete_and_block <email>`.
 pub async fn run(deployment: &Deployment, words: &[&str]) -> Result<(), String> {
     match words {
         ["create", email] => {
@@ -43,6 +51,42 @@ pub async fn run(deployment: &Deployment, words: &[&str]) -> Result<(), String> 
                 .await
                 .map_err(|error| error.to_string())?;
             println!("{email} is deleted");
+            Ok(())
+        }
+        ["suspend", email, reason, notes @ ..] if notes.len() <= 1 => {
+            let new = SuspensionNew {
+                email: email.to_string(),
+                reason: reason.to_string(),
+                notes: notes.first().map(|notes| notes.to_string()),
+            };
+            let suspension = suspensions::create(deployment, None, &new)
+                .await
+                .map_err(|error| error.to_string())?;
+            println!("{} is suspended: {}", suspension.email, suspension.reason);
+            Ok(())
+        }
+        ["unsuspend", email, notes @ ..] if notes.len() <= 1 => {
+            let end = SuspensionEnd {
+                email: email.to_string(),
+                notes: notes.first().map(|notes| notes.to_string()),
+            };
+            let suspension = suspensions::end(deployment, None, &end)
+                .await
+                .map_err(|error| error.to_string())?;
+            println!("{} is suspended no longer", suspension.email);
+            Ok(())
+        }
+        ["delete_and_block", email] => {
+            let question = format!(
+                "Delete suspended {email} and block the email until the suspension ends? Type yes: "
+            );
+            if !confirmed(question).await? {
+                return Err("nothing deleted".to_string());
+            }
+            suspensions::delete_account_and_block_email(deployment, None, email)
+                .await
+                .map_err(|error| error.to_string())?;
+            println!("{email} is deleted and blocked; unsuspend it to unblock");
             Ok(())
         }
         _ => Err(COMMANDS.to_string()),

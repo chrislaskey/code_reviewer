@@ -37,14 +37,17 @@ CREATE TABLE app_sync_state (
   CHECK ((feed_id IS NULL) = (global_sync_version IS NULL))
 );
 
--- The communities a device still has to ask the server for everything
--- in, see src/app/sync.rs: one row per community, written when a
--- membership of the device's user arrives and removed once the backfill
--- is done. The server has the table and leaves it empty.
+-- The grants a device still has to ask the server for everything of,
+-- see src/sync/grants.rs: one row per grant, by its kind and the id of
+-- what it grants, such as a membership and its community. Written when
+-- a grant of the device's user arrives and removed once the backfill is
+-- done. The server has the table and leaves it empty.
 CREATE TABLE app_sync_backfills (
-  community_id TEXT PRIMARY KEY NOT NULL,
+  grant_kind TEXT NOT NULL,
+  grant_id TEXT NOT NULL,
   -- The continuation of the next page, once one page is in
-  continuation TEXT
+  continuation TEXT,
+  PRIMARY KEY (grant_kind, grant_id)
 );
 
 -- One row per purge run, see src/app/purge.rs: the horizon, the oldest

@@ -1,7 +1,8 @@
 //! What a server offers, beyond what it is: one small document of keys
 //! and values, `ServerSettings`, see "Server settings" in
-//! `docs/design/multi-server.md`. Mostly keys that turn on code the app
-//! already has, `features`, see `app::features`; never code or markup.
+//! `docs/design/multi-server.md`. Its keys are listed in
+//! `app::server_settings`: mostly keys that turn on code the app already
+//! has; never code or markup.
 //! The server holds the truth and refuses what is off; a device keeps a
 //! copy only to decide what it offers. A device reads the document
 //! leniently, an unknown key ignored and a missing one defaulted, so a
@@ -13,31 +14,14 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
-use crate::app::features::Features;
+use crate::app::server_settings::ServerSettings;
 
 /// The header every sync response carries the server's settings version
 /// in, so a device whose copy differs fetches the document again.
 pub const SETTINGS_VERSION_HEADER: &str = "x-settings-version";
 
-/// A server's settings, each key with the value it has when left out.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct ServerSettings {
-    pub features: Features,
-    pub communities: Communities,
-}
-
-/// How many communities the pages show a person: `Multiple`, every
-/// community, the switcher and the communities pages; `Single`, only
-/// the one they work in, with none of those, for an app that is not
-/// many groups' at once. The communities are made the same either way.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Communities {
-    #[default]
-    Multiple,
-    Single,
-}
+/// The least time between two of an app's background syncs.
+pub const SYNC_EVERY_SECONDS_MIN: u64 = 5;
 
 impl ServerSettings {
     /// The server's own settings, from its config: JSON whose every key
@@ -57,8 +41,20 @@ impl ServerSettings {
         if !unknown.is_empty() {
             return Err(SettingsError::UnknownKeys(unknown.join(", ")));
         }
-        if settings.features.accounts_sign_up && !settings.features.accounts_sign_in_code {
+        if settings.accounts_sign_up && !settings.accounts_sign_in_code {
             return Err(SettingsError::SignUpNeedsSignInCode);
+        }
+        if settings.sync_every_seconds_with_updates_stream < SYNC_EVERY_SECONDS_MIN
+            || settings.sync_every_seconds_without_updates_stream < SYNC_EVERY_SECONDS_MIN
+        {
+            return Err(SettingsError::SyncTooOften);
+        }
+        if let Some((key, _)) = settings
+            .feature_flags
+            .iter()
+            .find(|(_, flag)| flag.percent > 100)
+        {
+            return Err(SettingsError::FeatureFlagPercent { key: key.clone() });
         }
         Ok(settings)
     }
@@ -112,25 +108,29 @@ pub enum SettingsError {
     #[error("the server's settings have keys this server does not know: {0}")]
     UnknownKeys(String),
     #[error(
-        "the server's settings take sign-ups but no sign-in codes, and only a code proves a new email; set features.accounts_sign_up to false too"
+        "the server's settings take sign-ups but no sign-in codes, and only a code proves a new email; set accounts_sign_up to false too"
     )]
     SignUpNeedsSignInCode,
+    #[error("the server's settings give feature flag {key} a percent over 100")]
+    FeatureFlagPercent { key: String },
+    #[error("the server's settings sync more often than every {SYNC_EVERY_SECONDS_MIN} seconds")]
+    SyncTooOften,
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::server_settings::Communities;
 
     #[test]
     fn servers_settings_a_device_ignores_unknown_keys_and_defaults_missing_ones() {
         let settings: ServerSettings =
-            serde_json::from_str(r#"{"features": {"forum_posting": true}, "colors": {}}"#)
-                .expect("read");
+            serde_json::from_str(r#"{"forum_posting": true, "colors": {}}"#).expect("read");
         assert_eq!(settings, ServerSettings::default());
-        assert!(settings.features.accounts_sign_up);
+        assert!(settings.accounts_sign_up);
         let settings: ServerSettings =
-            serde_json::from_str(r#"{"features": {"accounts_sign_up": false}}"#).expect("read");
-        assert!(!settings.features.accounts_sign_up);
+            serde_json::from_str(r#"{"accounts_sign_up": false}"#).expect("read");
+        assert!(!settings.accounts_sign_up);
     }
 
     #[test]
@@ -139,21 +139,19 @@ mod tests {
             ServerSettings::parse_strict(" "),
             Ok(ServerSettings::default())
         );
-        let closed = ServerSettings::parse_strict(r#"{"features": {"accounts_sign_up": false}}"#)
-            .expect("parsed");
-        assert!(!closed.features.accounts_sign_up);
+        let closed =
+            ServerSettings::parse_strict(r#"{"accounts_sign_up": false}"#).expect("parsed");
+        assert!(!closed.accounts_sign_up);
         assert_eq!(
-            ServerSettings::parse_strict(r#"{"features": {"accounts_signup": false}, "x": 1}"#),
-            Err(SettingsError::UnknownKeys(
-                "features.accounts_signup, x".to_string()
-            ))
+            ServerSettings::parse_strict(r#"{"accounts_signup": false, "x": 1}"#),
+            Err(SettingsError::UnknownKeys("accounts_signup, x".to_string()))
         );
         assert!(matches!(
-            ServerSettings::parse_strict(r#"{"features": {"accounts_sign_up": "no"}}"#),
+            ServerSettings::parse_strict(r#"{"accounts_sign_up": "no"}"#),
             Err(SettingsError::Malformed(_))
         ));
         assert!(matches!(
-            ServerSettings::parse_strict("features"),
+            ServerSettings::parse_strict("settings"),
             Err(SettingsError::Malformed(_))
         ));
     }
@@ -172,14 +170,50 @@ mod tests {
     #[test]
     fn servers_settings_the_server_refuses_sign_ups_without_sign_in_codes() {
         assert_eq!(
-            ServerSettings::parse_strict(r#"{"features": {"accounts_sign_in_code": false}}"#),
+            ServerSettings::parse_strict(r#"{"accounts_sign_in_code": false}"#),
             Err(SettingsError::SignUpNeedsSignInCode)
         );
         let password_only = ServerSettings::parse_strict(
-            r#"{"features": {"accounts_sign_up": false, "accounts_sign_in_code": false}}"#,
+            r#"{"accounts_sign_up": false, "accounts_sign_in_code": false}"#,
         )
         .expect("parsed");
-        assert!(!password_only.features.accounts_sign_in_code);
+        assert!(!password_only.accounts_sign_in_code);
+    }
+
+    #[test]
+    fn servers_settings_the_background_sync_is_never_more_often_than_the_least() {
+        let settings = ServerSettings::parse_strict("").expect("the defaults");
+        assert_eq!(settings.sync_every_seconds_with_updates_stream, 120);
+        assert_eq!(settings.sync_every_seconds_without_updates_stream, 30);
+        assert_eq!(
+            ServerSettings::parse_strict(r#"{"sync_every_seconds_without_updates_stream": 1}"#),
+            Err(SettingsError::SyncTooOften)
+        );
+        let tuned =
+            ServerSettings::parse_strict(r#"{"sync_every_seconds_with_updates_stream": 600}"#)
+                .expect("parsed");
+        assert_eq!(tuned.sync_every_seconds_with_updates_stream, 600);
+    }
+
+    #[test]
+    fn servers_settings_feature_flags_are_read_strictly() {
+        let settings = ServerSettings::parse_strict(
+            r#"{"feature_flags": {"app_threads": {"percent": 10, "everyone": false}}}"#,
+        )
+        .expect("parsed");
+        assert_eq!(settings.feature_flags["app_threads"].percent, 10);
+        assert_eq!(
+            ServerSettings::parse_strict(r#"{"feature_flags": {"app_threads": {"users": []}}}"#),
+            Err(SettingsError::UnknownKeys(
+                "feature_flags.app_threads.users".to_string()
+            ))
+        );
+        assert_eq!(
+            ServerSettings::parse_strict(r#"{"feature_flags": {"app_threads": {"percent": 101}}}"#),
+            Err(SettingsError::FeatureFlagPercent {
+                key: "app_threads".to_string()
+            })
+        );
     }
 
     #[test]
@@ -187,10 +221,7 @@ mod tests {
         let defaults = ServerSettings::default();
         assert_eq!(defaults.version(), ServerSettings::default().version());
         let closed = ServerSettings {
-            features: Features {
-                accounts_sign_up: false,
-                ..Features::default()
-            },
+            accounts_sign_up: false,
             ..ServerSettings::default()
         };
         assert_ne!(defaults.version(), closed.version());

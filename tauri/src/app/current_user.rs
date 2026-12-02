@@ -9,8 +9,11 @@ use uuid::Uuid;
 
 use app_core::accounts::online;
 use app_core::accounts::preferences::{self, Preferences};
+use app_core::accounts::user_roles;
 use app_core::app::users::{self, Kind, UserError};
 use app_core::data::app_users::User;
+use app_core::entitlements::{self, Entitlements};
+use app_core::permissions;
 
 use crate::command_error::CommandError;
 use crate::device_accounts::{DeviceAccounts, DeviceAccountsError};
@@ -32,6 +35,11 @@ pub struct CurrentUserShown {
     pub plan: Value,
     pub payment_failed_subscription_id: Option<Uuid>,
     pub preferences: Preferences,
+    /// The permissions of their user roles, as synced to this device.
+    pub permissions: Vec<&'static str>,
+    /// What they may do because of what they bought, from the grants
+    /// synced to this device, each until its end.
+    pub entitlements: Entitlements,
 }
 
 /// The user signed in, or none when nobody is; an error only when the
@@ -80,6 +88,9 @@ async fn shown(device: &DeviceAccounts, user: User) -> Result<CurrentUserShown, 
     let deployment = device.active().await?;
     let kept = online::plan_kept(&deployment).await?;
     let preferences = preferences::get(&deployment, &user).await?;
+    let roles = user_roles::list(&deployment, &user).await?;
+    let permissions = permissions::list_for_user(&permissions::of_user_roles(&roles));
+    let entitlements = entitlements::of_user(&deployment, &user, kind).await?;
     Ok(CurrentUserShown {
         user,
         email: account.email,
@@ -87,5 +98,7 @@ async fn shown(device: &DeviceAccounts, user: User) -> Result<CurrentUserShown, 
         plan: kept.as_ref().map_or(Value::Null, |kept| kept.plan.clone()),
         payment_failed_subscription_id: kept.and_then(|kept| kept.payment_failed_subscription_id),
         preferences,
+        permissions,
+        entitlements,
     })
 }

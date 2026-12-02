@@ -21,6 +21,11 @@ export function currentCommunityGet() {
   return invoke("current_community_get");
 }
 
+/** The keys of the feature flags on for the person in the community they work in. @returns {Promise<string[]>} */
+export function featureFlagsCurrentList() {
+  return invoke("feature_flags_current_list");
+}
+
 /** @param {string} communityId one the person is a member of */
 export function currentCommunityUpdate(communityId) {
   return invoke("current_community_update", { communityId });
@@ -42,13 +47,15 @@ async function invoke(command, args, options) {
 }
 
 /**
- * A command's `{error, errors}` as an Error; anything else as it is.
+ * A command's `{error, errors, code, entitlement}` as an Error; anything
+ * else as it is.
  * @param {unknown} problem
  */
 function errorOf(problem) {
   if (problem && typeof problem === "object" && "error" in problem) {
-    const { error, errors } = /** @type {{error: string, errors?: Record<string, string[]>}} */ (problem);
-    return errors ? new FormError(error, errors) : new Error(error);
+    const { error, errors, code, entitlement } =
+      /** @type {{error: string, errors?: Record<string, string[]>, code?: string, entitlement?: string}} */ (problem);
+    return errors ? new FormError(error, errors) : Object.assign(new Error(error), { code, entitlement });
   }
   return problem;
 }
@@ -117,7 +124,7 @@ export function accountsPasswordUpdate(password) {
  * The signed-in person's preferences, kept on this device and synced:
  * `locale`, the language chosen, and `theme`, the theme chosen,
  * each null to follow the device.
- * @returns {Promise<{locale: string | null, theme: string | null}>}
+ * @returns {Promise<{locale: string | null, theme: string | null, notifications_email: string | null, notifications_push: string | null}>}
  */
 export function accountsPreferencesGet() {
   return invoke("accounts_preferences_get");
@@ -126,12 +133,40 @@ export function accountsPreferencesGet() {
 /**
  * One of the signed-in person's preferences, null for its default,
  * written on this device and synced when it next can, then all of them.
- * @param {"locale" | "theme"} key
+ * @param {"locale" | "theme" | "notifications_email" | "notifications_push"} key
  * @param {unknown} value
- * @returns {Promise<{locale: string | null, theme: string | null}>}
+ * @returns {Promise<{locale: string | null, theme: string | null, notifications_email: string | null, notifications_push: string | null}>}
  */
 export function accountsPreferencesUpdate(key, value) {
   return invoke("accounts_preferences_update", { key, value });
+}
+
+/**
+ * Whether this device can be notified when the app is closed: an iPhone
+ * (../../../../tauri/src/accounts/push_tokens.rs).
+ * @returns {Promise<boolean>}
+ */
+export function accountsPushTokensAvailable() {
+  return invoke("accounts_push_tokens_available");
+}
+
+/** Asks the person's permission, the first time, then gives the server this phone's push token. */
+export function accountsPushTokensUpdate() {
+  return invoke("accounts_push_tokens_update");
+}
+
+/**
+ * Calls back with the page a tapped notification opens, also when the
+ * tap launched the app; nothing on a device that is not pushed to.
+ * @param {(path: string) => unknown} callback
+ */
+export async function onPushTapped(callback) {
+  if (!(await accountsPushTokensAvailable())) return;
+  await addPluginListener("notifications", "notificationClicked", (/** @type {any} */ tapped) => {
+    const path = tapped?.data?.path;
+    if (typeof path === "string" && path.startsWith("/")) callback(path);
+  });
+  await tauriInvoke("plugin:notifications|set_click_listener_active", { active: true });
 }
 
 /** @param {string} _pending */
@@ -259,7 +294,7 @@ export function deviceAccountsRemove(id, losingChanges) {
  * The server the pages are on: the active account's, else the app's own.
  * `default` is whether it is the app's own, the only one that sells;
  * `settings` what it offers, as the device last fetched them.
- * @returns {Promise<{display_name: string, host: string, default: boolean, settings: {features: {accounts_sign_up: boolean, accounts_sign_in_code: boolean, accounts_purchasing: boolean, support: boolean, forum: boolean}, communities: "multiple" | "single"}}>}
+ * @returns {Promise<{display_name: string, host: string, default: boolean, settings: {accounts_sign_up: boolean, accounts_sign_in_code: boolean, accounts_purchasing: boolean, support: boolean, forum: boolean, communities: "multiple" | "single", feature_flags: Record<string, {user_ids: string[], community_ids: string[], percent: number, everyone: boolean}>}}>}
  */
 export function serversCurrentGet() {
   return invoke("servers_current_get");
@@ -397,32 +432,164 @@ export function localUsersKeepSeparate() {
   return invoke("local_users_keep_separate");
 }
 
-/** Every community, each with the user's membership when they are in it. */
-export function communitiesList() {
-  return invoke("communities_list");
+
+/** How long a search waits for a pause in typing: each a local read. */
+export const searchWaitMs = 50;
+
+/**
+ * The communities the user sees that pass the filter, by name, each with
+ * the user's membership when they are in it: `{total, rows, permitted_ids}`,
+ * see docs/design/search.md.
+ * @param {{name?: string, membership?: "all" | "mine", offset?: number, limit: number}} filter at most 500 at once
+ */
+export function communitiesList(filter) {
+  return invoke("communities_list", { filter });
 }
 
-/** One community, `{community, membership}`. @param {string} id */
+/** One community, `{row: {community, membership}, permitted_ids}`. @param {string} id */
 export function communitiesGet(id) {
   return invoke("communities_get", { id });
 }
 
-/** @param {string} name */
-export function communitiesCreate(name) {
-  return invoke("communities_create", { name });
+/**
+ * A page of the community's feed, newest first: `{rows, viewed_until, next}`.
+ * Offline, the kinds this device holds.
+ * @param {string} communityId
+ * @param {{before?: {at: string, id: string} | null, kinds?: string[], limit?: number}} [filter]
+ */
+export function communitiesFeedGet(communityId, { before = null, kinds = [], limit = 50 } = {}) {
+  return invoke("communities_feed_get", { communityId, filter: { before, kinds, limit } });
 }
 
 /**
- * @param {string} id
- * @param {string} name
+ * How many of the community's newest items the person has not seen, `{count}`.
+ * @param {string} communityId
  */
-export function communitiesUpdate(id, name) {
-  return invoke("communities_update", { id, name });
+export function communitiesFeedUnseenCount(communityId) {
+  return invoke("communities_feed_unseen_count", { communityId });
+}
+
+/**
+ * A page of the person's own feed, what others did with what they made.
+ * @param {{before?: {at: string, id: string} | null, kinds?: string[], limit?: number}} [filter]
+ */
+export function personalFeedGet({ before = null, kinds = [], limit = 50 } = {}) {
+  return invoke("personal_feed_get", { filter: { before, kinds, limit } });
+}
+
+/** How many of the newest items of the person's own feed they have not seen, `{count}`. */
+export function personalFeedUnseenCount() {
+  return invoke("personal_feed_unseen_count");
+}
+
+/**
+ * Moves how far the person has seen a feed to the newest item shown: their
+ * own, so offline.
+ * @param {"community" | "personal"} feed
+ * @param {string | null} communityId the community of a community's feed
+ * @param {string} viewedUntil
+ */
+export function feedsViewedUpdate(feed, communityId, viewedUntil) {
+  return invoke("feeds_viewed_update", { feed, communityId, viewedUntil });
+}
+
+/**
+ * A community: its name, who sees it, `public` or `private`, and how
+ * others join, `open`, `request` or `invite`.
+ * @param {{name: string, visibility: string, join_policy: string}} community
+ */
+export function communitiesCreate(community) {
+  return invoke("communities_create", { new: community });
+}
+
+/**
+ * Writes the fields given over the community, an admin's: its name, who
+ * sees it, `public` or `private`, and how others join, `open`,
+ * `request` or `invite`.
+ * @param {string} id
+ * @param {{name?: string, visibility?: string, join_policy?: string}} fields
+ */
+export function communitiesUpdate(id, fields) {
+  return invoke("communities_update", { id, fields });
+}
+
+/**
+ * Writes the community's settings, whole: an admin's.
+ * @param {string} id
+ * @param {Record<string, unknown>} settings
+ */
+export function communitiesSettingsUpdate(id, settings) {
+  return invoke("communities_settings_update", { id, settings });
 }
 
 /** @param {string} id */
 export function communitiesDelete(id) {
   return invoke("communities_delete", { id });
+}
+
+/**
+ * Invites the email to the community, an admin's; the server mails it
+ * the link.
+ * @param {string} communityId
+ * @param {string} email
+ */
+export function invitesCreate(communityId, email) {
+  return invoke("invites_create", { communityId, new: { email } });
+}
+
+/** The invites to the person's email, each `{invite, community, created_by}`. */
+export function invitesList() {
+  return invoke("invites_list");
+}
+
+/** @param {string} code a link's */
+export function invitesGetByCode(code) {
+  return invoke("invites_get_by_code", { code });
+}
+
+/** Joins the community of the invite a link's code is for. @param {string} code */
+export function invitesAcceptByCode(code) {
+  return invoke("invites_accept_by_code", { code });
+}
+
+/** Joins the invite's community. @param {string} id */
+export function invitesAccept(id) {
+  return invoke("invites_accept", { id });
+}
+
+/** @param {string} id */
+export function invitesDecline(id) {
+  return invoke("invites_decline", { id });
+}
+
+/** Asks to join the community, one whose join policy is `request`. @param {string} communityId */
+export function joinRequestsCreate(communityId) {
+  return invoke("join_requests_create", { communityId });
+}
+
+/** The person's requests waiting. */
+export function joinRequestsList() {
+  return invoke("join_requests_list");
+}
+
+/** @param {string} id one of the person's requests */
+export function joinRequestsCancel(id) {
+  return invoke("join_requests_cancel", { id });
+}
+
+/** The community's requests waiting, each `{request, user}`, an admin's. @param {string} communityId */
+export function joinRequestsListOfCommunity(communityId) {
+  return invoke("join_requests_list_of_community", { communityId });
+}
+
+/** Its person joins. @param {string} id */
+export function joinRequestsApprove(id) {
+  return invoke("join_requests_approve", { id });
+}
+
+/** @param {string} id */
+export function joinRequestsDecline(id) {
+  return invoke("join_requests_decline", { id });
 }
 
 /** @param {string} communityId */
@@ -433,6 +600,19 @@ export function membershipsCreate(communityId) {
 /** @param {string} communityId */
 export function membershipsDelete(communityId) {
   return invoke("memberships_delete", { communityId });
+}
+
+/** A community's members, `{rows, permitted_ids}`. @param {string} communityId */
+export function membershipsList(communityId) {
+  return invoke("memberships_list", { communityId });
+}
+
+/**
+ * @param {string} id
+ * @param {string} role
+ */
+export function membershipsUpdate(id, role) {
+  return invoke("memberships_update", { id, role });
 }
 
 /** One sync now: the report, or the error as the message. */
@@ -454,7 +634,15 @@ export function syncStatus() {
 }
 
 /**
- * Calls back after every sync with `{report, error}`.
+ * Every table's mode and owner, `{table, mode, owner}`: what this device
+ * holds of it, and who may change its rows offline.
+ */
+export function syncModesList() {
+  return invoke("sync_modes_list");
+}
+
+/**
+ * Calls back after every sync with `{report, error, online}`.
  * @param {(outcome: unknown) => void} callback
  * @returns {() => void} stops listening
  */
@@ -491,6 +679,7 @@ export function conflictsDelete(id) {
   return invoke("conflicts_delete", { id });
 }
 
+
 /**
  * Opens a public page, `terms` or `privacy`, in the system browser, since
  * the app never shows one (../../../../tauri/src/public_pages.rs), in the
@@ -508,12 +697,29 @@ export function accountsDeletionsCodeCreate() {
 }
 
 /**
+ * What deleting the signed-in person's account would do to their
+ * communities: `{needing_an_admin, deleted_with_account}`.
+ * @returns {Promise<{needing_an_admin: {id: string, name: string}[], deleted_with_account: {id: string, name: string}[]}>}
+ */
+export function accountsDeletionsPreview() {
+  return invoke("accounts_deletions_preview");
+}
+
+/**
  * Deletes the account with the mailed code, then removes it from this
  * device (../../../../tauri/src/deletions.rs).
  * @param {string | null} code
  */
 export function accountsDeletionsCreate(code) {
   return invoke("accounts_deletions_create", { code: code ?? "" });
+}
+
+/**
+ * A digest's link opens in the browser, never in the app.
+ * @param {string} _token
+ */
+export function accountsUnsubscribesCreate(_token) {
+  return Promise.reject(new Error("an email's link is opened in the browser"));
 }
 
 // A phone's store (../../../../tauri/src/store_transactions.rs): its

@@ -15,8 +15,16 @@
 //!   brought up to date; `servers`: what a server says it is, for
 //!   a device signing in to another server, see
 //!   `docs/design/multi-server.md`.
+//! - `feature_flags`: new code on for some people first, from the
+//!   server's settings.
+//! - `permissions`: who may do what, the roles of `permissions.toml`,
+//!   see `docs/design/permissions.md`; `entitlements`: what a person
+//!   may do because of what they bought, the grants of
+//!   `entitlements.toml`, see `docs/design/entitlements.md`.
 //! - `jobs`, `server_tasks`: what the server runs by itself, recurring
 //!   jobs and the tasks it runs while it is up, see `docs/design/jobs.md`.
+//! - `updates`: what the server tells a signed-in client at once, that
+//!   something it shows changed, see `docs/design/updates.md`.
 //!
 //! Synced writes are events so devices and the server converge. Bulk
 //! maintenance exceptions are documented in
@@ -28,10 +36,16 @@ pub mod data;
 pub mod database;
 pub mod deployment;
 pub mod device_settings;
+pub mod entitlements;
+pub mod feature_flags;
 pub mod helpers;
 pub mod jobs;
+pub mod limits;
+pub mod notifications;
 pub mod ops;
+pub mod permissions;
 pub mod server_tasks;
 pub mod servers;
 pub mod services;
 pub mod sync;
+pub mod updates;

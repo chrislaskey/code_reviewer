@@ -9,7 +9,9 @@ iOS release (guideline 5.1.1(v)), and `purchasing.md`'s P12 and
 
 Since 2026-11-23 the server's command line deletes an account too,
 `app_web accounts users delete <email>`: the same delete, with no code
-and no mail, see `accounts-sign-in.md`.
+and no mail, see `accounts-sign-in.md`. It refuses a suspended account,
+which goes only with its email blocked, `accounts users
+delete_and_block <email>`, see `suspensions.md`.
 
 ## In one paragraph
 
@@ -56,16 +58,20 @@ device has had 90 days to see it.
    account.
 2. **The user**: `app_users` soft-deleted, name cleared to "Deleted
    user", picture removed.
-3. **Their content**: every post they made, and every membership of
-   theirs, soft-deleted. A community whose only live member was them,
+3. **Their content**: every post and comment they made, and every
+   membership of theirs, soft-deleted at one moment by
+   `accounts::user_content::delete_in`, which a suspension uses too,
+   see `suspensions.md`. A community whose only live member was them,
    their `Personal` one at least, is soft-deleted with its links, and
    with every file only it had. Their other files belong to communities
    with other members and stay, see `files-communities.md`.
-4. **As events**: each soft delete is an ordinary update event in the
-   user's name, applied through the resource's `apply_event`, so the
-   log and the pull treat it like the person deleting each row by hand.
-   No write path is special.
-5. **Staff**: their `ops_staff` row removed.
+4. **As events**: each soft delete is an update event in the user's
+   name, with `source_reason` `account_delete`, `source` `user` when they
+   asked and `staff` from the command line, see "Every write is an
+   event" in `suspensions.md`. The log and the pull treat it like the
+   person deleting it by hand.
+5. **User roles and product grants**: their `accounts_users_roles` and
+   `accounts_users_product_grants` rows removed.
 6. **Tokens**: kept until the purge, but refused: a token of a deleted
    account is answered `410 Gone` with `account_deleted`, not `401`, so
    a device can tell a deleted account from a sign-out (below).
@@ -102,6 +108,11 @@ and the sweeps remove bytes no live row points at.
 
 - says what goes: everything they made, in every community, on every
   device, and that this cannot be undone;
+- lists the communities they are the last admin of with others still
+  in, each a link to its page, where they make someone else an admin;
+  until there are none, it offers no code, and the delete is refused,
+  see "The last admin" in `permissions.md`;
+- names the communities nobody else is in, deleted with the account;
 - shows their plan, if any: a Stripe plan "ends now, with no refund";
   an App Store plan "is billed by Apple until you cancel it there",
   with Manage in the App Store; one-time purchases are lost;

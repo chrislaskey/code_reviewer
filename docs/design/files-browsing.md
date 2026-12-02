@@ -25,7 +25,7 @@ grid is `svelte/src/lib/components/TileGrid.svelte` and the pages it asks for
 - **A list answers the total and one page.** `FileFilter` is the
   name searched for, the content types (any when none), an offset and a
   limit; on the web it is the URL's query, the content types joined by
-  commas. `FileList` is how
+  commas. `FileList`, `{total, rows}` as every search answers (`search.md`), is how
   many files match and the files at that offset, each with its state,
   creator and communities as the list had them. Only that page's
   states and communities are worked out. A limit is at most
@@ -48,6 +48,9 @@ grid is `svelte/src/lib/components/TileGrid.svelte` and the pages it asks for
   thousand files take a tenth of that.
 - **The person sees only their own files.** A search never spans
   other people's files beyond what the person already sees.
+- **A search is of one community**, the current one, which
+  `FileFilter.community_id` names and the person must be a live member
+  of. Their files in other communities are not in it.
 
 ## The page
 
@@ -78,8 +81,7 @@ grid is `svelte/src/lib/components/TileGrid.svelte` and the pages it asks for
 
 ## Left for later
 
-- **Filters beside the name**: a file's community, and tags once files
-  have them, each a field of `FileFilter` as `content_types` is, and a
+- **Filters beside the name**: tags once files have them, each a field of `FileFilter` as `content_types` is, and a
   menu on the page.
 - **Other orders** than newest first.
 - **A cap on the count**: past some number, "10,000+", if counting a
