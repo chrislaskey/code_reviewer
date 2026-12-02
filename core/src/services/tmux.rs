@@ -282,7 +282,7 @@ impl Tmux {
     /// as one, rather than each newline as Enter.
     pub async fn send_prompt_to_pane(&self, pane_id: &str, prompt: &str) -> Result<(), String> {
         validate_pane_id(pane_id)?;
-        let buffer = format!("code-reviewer-prompt-{}", pane_id.trim_start_matches('%'));
+        let buffer = format!("arc-prompt-{}", pane_id.trim_start_matches('%'));
         self.run_checked(&["set-buffer", "-b", &buffer, "--", prompt])
             .await?;
         self.run_checked(&["paste-buffer", "-p", "-d", "-b", &buffer, "-t", pane_id])
@@ -427,10 +427,8 @@ mod tests {
 
     impl TestServer {
         fn start(name: &str) -> Self {
-            let socket_path = std::env::temp_dir().join(format!(
-                "code-reviewer-test-{name}-{}.sock",
-                std::process::id()
-            ));
+            let socket_path =
+                std::env::temp_dir().join(format!("arc-test-{name}-{}.sock", std::process::id()));
             Self {
                 tmux: Tmux {
                     program: "tmux".into(),
@@ -470,7 +468,7 @@ mod tests {
 
     #[test]
     fn validates_session_names() {
-        assert!(validate_session_name("code-reviewer_2").is_ok());
+        assert!(validate_session_name("arc_2").is_ok());
         assert!(validate_session_name("").is_err());
         assert!(validate_session_name("has.dot").is_err());
         assert!(validate_session_name("has:colon").is_err());

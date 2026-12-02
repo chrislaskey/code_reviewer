@@ -1,6 +1,6 @@
 # Decisions: rewriting the prototypes in the Starter Pack
 
-The code reviewer prototypes in `../existing/` were rebuilt here on the
+The arc prototypes in `../existing/` were rebuilt here on the
 Starter Pack template, as an MVP of two features: **Reviews** (what a change
 did, from the prototypes) and **Sessions** (Claude Code sessions in tmux, from
 the Starter Pack). This records each decision made along the way, the options
@@ -346,7 +346,7 @@ How calls are matched, without a type checker:
 - Paths outside the crate (`std::fs::read_to_string`, `serde_json::from_str`)
   are calls outside the project, dimmed or hidden as Elixir dependencies
   are. A path into another workspace crate uses the package name
-  (`code_reviewer_core::git`) while the index names the crate by its
+  (`arc_core::git`) while the index names the crate by its
   directory (`core::git`); the resolver accepts a module that ends the same
   way after the first segment when there is exactly one (the second shared
   addition).

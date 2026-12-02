@@ -49,7 +49,7 @@ Ports:
   Trials       The web server starts with TRIAL_USERS_MAX=100, so "Try it
                now" works; set TRIAL_USERS_MAX=0 to see the pages without it.
   Storage      Garage on the web server's port + 2000 to + 2003, see
-               \`bin/storage --help\`. Code Reviewer sets a distinct PORT in each
+               \`bin/storage --help\`. Arc sets a distinct PORT in each
                session's tmux environment, so each worktree's apps run on
                ports of their own.
 

@@ -6,7 +6,7 @@
   import { t } from "ttag";
   import Icon from "../lib/components/Icon.svelte";
   import { sessionsBellGet, sessionsBellUpdate } from "../lib/core/index.js";
-  import { log } from "../lib/code_reviewer/log.svelte.js";
+  import { log } from "../lib/arc/log.svelte.js";
 
   /**
    * @typedef {Object} Props

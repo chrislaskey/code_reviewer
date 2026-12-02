@@ -6,7 +6,7 @@
 <script>
   import { msgid, ngettext, t } from "ttag";
   import Icon from "../../lib/components/Icon.svelte";
-  import { CHANGE_STYLES, changeLabel } from "../../lib/code_reviewer/change_styles.js";
+  import { CHANGE_STYLES, changeLabel } from "../../lib/arc/change_styles.js";
   import LinesLabel from "../LinesLabel.svelte";
   import { findFileByPath, shortPath } from "../view_model.js";
   import CodeFooter from "./CodeFooter.svelte";

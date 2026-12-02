@@ -4,7 +4,7 @@
   import { getContext } from "svelte";
   import { Handle, Position } from "@xyflow/svelte";
   import { t } from "ttag";
-  import { TONE_STYLES } from "../../lib/code_reviewer/change_styles.js";
+  import { TONE_STYLES } from "../../lib/arc/change_styles.js";
   import MarkerIcon from "../MarkerIcon.svelte";
   import StartEllipsis from "../StartEllipsis.svelte";
   import { SIZES, linkTone } from "./layout.js";

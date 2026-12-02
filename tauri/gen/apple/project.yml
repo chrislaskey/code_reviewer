@@ -1,6 +1,6 @@
 name: app_tauri
 options:
-  bundleIdPrefix: com.chrislaskey.codereviewer
+  bundleIdPrefix: com.chrislaskey.arc
   deploymentTarget:
     iOS: 15.0
 fileGroups: [../../src]
@@ -10,8 +10,8 @@ configs:
 settingGroups:
   app:
     base:
-      PRODUCT_NAME: Code Reviewer
-      PRODUCT_BUNDLE_IDENTIFIER: com.chrislaskey.codereviewer
+      PRODUCT_NAME: Arc
+      PRODUCT_BUNDLE_IDENTIFIER: com.chrislaskey.arc
 targetTemplates:
   app:
     type: application
@@ -63,7 +63,7 @@ targets:
     scheme:
       # The catalog's four products, to buy in the simulator when run from
       # Xcode, without App Store Connect; see docs/design/purchasing-phones.md
-      storeKitConfiguration: StarterPack.storekit
+      storeKitConfiguration: Arc.storekit
       environmentVariables:
         RUST_BACKTRACE: full
         RUST_LOG: info

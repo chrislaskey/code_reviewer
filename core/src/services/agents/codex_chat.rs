@@ -840,10 +840,8 @@ mod tests {
 
     #[test]
     fn finds_the_rollout_in_the_newest_days_first() {
-        let sessions = std::env::temp_dir().join(format!(
-            "code-reviewer-codex-sessions-{}",
-            std::process::id()
-        ));
+        let sessions =
+            std::env::temp_dir().join(format!("arc-codex-sessions-{}", std::process::id()));
         let day = sessions.join("2026/11/14");
         std::fs::create_dir_all(&day).expect("the day directory is created");
         let rollout =

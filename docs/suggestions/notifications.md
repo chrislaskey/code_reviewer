@@ -23,8 +23,8 @@ Left for later, on purpose, from `docs/design/notifications.md`.
 - **A weekly digest**, as a second value of `notifications_email`.
 - **Desktop notifications.** While the desktop app runs in the
   background, a `notification` update could show a system notification,
-  as Code Reviewer's desktop does with `tauri-plugin-notification`.
-- **Code Reviewer on the template's push.** It has its own Apple push,
+  as Arc's desktop does with `tauri-plugin-notification`.
+- **Arc on the template's push.** It has its own Apple push,
   built before this. It could use `services::push` and
   `accounts_push_tokens`, and keep its session bells as a kind of its
   own.

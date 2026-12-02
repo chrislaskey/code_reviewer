@@ -211,12 +211,12 @@ mod tests {
     #[test]
     fn names_each_agents_directory_for_a_worktree() {
         assert_eq!(
-            claude_code_project_name("/Users/me/code/code_reviewer/.worktrees/cr-x"),
-            "-Users-me-code-code-reviewer--worktrees-cr-x"
+            claude_code_project_name("/Users/me/code/arc/.worktrees/cr-x"),
+            "-Users-me-code-arc--worktrees-cr-x"
         );
         assert_eq!(
-            cursor_agent_workspace_name("/Users/chrislaskey/code/code_reviewer"),
-            "0988cad20f19836c4a6c90ba2734a21f"
+            cursor_agent_workspace_name("/Users/chrislaskey/code/arc"),
+            "14c0aef4d9ed33523db3643e4df0bc41"
         );
     }
 

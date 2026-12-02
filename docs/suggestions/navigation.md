@@ -1,6 +1,6 @@
 # Navigation: what was left out
 
-The layout follows Code Reviewer's: a gutter of tabs down the left edge
+The layout follows Arc's: a gutter of tabs down the left edge
 (`svelte/src/lib/layouts/AppNav.svelte`), and on small windows a bar along the
 bottom with Home, Back, Forward and a Menu sheet
 (`svelte/src/lib/layouts/BottomBar.svelte`). A header across the window's top
@@ -27,7 +27,7 @@ Other homes were drawn for these and set aside for now:
 Still open:
 
 - **The theme choices' rows** are each painted in their own theme
-  (`data-theme` on the button in `ThemeChoices.svelte`); Code Reviewer
+  (`data-theme` on the button in `ThemeChoices.svelte`); Arc
   paints only the swatch.
 - **The page's width** is still 560px, against the gutter rather than
   centred; the lists might use more of a wide window.

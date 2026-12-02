@@ -1,7 +1,7 @@
 <script>
   import { t } from "ttag";
-  import ChoiceMenu from "../lib/code_reviewer/components/ChoiceMenu.svelte";
-  import MenuChoice from "../lib/code_reviewer/components/MenuChoice.svelte";
+  import ChoiceMenu from "../lib/arc/components/ChoiceMenu.svelte";
+  import MenuChoice from "../lib/arc/components/MenuChoice.svelte";
 
   let { name, port, onOpen, onOpenInBrowser, onOpenArtifacts, onCopy, class: class_ = undefined } = $props();
 

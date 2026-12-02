@@ -8,7 +8,8 @@ use super::config::{GroupConfig, PatternKind, validate_group_name};
 use super::error::GroupConfigError;
 
 /// Looked for in the repo root when no config path is given.
-pub const DEFAULT_CONFIG_FILE_NAME: &str = ".code_reviewer.toml";
+pub const DEFAULT_CONFIG_FILE_NAME: &str = ".arc.toml";
+const LEGACY_CONFIG_FILE_NAME: &str = ".code_reviewer.toml";
 
 /// Group options from the command line, or from a UI form with the same fields.
 ///
@@ -38,18 +39,21 @@ pub struct GroupFlags {
 ///
 /// - With `group_config_path`, the file must exist. A relative path is
 ///   relative to the working directory of the process.
-/// - Without it, `.code_reviewer.toml` in the repo root is used when present,
-///   and no file means every file is in the default group.
+/// - Without it, use `.arc.toml` in the repo root, falling back to
+///   `.code_reviewer.toml`. With neither file, use the default group.
 pub fn load_group_config(
     repo_path: &str,
     flags: &GroupFlags,
 ) -> Result<GroupConfig, GroupConfigError> {
+    let root = Path::new(repo_path);
     let mut config = match &flags.group_config_path {
         Some(path) => {
             read_config_file(Path::new(path))?.ok_or_else(|| read_failed(path, "file not found"))?
         }
-        None => read_config_file(&Path::new(repo_path).join(DEFAULT_CONFIG_FILE_NAME))?
-            .unwrap_or_default(),
+        None => match read_config_file(&root.join(DEFAULT_CONFIG_FILE_NAME))? {
+            Some(config) => config,
+            None => read_config_file(&root.join(LEGACY_CONFIG_FILE_NAME))?.unwrap_or_default(),
+        },
     };
     apply_flags(&mut config, flags)?;
     Ok(config)
@@ -178,6 +182,32 @@ mod tests {
         );
         let config = load_group_config(repo_path, &flags(&["docs=docs/**"], &[])).unwrap();
         assert_eq!(config.groups.len(), 1);
+    }
+
+    #[test]
+    fn test_load_prefers_arc_config_over_the_legacy_file() {
+        let repo = tempfile::tempdir().unwrap();
+        let repo_path = repo.path().to_str().unwrap();
+        let flags = GroupFlags::default();
+        fs::write(
+            repo.path().join(LEGACY_CONFIG_FILE_NAME),
+            "[groups.docs]\ninclude = [\"old/**\"]",
+        )
+        .unwrap();
+        assert_eq!(
+            load_group_config(repo_path, &flags).unwrap().groups["docs"].include,
+            ["old/**"]
+        );
+
+        fs::write(
+            repo.path().join(DEFAULT_CONFIG_FILE_NAME),
+            "[groups.docs]\ninclude = [\"new/**\"]",
+        )
+        .unwrap();
+        assert_eq!(
+            load_group_config(repo_path, &flags).unwrap().groups["docs"].include,
+            ["new/**"]
+        );
     }
 
     #[test]

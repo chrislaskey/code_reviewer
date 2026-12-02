@@ -82,7 +82,7 @@ PostgreSQL, where an advisory lock would only work on one.
 
 ## Server tasks, for what cannot wait a tick
 
-Added 2026-11-23, for Code Reviewer, whose server watches its tmux
+Added 2026-11-23, for Arc, whose server watches its tmux
 sessions and must notice an agent finishing within seconds. A job runs
 at most every `TICK`, fifteen minutes, so a watcher is a task instead:
 a `ServerTask` (`core/src/server_tasks.rs`), listed by the app in

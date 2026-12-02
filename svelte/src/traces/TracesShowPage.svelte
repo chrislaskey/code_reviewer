@@ -7,20 +7,20 @@
 <script>
   import { onMount } from "svelte";
   import { jt, msgid, ngettext, t } from "ttag";
-  import ChoiceMenu from "../lib/code_reviewer/components/ChoiceMenu.svelte";
+  import ChoiceMenu from "../lib/arc/components/ChoiceMenu.svelte";
   import Icon from "../lib/components/Icon.svelte";
   import TranslatedParts from "../lib/components/TranslatedParts.svelte";
-  import InfoPopover from "../lib/code_reviewer/components/InfoPopover.svelte";
-  import MenuChoice from "../lib/code_reviewer/components/MenuChoice.svelte";
-  import SegmentedControl from "../lib/code_reviewer/components/SegmentedControl.svelte";
-  import Toolbar from "../lib/code_reviewer/components/Toolbar.svelte";
+  import InfoPopover from "../lib/arc/components/InfoPopover.svelte";
+  import MenuChoice from "../lib/arc/components/MenuChoice.svelte";
+  import SegmentedControl from "../lib/arc/components/SegmentedControl.svelte";
+  import Toolbar from "../lib/arc/components/Toolbar.svelte";
   import { tracesCallStacksGet, tracesTestsList } from "../lib/core/index.js";
-  import { describeRequest } from "../lib/code_reviewer/comparison_form.js";
+  import { describeRequest } from "../lib/arc/comparison_form.js";
   import { tracesNewUrl, traceRequestFromSearch, tracesShowUrl } from "../lib/routes.js";
   import { frameCounts, stopLabels, systemCallChoices, testLabel, unchangedChoices } from "./call_stack.js";
   import CallStackView from "./CallStackView.svelte";
   import TestPicker from "./TestPicker.svelte";
-  import TopBackgroundPattern from "../lib/code_reviewer/components/TopBackgroundPattern.svelte";
+  import TopBackgroundPattern from "../lib/arc/components/TopBackgroundPattern.svelte";
 
   const PHONE_TAB_OPTIONS = [
     { value: "tests", label: t`Tests` },

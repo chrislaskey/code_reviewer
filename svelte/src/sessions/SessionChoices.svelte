@@ -8,7 +8,7 @@
   import { t } from "ttag";
   import { onMount } from "svelte";
   import { sessionsList } from "../lib/core/index.js";
-  import { repeatWhileVisible } from "../lib/code_reviewer/repeat_while_visible.js";
+  import { repeatWhileVisible } from "../lib/arc/repeat_while_visible.js";
   import { sessionsShowUrl } from "../lib/routes.js";
   import AgentBadge from "./AgentBadge.svelte";
   import Badge from "./Badge.svelte";

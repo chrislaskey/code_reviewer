@@ -110,7 +110,7 @@ your password?" sat on the same step behind the same code. A password
 becomes a way in beside the code instead, and a forgotten one is
 changed by logging in with a code. Where the sections below speak of a
 password step after the code, second factors, or a forgotten password,
-read this. The mockups are the Code Reviewer artifacts
+read this. The mockups are the Arc artifacts
 `starter_pack/cr-Passwordflow/sign-in-concepts*.html`, round 6 the
 chosen one.
 

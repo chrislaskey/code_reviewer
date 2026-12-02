@@ -5,11 +5,11 @@
   import { getContext } from "svelte";
   import { msgid, ngettext, t } from "ttag";
   import Icon from "../../lib/components/Icon.svelte";
-  import SegmentedControl from "../../lib/code_reviewer/components/SegmentedControl.svelte";
-  import CodeLines from "../../lib/code_reviewer/components/CodeLines.svelte";
+  import SegmentedControl from "../../lib/arc/components/SegmentedControl.svelte";
+  import CodeLines from "../../lib/arc/components/CodeLines.svelte";
   import LineCounts from "./LineCounts.svelte";
   import { followOpenAllCommand } from "./open_all.svelte.js";
-  import { languageForPath } from "../../lib/code_reviewer/syntax_highlight.js";
+  import { languageForPath } from "../../lib/arc/syntax_highlight.js";
 
   /** @type {{ file: any }} */
   let { file } = $props();

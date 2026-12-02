@@ -1,7 +1,7 @@
 <script>
   import { msgid, ngettext, t } from "ttag";
-  import ChoiceMenu from "../lib/code_reviewer/components/ChoiceMenu.svelte";
-  import MenuChoice from "../lib/code_reviewer/components/MenuChoice.svelte";
+  import ChoiceMenu from "../lib/arc/components/ChoiceMenu.svelte";
+  import MenuChoice from "../lib/arc/components/MenuChoice.svelte";
 
   let { name, git, mainBranch, onMerge, onClose, class: class_ = undefined } = $props();
 

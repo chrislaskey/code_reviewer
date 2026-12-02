@@ -313,7 +313,7 @@ their size and type settled when the first one is needed.
   and FCM keys are the app's.
 - Self-signed certificates for servers on a business's own network.
 - Apps with no default server, where every server is the person's own,
-  as Code Reviewer's phone app pairs with a Mac today: `multiServer =
+  as Arc's phone app pairs with a Mac today: `multiServer =
   any` with no default configured skips the listing, shows no warning
   and no default sign-in. Not built until such an app moves onto the
   template.

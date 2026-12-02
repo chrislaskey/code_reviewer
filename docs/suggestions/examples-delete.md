@@ -1,6 +1,6 @@
 # Deleting the examples: what is still hard
 
-Found 2026-11-25 deleting posts and files from Code Reviewer by the steps
+Found 2026-11-25 deleting posts and files from Arc by the steps
 in `docs/design/examples-delete.md`. The framework no longer names them,
 and the app built and passed with no `[[divergence]]`. These are what
 still took work, or still could break an app.
@@ -11,7 +11,7 @@ The design's step 1 says to delete the example's globs from `examples`
 after its files. But `bin/framework update` reads those globs: when the
 template changes an example the app deleted, `framework_check classify`
 names the file an example, and the deletion is kept. With the glob gone,
-the file is the app's, and the merge stops on a conflict. Code Reviewer
+the file is the app's, and the merge stops on a conflict. Arc
 kept its globs.
 
 - **Suggested**: say in the design to keep the globs. The check that no
@@ -22,7 +22,7 @@ kept its globs.
 `axum/src/tests/app.rs` is a seam, but it holds framework tests on posts:
 `sync_push_applies_an_event_and_pull_returns_the_row` and
 `sync_push_takes_a_request_up_to_the_most_a_device_sends_and_no_larger`.
-An app that deletes posts must rewrite them or lose them. Code Reviewer
+An app that deletes posts must rewrite them or lose them. Arc
 moved them onto `app_test_notes`. The bearer token test in
 `axum/src/tests/router.rs` uses posts too, and could use
 `/api/users/current`.
@@ -44,7 +44,7 @@ app still builds them.
 
 ## An app with a deployed database adds its own drop migrations
 
-The design says so. Code Reviewer had nothing to keep, so it deleted the
+The design says so. Arc had nothing to keep, so it deleted the
 migrations and reset instead, by `bin/reset`. That showed a bug, fixed:
 `bin/reset` deleted `com.starterpack.app`'s files whatever the app, and
 now reads the identifier from `tauri/tauri.conf.json`. A phone's app is

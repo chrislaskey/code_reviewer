@@ -14,22 +14,22 @@
   import { jt, msgid, ngettext, t } from "ttag";
   import { reviewsFileChangesList, reviewsFileDiffsList, reviewsFunctionDiffsList } from "../lib/core/index.js";
   import { reviewsNewUrl, reviewRequestFromSearch } from "../lib/routes.js";
-  import { describeRequest } from "../lib/code_reviewer/comparison_form.js";
-  import ChoiceMenu from "../lib/code_reviewer/components/ChoiceMenu.svelte";
+  import { describeRequest } from "../lib/arc/comparison_form.js";
+  import ChoiceMenu from "../lib/arc/components/ChoiceMenu.svelte";
   import Icon from "../lib/components/Icon.svelte";
   import TranslatedParts from "../lib/components/TranslatedParts.svelte";
-  import InfoPopover from "../lib/code_reviewer/components/InfoPopover.svelte";
-  import MenuChoice from "../lib/code_reviewer/components/MenuChoice.svelte";
+  import InfoPopover from "../lib/arc/components/InfoPopover.svelte";
+  import MenuChoice from "../lib/arc/components/MenuChoice.svelte";
   import MarkerIcon from "./MarkerIcon.svelte";
   import ReviewTree from "./ReviewTree.svelte";
-  import SegmentedControl from "../lib/code_reviewer/components/SegmentedControl.svelte";
-  import Toolbar from "../lib/code_reviewer/components/Toolbar.svelte";
+  import SegmentedControl from "../lib/arc/components/SegmentedControl.svelte";
+  import Toolbar from "../lib/arc/components/Toolbar.svelte";
   import OpenAllButtons from "./ledger/OpenAllButtons.svelte";
   import ReviewLedgerView from "./ledger/ReviewLedgerView.svelte";
   import { createOpenAllCommand } from "./ledger/open_all.svelte.js";
   import ReviewNodeView from "./nodes/ReviewNodeView.svelte";
   import { ALL_CHANGES_ID, findFileById, toViewFiles, toViewGroupRows } from "./view_model.js";
-  import TopBackgroundPattern from "../lib/code_reviewer/components/TopBackgroundPattern.svelte";
+  import TopBackgroundPattern from "../lib/arc/components/TopBackgroundPattern.svelte";
 
   const VIEW_OPTIONS = [
     { value: "nodes", label: t`Files` },

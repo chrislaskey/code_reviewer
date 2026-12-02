@@ -8,8 +8,8 @@
   import { Page } from "../lib/components/index.js";
   import { onMount } from "svelte";
   import Button from "../lib/components/Button.svelte";
-  import Header from "../lib/code_reviewer/components/Header.svelte";
-  import InfoPopover from "../lib/code_reviewer/components/InfoPopover.svelte";
+  import Header from "../lib/arc/components/Header.svelte";
+  import InfoPopover from "../lib/arc/components/InfoPopover.svelte";
   import {
     sessionsChatGet,
     sessionsGet,
@@ -17,14 +17,14 @@
     sessionsPromptsCreate,
     sessionsSettingsGet,
   } from "../lib/core/index.js";
-  import { log } from "../lib/code_reviewer/log.svelte.js";
-  import LogList from "../lib/code_reviewer/LogList.svelte";
-  import { repeatWhileVisible } from "../lib/code_reviewer/repeat_while_visible.js";
+  import { log } from "../lib/arc/log.svelte.js";
+  import LogList from "../lib/arc/LogList.svelte";
+  import { repeatWhileVisible } from "../lib/arc/repeat_while_visible.js";
   import { navigateToUrl } from "../lib/router.js";
   import { sessionNameFromPath, sessionsIndexUrl } from "../lib/routes.js";
-  import ChoiceMenu from "../lib/code_reviewer/components/ChoiceMenu.svelte";
+  import ChoiceMenu from "../lib/arc/components/ChoiceMenu.svelte";
   import Icon from "../lib/components/Icon.svelte";
-  import MenuChoice from "../lib/code_reviewer/components/MenuChoice.svelte";
+  import MenuChoice from "../lib/arc/components/MenuChoice.svelte";
   import { chatFilters, filterChatMessages } from "./chat_filters.js";
   import ChatMessage from "./ChatMessage.svelte";
   import ChatSummary from "./ChatSummary.svelte";
@@ -34,8 +34,8 @@
   import { readFileAsBase64 } from "./prompt_images.js";
   import { createSessionActions } from "./session_actions.js";
   import SessionStatusBar from "./SessionStatusBar.svelte";
-  import StillWaves from "../lib/code_reviewer/components/StillWaves.svelte";
-  import TopBackgroundPattern from "../lib/code_reviewer/components/TopBackgroundPattern.svelte";
+  import StillWaves from "../lib/arc/components/StillWaves.svelte";
+  import TopBackgroundPattern from "../lib/arc/components/TopBackgroundPattern.svelte";
 
   const REFRESH_INTERVAL_MS = 5000;
   const REFRESH_RIPPLE_STRENGTH = 20;

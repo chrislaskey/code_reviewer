@@ -286,7 +286,7 @@ impl ProjectIndex {
     }
 
     /// A Rust path names another workspace crate by its package name
-    /// (`code_reviewer_core::git`), while the index names the crate by its
+    /// (`arc_core::git`), while the index names the crate by its
     /// directory (`core::git`). Matches the path after the crate when exactly
     /// one indexed module ends the same way.
     fn find_function_in_other_crate(

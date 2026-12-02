@@ -6,14 +6,14 @@
   import { jt, t } from "ttag";
   import { Page, TranslatedParts } from "../lib/components/index.js";
   import Button from "../lib/components/Button.svelte";
-  import ComparisonFields, { FIELD_CLASS } from "../lib/code_reviewer/components/ComparisonFields.svelte";
-  import Header from "../lib/code_reviewer/components/Header.svelte";
-  import { describeComparison } from "../lib/code_reviewer/comparison_form.js";
+  import ComparisonFields, { FIELD_CLASS } from "../lib/arc/components/ComparisonFields.svelte";
+  import Header from "../lib/arc/components/Header.svelte";
+  import { describeComparison } from "../lib/arc/comparison_form.js";
   import { navigateToUrl } from "../lib/router.js";
   import { reviewRequestFromSearch, reviewsShowUrl } from "../lib/routes.js";
   import { buildRequest, formFromRequest, loadForm, saveForm } from "./review_form.js";
-  import StillWaves from "../lib/code_reviewer/components/StillWaves.svelte";
-  import TopBackgroundPattern from "../lib/code_reviewer/components/TopBackgroundPattern.svelte";
+  import StillWaves from "../lib/arc/components/StillWaves.svelte";
+  import TopBackgroundPattern from "../lib/arc/components/TopBackgroundPattern.svelte";
 
   const linkedRequest = reviewRequestFromSearch(window.location.search);
 
@@ -55,7 +55,7 @@
 <!-- untranslated: code -->
 {#snippet regex()}<code>regex:</code>{/snippet}
 <!-- untranslated: code -->
-{#snippet groupConfigFile()}<code>.code_reviewer.toml</code>{/snippet}
+{#snippet groupConfigFile()}<code>.arc.toml</code>{/snippet}
 
 <StillWaves rippleOnLoad />
 
@@ -102,7 +102,7 @@
           {t`Group config file (optional)`}
           <input
             bind:value={form.groupConfigPath}
-            placeholder={t`.code_reviewer.toml in the repository is used when this is empty`}
+            placeholder={t`.arc.toml in the repository is used when this is empty`}
             spellcheck="false"
             class={FIELD_CLASS}
           />

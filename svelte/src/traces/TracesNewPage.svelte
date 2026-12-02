@@ -6,8 +6,8 @@
   import { t } from "ttag";
   import { Page } from "../lib/components/index.js";
   import Button from "../lib/components/Button.svelte";
-  import ComparisonFields from "../lib/code_reviewer/components/ComparisonFields.svelte";
-  import Header from "../lib/code_reviewer/components/Header.svelte";
+  import ComparisonFields from "../lib/arc/components/ComparisonFields.svelte";
+  import Header from "../lib/arc/components/Header.svelte";
   import {
     EMPTY_COMPARISON_FORM,
     buildComparison,
@@ -15,16 +15,18 @@
     describeComparison,
     loadForm,
     saveForm,
-  } from "../lib/code_reviewer/comparison_form.js";
+  } from "../lib/arc/comparison_form.js";
   import { navigateToUrl } from "../lib/router.js";
   import { traceRequestFromSearch, tracesShowUrl } from "../lib/routes.js";
-  import TopBackgroundPattern from "../lib/code_reviewer/components/TopBackgroundPattern.svelte";
+  import TopBackgroundPattern from "../lib/arc/components/TopBackgroundPattern.svelte";
 
-  const STORAGE_KEY = "code_reviewer.trace_form.v1";
+  const STORAGE_KEY = "arc.trace_form.v1";
 
   const linkedRequest = traceRequestFromSearch(window.location.search);
 
-  let form = $state(linkedRequest ? comparisonFormFromRequest(linkedRequest) : loadForm(STORAGE_KEY, EMPTY_COMPARISON_FORM));
+  let form = $state(linkedRequest
+    ? comparisonFormFromRequest(linkedRequest)
+    : loadForm(STORAGE_KEY, EMPTY_COMPARISON_FORM, "code_reviewer.trace_form.v1"));
   let refsError = $state(null);
 
   let request = $derived(buildComparison(form));

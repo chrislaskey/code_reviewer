@@ -286,7 +286,7 @@ Everything else about building a feature is unchanged: the event, the
 field merge, the page, and the Tauri/Axum mirror. §3.4 would shrink the
 list to "declare the column and the foreign keys".
 
-**Existing apps (Code Reviewer, Emoji Status).** These steps are
+**Existing apps (Arc, Emoji Status).** These steps are
 mechanical, but there are a lot of them:
 
 - edit the baseline migrations;

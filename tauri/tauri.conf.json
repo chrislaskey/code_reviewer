@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Code Reviewer",
+  "productName": "Arc",
   "version": "0.1.0",
-  "identifier": "com.chrislaskey.codereviewer",
+  "identifier": "com.chrislaskey.arc",
   "build": {
     "beforeDevCommand": {
       "script": "pnpm dev",
@@ -19,7 +19,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Code Reviewer",
+        "title": "Arc",
         "url": "/home",
         "width": 1040,
         "height": 820,

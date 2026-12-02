@@ -5,10 +5,10 @@
      the frames below it, or opens both again. -->
 <script>
   import { msgid, ngettext, t } from "ttag";
-  import { CHANGE_STYLES, changeLabel } from "../lib/code_reviewer/change_styles.js";
-  import CodeLines from "../lib/code_reviewer/components/CodeLines.svelte";
+  import { CHANGE_STYLES, changeLabel } from "../lib/arc/change_styles.js";
+  import CodeLines from "../lib/arc/components/CodeLines.svelte";
   import Icon from "../lib/components/Icon.svelte";
-  import { languageForPath } from "../lib/code_reviewer/syntax_highlight.js";
+  import { languageForPath } from "../lib/arc/syntax_highlight.js";
   import { calledFrom, canClose, functionLabel, isClosed, stopLabels } from "./call_stack.js";
 
   /** @type {{ visible: import("./call_stack.js").VisibleFrame, current: boolean, ontoggle: () => void }} */

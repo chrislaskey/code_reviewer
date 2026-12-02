@@ -68,7 +68,7 @@ them.
      the key is the session name, which any other terminal multiplexer
      or session runner would also have. Survives a restart.
      **Recommended.**
-   - a tmux user option on the session (`@code_reviewer_notify`): goes
+   - a tmux user option on the session (`@arc_notify`): goes
      away with the session for free, but ties the feature to tmux, and
      holding a list of device ids in a tmux option is awkward.
    - a file in the artifacts directory: no. That directory is for files
@@ -186,7 +186,7 @@ through the App Store or TestFlight:
   for good; a paid account's development profile lasts a year.
 - **The simulator gets real pushes** on an Apple silicon Mac (Xcode 14+,
   macOS 13+): it registers and receives sandbox tokens like a phone.
-  `xcrun simctl push <device> com.chrislaskey.codereviewer payload.apns`
+  `xcrun simctl push <device> com.chrislaskey.arc payload.apns`
   also delivers a payload without Apple, to test how the app shows it.
 - **Apple's Push Notifications Console** (in the developer account) sends
   a test push to a device token by hand, to check the key and token before
@@ -197,9 +197,9 @@ through the App Store or TestFlight:
 What setup it needs, once:
 
 - The paid developer account (free accounts can't use push).
-- Push Notifications turned on for the `com.chrislaskey.codereviewer` App
+- Push Notifications turned on for the `com.chrislaskey.arc` App
   ID, and the `aps-environment: development` entitlement in
-  `gen/apple/code_reviewer_iOS/code_reviewer_iOS.entitlements` (empty
+  `gen/apple/arc_iOS/arc_iOS.entitlements` (empty
   now). Xcode regenerates the profile with it.
 - An APNs auth key (`.p8`) with its key ID and the team ID, kept out of the
   repo like `APPLE_DEVELOPMENT_TEAM` is.

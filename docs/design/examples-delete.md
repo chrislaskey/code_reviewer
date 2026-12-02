@@ -7,7 +7,7 @@ Status: built 2026-11-25, steps 1 to 5; step 6 open.
 `template-and-apps.md` says posts and files are examples, an app's to
 replace or delete. In practice an app could take them out of the seams,
 but could not delete them: the framework still named them. Found
-2026-11-23 moving Code Reviewer onto the template, and again 2026-11-25
+2026-11-23 moving Arc onto the template, and again 2026-11-25
 starting Emoji Status, which keeps files and wants posts gone. Both
 hid the examples instead, keeping their core modules, tables and
 listing in `synced_tables.rs`.

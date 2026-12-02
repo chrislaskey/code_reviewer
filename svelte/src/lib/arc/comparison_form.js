@@ -25,9 +25,9 @@ export const EMPTY_COMPARISON_FORM = {
 };
 
 /** The form as it was last submitted under `storageKey`, so a page opens on the same comparison. */
-export function loadForm(storageKey, emptyForm) {
+export function loadForm(storageKey, emptyForm, legacyStorageKey) {
   try {
-    const saved = window.localStorage.getItem(storageKey);
+    const saved = window.localStorage.getItem(storageKey) ?? window.localStorage.getItem(legacyStorageKey);
     return saved ? { ...emptyForm, ...JSON.parse(saved) } : { ...emptyForm };
   } catch {
     return { ...emptyForm };

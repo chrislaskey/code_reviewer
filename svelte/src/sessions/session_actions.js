@@ -10,7 +10,7 @@ import {
   sessionsTerminalWindowsCreate,
 } from "../lib/core/index.js";
 import { t } from "ttag";
-import { log } from "../lib/code_reviewer/log.svelte.js";
+import { log } from "../lib/arc/log.svelte.js";
 
 /** What showing a session in the terminal app did, by its outcome. */
 export function showOutcomeText(outcome) {

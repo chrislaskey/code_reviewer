@@ -9,12 +9,12 @@
   import { sessionsShowUrl } from "../lib/routes.js";
   import { onMount } from "svelte";
   import Button from "../lib/components/Button.svelte";
-  import Header from "../lib/code_reviewer/components/Header.svelte";
-  import InfoPopover from "../lib/code_reviewer/components/InfoPopover.svelte";
+  import Header from "../lib/arc/components/Header.svelte";
+  import InfoPopover from "../lib/arc/components/InfoPopover.svelte";
   import { sessionsCreate, sessionsDefaultPortGet, sessionsSettingsGet } from "../lib/core/index.js";
-  import { log } from "../lib/code_reviewer/log.svelte.js";
-  import StillWaves from "../lib/code_reviewer/components/StillWaves.svelte";
-  import TopBackgroundPattern from "../lib/code_reviewer/components/TopBackgroundPattern.svelte";
+  import { log } from "../lib/arc/log.svelte.js";
+  import StillWaves from "../lib/arc/components/StillWaves.svelte";
+  import TopBackgroundPattern from "../lib/arc/components/TopBackgroundPattern.svelte";
 
   let newSession = $state({ name: "", repository: "", baseBranch: "", command: "claude", port: "" });
   let creating = $state(false);

@@ -12,7 +12,7 @@ msgid "Run Claude Code, Cursor or Codex agent sessions in tmux, review what a ch
 msgstr ""
 
 #: src/public/index.html:23
-msgid "Code Reviewer runs in its apps for the Mac and the iPhone. This website is only for signing in to your account."
+msgid "Arc runs in its apps for the Mac and the iPhone. This website is only for signing in to your account."
 msgstr ""
 
 #: src/public/partials/footer.html:5
@@ -41,7 +41,7 @@ msgid "Privacy Policy"
 msgstr ""
 
 #: src/public/privacy.html:12
-msgid "What Code Reviewer collects, why, who it shares it with, and how to delete it."
+msgid "What Arc collects, why, who it shares it with, and how to delete it."
 msgstr ""
 
 #: src/public/privacy.html:21
@@ -50,7 +50,7 @@ msgid "Effective [Effective date]"
 msgstr ""
 
 #: src/public/privacy.html:24
-msgid "This policy explains what [Company name] (\"we\", \"us\") collects when you use Code Reviewer on the web, the desktop or a phone, why, who we share it with, and the choices you have. We do not sell your personal data, and we do not use it for advertising."
+msgid "This policy explains what [Company name] (\"we\", \"us\") collects when you use Arc on the web, the desktop or a phone, why, who we share it with, and the choices you have. We do not sell your personal data, and we do not use it for advertising."
 msgstr ""
 
 #: src/public/privacy.html:29
@@ -215,11 +215,11 @@ msgid "Terms of Service"
 msgstr ""
 
 #: src/public/terms.html:12
-msgid "The terms for using Code Reviewer on the web, the desktop and phones."
+msgid "The terms for using Arc on the web, the desktop and phones."
 msgstr ""
 
 #: src/public/terms.html:24
-msgid "These terms are an agreement between you and [Company name] (\"we\", \"us\") for using Code Reviewer: the website, the web application, and the desktop and phone apps (together, \"the service\"). By creating an account or using the service you accept these terms and our <a href=\"/privacy\" class=\"link\">Privacy Policy</a>. If you do not accept them, do not use the service."
+msgid "These terms are an agreement between you and [Company name] (\"we\", \"us\") for using Arc: the website, the web application, and the desktop and phone apps (together, \"the service\"). By creating an account or using the service you accept these terms and our <a href=\"/privacy\" class=\"link\">Privacy Policy</a>. If you do not accept them, do not use the service."
 msgstr ""
 
 #: src/public/terms.html:30

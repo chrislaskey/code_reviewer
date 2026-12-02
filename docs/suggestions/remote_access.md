@@ -16,5 +16,5 @@ Left out of decision 25 on purpose, or found while building it.
 - **Hide what a phone can't do** (Open in terminal app, Open in browser),
   which the tailnet listener doesn't serve, instead of letting it fail.
 - **A standalone server binary** (decision 25's background program): a
-  `main.rs` calling `code_reviewer_server::start`, a launchd agent, and the
+  `main.rs` calling `arc_server::start`, a launchd agent, and the
   desktop app connecting to a running server instead of starting one.

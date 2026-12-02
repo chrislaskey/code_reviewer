@@ -10,25 +10,25 @@ import {
   comparisonFormFromRequest,
   loadForm as loadComparisonForm,
   saveForm as saveComparisonForm,
-} from "../lib/code_reviewer/comparison_form.js";
+} from "../lib/arc/comparison_form.js";
 
 export const EMPTY_FORM = {
   ...EMPTY_COMPARISON_FORM,
   /** One pattern per line. */
   includeRules: "",
   ignoreRules: "",
-  /** A group config file to use instead of `.code_reviewer.toml` in the repo. */
+  /** A group config file to use instead of `.arc.toml` in the repo. */
   groupConfigPath: "",
   /** One `<group>=<pattern>` per line. */
   groupIncludes: "",
   groupExcludes: "",
 };
 
-const STORAGE_KEY = "code_reviewer.review_form.v2";
+const STORAGE_KEY = "arc.review_form.v2";
 
 /** The form as it was last submitted, so the page opens on the same review. */
 export function loadForm() {
-  return loadComparisonForm(STORAGE_KEY, EMPTY_FORM);
+  return loadComparisonForm(STORAGE_KEY, EMPTY_FORM, "code_reviewer.review_form.v2");
 }
 
 export function saveForm(form) {

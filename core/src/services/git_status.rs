@@ -14,7 +14,7 @@ const GIT_STATUS_TIMEOUT: Duration = Duration::from_secs(3);
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
 pub struct GitStatus {
-    /// The main checkout's name, shared by its worktrees, e.g. `code_reviewer`.
+    /// The main checkout's name, shared by its worktrees, e.g. `arc`.
     pub repository_name: Option<String>,
     /// `None` when HEAD is detached.
     pub branch: Option<String>,
@@ -85,15 +85,25 @@ pub async fn get_status(directory: &str) -> Option<GitStatus> {
 /// The git config key the app records a new branch's base branch under,
 /// removed by git with the branch.
 pub fn base_branch_config_key(branch: &str) -> String {
-    format!("branch.{branch}.codeReviewerBaseBranch")
+    format!("branch.{branch}.arcBaseBranch")
 }
 
 /// The base branch recorded for `branch` in the repository `directory` is
 /// in, see `base_branch_config_key`.
 pub async fn get_base_branch(directory: &str, branch: &str) -> Option<String> {
+    if let Some(base_branch) = read_base_branch(directory, &base_branch_config_key(branch)).await {
+        return Some(base_branch);
+    }
+    read_base_branch(
+        directory,
+        &format!("branch.{branch}.codeReviewerBaseBranch"),
+    )
+    .await
+}
+
+async fn read_base_branch(directory: &str, config_key: &str) -> Option<String> {
     let output = Command::new("git")
-        .args(["-C", directory])
-        .args(["config", "--get", &base_branch_config_key(branch)])
+        .args(["-C", directory, "config", "--get", config_key])
         .kill_on_drop(true)
         .output();
     let output = tokio::time::timeout(GIT_STATUS_TIMEOUT, output)
@@ -270,18 +280,14 @@ u UU N... 100644 100644 100644 100644 abc abc abc conflict.rs
 
     #[test]
     fn names_the_repository_from_its_common_dir() {
-        assert_eq!(
-            repository_name_of("/code/code_reviewer/.git").as_deref(),
-            Some("code_reviewer")
-        );
+        assert_eq!(repository_name_of("/code/arc/.git").as_deref(), Some("arc"));
         assert_eq!(repository_name_of("/code/app.git").as_deref(), Some("app"));
         assert_eq!(repository_name_of("/").as_deref(), None);
     }
 
     #[tokio::test]
     async fn reads_a_real_repository() {
-        let directory =
-            std::env::temp_dir().join(format!("code-reviewer-git-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("arc-git-{}", std::process::id()));
         std::fs::create_dir_all(&directory).expect("directory is created");
         let path = directory.display().to_string();
         let git = |args: &[&str]| {
@@ -300,6 +306,20 @@ u UU N... 100644 100644 100644 100644 abc abc abc conflict.rs
         git(&["add", "staged.txt"]);
         std::fs::write(directory.join("staged.txt"), "two").expect("file is written");
         std::fs::write(directory.join("untracked.txt"), "new").expect("file is written");
+        assert!(git(&[
+            "config",
+            "branch.test-branch.codeReviewerBaseBranch",
+            "legacy-base",
+        ]));
+        assert_eq!(
+            get_base_branch(&path, "test-branch").await.as_deref(),
+            Some("legacy-base")
+        );
+        assert!(git(&[
+            "config",
+            "branch.test-branch.arcBaseBranch",
+            "arc-base",
+        ]));
 
         let status = get_status(&path).await;
         let outside = get_status("/").await;
@@ -307,6 +327,7 @@ u UU N... 100644 100644 100644 100644 abc abc abc conflict.rs
 
         let status = status.expect("it's a repository");
         assert_eq!(status.branch.as_deref(), Some("test-branch"));
+        assert_eq!(status.base_branch.as_deref(), Some("arc-base"));
         assert_eq!(
             status.repository_name,
             directory

@@ -6,9 +6,9 @@
   import { getContext } from "svelte";
   import { msgid, ngettext, t } from "ttag";
   import Icon from "../../lib/components/Icon.svelte";
-  import CodeLines from "../../lib/code_reviewer/components/CodeLines.svelte";
+  import CodeLines from "../../lib/arc/components/CodeLines.svelte";
   import { followOpenAllCommand } from "./open_all.svelte.js";
-  import { languageForPath } from "../../lib/code_reviewer/syntax_highlight.js";
+  import { languageForPath } from "../../lib/arc/syntax_highlight.js";
 
   /** @type {{ path: string, functions: any[], hoveredKey: string | null }} */
   let { path, functions, hoveredKey } = $props();

@@ -50,7 +50,7 @@ code.
 - Server: a WebAuthn library, `webauthn-rs` the likely one, to ask
   about before choosing. A table of each user's passkeys, server only,
   not synced, a migration to ask about.
-- Where it sits, agreed 2026-11-22 (mockup L2 in the Code Reviewer
+- Where it sits, agreed 2026-11-22 (mockup L2 in the Arc
   artifact `starter_pack/cr-Passwordflow/sign-in-concepts-6.html`): no
   email first, since a passkey names its user. On the sign-in page,
   after "Use my password", an "or" and then full-width buttons, "Log

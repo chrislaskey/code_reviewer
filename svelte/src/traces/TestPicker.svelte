@@ -2,7 +2,7 @@
      and when the repository has LiveView tests a switch keeps only those. -->
 <script>
   import { t } from "ttag";
-  import { CHANGE_STYLES } from "../lib/code_reviewer/change_styles.js";
+  import { CHANGE_STYLES } from "../lib/arc/change_styles.js";
   import { sameFunction, testLabel } from "./call_stack.js";
 
   /** @type {{ tests: any[], selected: any | null, onSelect: (test: any) => void }} */

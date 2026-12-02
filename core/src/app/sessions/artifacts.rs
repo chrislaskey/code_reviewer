@@ -269,20 +269,19 @@ mod tests {
 
     #[test]
     fn names_the_folder_after_the_project_and_the_worktree() {
-        let folder =
-            ArtifactsFolder::new(Path::new("/code/code_reviewer"), "cr-mobile-ux").unwrap();
+        let folder = ArtifactsFolder::new(Path::new("/code/arc"), "cr-mobile-ux").unwrap();
 
-        assert_eq!(folder.project, "code_reviewer");
+        assert_eq!(folder.project, "arc");
         assert_eq!(folder.worktree, "cr-mobile-ux");
         assert_eq!(
             server(Path::new("/a")).folder_path(&folder),
-            "/artifacts/code_reviewer/cr-mobile-ux/"
+            "/artifacts/arc/cr-mobile-ux/"
         );
     }
 
     #[test]
     fn refuses_names_that_arent_one_plain_path_segment() {
-        let main_checkout = Path::new("/code/code_reviewer");
+        let main_checkout = Path::new("/code/arc");
 
         assert!(ArtifactsFolder::new(main_checkout, "..").is_err());
         assert!(ArtifactsFolder::new(main_checkout, "a/b").is_err());
@@ -294,12 +293,12 @@ mod tests {
     #[tokio::test]
     async fn deletes_only_the_folders_artifacts() {
         let directory = tempfile::tempdir().unwrap();
-        let kept = directory.path().join("code_reviewer/cr-other");
-        let deleted = directory.path().join("code_reviewer/cr-done");
+        let kept = directory.path().join("arc/cr-other");
+        let deleted = directory.path().join("arc/cr-done");
         std::fs::create_dir_all(&kept).unwrap();
         std::fs::create_dir_all(&deleted).unwrap();
         std::fs::write(deleted.join("shot.png"), "png").unwrap();
-        let folder = ArtifactsFolder::new(Path::new("/code/code_reviewer"), "cr-done").unwrap();
+        let folder = ArtifactsFolder::new(Path::new("/code/arc"), "cr-done").unwrap();
 
         server(directory.path())
             .delete_folder(&folder)
@@ -317,7 +316,7 @@ mod tests {
     #[tokio::test]
     async fn saves_prompt_images_under_new_names() {
         let directory = tempfile::tempdir().unwrap();
-        let folder = ArtifactsFolder::new(Path::new("/code/code_reviewer"), "cr-x").unwrap();
+        let folder = ArtifactsFolder::new(Path::new("/code/arc"), "cr-x").unwrap();
 
         let first = server(directory.path())
             .save_prompt_image(&folder, "image/png", b"one")
@@ -329,7 +328,7 @@ mod tests {
             .unwrap();
 
         assert_ne!(first, second);
-        assert!(first.starts_with(directory.path().join("code_reviewer/cr-x/prompt-images")));
+        assert!(first.starts_with(directory.path().join("arc/cr-x/prompt-images")));
         assert_eq!(first.extension().unwrap(), "png");
         assert_eq!(std::fs::read(&first).unwrap(), b"one");
         assert_eq!(std::fs::read(&second).unwrap(), b"two");
@@ -338,14 +337,14 @@ mod tests {
     #[tokio::test]
     async fn refuses_prompt_images_of_other_types() {
         let directory = tempfile::tempdir().unwrap();
-        let folder = ArtifactsFolder::new(Path::new("/code/code_reviewer"), "cr-x").unwrap();
+        let folder = ArtifactsFolder::new(Path::new("/code/arc"), "cr-x").unwrap();
 
         let saved = server(directory.path())
             .save_prompt_image(&folder, "image/svg+xml", b"<svg/>")
             .await;
 
         assert!(saved.is_err());
-        assert!(!directory.path().join("code_reviewer").exists());
+        assert!(!directory.path().join("arc").exists());
     }
 
     #[tokio::test]
@@ -370,7 +369,7 @@ mod tests {
     fn finds_files_the_index_for_folders_and_nothing_hidden_or_outside() {
         let directory = tempfile::tempdir().unwrap();
         let artifacts = directory.path().join("artifacts");
-        let worktree = artifacts.join("code_reviewer/cr-x");
+        let worktree = artifacts.join("arc/cr-x");
         std::fs::create_dir_all(&worktree).unwrap();
         std::fs::write(artifacts.join("index.html"), "index").unwrap();
         std::fs::write(worktree.join("shot.png"), "png").unwrap();
@@ -379,32 +378,26 @@ mod tests {
         let server = server(&artifacts);
 
         assert_eq!(
-            server.find("code_reviewer/cr-x/shot.png"),
+            server.find("arc/cr-x/shot.png"),
             FoundArtifact::File(worktree.join("shot.png"))
         );
         assert_eq!(
-            server.find("code_reviewer/cr-x/"),
+            server.find("arc/cr-x/"),
             FoundArtifact::File(artifacts.join("index.html"))
         );
         assert_eq!(
             server.find(""),
             FoundArtifact::File(artifacts.join("index.html"))
         );
-        assert_eq!(
-            server.find("code_reviewer/cr-x/.secret"),
-            FoundArtifact::Missing
-        );
+        assert_eq!(server.find("arc/cr-x/.secret"), FoundArtifact::Missing);
         assert_eq!(server.find("../outside.txt"), FoundArtifact::Missing);
-        assert_eq!(
-            server.find("code_reviewer/missing.png"),
-            FoundArtifact::Missing
-        );
+        assert_eq!(server.find("arc/missing.png"), FoundArtifact::Missing);
     }
 
     #[test]
     fn lists_the_projects_files_newest_first() {
         let directory = tempfile::tempdir().unwrap();
-        let worktree = directory.path().join("code_reviewer/cr-x");
+        let worktree = directory.path().join("arc/cr-x");
         std::fs::create_dir_all(&worktree).unwrap();
         std::fs::write(directory.path().join("README.md"), "readme").unwrap();
         std::fs::write(worktree.join("older.png"), "old").unwrap();
@@ -423,13 +416,7 @@ mod tests {
         };
 
         let paths: Vec<&str> = files.iter().map(|file| file.path.as_str()).collect();
-        assert_eq!(
-            paths,
-            [
-                "code_reviewer/cr-x/newer.png",
-                "code_reviewer/cr-x/older.png"
-            ]
-        );
+        assert_eq!(paths, ["arc/cr-x/newer.png", "arc/cr-x/older.png"]);
         assert_eq!(files[0].size, 5);
     }
 }

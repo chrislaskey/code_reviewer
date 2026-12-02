@@ -1,5 +1,5 @@
 /* The review pages: the canvas and the rendered Markdown of changed
-   documents. The layout and syntax colours are in ../lib/code_reviewer/code_page.css. */
+   documents. The layout and syntax colours are in ../lib/arc/code_page.css. */
 
 /* The canvas: let the page's own colours show through. */
 .svelte-flow {

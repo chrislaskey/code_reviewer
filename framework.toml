@@ -306,3 +306,7 @@ examples = [
 # [[divergence]]
 # path = "core/src/sync.rs"
 # reason = "Larger pull pages for big files; send upstream once settled"
+
+[[divergence]]
+path = "bin/dev"
+reason = "Name Arc in the help for per-worktree ports"

@@ -17,7 +17,7 @@ no App Store or TestFlight release is needed.
 
 ## 1. Turn on push for the app's identifier
 
-1. Open **Identifiers** and pick `com.chrislaskey.codereviewer`. If it
+1. Open **Identifiers** and pick `com.chrislaskey.arc`. If it
    isn't listed, add it with **+** → **App IDs** → **App**, using that
    bundle ID exactly.
 2. Under **Capabilities**, tick **Push Notifications** and save.
@@ -27,7 +27,7 @@ no App Store or TestFlight release is needed.
 ## 2. Create an APNs key
 
 1. Open **Keys** and press **+**.
-2. Name it, such as "Code Reviewer push (sandbox)", and tick **Apple Push
+2. Name it, such as "Arc push (sandbox)", and tick **Apple Push
    Notifications service (APNs)**.
 3. Under **Configure**, choose the **Sandbox** environment and a **Team
    Scoped** key, then save, **Continue** and **Register**.
@@ -47,7 +47,7 @@ which git ignores (see `docs/design/notifications.md`, "Setting up push"):
 APPLE_PUSH_KEY=<the .p8's text, its newlines written as \n>
 APPLE_PUSH_KEY_ID=<KEY ID>
 APPLE_PUSH_TEAM_ID=<TEAM ID>
-APPLE_PUSH_TOPIC=com.chrislaskey.codereviewer
+APPLE_PUSH_TOPIC=com.chrislaskey.arc
 ```
 
 The key signs requests as your team, so treat it like a password: never
@@ -58,7 +58,7 @@ none of them set, the server pushes nothing.
 
 The iOS app asks for push with the `aps-environment: development`
 entitlement in
-`tauri/src-tauri/gen/apple/code_reviewer_iOS/code_reviewer_iOS.entitlements`.
+`tauri/gen/apple/app_tauri_iOS/app_tauri_iOS.entitlements`.
 Xcode's automatic signing makes a new provisioning profile that includes
 push the next time `bin/reinstall` builds. If the app logs "no valid
 aps-environment entitlement", delete the old profile in Xcode → Settings →
@@ -70,7 +70,7 @@ Once the app is installed, it logs its device token at launch.
 
 - **On the phone or simulator, through Apple:** open the
   [Push Notifications Console](https://icloud.developer.apple.com/dashboard/notifications),
-  pick the `com.chrislaskey.codereviewer` bundle and the **Development**
+  pick the `com.chrislaskey.arc` bundle and the **Development**
   environment, paste the device token and send. A notification should
   appear even with the phone locked.
 - **In the simulator, without Apple:** this shows how the app displays a
@@ -78,7 +78,7 @@ Once the app is installed, it logs its device token at launch.
 
   ```sh
   echo '{"aps":{"alert":{"title":"cr-test","body":"Finished"}}}' > push.apns
-  xcrun simctl push booted com.chrislaskey.codereviewer push.apns
+  xcrun simctl push booted com.chrislaskey.arc push.apns
   ```
 
 ## When it doesn't work

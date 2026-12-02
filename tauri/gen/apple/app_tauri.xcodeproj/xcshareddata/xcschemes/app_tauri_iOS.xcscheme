@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "38F453FC206FB1FED6C8E7C7"
-               BuildableName = "app_tauri_iOS.app"
+               BuildableName = "Arc.app"
                BlueprintName = "app_tauri_iOS"
                ReferencedContainer = "container:app_tauri.xcodeproj">
             </BuildableReference>
@@ -33,7 +33,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "38F453FC206FB1FED6C8E7C7"
-            BuildableName = "app_tauri_iOS.app"
+            BuildableName = "Arc.app"
             BlueprintName = "app_tauri_iOS"
             ReferencedContainer = "container:app_tauri.xcodeproj">
          </BuildableReference>
@@ -70,7 +70,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "38F453FC206FB1FED6C8E7C7"
-            BuildableName = "app_tauri_iOS.app"
+            BuildableName = "Arc.app"
             BlueprintName = "app_tauri_iOS"
             ReferencedContainer = "container:app_tauri.xcodeproj">
          </BuildableReference>
@@ -90,7 +90,7 @@
          </EnvironmentVariable>
       </EnvironmentVariables>
       <StoreKitConfigurationFileReference
-         identifier = "../StarterPack.storekit">
+         identifier = "../Arc.storekit">
       </StoreKitConfigurationFileReference>
    </LaunchAction>
    <ProfileAction
@@ -104,7 +104,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "38F453FC206FB1FED6C8E7C7"
-            BuildableName = "app_tauri_iOS.app"
+            BuildableName = "Arc.app"
             BlueprintName = "app_tauri_iOS"
             ReferencedContainer = "container:app_tauri.xcodeproj">
          </BuildableReference>

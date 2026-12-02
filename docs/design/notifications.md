@@ -148,7 +148,7 @@ digest and good for ninety days. It signs nobody in.
 - **Apple**: `services::push::apple`, behind the `apple-push` feature:
   one HTTP/2 POST per push to the host of the token's environment, with
   `reqwest`, signed by an ES256 token from `jsonwebtoken`, with
-  aws-lc-rs, made again every 50 minutes. Code Reviewer sends its
+  aws-lc-rs, made again every 50 minutes. Arc sends its
   pushes this way. The server reads its key from `APPLE_PUSH_KEY`
   (the `.p8`), `APPLE_PUSH_KEY_ID`, `APPLE_PUSH_TEAM_ID` and
   `APPLE_PUSH_TOPIC`, the bundle id, `axum/src/config/push.rs`. With
@@ -167,7 +167,7 @@ digest and good for ninety days. It signs nobody in.
 - **The preference** `notifications_push`, `on` by default, or `off`,
   on the profile page.
 - **The app**: `tauri/src/accounts/push_tokens.rs`, with
-  `tauri-plugin-notifications`, pinned to the version Code Reviewer
+  `tauri-plugin-notifications`, pinned to the version Arc
   runs, on iOS alone. The profile page's Notify this phone asks the
   person's permission and gives the server the token; after that the
   app gives it again at each launch and sign-in, asking nothing. A

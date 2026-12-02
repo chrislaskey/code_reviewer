@@ -1,10 +1,10 @@
-# Code Reviewer
+# Arc
 
 > Manage git worktrees, LLM agents, review code in context, trace inputs and outputs of test.
 
 Built from the Starter Pack template (the `template` git remote), and
 moving onto it: see `docs/plans/starter-pack-migration.md`. Until then,
-`main` is the reference for how Code Reviewer works. The template's own
+`main` is the reference for how Arc works. The template's own
 README follows.
 
 # Starter Pack

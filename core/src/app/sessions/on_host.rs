@@ -1074,8 +1074,7 @@ mod tests {
 
     #[test]
     fn finds_the_nearest_git_root() {
-        let root =
-            std::env::temp_dir().join(format!("code-reviewer-git-root-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("arc-git-root-{}", std::process::id()));
         let nested = root.join("repo/sub/dir");
         std::fs::create_dir_all(&nested).expect("directories are created");
         std::fs::create_dir(root.join("repo/.git")).expect(".git is created");

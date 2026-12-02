@@ -4,9 +4,9 @@
   import { isTauri } from "@tauri-apps/api/core";
   import { t } from "ttag";
   import { Alert, Page } from "../lib/components/index.js";
-  import Header from "../lib/code_reviewer/components/Header.svelte";
-  import StillWaves from "../lib/code_reviewer/components/StillWaves.svelte";
-  import TopBackgroundPattern from "../lib/code_reviewer/components/TopBackgroundPattern.svelte";
+  import Header from "../lib/arc/components/Header.svelte";
+  import StillWaves from "../lib/arc/components/StillWaves.svelte";
+  import TopBackgroundPattern from "../lib/arc/components/TopBackgroundPattern.svelte";
   import { reviewsNewUrl, sessionsIndexUrl, tracesNewUrl } from "../lib/routes.js";
 </script>
 
@@ -17,7 +17,7 @@
 <Page wide class="with-waves">
   <Header>
     <!-- untranslated: the app's name -->
-    Code Reviewer
+    Arc
     {#snippet subtitle()}
       {t`Run Claude Code, Cursor or Codex agent sessions in tmux, review what a change did, and trace a test through it.`}
     {/snippet}
@@ -25,7 +25,7 @@
 
   {#if !isTauri()}
     <Alert class="mb-6">
-      {t`Sessions, reviews and traces run in Code Reviewer's apps for the Mac and the iPhone. In a browser you can only manage your account.`}
+      {t`Sessions, reviews and traces run in Arc's apps for the Mac and the iPhone. In a browser you can only manage your account.`}
     </Alert>
   {/if}
 

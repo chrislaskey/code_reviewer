@@ -497,10 +497,8 @@ mod tests {
 
     impl TestDirectory {
         fn create(name: &str) -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "code-reviewer-worktree-{name}-{}",
-                std::process::id()
-            ));
+            let path =
+                std::env::temp_dir().join(format!("arc-worktree-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&path);
             std::fs::create_dir_all(&path).expect("the directory is created");
             Self { path }
@@ -597,7 +595,7 @@ mod tests {
 
         let recorded = git(
             &repository,
-            &["config", "--get", "branch.cr-fix.codeReviewerBaseBranch"],
+            &["config", "--get", "branch.cr-fix.arcBaseBranch"],
         )
         .await;
 

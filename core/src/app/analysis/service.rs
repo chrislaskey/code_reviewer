@@ -50,7 +50,7 @@ pub struct AnalyzeFileChangesRequest {
     #[serde(default)]
     pub module_rules: ModuleRules,
     /// Which groups to place the changed files in. With none defined (no
-    /// `.code_reviewer.toml` and no flags), every file is in the default group.
+    /// `.arc.toml` and no flags), every file is in the default group.
     #[serde(default)]
     pub group_flags: GroupFlags,
 }

@@ -7,7 +7,7 @@
   import { Handle, Position } from "@xyflow/svelte";
   import { msgid, ngettext, t } from "ttag";
   import Icon from "../../lib/components/Icon.svelte";
-  import { CHANGE_STYLES } from "../../lib/code_reviewer/change_styles.js";
+  import { CHANGE_STYLES } from "../../lib/arc/change_styles.js";
   import LinesLabel from "../LinesLabel.svelte";
   import StaleIcon from "../StaleIcon.svelte";
   import StartEllipsis from "../StartEllipsis.svelte";

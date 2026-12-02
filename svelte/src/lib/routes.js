@@ -79,7 +79,7 @@ export function accountsSignInUrl(email = currentQuery("email"), challenge = cur
 }
 
 /** The iPhone app's scheme, its bundle identifier: `APP_IDENTIFIER`, which a test keeps it equal to. */
-const APP_URL_SCHEME = "com.chrislaskey.codereviewer";
+const APP_URL_SCHEME = "com.chrislaskey.arc";
 
 /**
  * Where the browser returns a device code to the app that started the

@@ -439,7 +439,7 @@ is ever committed; the repo holds only the placeholders.
     follow it to the web and the desktop, that a test account is
     given, and where Restore purchases and Delete my account are.
 
-**Trying it without App Store Connect.** `tauri/gen/apple/StarterPack.storekit`
+**Trying it without App Store Connect.** `tauri/gen/apple/Arc.storekit`
 holds the four products and the scheme uses it when the app is run
 from Xcode (`cargo tauri ios dev --open`, then Run). StoreKit's sheet,
 Restore and the subscriptions page work in the simulator; the server

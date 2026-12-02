@@ -1,11 +1,11 @@
-# Moving Code Reviewer onto the Starter Pack template
+# Moving Arc onto the Starter Pack template
 
 Status: investigating, started 2026-11-23, branch `cr-v4-starter-pack`.
-`main` is the reference for how Code Reviewer works today.
+`main` is the reference for how Arc works today.
 
 ## Goal
 
-Code Reviewer becomes an app built from the Starter Pack template
+Arc becomes an app built from the Starter Pack template
 (`../starter_pack`), as `docs/design/template-and-apps.md` there describes:
 a copy with the template as a `template` git remote, pulling updates with
 `bin/framework update` and sending generic changes back with
@@ -14,7 +14,7 @@ template where they serve every app.
 
 ## What each is today
 
-| | Code Reviewer (`main`) | Starter Pack (`main`, ea5f927) |
+| | Arc (`main`) | Starter Pack (`main`, ea5f927) |
 |---|---|---|
 | Crates | `core/` (analysis), `server/` (host backend), `client/` (`BackendClient`), `tauri/src-tauri/` | `core/` (`app_core`), `axum/` (`app_web`), `tauri/` (`app_tauri`), `framework_check/` |
 | The server | runs **on the user's Mac**, started by the desktop app: tmux, git worktrees, agents' chats, the Mac's files | runs **in the cloud** (Fly.io), the system of record |
@@ -27,13 +27,13 @@ template where they serve every app.
 | iOS | APNs pushes, no keyboard bar, Tailscale pairing | StoreKit, web auth session, clipboard, quick picker |
 | Tooling | `bin/check`, `bin/dev`, `bin/reinstall`, `bin/worktree`, `bin/artifacts` | `bin/lint`, `bin/dev`, `bin/reinstall`, `bin/worktree`, `bin/reset`, `bin/storage`, `bin/framework` |
 
-The two have no git history in common: Code Reviewer copied the
+The two have no git history in common: Arc copied the
 template's `tauri/` directory in October (decisions 1 to 3), before the
 template's Axum, sync and accounts came back.
 
 ## Direction, decided 2026-11-23
 
-The template's web server (`axum/`, `app_web`) becomes Code Reviewer's
+The template's web server (`axum/`, `app_web`) becomes Arc's
 backend, running on the Mac, reachable only on the tailnet. The desktop
 and phone apps are both clients of it. This was option 2 of three; the
 others were keeping `server/` beside a cloud server (1) and taking only
@@ -87,7 +87,7 @@ the frontend and tooling (3).
 2. **Making an account from the command line.** Built on the same branch:
    `app_web accounts users create <email>`.
 3. **Listening on the tailnet**: a second listener on the Tailscale
-   address with TLS and `whois`, from Code Reviewer's
+   address with TLS and `whois`, from Arc's
    `tailnet_listener.rs`, `tailscale.rs` and `access.rs`. Generic for any
    app run as a private server.
 4. **Browser sessions on a host that runs code.** The template's pages
@@ -99,7 +99,7 @@ the frontend and tooling (3).
    accounts; to check it carries a whole app's pages well (loading,
    errors, being offline).
 
-### Gaps in Code Reviewer, its own
+### Gaps in Arc, its own
 
 - The desktop app starting nothing: `bin/dev` runs the server, and the
   desktop and phone sign in to it.
@@ -118,7 +118,7 @@ the frontend and tooling (3).
 Proposed: merge the template into this branch with
 `--allow-unrelated-histories`, taking the template's tree, so both
 histories are kept and `bin/framework update` works from then on. Then
-bring Code Reviewer's features in one at a time, as app-owned files,
+bring Arc's features in one at a time, as app-owned files,
 each step passing `bin/lint` and the tests, with `main` as the reference.
 
 Considered: two directories side by side until they match. Easier to
@@ -126,7 +126,7 @@ start, but the merge with history would still have to happen at the end.
 
 ## Reaching the server on the tailnet
 
-What Code Reviewer does today (`tailnet_listener.rs`, `tailscale.rs`,
+What Arc does today (`tailnet_listener.rs`, `tailscale.rs`,
 `access.rs`), in three parts:
 
 1. **Where it listens.** A second listener on the Mac's Tailscale IPv4
@@ -152,7 +152,7 @@ Options:
 
 - **A. Move the listener into the template**, as a setting of `app_web`:
   parts 1 and 2, and part 3 relaxed to "a device of this tailnet".
-  About 600 lines from Code Reviewer, generic for any app run as a
+  About 600 lines from Arc, generic for any app run as a
   private server.
 - **B. `tailscale serve` in front of `app_web`.** The server listens on
   `127.0.0.1` only; `tailscale serve --bg --https=443 http://127.0.0.1:4000`
@@ -164,7 +164,7 @@ Options:
   `serve` adds, and the rate limits need `TRUST_PROXY_HEADERS`.
   Decision 25 turned `serve` down when the backend had no accounts; with
   accounts and bearer tokens, its reasons are gone.
-- **C. Keep the listener as Code Reviewer's own** code. Least template
+- **C. Keep the listener as Arc's own** code. Least template
   work, but the template could not run a private server by itself.
 
 Decided 2026-11-23: B, tried on the Mac first; A if `serve` falls short.
@@ -173,12 +173,12 @@ the Mac may try, and the account decides.
 
 ## Inventory
 
-Where each part of Code Reviewer goes in the template's layout. "Host"
+Where each part of Arc goes in the template's layout. "Host"
 is the `host` Cargo feature of `core/`, on only in `axum/`.
 
 ### Rust
 
-| Code Reviewer (`main`) | Goes to | Notes |
+| Arc (`main`) | Goes to | Notes |
 |---|---|---|
 | `core/src/analysis/`, `groups/`, `git.rs` (reviews and traces) | `core/src/app/reviews/`, `core/src/app/traces/`, host | Moved as is: plain functions with their tests. tree-sitter, `comrak`, `rayon` become optional dependencies of the feature |
 | `server/src/` tmux, git worktrees, terminal app, processes, and the Claude Code, Codex and Cursor clients | `core/src/services/`, host | Clients of other programs, as `services/` is for other services. Needs gap T1 |
@@ -198,7 +198,7 @@ is the `host` Cargo feature of `core/`, on only in `axum/`.
 
 ### Pages
 
-| Code Reviewer (`tauri/src/`) | Goes to (`svelte/src/`) | Notes |
+| Arc (`tauri/src/`) | Goes to (`svelte/src/`) | Notes |
 |---|---|---|
 | `HomePage.svelte` | `home/HomePage.svelte` | The template's home is a seam |
 | `reviews/` (new, show, ledger, nodes; SvelteFlow) | `reviews/` | `@xyflow/svelte`, `highlight.js`, `d3-*` join `svelte/package.json` |
@@ -207,19 +207,19 @@ is the `host` Cargo feature of `core/`, on only in `axum/`.
 | `remote_access/RemoteAccessPage.svelte` | gone | The template's accounts page and its custom server sign-in |
 | `lib/backend.js` | `lib/core/tauri-commands.js` | `http-api.js` answers the host calls with "use the app" (web off) |
 | `lib/routes.js`, `router.js` | the template's (seams) | |
-| `lib/components/` own pieces: `Toolbar`, `ChoiceMenu`, `MenuChoice`, `SegmentedControl`, `InfoPopover`, `CodeLines`, `ComparisonFields`, `NavigationHistoryButtons`, the waves and ribbons | `lib/code_reviewer/` or each page folder's `components/` | Not into `lib/components/`, the template's atoms (T1). `Header`, `Button`, `Icon`, `ThemeChoices`, `ThemeMenu`, `AppNav`, `BottomBar`, `RemountPageOnNavigation` have template versions; each is compared, and what Code Reviewer added goes to the template if generic |
-| `lib/` helpers: `syntax_highlight.js`, `change_styles.js`, `flow_lines.js`, `comparison_form.js`, `code_page.css`, `log.svelte.js` | `lib/code_reviewer/` | T1 |
+| `lib/components/` own pieces: `Toolbar`, `ChoiceMenu`, `MenuChoice`, `SegmentedControl`, `InfoPopover`, `CodeLines`, `ComparisonFields`, `NavigationHistoryButtons`, the waves and ribbons | `lib/arc/` or each page folder's `components/` | Not into `lib/components/`, the template's atoms (T1). `Header`, `Button`, `Icon`, `ThemeChoices`, `ThemeMenu`, `AppNav`, `BottomBar`, `RemountPageOnNavigation` have template versions; each is compared, and what Arc added goes to the template if generic |
+| `lib/` helpers: `syntax_highlight.js`, `change_styles.js`, `flow_lines.js`, `comparison_form.js`, `code_page.css`, `log.svelte.js` | `lib/arc/` | T1 |
 
 ### Tooling and docs
 
-| Code Reviewer | Template | Notes |
+| Arc | Template | Notes |
 |---|---|---|
 | `bin/check` | `bin/lint` plus `cargo test` | `bin/check` goes |
 | `bin/dev` | `bin/dev` | The template's starts the server and the pages; the desktop app no longer starts the server |
 | `bin/reinstall`, `bin/worktree` | same names, already in step | |
 | `bin/artifacts` | app-owned script | Needs T1 (`bin/**` is all framework) |
 | `docs/decisions.md`, `docs/suggestions/`, `docs/guides/`, `docs/plans/` | kept | `docs/` is the app's |
-| `AGENTS.md`, `README.md` | the template's, with Code Reviewer's sections | |
+| `AGENTS.md`, `README.md` | the template's, with Arc's sections | |
 
 ## Gaps the inventory found
 
@@ -237,14 +237,14 @@ In the template, generic:
   Starter Pack `0e3f24f`, a `ServerTask` listed in
   `core/src/app/server_tasks.rs`, started with the server and started
   again when it fails.
-- **T3. No bar above the keyboard on iOS**: Code Reviewer's
+- **T3. No bar above the keyboard on iOS**: Arc's
   `keyboard_accessory_bar.rs`, for every app. Done 2026-11-23, Starter
   Pack `8a3e4d7`; compiled for iOS alone, not yet run on a phone.
 - **T4. Reaching the server on the tailnet**: option B, `tailscale serve`.
 - From before: browser sessions refused on host routes (gap 4), and the
   online-only pattern carrying a whole app (gap 5).
 
-In Code Reviewer, its own:
+In Arc, its own:
 
 - **C1. Which device a notification goes to.** Bells and push tokens are
   per paired device today. With accounts, the device is its signed-in
@@ -270,7 +270,7 @@ In Code Reviewer, its own:
 1. Template: T1, then T4 tried on the Mac. T2 and T3 when their feature
    arrives.
 2. This branch: merge the template (`--allow-unrelated-histories`),
-   taking its tree; Code Reviewer's `docs/` kept. Password only, sign-ups
+   taking its tree; Arc's `docs/` kept. Password only, sign-ups
    off, `multiServer = "any"`, the app's name and bundle id, the examples
    (posts, files) and purchasing removed, translations check off.
    Merged 2026-11-23 (6d15290); `phoenix/` deleted. What it found:
@@ -293,7 +293,7 @@ In Code Reviewer, its own:
    `core/src/app/analysis/`, `groups/`, `services/git.rs`; routes under
    `/api/reviews/*` and `/api/traces/*`; online calls, Tauri commands,
    both JS clients; pages in `svelte/src/reviews/`, `traces/`, own
-   components in `svelte/src/lib/code_reviewer/`. Main's waves and
+   components in `svelte/src/lib/arc/`. Main's waves and
    background pattern left out for now. The first proof of the host feature,
    the online-only calls and a phone signed in over the tailnet.
 4. Sessions, without notifications. Built 2026-11-24, all but the check
@@ -393,7 +393,7 @@ behind. Left to check with the phone:
   `SessionChoices` in the seam `BottomBar.svelte`, for someone signed
   in.
 - **The keyboard bar** (T3): confirm it is hidden on the phone.
-- **Code Reviewer's icons and launch screen**: nothing to do, the
+- **Arc's icons and launch screen**: nothing to do, the
   icons are main's already, byte for byte.
 - **Notifications:** the APNs key copied to `axum/data/`, a push
   arriving, and a tap opening its session.
@@ -403,8 +403,8 @@ behind. Left to check with the phone:
 The host routes already refuse the browser's cookie, so the web cannot
 run anything; what is left is what a visitor sees.
 
-- **The public pages** (`svelte/src/public/`, Code Reviewer's to edit).
-  Done 2026-11-24: one short home page naming Code Reviewer and saying
+- **The public pages** (`svelte/src/public/`, Arc's to edit).
+  Done 2026-11-24: one short home page naming Arc and saying
   it runs in its apps, Sign in its only action; About removed; Privacy
   and Terms kept, the user's choice, still the template's text with its
   [placeholders].

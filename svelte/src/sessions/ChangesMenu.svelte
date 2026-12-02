@@ -4,8 +4,8 @@
      to the page `urlFor` names, such as the review or the trace show page. -->
 <script>
   import { t } from "ttag";
-  import ChoiceMenu from "../lib/code_reviewer/components/ChoiceMenu.svelte";
-  import MenuChoice from "../lib/code_reviewer/components/MenuChoice.svelte";
+  import ChoiceMenu from "../lib/arc/components/ChoiceMenu.svelte";
+  import MenuChoice from "../lib/arc/components/MenuChoice.svelte";
 
   /**
    * @type {{

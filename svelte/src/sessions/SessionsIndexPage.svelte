@@ -9,20 +9,20 @@
   import { sessionsNewUrl, sessionsShowUrl } from "../lib/routes.js";
   import { onMount } from "svelte";
   import Button from "../lib/components/Button.svelte";
-  import Header from "../lib/code_reviewer/components/Header.svelte";
+  import Header from "../lib/arc/components/Header.svelte";
   import Icon from "../lib/components/Icon.svelte";
-  import InfoPopover from "../lib/code_reviewer/components/InfoPopover.svelte";
+  import InfoPopover from "../lib/arc/components/InfoPopover.svelte";
   import { sessionsContinuationsCreate, sessionsList, sessionsSettingsGet } from "../lib/core/index.js";
-  import { log } from "../lib/code_reviewer/log.svelte.js";
-  import LogList from "../lib/code_reviewer/LogList.svelte";
-  import { repeatWhileVisible } from "../lib/code_reviewer/repeat_while_visible.js";
+  import { log } from "../lib/arc/log.svelte.js";
+  import LogList from "../lib/arc/LogList.svelte";
+  import { repeatWhileVisible } from "../lib/arc/repeat_while_visible.js";
   import { navigateToUrl } from "../lib/router.js";
   import { showOutcomeText } from "./session_actions.js";
   import { listSessionChanges } from "./session_changes.js";
   import SessionSummary from "./SessionSummary.svelte";
   import WorktreeWithNoSession from "./WorktreeWithNoSession.svelte";
-  import StillWaves from "../lib/code_reviewer/components/StillWaves.svelte";
-  import TopBackgroundPattern from "../lib/code_reviewer/components/TopBackgroundPattern.svelte";
+  import StillWaves from "../lib/arc/components/StillWaves.svelte";
+  import TopBackgroundPattern from "../lib/arc/components/TopBackgroundPattern.svelte";
 
   const REFRESH_INTERVAL_MS = 2000;
 

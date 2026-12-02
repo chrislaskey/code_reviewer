@@ -1297,7 +1297,7 @@ msgstr ""
 msgid "Tool result"
 msgstr ""
 
-#: src/lib/code_reviewer/comparison_form.js:13
+#: src/lib/arc/comparison_form.js:13
 #: src/sessions/ChangesMenu.svelte:31
 msgid "Uncommitted changes"
 msgstr ""
@@ -1483,7 +1483,7 @@ msgid "Group config file (optional)"
 msgstr ""
 
 #: src/reviews/ReviewsNewPage.svelte:48
-msgid ".code_reviewer.toml in the repository is used when this is empty"
+msgid ".arc.toml in the repository is used when this is empty"
 msgstr ""
 
 #: src/reviews/ReviewsNewPage.svelte:50
@@ -2137,110 +2137,110 @@ msgstr ""
 msgid "${ label }, digit ${ position } of ${ length }"
 msgstr ""
 
-#: src/lib/code_reviewer/comparison_form.js:14
+#: src/lib/arc/comparison_form.js:14
 msgid "One commit"
 msgstr ""
 
-#: src/lib/code_reviewer/comparison_form.js:15
+#: src/lib/arc/comparison_form.js:15
 msgid "Branch vs branch"
 msgstr ""
 
-#: src/lib/code_reviewer/comparison_form.js:93
+#: src/lib/arc/comparison_form.js:93
 msgid "Everything changed but not yet committed, compared with the last commit."
 msgstr ""
 
-#: src/lib/code_reviewer/comparison_form.js:95
+#: src/lib/arc/comparison_form.js:95
 msgid "What the chosen commit changed, compared with the commit before it."
 msgstr ""
 
-#: src/lib/code_reviewer/comparison_form.js:98
+#: src/lib/arc/comparison_form.js:98
 msgid "Pick two different branches."
 msgstr ""
 
-#: src/lib/code_reviewer/comparison_form.js:100
+#: src/lib/arc/comparison_form.js:100
 msgid "the branch"
 msgstr ""
 
-#: src/lib/code_reviewer/comparison_form.js:101
+#: src/lib/arc/comparison_form.js:101
 msgid "the other branch"
 msgstr ""
 
-#: src/lib/code_reviewer/comparison_form.js:102
+#: src/lib/arc/comparison_form.js:102
 #, javascript-format
 msgid ""
 "What ${ headBranch } changed since it branched off ${ baseBranch }, like a "
 "pull request."
 msgstr ""
 
-#: src/lib/code_reviewer/comparison_form.js:112
+#: src/lib/arc/comparison_form.js:112
 #, javascript-format
 msgid "${ headRef } since it branched off ${ baseRef }"
 msgstr ""
 
-#: src/lib/code_reviewer/comparison_form.js:115
+#: src/lib/arc/comparison_form.js:115
 #, javascript-format
 msgid "commit ${ shortSha }"
 msgstr ""
 
-#: src/lib/code_reviewer/comparison_form.js:117
+#: src/lib/arc/comparison_form.js:117
 msgid "uncommitted changes"
 msgstr ""
 
-#: src/lib/code_reviewer/change_styles.js:35
+#: src/lib/arc/change_styles.js:35
 msgid "added"
 msgstr ""
 
-#: src/lib/code_reviewer/change_styles.js:36
+#: src/lib/arc/change_styles.js:36
 msgid "modified"
 msgstr ""
 
-#: src/lib/code_reviewer/change_styles.js:37
+#: src/lib/arc/change_styles.js:37
 msgid "removed"
 msgstr ""
 
-#: src/lib/code_reviewer/change_styles.js:38
+#: src/lib/arc/change_styles.js:38
 msgid "renamed"
 msgstr ""
 
-#: src/lib/code_reviewer/change_styles.js:61
+#: src/lib/arc/change_styles.js:61
 msgid "Still calls a removed or renamed function"
 msgstr ""
 
-#: src/lib/code_reviewer/change_styles.js:62
+#: src/lib/arc/change_styles.js:62
 msgid "Also changed in this review. Click to jump to it."
 msgstr ""
 
-#: src/lib/code_reviewer/LogList.svelte:5
+#: src/lib/arc/LogList.svelte:5
 msgid "Recent logs"
 msgstr ""
 
-#: src/lib/code_reviewer/LogList.svelte:8
+#: src/lib/arc/LogList.svelte:8
 msgid "Nothing logged yet. What the buttons on this page do shows up here."
 msgstr ""
 
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:60
+#: src/lib/arc/components/ComparisonFields.svelte:60
 msgid "Repository path"
 msgstr ""
 
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:61
+#: src/lib/arc/components/ComparisonFields.svelte:61
 msgid "/path/to/project"
 msgstr ""
 
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:66
+#: src/lib/arc/components/ComparisonFields.svelte:66
 msgid "Commit"
 msgstr ""
 
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:70
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:75
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:80
+#: src/lib/arc/components/ComparisonFields.svelte:70
+#: src/lib/arc/components/ComparisonFields.svelte:75
+#: src/lib/arc/components/ComparisonFields.svelte:80
 msgid "None found"
 msgstr ""
 
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:71
+#: src/lib/arc/components/ComparisonFields.svelte:71
 msgid "This branch"
 msgstr ""
 
-#: src/lib/code_reviewer/components/ComparisonFields.svelte:76
+#: src/lib/arc/components/ComparisonFields.svelte:76
 msgid "Against"
 msgstr ""
 
@@ -2273,7 +2273,7 @@ msgstr ""
 
 #: src/home/HomePage.svelte:11
 msgid ""
-"Sessions, reviews and traces run in Code Reviewer's apps for the Mac and "
+"Sessions, reviews and traces run in Arc's apps for the Mac and "
 "the iPhone. In a browser you can only manage your account."
 msgstr ""
 

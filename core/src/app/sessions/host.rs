@@ -233,7 +233,7 @@ impl SessionHost {
     }
 
     /// The address of a session's artifacts on the server, such as
-    /// `/artifacts/code_reviewer/cr-x/`; an error when the server doesn't
+    /// `/artifacts/arc/cr-x/`; an error when the server doesn't
     /// run in a git checkout.
     pub async fn artifacts_url_get(&self, name: &str) -> Result<String, SessionError> {
         sessions::get_session_artifacts_url(self.settings().await, self.artifacts.as_ref(), name)

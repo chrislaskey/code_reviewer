@@ -78,9 +78,14 @@ impl Reader {
         .await
         .map_err(|_| ReadError::Timeout)??;
         let mut reader = Self { socket, next_id: 1 };
-        reader.request("initialize", json!({"clientInfo": {
-            "name": "code_reviewer", "title": "Code Reviewer", "version": env!("CARGO_PKG_VERSION")
-        }})).await?;
+        reader
+            .request(
+                "initialize",
+                json!({"clientInfo": {
+                    "name": "arc", "title": "Arc", "version": env!("CARGO_PKG_VERSION")
+                }}),
+            )
+            .await?;
         reader
             .socket
             .send(Message::Text(

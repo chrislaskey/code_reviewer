@@ -5,15 +5,15 @@ Status: steps 1 to 5 and step 6's checks done 2026-12-02; the run waits for the 
 ## Goal
 
 Merge Starter Pack `main` through `3b79aca` (72 commits, 35 changelog
-entries, 2026-11-29 to 2026-12-01) into Code Reviewer. Make only the
+entries, 2026-11-29 to 2026-12-01) into Arc. Make only the
 changes the update requires. No new features, and no rewrites: existing
 code keeps its shape, copied and changed where it must move.
 
 ## What applies
 
 Most of the changelog's required steps are for an app that kept posts or
-files, runs its own backend, or has its own synced tables. Code
-Reviewer has none of these. Its own code (sessions, reviews, traces,
+files, runs its own backend, or has its own synced tables.
+Arc has none of these. Its own code (sessions, reviews, traces,
 analysis, groups, avatars) uses none of the changed APIs.
 
 What does apply:
@@ -26,8 +26,8 @@ What does apply:
   `server_settings.rs`, and `SERVER_SETTINGS` loses `features`.
 - New synced tables in the seam: user roles and product grants.
 - Staff are a user role: the nav reads `permissions`, not `is_staff`.
-- iPhone push: the template now has it. It becomes the base, and Code
-  Reviewer's bells sit on it (step 5).
+- iPhone push: the template now has it. It becomes the base, and
+  Arc's bells sit on it (step 5).
 - Migrations changed in place: `bin/reset`, then the account and its
   `ops_staff` role again.
 
@@ -36,7 +36,7 @@ What does apply:
 - **Push**: the template's push is the foundation: its token table
   (`accounts_push_tokens`, one row per sign-in), its sender
   (`services::push`, `APPLE_PUSH_*`) and its token registration in the
-  app. The bells stay Code Reviewer's own, layered on top. The build may
+  app. The bells stay Arc's own, layered on top. The build may
   break between steps while this moves.
 - **Feed**: the feeds have no kinds once posts and files are gone, so
   the Feed tab is left out of the nav. The feed code stays.
@@ -48,8 +48,8 @@ What does apply:
 Each step is one commit.
 
 1. **This plan.**
-2. **The merge.** `bin/framework update`, conflicts resolved: keep Code
-   Reviewer's lines and the template's new framework lines, drop every
+2. **The merge.** `bin/framework update`, conflicts resolved: keep
+   Arc's lines and the template's new framework lines, drop every
    posts, files, comments and reactions line. Cargo manifests take both
    sides' dependencies and features, with one
    `tauri-plugin-notifications`. Lock files regenerated, translations
@@ -72,7 +72,7 @@ Each step is one commit.
    `apple_push_registration.rs` and the sessions' push-token route. A
    bell's device is the sign-in its token belongs to, so the finished
    sessions watcher finds the phones in `accounts_push_tokens` and sends
-   through `services::push`. Code Reviewer's own sender
+   through `services::push`. Arc's own sender
    (`services/apple_push.rs`) and `apple_push_tokens.json` go. The APNs
    key moves to `APPLE_PUSH_*` in `.env`. Desktop notifications and the
    waiting list stay as they are.
