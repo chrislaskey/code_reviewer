@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+#
+# Lists the app icon options in tauri/icons/options/, or makes one the app's
+# icon: `bin/icons use NAME` writes the desktop icons into tauri/icons/ and
+# the iOS icons into tauri/gen/apple/. Each option is a folder with its
+# `icon.svg` and a 1024x1024 `icon.png` made from it. `options/default`
+# names the one in use.
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OPTIONS="$ROOT/tauri/icons/options"
+IOS="$ROOT/tauri/gen/apple/Assets.xcassets/AppIcon.appiconset"
+
+case "${1:-list}" in
+  list)
+    for dir in "$OPTIONS"/*/; do
+      name="$(basename "$dir")"
+      [ "$name" = "$(cat "$OPTIONS/default")" ] && echo "* $name" || echo "  $name"
+    done
+    ;;
+  use)
+    name="${2:?usage: bin/icons use NAME}"
+    [ -f "$OPTIONS/$name/icon.png" ] || { echo "No icon option named $name" >&2; exit 1; }
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    (cd "$ROOT/tauri" && cargo tauri icon "$OPTIONS/$name/icon.png" -o "$tmp" >/dev/null)
+    rm -rf "$tmp/android" "$tmp/64x64.png"
+    for file in "$tmp"/ios/*.png; do
+      magick "$file" -alpha off "$IOS/$(basename "$file")"
+    done
+    rm -rf "$tmp/ios"
+    cp "$tmp"/* "$ROOT/tauri/icons/"
+    echo "$name" > "$OPTIONS/default"
+    echo "Using $name"
+    ;;
+  *)
+    echo "usage: bin/icons [list | use NAME]" >&2
+    exit 1
+    ;;
+esac

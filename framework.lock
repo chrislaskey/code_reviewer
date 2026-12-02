@@ -1,6 +1,6 @@
 # The SHA-256 of each framework file as the template ships it, see
 # framework.toml. Written by `cargo run -p framework_check -- lock`.
-cbc624b6a06ed63c87322b507a086c60311e6e8121e8a9e50de782807aca0cfd  FRAMEWORK_CHANGELOG.md
+88ba076fc385dc0fb9a2e89dd109a67fa3961dd551e62ca359463ffc1f9f4e5e  FRAMEWORK_CHANGELOG.md
 8eb07b6753c6f1922e352fa0a1dd8aae716a428eefbb055bb55778360dfa491f  axum/src/accounts.rs
 dfdf353a942c730f3c0cea40c9e89a737bcf5fbf06960b91baab16578564a327  axum/src/accounts/app_store_notifications.rs
 4440725170bdb3eeda5a1257a241671c748cb8069a42809f37f289bacef91187  axum/src/accounts/checkouts.rs
@@ -68,6 +68,7 @@ bc6213835be1e06409d123792dcd6745574c09743e4d340b22238c9f1b4e08fc  axum/src/updat
 0f6c3161e7135ff943a97cc645ba3b2ba70ed5b9967aeb54ab1b213ae0d4a66c  axum/src/user_auth.rs
 7db1d78027867e22fbdf2ca7a4eb16405ddfe1e95ec37e76b10ae5827c7725c2  bin/dev
 c7806eb3f6f83f3200f08ee77ee09bbc936980f335a8635e3bdd561cd71c8fb0  bin/framework
+1614a2864074924625e4eb6ee92eca741832f7bc842030aaed1a7924b4470d07  bin/icons
 7b374fb80e32bbaf4da61f835907eed6a08b5dedee10e7113b8e111dfbb7277a  bin/lint
 17b1962517075e049dcd6f4d84886f012597268d203448891aff631215f88314  bin/reinstall
 480710429eb49971397eb74f4351de9fce6d14c7ab937be412362e4f933e0f73  bin/reset
