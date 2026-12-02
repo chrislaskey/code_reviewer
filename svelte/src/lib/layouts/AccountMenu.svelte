@@ -8,7 +8,7 @@
      signed-in account at once, on the page last visited in it, and says
      so in a flash message; and Log out. A local user and a guest have no log-out,
      having nothing to log back in with, and no account settings. A
-     visitor sees Log in and Sign up on the web, and Log in in the app, to
+     visitor sees Get started on the web, and Log in in the app, to
      the device's accounts. -->
 <script>
   import { t } from "ttag";
@@ -26,7 +26,7 @@
     accountsSignInUrl,
     profileEditUrl,
   } from "../routes.js";
-  import { Avatar, Button, ErrorMessage, Icon, Link } from "../components/index.js";
+  import { Avatar, Button, ErrorMessage, Icon } from "../components/index.js";
 
 
   let isGuest = $derived(currentUser.value?.kind === "trial");
@@ -119,6 +119,5 @@
 {:else if hasDeviceAccounts}
   <Button variant="primary" size="sm" href={accountsIndexUrl()}>{t`Log in`}</Button>
 {:else}
-  <Link href={accountsSignInUrl()}>{t`Log in`}</Link>
-  <Button variant="primary" size="sm" href={accountsSignInUrl()}>{t`Sign up`}</Button>
+  <Button variant="primary" href={accountsSignInUrl()}>{t`Get started`}</Button>
 {/if}

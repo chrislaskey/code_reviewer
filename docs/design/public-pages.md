@@ -20,8 +20,10 @@ the file as it is; nothing is drawn by a script.
 - **Links to the app** are plain paths, `/accounts/sign-in`: a full page
   load, answered by the app's `index.html`.
 
-- **Signed in**, the header shows "Open the app" in place of Sign in
-  and Sign up. The session cookie is not readable by a page, so the
+- **Signed out**, the header's "Get started" button and the footer's
+  "Sign in" and "Sign up" links all open `/accounts/sign-in`.
+- **Signed in**, the header shows "Open the app" in place of "Get started".
+  The session cookie is not readable by a page, so the
   app's pages keep a hint in localStorage, `app:signed-in`
   (`svelte/src/lib/current_user.svelte.js`), and a script in the header reads
   it before the links paint. A stale hint costs a click: `/home` shows

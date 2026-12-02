@@ -35,39 +35,34 @@ msgid "Starter Pack keeps your posts and files with you: the apps work offline a
 msgstr ""
 
 #: src/public/index.html:22
-#: src/public/partials/header.html:11
-msgid "Sign up"
-msgstr ""
-
-#: src/public/index.html:23
 msgid "Try it now"
 msgstr ""
 
-#: src/public/index.html:24
+#: src/public/index.html:23
 msgid "How it works"
 msgstr ""
 
-#: src/public/index.html:38
+#: src/public/index.html:37
 msgid "Everywhere"
 msgstr ""
 
-#: src/public/index.html:39
+#: src/public/index.html:38
 msgid "The same pages in a browser, in a desktop window and on a phone."
 msgstr ""
 
-#: src/public/index.html:42
+#: src/public/index.html:41
 msgid "Offline"
 msgstr ""
 
-#: src/public/index.html:43
+#: src/public/index.html:42
 msgid "Each app has its own copy, so it keeps working with no connection."
 msgstr ""
 
-#: src/public/index.html:46
+#: src/public/index.html:45
 msgid "Together"
 msgstr ""
 
-#: src/public/index.html:47
+#: src/public/index.html:46
 msgid "Add what you write to a community and its members see it."
 msgstr ""
 
@@ -76,18 +71,26 @@ msgid "Home"
 msgstr ""
 
 #: src/public/partials/footer.html:7
-msgid "Terms"
+msgid "Sign in"
 msgstr ""
 
 #: src/public/partials/footer.html:8
+msgid "Sign up"
+msgstr ""
+
+#: src/public/partials/footer.html:9
+msgid "Terms"
+msgstr ""
+
+#: src/public/partials/footer.html:10
 msgid "Privacy"
 msgstr ""
 
 #: src/public/partials/header.html:10
-msgid "Sign in"
+msgid "Get started"
 msgstr ""
 
-#: src/public/partials/header.html:12
+#: src/public/partials/header.html:11
 msgid "Open the app"
 msgstr ""
 

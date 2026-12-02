@@ -329,7 +329,6 @@ msgstr ""
 
 #: src/lib/AccountsGuestNotice.svelte:45
 #: src/lib/AccountsNeeded.svelte:19
-#: src/lib/layouts/AccountMenu.svelte:83
 msgid "Sign up"
 msgstr ""
 
@@ -653,8 +652,11 @@ msgstr ""
 #: src/accounts/AccountsSignInPage.svelte:99
 #: src/accounts/components/AccountsSignInSteps.svelte:30
 #: src/lib/layouts/AccountMenu.svelte:79
-#: src/lib/layouts/AccountMenu.svelte:81
 msgid "Log in"
+msgstr ""
+
+#: src/lib/layouts/AccountMenu.svelte:81
+msgid "Get started"
 msgstr ""
 
 #: src/lib/layouts/AccountMenu.svelte:47

@@ -56,42 +56,38 @@ msgstr ""
 "Starter Pack lleva tus publicaciones y archivos contigo: las apps funcionan "
 "sin conexión y se ponen al día con la web cuando vuelven a conectarse."
 
-#: src/public/index.html:22 src/public/partials/header.html:11
-msgid "Sign up"
-msgstr "Regístrate"
-
-#: src/public/index.html:23
+#: src/public/index.html:22
 msgid "Try it now"
 msgstr "Pruébalo ahora"
 
-#: src/public/index.html:24
+#: src/public/index.html:23
 msgid "How it works"
 msgstr "Cómo funciona"
 
-#: src/public/index.html:38
+#: src/public/index.html:37
 msgid "Everywhere"
 msgstr "En todas partes"
 
-#: src/public/index.html:39
+#: src/public/index.html:38
 msgid "The same pages in a browser, in a desktop window and on a phone."
 msgstr ""
 "Las mismas páginas en un navegador, en una ventana de escritorio y en un "
 "teléfono."
 
-#: src/public/index.html:42
+#: src/public/index.html:41
 msgid "Offline"
 msgstr "Sin conexión"
 
-#: src/public/index.html:43
+#: src/public/index.html:42
 msgid "Each app has its own copy, so it keeps working with no connection."
 msgstr ""
 "Cada app tiene su propia copia, así que sigue funcionando sin conexión."
 
-#: src/public/index.html:46
+#: src/public/index.html:45
 msgid "Together"
 msgstr "Juntos"
 
-#: src/public/index.html:47
+#: src/public/index.html:46
 msgid "Add what you write to a community and its members see it."
 msgstr "Añade lo que escribes a una comunidad y sus miembros lo verán."
 
@@ -100,18 +96,26 @@ msgid "Home"
 msgstr "Inicio"
 
 #: src/public/partials/footer.html:7
+msgid "Sign in"
+msgstr "Iniciar sesión"
+
+#: src/public/partials/footer.html:8
+msgid "Sign up"
+msgstr "Regístrate"
+
+#: src/public/partials/footer.html:9
 msgid "Terms"
 msgstr "Términos"
 
-#: src/public/partials/footer.html:8
+#: src/public/partials/footer.html:10
 msgid "Privacy"
 msgstr "Privacidad"
 
 #: src/public/partials/header.html:10
-msgid "Sign in"
-msgstr "Iniciar sesión"
+msgid "Get started"
+msgstr "Comenzar"
 
-#: src/public/partials/header.html:12
+#: src/public/partials/header.html:11
 msgid "Open the app"
 msgstr "Abrir la app"
 

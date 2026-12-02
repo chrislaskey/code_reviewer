@@ -318,7 +318,6 @@ msgid "This needs an account, and you are a guest."
 msgstr "Esto necesita una cuenta, y eres un invitado."
 
 #: src/lib/AccountsGuestNotice.svelte:45 src/lib/AccountsNeeded.svelte:19
-#: src/lib/layouts/AccountMenu.svelte:83
 msgid "Sign up"
 msgstr "Regístrate"
 
@@ -641,9 +640,13 @@ msgstr "Cerrar sesión"
 #: src/accounts/AccountsSignInPage.svelte:89
 #: src/accounts/AccountsSignInPage.svelte:99
 #: src/accounts/components/AccountsSignInSteps.svelte:30
-#: src/lib/layouts/AccountMenu.svelte:79 src/lib/layouts/AccountMenu.svelte:81
+#: src/lib/layouts/AccountMenu.svelte:79
 msgid "Log in"
 msgstr "Iniciar sesión"
+
+#: src/lib/layouts/AccountMenu.svelte:81
+msgid "Get started"
+msgstr "Comenzar"
 
 #: src/lib/layouts/AccountMenu.svelte:47
 #, javascript-format
