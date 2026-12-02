@@ -645,7 +645,7 @@ msgid "Log in"
 msgstr "Iniciar sesión"
 
 #: src/lib/layouts/AccountMenu.svelte:81
-msgid "Get started"
+msgid "Start"
 msgstr "Comenzar"
 
 #: src/lib/layouts/AccountMenu.svelte:47

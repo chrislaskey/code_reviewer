@@ -112,7 +112,7 @@ msgid "Privacy"
 msgstr "Privacidad"
 
 #: src/public/partials/header.html:10
-msgid "Get started"
+msgid "Start"
 msgstr "Comenzar"
 
 #: src/public/partials/header.html:11

@@ -11,7 +11,7 @@
 //
 // Whether someone is signed in is also kept in localStorage, under
 // `app:signed-in`, for the public website's header (src/public/partials),
-// which shows "Open the app" in place of "Get started". Only a hint, so a
+// which shows "Open the app" in place of "Start". Only a hint, so a
 // stale one costs a click.
 import { currentUserGet } from "./core/index.js";
 import { currentServerForget } from "./current_server.svelte.js";
