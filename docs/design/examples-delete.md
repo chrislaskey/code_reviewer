@@ -206,9 +206,9 @@ sqlx refuses a database with an applied migration that is missing.
      sentences of the kinds in `digest_line` and `feeds_kinds.js`, with
      `feedsAboutUrl`'s links to the example's pages, and `shortened` and
      `LABEL_LENGTH` once nothing uses them. An app left with no kinds has
-     empty feeds: take out `svelte/src/lib/layouts/FeedsMenu.svelte`
-     from the header, the feed link on a community's page and the feed on
-     the home page; the feed route tests of `axum/src/tests/app.rs` need
+     empty feeds: set `FEEDS_ENABLED` to false in `feeds_kinds.js`,
+     which takes out the feed icon of the header and the Feed button of
+     a community's page, and take out the feed on the home page; the feed route tests of `axum/src/tests/app.rs` need
      posts or comments to fill a feed, so they go too.
    - `tauri/src/app.rs`, `tauri/src/lib.rs`: its module and commands.
      For files also the `files` URI scheme, `quick_picker::register`,

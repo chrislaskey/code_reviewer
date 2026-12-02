@@ -18,6 +18,19 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-02: A switch for an app without feeds
+
+Commits: this one. See `docs/design/examples-delete.md`.
+
+- **What changed**. `FEEDS_ENABLED` in `svelte/src/lib/feeds/feeds_kinds.js`,
+  a seam, shows the feed icon in the header and the Feed button on a
+  community's page. It is true in the template.
+- **What an app does**.
+  - Optional, for an app with no kinds of feed item: set `FEEDS_ENABLED`
+    to false. Remove any `[[divergence]]` the app has for taking
+    `FeedsMenu` out of `AppHeader.svelte` or the Feed button out of
+    `CommunitiesShowPage.svelte`.
+
 ## 2026-12-02: The feeds leave the nav; fixes found updating Code Reviewer
 
 Commits: this one. See `docs/design/feeds.md`, `docs/design/examples-delete.md`.

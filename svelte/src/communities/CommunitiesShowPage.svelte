@@ -7,6 +7,7 @@
   import { communitiesDelete, communitiesGet, membershipsDelete } from "../lib/core/index.js";
   import { loaded } from "../lib/loaded.svelte.js";
   import { errorMessageOf } from "../lib/error_message.js";
+  import { FEEDS_ENABLED } from "../lib/feeds/feeds_kinds.js";
   import { permits } from "../lib/permitted_ids.js";
   import { navigateToUrl, pathParams } from "../lib/router.js";
   import { communitiesEditUrl, communitiesFeedShowUrl, communitiesIndexUrl } from "../lib/routes.js";
@@ -80,7 +81,9 @@
     </Text>
     <div class="flex flex-wrap gap-2">
       {#if membership}
-        <Button size="sm" href={communitiesFeedShowUrl(id)}>{t`Feed`}</Button>
+        {#if FEEDS_ENABLED}
+          <Button size="sm" href={communitiesFeedShowUrl(id)}>{t`Feed`}</Button>
+        {/if}
         <CommunitiesCurrentButton communityId={id} onerror={(problem) => (error = problem)} />
         <Button size="sm" variant="ghost" onclick={() => (leaving = true)}>{t`Leave`}</Button>
       {:else}

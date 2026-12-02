@@ -280,7 +280,8 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
    community's feed is a link on its community's page and the list on the
    home page. How
    each kind reads and where it links is the seam
-   `svelte/src/lib/feeds/feeds_kinds.js`. An item says whether it is
+   `svelte/src/lib/feeds/feeds_kinds.js`, with `FEEDS_ENABLED`, false
+   for an app with no kinds, which hides the icon and the link. An item says whether it is
    `unseen`, worked out in Rust. A server with a single community keeps
    its community's feed page.
 7. **The Elixir backend**: the two routes, or 501 until then. **Done,

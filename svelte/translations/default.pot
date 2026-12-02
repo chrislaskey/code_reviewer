@@ -166,13 +166,13 @@ msgstr ""
 msgid "in ${ communityNames }"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:82
+#: src/communities/CommunitiesShowPage.svelte:83
 #: src/files/FilesShowPage.svelte:130
 #: src/posts/PostsShowPage.svelte:94
 msgid "Edit"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:85
+#: src/communities/CommunitiesShowPage.svelte:86
 #: src/files/FilesShowPage.svelte:132
 #: src/posts/PostsShowPage.svelte:96
 #: src/posts/components/PostsComments.svelte:63
@@ -572,14 +572,14 @@ msgstr ""
 msgid "Main"
 msgstr ""
 
-#: src/lib/layouts/AppHeader.svelte:20
 #: src/lib/layouts/AppHeader.svelte:21
+#: src/lib/layouts/AppHeader.svelte:22
 #: src/lib/layouts/BottomBar.svelte:48
 msgid "Back"
 msgstr ""
 
-#: src/lib/layouts/AppHeader.svelte:24
 #: src/lib/layouts/AppHeader.svelte:25
+#: src/lib/layouts/AppHeader.svelte:26
 #: src/lib/layouts/BottomBar.svelte:51
 msgid "Forward"
 msgstr ""
@@ -667,42 +667,42 @@ msgstr ""
 msgid "Could not switch accounts: ${ reason }"
 msgstr ""
 
-#: src/lib/feeds/feeds_kinds.js:22
+#: src/lib/feeds/feeds_kinds.js:26
 msgid "Someone"
 msgstr ""
 
-#: src/lib/feeds/feeds_kinds.js:23
+#: src/lib/feeds/feeds_kinds.js:27
 msgid "something deleted"
 msgstr ""
 
-#: src/lib/feeds/feeds_kinds.js:27
+#: src/lib/feeds/feeds_kinds.js:31
 #, javascript-format
 msgid "${ name } posted “${ label }”"
 msgstr ""
 
-#: src/lib/feeds/feeds_kinds.js:29
+#: src/lib/feeds/feeds_kinds.js:33
 #, javascript-format
 msgid "${ name } added the file ${ label }"
 msgstr ""
 
-#: src/lib/feeds/feeds_kinds.js:33
+#: src/lib/feeds/feeds_kinds.js:37
 #, javascript-format
 msgid "${ name } and ${ others } other reacted ${ reactions } to “${ label }”"
 msgid_plural "${ name } and ${ others } others reacted ${ reactions } to “${ label }”"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/lib/feeds/feeds_kinds.js:39
+#: src/lib/feeds/feeds_kinds.js:43
 #, javascript-format
 msgid "${ name } reacted ${ reactions } to “${ label }”"
 msgstr ""
 
-#: src/lib/feeds/feeds_kinds.js:43
+#: src/lib/feeds/feeds_kinds.js:47
 #, javascript-format
 msgid "${ name } commented on “${ label }”: ${ body }"
 msgstr ""
 
-#: src/lib/feeds/feeds_kinds.js:46
+#: src/lib/feeds/feeds_kinds.js:50
 #, javascript-format
 msgid "${ name } did something new"
 msgstr ""
@@ -711,7 +711,7 @@ msgstr ""
 msgid "Feeds"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:62
+#: src/communities/CommunitiesShowPage.svelte:63
 #: src/communities/feed/CommunitiesFeedShowPage.svelte:14
 #: src/lib/feeds/FeedsSwitch.svelte:22
 msgid "Community"
@@ -808,7 +808,7 @@ msgid "Join"
 msgstr ""
 
 #: src/communities/CommunitiesNewPage.svelte:38
-#: src/communities/CommunitiesShowPage.svelte:99
+#: src/communities/CommunitiesShowPage.svelte:100
 #: src/invites/InvitesShowPage.svelte:42
 msgid "Back to communities"
 msgstr ""
@@ -1134,29 +1134,29 @@ msgstr ""
 msgid "Back to Home"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:64
+#: src/communities/CommunitiesShowPage.svelte:65
 #, javascript-format
 msgid "Private · created ${ createdOn }"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:64
+#: src/communities/CommunitiesShowPage.svelte:65
 #, javascript-format
 msgid "Created ${ createdOn }"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:65
+#: src/communities/CommunitiesShowPage.svelte:66
 msgid "you are a member"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:67
+#: src/communities/CommunitiesShowPage.svelte:68
 msgid "Feed"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:71
+#: src/communities/CommunitiesShowPage.svelte:72
 msgid "Leave"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:86
+#: src/communities/CommunitiesShowPage.svelte:87
 msgid "Editing or deleting a community needs a connection."
 msgstr ""
 

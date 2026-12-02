@@ -5,6 +5,10 @@
 import { msgid, ngettext, t } from "ttag";
 import { filesShowUrl, postsShowUrl } from "../routes.js";
 
+/** The feeds are shown: false for an app with no kinds of item, so it
+ * has no feed icon in the header nor Feed button on a community's page. */
+export const FEEDS_ENABLED = true;
+
 /** The longest part of a post or a name a sentence quotes. */
 const LABEL_LENGTH = 80;
 
