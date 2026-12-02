@@ -18,10 +18,11 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
-## 2026-12-01: lists show one community
+## 2026-12-01: communities are the boundary
 
-Commits: 2c24c05, 4d83973 and this one. See
-`docs/design/files-browsing.md` and `docs/design/backend-protocol.md`.
+Commits: 2c24c05, 4d83973, 9950c3d, 1531a8e, dc89a3e and this one. See
+`docs/design/communities-boundary.md`, `docs/design/files-browsing.md`
+and `docs/design/backend-protocol.md`.
 
 - **What changed**.
   - The posts and files lists show the current community only.
@@ -36,12 +37,23 @@ Commits: 2c24c05, 4d83973 and this one. See
     community at least, `PostError::NoCommunity`.
   - The backend protocol's `files/list` filters by
     `filter.community_id`; `core_elixir` does.
+  - A post's or file's page opened outside the current community
+    switches to the item's first one of the person's,
+    `currentCommunityUpdateToOneOf()`, and says so; one in none of
+    theirs is not found. `currentCommunityOrFirst` is gone.
+  - A post's comments are the current community's: `comments::list`
+    takes a `community_id`, `?community_id=` on its route.
+  - The personal feed names each item's community, `FeedItem`'s
+    `community_name`.
 - **What an app does**.
   - Required, for an app with its own backend: `files/list` keeps to
     `filter.community_id`, a community the actor is a live member of.
-  - Optional: a list of the app's own resources takes a community the
-    same way, required in its `core/src/app/` function, optional in its
-    `core/src/data/` filter.
+  - Required, for a page of the app's own that called
+    `currentCommunityOrFirst`: use the current community,
+    `currentCommunity.value`, and `currentCommunityUpdateToOneOf()` on a
+    show page.
+  - Optional: each resource of the app's own follows the checklist in
+    `docs/design/communities-boundary.md`, A new resource.
 
 ## 2026-12-01: reactions of one community, and joining makes it current
 

@@ -50,7 +50,8 @@ the checklist below.
    `limit`, in the resource's `app/` module, and `list` taking it,
    checking the limit with `helpers::search::checked_limit`, and
    answering `Found<Row>`. Keep an unfiltered `list_all` if other code
-   needs every row.
+   needs every row. A resource in communities has a required
+   `community_id` in its filter, see `communities-boundary.md`.
 2. **Data**: one search function per adapter in `data/<table>/`, a
    `COUNT(*)` and a page with `LIMIT` and `OFFSET`, each under the
    table's `visible_to!`, the name matched with the dialect's macro.
