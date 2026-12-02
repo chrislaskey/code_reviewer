@@ -81,7 +81,7 @@ msgstr[1] "${ count } funciones"
 msgid "Trace"
 msgstr "Traza"
 
-#: src/communities/CommunitiesShowPage.svelte:82
+#: src/communities/CommunitiesShowPage.svelte:83
 #: src/reviews/ReviewsShowPage.svelte:124 src/traces/TracesShowPage.svelte:107
 msgid "Edit"
 msgstr "Editar"
@@ -2086,12 +2086,12 @@ msgstr "Menú"
 msgid "Main"
 msgstr "Principal"
 
-#: src/lib/layouts/AppHeader.svelte:20 src/lib/layouts/AppHeader.svelte:21
+#: src/lib/layouts/AppHeader.svelte:21 src/lib/layouts/AppHeader.svelte:22
 #: src/lib/layouts/BottomBar.svelte:53
 msgid "Back"
 msgstr "Atrás"
 
-#: src/lib/layouts/AppHeader.svelte:24 src/lib/layouts/AppHeader.svelte:25
+#: src/lib/layouts/AppHeader.svelte:25 src/lib/layouts/AppHeader.svelte:26
 #: src/lib/layouts/BottomBar.svelte:56
 msgid "Forward"
 msgstr "Adelante"
@@ -2172,11 +2172,11 @@ msgstr "Cambiaste a ${ name }"
 msgid "Could not switch accounts: ${ reason }"
 msgstr "No se pudo cambiar de cuenta: ${ reason }"
 
-#: src/lib/feeds/feeds_kinds.js:18
+#: src/lib/feeds/feeds_kinds.js:22
 msgid "Someone"
 msgstr "Alguien"
 
-#: src/lib/feeds/feeds_kinds.js:19
+#: src/lib/feeds/feeds_kinds.js:23
 #, javascript-format
 msgid "${ name } did something new"
 msgstr "${ name } hizo algo nuevo"
@@ -2185,7 +2185,7 @@ msgstr "${ name } hizo algo nuevo"
 msgid "Feeds"
 msgstr "Novedades"
 
-#: src/communities/CommunitiesShowPage.svelte:62
+#: src/communities/CommunitiesShowPage.svelte:63
 #: src/communities/feed/CommunitiesFeedShowPage.svelte:14
 #: src/lib/feeds/FeedsSwitch.svelte:22
 msgid "Community"
@@ -2371,7 +2371,7 @@ msgid "Join"
 msgstr "Unirse"
 
 #: src/communities/CommunitiesNewPage.svelte:38
-#: src/communities/CommunitiesShowPage.svelte:99
+#: src/communities/CommunitiesShowPage.svelte:100
 #: src/invites/InvitesShowPage.svelte:42
 msgid "Back to communities"
 msgstr "Volver a las comunidades"
@@ -2485,33 +2485,33 @@ msgstr "Descartarlo"
 msgid "Back to Home"
 msgstr "Volver a Inicio"
 
-#: src/communities/CommunitiesShowPage.svelte:64
+#: src/communities/CommunitiesShowPage.svelte:65
 #, javascript-format
 msgid "Private · created ${ createdOn }"
 msgstr "Privada · creada el ${ createdOn }"
 
-#: src/communities/CommunitiesShowPage.svelte:64
+#: src/communities/CommunitiesShowPage.svelte:65
 #, javascript-format
 msgid "Created ${ createdOn }"
 msgstr "Creada el ${ createdOn }"
 
-#: src/communities/CommunitiesShowPage.svelte:65
+#: src/communities/CommunitiesShowPage.svelte:66
 msgid "you are a member"
 msgstr "eres miembro"
 
-#: src/communities/CommunitiesShowPage.svelte:67
+#: src/communities/CommunitiesShowPage.svelte:68
 msgid "Feed"
 msgstr "Novedades"
 
-#: src/communities/CommunitiesShowPage.svelte:71
+#: src/communities/CommunitiesShowPage.svelte:72
 msgid "Leave"
 msgstr "Salir"
 
-#: src/communities/CommunitiesShowPage.svelte:85
+#: src/communities/CommunitiesShowPage.svelte:86
 msgid "Delete"
 msgstr "Eliminar"
 
-#: src/communities/CommunitiesShowPage.svelte:86
+#: src/communities/CommunitiesShowPage.svelte:87
 msgid "Editing or deleting a community needs a connection."
 msgstr "Editar o eliminar una comunidad necesita conexión."
 

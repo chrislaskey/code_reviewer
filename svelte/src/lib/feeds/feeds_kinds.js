@@ -4,6 +4,10 @@
 // language. See docs/design/feeds.md.
 import { t } from "ttag";
 
+/** The feeds are shown: false for an app with no kinds of item, so it
+ * has no feed icon in the header nor Feed button on a community's page. */
+export const FEEDS_ENABLED = false;
+
 /**
  * @typedef {{kind: string, id: string, label: string | null}} FeedAbout
  * @typedef {{kind: string, id: string, at: string, community_id: string, community_name: string | null, user: {name: string, avatar_url?: string | null} | null, about: FeedAbout | null, fields: Record<string, any>, grouped?: FeedItem[], others_count: number, unseen: boolean}} FeedItem
