@@ -828,9 +828,13 @@ export function filesReactionsDelete(_fileId, id) {
 
 // Comments are online: each call asks the server at once.
 
-/** @param {string} postId */
-export function commentsList(postId) {
-  return invoke("comments_list", { postId });
+/**
+ * The post's comments written in the community.
+ * @param {string} postId
+ * @param {string} communityId
+ */
+export function commentsList(postId, communityId) {
+  return invoke("comments_list", { postId, communityId });
 }
 
 /**

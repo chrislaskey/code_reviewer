@@ -65,14 +65,17 @@ pub async fn list_of_post_visible_to(
     connection: &mut PgConnection,
     user_id: Uuid,
     post_id: Uuid,
+    community_id: Option<Uuid>,
 ) -> Result<Vec<Comment>, sqlx::Error> {
     let rows: Vec<CommentRow> = sqlx::query_as(select!(
         "WHERE post_id = $2 AND deleted_at IS NULL AND ",
+        "($3::uuid IS NULL OR community_id = $3::uuid) AND ",
         visible_to!(),
         " ORDER BY inserted_at, id"
     ))
     .bind(user_id)
     .bind(post_id)
+    .bind(community_id)
     .fetch_all(connection)
     .await?;
     Ok(rows.into_iter().map(Comment::from).collect())

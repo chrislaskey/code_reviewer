@@ -109,15 +109,16 @@ impl From<serde_json::Error> for CommentError {
     }
 }
 
-/// The comments on a post the user sees, oldest first, each with its
-/// owner.
+/// The comments on a post written in the community, oldest first, each
+/// with its owner: none unless the user is a live member of it.
 pub async fn list(
     deployment: &Deployment,
     user: &User,
     post_id: Uuid,
+    community_id: Uuid,
 ) -> Result<Vec<CommentWithOwner>, CommentError> {
     if asks_the_server(deployment).await? {
-        let path = format!("/api/posts/{post_id}/comments");
+        let path = format!("/api/posts/{post_id}/comments?community_id={community_id}");
         let listed: Listed<CommentWithOwner> = online_reads::get(deployment, &path).await?;
         return Ok(listed.rows);
     }
@@ -125,7 +126,9 @@ pub async fn list(
     if app_posts::get(&mut tx, user.id, post_id).await?.is_none() {
         return Err(CommentError::PostNotFound { id: post_id });
     }
-    let comments = app_comments::list_of_post_visible_to(&mut tx, user.id, post_id).await?;
+    let comments =
+        app_comments::list_of_post_visible_to(&mut tx, user.id, post_id, Some(community_id))
+            .await?;
     let listed = with_owners(&mut tx, comments).await?;
     tx.commit().await?;
     Ok(listed)
@@ -835,12 +838,16 @@ mod tests {
             let id = |part: &str| {
                 Uuid::parse_str(part).map_err(|error| SyncError::Malformed(error.to_string()))
             };
-            let parts: Vec<&str> = path.trim_start_matches('/').split('/').collect();
+            let (route, query) = path.split_once('?').unwrap_or((path, ""));
+            let community_id = query.strip_prefix("community_id=").unwrap_or_default();
+            let parts: Vec<&str> = route.trim_start_matches('/').split('/').collect();
             let answer = match parts.as_slice() {
                 // Answered as the web server's routes are, beside which the
                 // device works its own permitted ids out
                 ["api", "posts", post_id, "comments"] => serde_json::to_value(Listed {
-                    rows: list(server, &user, id(post_id)?).await.map_err(refused)?,
+                    rows: list(server, &user, id(post_id)?, id(community_id)?)
+                        .await
+                        .map_err(refused)?,
                     permitted_ids: PermittedIds::default(),
                 }),
                 ["api", "comments", comment_id] => serde_json::to_value(Shown {
@@ -989,12 +996,14 @@ mod tests {
             assert_eq!(comment.version, 1);
             assert_eq!(events_recorded(&server).await, recorded + 1, "recorded");
 
-            let listed = list(&server, &alice, post.id).await.expect("listed");
+            let listed = list(&server, &alice, post.id, community_id)
+                .await
+                .expect("listed");
             assert_eq!(listed.len(), 1);
             assert_eq!(listed[0].comment, comment);
             assert_eq!(listed[0].owner.id, bob.id);
 
-            let error = list(&server, &carol, post.id)
+            let error = list(&server, &carol, post.id, community_id)
                 .await
                 .expect_err("carol doesn't see the post");
             assert!(matches!(error, CommentError::PostNotFound { .. }));
@@ -1018,7 +1027,7 @@ mod tests {
 
             delete(&server, &bob, comment.id).await.expect("deleted");
             assert!(
-                list(&server, &alice, post.id)
+                list(&server, &alice, post.id, community_id)
                     .await
                     .expect("listed")
                     .is_empty()
@@ -1050,7 +1059,9 @@ mod tests {
             let bobs = create(&server, &bob, post.id, community_id, "Lovely")
                 .await
                 .expect("a comment");
-            let rows = list(&server, &alice, post.id).await.expect("listed");
+            let rows = list(&server, &alice, post.id, community_id)
+                .await
+                .expect("listed");
 
             let access = permissions::of_user(&server, &bob).await.expect("access");
             let permitted = permitted_ids(&access, &bob, &rows);
@@ -1101,7 +1112,7 @@ mod tests {
                 .await
                 .expect("left");
             assert!(
-                list(&server, &alice, post.id)
+                list(&server, &alice, post.id, community_id)
                     .await
                     .expect("listed")
                     .is_empty()
@@ -1110,7 +1121,7 @@ mod tests {
             memberships::create(&server, &bob, community_id)
                 .await
                 .expect("rejoined");
-            let bodies: Vec<String> = list(&server, &alice, post.id)
+            let bodies: Vec<String> = list(&server, &alice, post.id, community_id)
                 .await
                 .expect("listed")
                 .into_iter()
@@ -1171,9 +1182,14 @@ mod tests {
             let comment = create(&b, &bob, post.id, community_id, "Lovely")
                 .await
                 .expect("sent to the server");
-            let on_server = list(&server, &alice, post.id).await.expect("listed");
+            let on_server = list(&server, &alice, post.id, community_id)
+                .await
+                .expect("listed");
             assert_eq!(on_server[0].comment, comment);
-            assert_eq!(list(&b, &bob, post.id).await.expect("listed"), on_server);
+            assert_eq!(
+                list(&b, &bob, post.id, community_id).await.expect("listed"),
+                on_server
+            );
             assert_eq!(
                 sync::status(&b).await.expect("the status").pending,
                 0,
@@ -1187,14 +1203,16 @@ mod tests {
                 .await
                 .expect("deleted on the server");
             assert!(
-                list(&server, &alice, post.id)
+                list(&server, &alice, post.id, community_id)
                     .await
                     .expect("listed")
                     .is_empty()
             );
 
             sync::set_offline(&b, true).await.expect("working offline");
-            let error = list(&b, &bob, post.id).await.expect_err("offline");
+            let error = list(&b, &bob, post.id, community_id)
+                .await
+                .expect_err("offline");
             assert!(matches!(
                 error,
                 CommentError::OnlineRead(OnlineReadError::NotConnected)
@@ -1230,7 +1248,9 @@ mod tests {
         .await
         .expect("a post");
 
-        let error = list(&device, &local, post.id).await.expect_err("no server");
+        let error = list(&device, &local, post.id, Uuid::now_v7())
+            .await
+            .expect_err("no server");
         assert!(matches!(error, CommentError::User(UserError::LocalUser)));
         let error = create(&device, &local, post.id, Uuid::now_v7(), "Hi")
             .await
@@ -1326,7 +1346,7 @@ mod user_content_tests {
             let at = now();
             in_one_transaction(&server, &alice, at, false).await;
             assert_eq!(bodies_seen_by(&server, &bob).await, ["bob's"]);
-            let comments_seen = comments::list(&server, &bob, bobs.id)
+            let comments_seen = comments::list(&server, &bob, bobs.id, shared.id)
                 .await
                 .expect("listed");
             assert!(comments_seen.is_empty(), "her comment goes");
@@ -1342,7 +1362,7 @@ mod user_content_tests {
                 ["bob's", "kept"],
                 "not the post she deleted herself"
             );
-            let comments_seen = comments::list(&server, &bob, bobs.id)
+            let comments_seen = comments::list(&server, &bob, bobs.id, shared.id)
                 .await
                 .expect("listed");
             assert_eq!(comments_seen.len(), 1);

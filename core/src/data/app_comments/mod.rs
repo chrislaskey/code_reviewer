@@ -97,13 +97,14 @@ macro_rules! query {
 
 /// The post's comments the user sees, oldest first, with an ID
 /// tie-breaker: in a community they are a live member of, while the post
-/// is in it.
+/// is in it; with a community, only those written in it.
 pub async fn list_of_post_visible_to(
     tx: &mut Transaction,
     user_id: Uuid,
     post_id: Uuid,
+    community_id: Option<Uuid>,
 ) -> Result<Vec<Comment>, sqlx::Error> {
-    query!(tx, list_of_post_visible_to(user_id, post_id))
+    query!(tx, list_of_post_visible_to(user_id, post_id, community_id))
 }
 
 /// Whether the user sees the comment: a live member of its community,

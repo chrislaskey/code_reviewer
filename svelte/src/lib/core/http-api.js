@@ -530,9 +530,13 @@ export function filesReactionsDelete(fileId, id) {
 /** @param {string} id */
 const commentPath = (id) => `/api/comments/${encodeURIComponent(id)}`;
 
-/** @param {string} postId */
-export function commentsList(postId) {
-  return send("GET", `${postPath(postId)}/comments`);
+/**
+ * The post's comments written in the community.
+ * @param {string} postId
+ * @param {string} communityId
+ */
+export function commentsList(postId, communityId) {
+  return send("GET", `${postPath(postId)}/comments?community_id=${encodeURIComponent(communityId)}`);
 }
 
 /**

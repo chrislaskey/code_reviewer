@@ -1,6 +1,6 @@
-<!-- A post's comments, on its page: each with who wrote it, Delete where
-     the person may, and a field to write one in `communityId`, one of the
-     post's; none for a post in none. Comments are online, so in the app
+<!-- A post's comments in `communityId`, the current community, on its
+     page: each with who wrote it, Delete where the person may, and a
+     field to write one there; none for a post in none of the person's. Comments are online, so in the app
      they need a connection, see docs/design/sync-modes.md. -->
 <script>
   import { t } from "ttag";
@@ -15,7 +15,13 @@
   /** @type {{ postId: string, communityId?: string }} */
   let { postId, communityId } = $props();
 
-  const shown = loaded(() => commentsList(postId), { table: "app_comments" });
+  const shown = loaded(
+    async () => (communityId ? commentsList(postId, communityId) : { rows: [], permitted_ids: {} }),
+    { table: "app_comments" },
+  );
+  $effect(() => {
+    if (communityId) shown.reload();
+  });
   let text = $state("");
   let busy = $state(false);
   let error = $state("");

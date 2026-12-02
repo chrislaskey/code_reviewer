@@ -21,9 +21,10 @@ use crate::user_auth::signed_in;
 pub async fn comments_list(
     device: State<'_, DeviceAccounts>,
     post_id: Uuid,
+    community_id: Uuid,
 ) -> Result<Listed<CommentWithOwner>, CommandError> {
     let (deployment, user) = signed_in(&device).await?;
-    let rows = comments::list(&deployment, &user, post_id).await?;
+    let rows = comments::list(&deployment, &user, post_id, community_id).await?;
     let access = permissions::of_user(&deployment, &user)
         .await
         .map_err(CommentError::from)?;

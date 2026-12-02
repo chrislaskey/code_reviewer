@@ -594,9 +594,17 @@ async fn comments_create_list_update_and_delete() {
     let (_, communities) = get(&router, "/api/communities?limit=500").await;
     let community_id = communities["rows"][0]["community"]["id"].clone();
     let community = community_id.as_str().unwrap().parse().expect("an id");
-    let post = app_core::app::posts::create(&router.deployment, &alice, "roses", &[community])
-        .await
-        .expect("a post");
+    let garden = app_core::app::communities::create(
+        &router.deployment,
+        &alice,
+        &app_core::app::communities::CommunityNew::public_open("Garden"),
+    )
+    .await
+    .expect("a community");
+    let post =
+        app_core::app::posts::create(&router.deployment, &alice, "roses", &[community, garden.id])
+            .await
+            .expect("a post");
     let comments_path = format!("/api/posts/{}/comments", post.id);
     let (status, created) = send(
         &router,
@@ -608,8 +616,15 @@ async fn comments_create_list_update_and_delete() {
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(created["body"], json!("a comment"));
 
-    let (status, listed) = get(&router, &comments_path).await;
+    let listed_path = format!("{comments_path}?community_id={community}");
+    let (status, listed) = get(&router, &listed_path).await;
     assert_eq!(status, StatusCode::OK);
+    let (_, in_garden) = get(
+        &router,
+        &format!("{comments_path}?community_id={}", garden.id),
+    )
+    .await;
+    assert_eq!(in_garden["rows"], json!([]), "only the community's");
     assert_eq!(listed["rows"][0]["comment"], created);
     assert_eq!(listed["rows"][0]["owner"]["name"], json!("alice"));
     assert_eq!(listed["permitted_ids"]["delete"][0], created["id"]);
@@ -629,7 +644,11 @@ async fn comments_create_list_update_and_delete() {
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (status, _) = get(&router, &path).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    let (status, _) = get(&router, &format!("/api/posts/{MISSING_ID}/comments")).await;
+    let (status, _) = get(
+        &router,
+        &format!("/api/posts/{MISSING_ID}/comments?community_id={community}"),
+    )
+    .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 

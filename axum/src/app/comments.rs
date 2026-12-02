@@ -4,7 +4,7 @@
 //! the user may act on beside them, see `app_core::permissions`.
 
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use serde::Deserialize;
 use uuid::Uuid;
@@ -32,12 +32,19 @@ pub struct CommentNewFields {
     pub body: String,
 }
 
+/// What a list asks: the community whose comments it shows.
+#[derive(Deserialize)]
+pub struct CommentListQuery {
+    pub community_id: Uuid,
+}
+
 pub async fn list(
     State(deployment): State<Deployment>,
     CurrentUser(user): CurrentUser,
     Path(post_id): Path<Uuid>,
+    Query(query): Query<CommentListQuery>,
 ) -> Result<Json<Listed<CommentWithOwner>>, ApiError> {
-    let rows = comments::list(&deployment, &user, post_id).await?;
+    let rows = comments::list(&deployment, &user, post_id, query.community_id).await?;
     let access = access_of(&deployment, &user).await?;
     let permitted_ids = comments::permitted_ids(&access, &user, &rows);
     Ok(Json(Listed {

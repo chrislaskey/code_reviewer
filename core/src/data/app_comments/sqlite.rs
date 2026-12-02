@@ -66,14 +66,17 @@ pub async fn list_of_post_visible_to(
     connection: &mut SqliteConnection,
     user_id: Uuid,
     post_id: Uuid,
+    community_id: Option<Uuid>,
 ) -> Result<Vec<Comment>, sqlx::Error> {
     let rows: Vec<CommentRow> = sqlx::query_as(select!(
         "WHERE post_id = $2 AND deleted_at IS NULL AND ",
+        "($3 IS NULL OR community_id = $3) AND ",
         visible_to!(),
         " ORDER BY inserted_at, id"
     ))
     .bind(user_id.hyphenated())
     .bind(post_id.hyphenated())
+    .bind(community_id.map(|id| id.hyphenated()))
     .fetch_all(connection)
     .await?;
     Ok(rows.into_iter().map(Comment::from).collect())
