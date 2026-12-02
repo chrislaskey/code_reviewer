@@ -10,6 +10,11 @@ and a third waits for friendships:
 A person picks one at a time. No feed blends the others in. Each one
 also tracks what its person has already seen, on every device at once.
 
+Where each is reached: the community's feed from its community's page
+(`/communities/:id`), and below the header of the home page, as a
+default most apps change or remove; the personal feed from an icon in
+the app's header, between the sync status and the person.
+
 ## Decisions
 
 - **Separate feeds, never blended.** The apps built on the template aim
@@ -144,8 +149,8 @@ not a wall of new items. The first view writes the marker.
 
 The count is capped: it reads the feed's newest page of
 `feeds::UNSEEN_LIMIT`, 10, and counts the items on it after the marker,
-a group as one, as the feed shows them. The nav shows "9+" at 10. One
-count per feed the nav shows, no total of all feeds.
+a group as one, as the feed shows them. A badge shows "9+" at 10. One
+count per feed, no total of all feeds.
 
 **The page writes the marker as it shows the feed**: the `at` of the
 newest item on its first page, through `feeds_viewed::update`, which
@@ -267,11 +272,13 @@ Each step is its own iteration, tested on SQLite and PostgreSQL.
 5. **Unseen counts** and the marker written as a feed is shown. **Done,
    2026-12-01**: `unseen_count` of each feed and the four routes above;
    the commands and the pages' part come with the pages.
-6. **The pages**: the two feeds, the switch, the counts in the nav.
+6. **The pages**: the two feeds, the switch, the counts.
    **Done, 2026-12-01**: the commands, `lib/core`, the two pages,
    `lib/feeds/FeedsList.svelte` and `FeedsSwitch.svelte`, the counts in
-   `lib/feeds/feeds_unseen.svelte.js`, and the nav's Feed tab: the
-   current community's feed, else the person's own, with its count. How
+   `lib/feeds/feeds_unseen.svelte.js`, and the personal feed's icon in
+   the header (`lib/layouts/FeedsMenu.svelte`) with its count; the
+   community's feed is a link on its community's page and the list on the
+   home page. How
    each kind reads and where it links is the seam
    `svelte/src/lib/feeds/feeds_kinds.js`. An item says whether it is
    `unseen`, worked out in Rust. A server with a single community keeps

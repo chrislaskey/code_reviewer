@@ -3,6 +3,8 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
 
+#: src/lib/layouts/FeedsMenu.svelte:29
+#: src/lib/layouts/FeedsMenu.svelte:30
 #: src/users/current/feed/UsersCurrentFeedShowPage.svelte:9
 msgid "Your feed"
 msgstr ""
@@ -78,7 +80,7 @@ msgstr[1] ""
 msgid "Trace"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:80
+#: src/communities/CommunitiesShowPage.svelte:82
 #: src/reviews/ReviewsShowPage.svelte:124
 #: src/traces/TracesShowPage.svelte:107
 msgid "Edit"
@@ -232,7 +234,7 @@ msgstr ""
 msgid "system"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:45
+#: src/lib/layouts/AppNav.svelte:44
 #: src/support/SupportIndexPage.svelte:9
 msgid "Support"
 msgstr ""
@@ -711,7 +713,7 @@ msgid "${ name }: agent ${ from } → ${ to }"
 msgstr ""
 
 #: src/home/HomePage.svelte:13
-#: src/lib/layouts/BottomBar.svelte:44
+#: src/lib/layouts/BottomBar.svelte:42
 #: src/sessions/SessionsIndexPage.svelte:128
 msgid "Sessions"
 msgstr ""
@@ -1861,7 +1863,7 @@ msgstr ""
 msgid "Theme: ${ current }"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:46
+#: src/lib/layouts/BottomBar.svelte:44
 #: src/lib/layouts/ThemeMenu.svelte:28
 msgid "Theme"
 msgstr ""
@@ -1942,7 +1944,7 @@ msgid "No community"
 msgstr ""
 
 #: src/communities/CommunitiesIndexPage.svelte:47
-#: src/lib/layouts/AppNav.svelte:44
+#: src/lib/layouts/AppNav.svelte:43
 #: src/lib/layouts/CurrentCommunityMenu.svelte:64
 msgid "Communities"
 msgstr ""
@@ -1965,44 +1967,44 @@ msgstr ""
 msgid "Join / Manage Communities"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:35
+#: src/lib/layouts/BottomBar.svelte:34
 msgid "Close menu"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:37
-#: src/lib/layouts/BottomBar.svelte:62
+#: src/lib/layouts/BottomBar.svelte:36
+#: src/lib/layouts/BottomBar.svelte:60
 msgid "Menu"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:88
-#: src/lib/layouts/BottomBar.svelte:48
+#: src/lib/layouts/AppNav.svelte:87
+#: src/lib/layouts/BottomBar.svelte:46
 msgid "Main"
 msgstr ""
 
-#: src/lib/layouts/AppHeader.svelte:19
 #: src/lib/layouts/AppHeader.svelte:20
-#: src/lib/layouts/BottomBar.svelte:55
+#: src/lib/layouts/AppHeader.svelte:21
+#: src/lib/layouts/BottomBar.svelte:53
 msgid "Back"
 msgstr ""
 
-#: src/lib/layouts/AppHeader.svelte:23
 #: src/lib/layouts/AppHeader.svelte:24
-#: src/lib/layouts/BottomBar.svelte:58
+#: src/lib/layouts/AppHeader.svelte:25
+#: src/lib/layouts/BottomBar.svelte:56
 msgid "Forward"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:38
+#: src/lib/layouts/AppNav.svelte:37
 #. * @type {Link[]} 
 msgid "Home"
 msgstr ""
 
 #: src/forum/ForumIndexPage.svelte:9
-#: src/lib/layouts/AppNav.svelte:46
+#: src/lib/layouts/AppNav.svelte:45
 #. * @type {Link[]} 
 msgid "Forum"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:50
+#: src/lib/layouts/AppNav.svelte:49
 #. * @type {Link[]} 
 msgid "Ops"
 msgstr ""
@@ -2258,7 +2260,7 @@ msgid "Join"
 msgstr ""
 
 #: src/communities/CommunitiesNewPage.svelte:38
-#: src/communities/CommunitiesShowPage.svelte:97
+#: src/communities/CommunitiesShowPage.svelte:99
 #: src/invites/InvitesShowPage.svelte:42
 msgid "Back to communities"
 msgstr ""
@@ -2376,15 +2378,19 @@ msgstr ""
 msgid "you are a member"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:69
+#: src/communities/CommunitiesShowPage.svelte:67
+msgid "Feed"
+msgstr ""
+
+#: src/communities/CommunitiesShowPage.svelte:71
 msgid "Leave"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:83
+#: src/communities/CommunitiesShowPage.svelte:85
 msgid "Delete"
 msgstr ""
 
-#: src/communities/CommunitiesShowPage.svelte:84
+#: src/communities/CommunitiesShowPage.svelte:86
 msgid "Editing or deleting a community needs a connection."
 msgstr ""
 

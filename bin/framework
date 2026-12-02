@@ -66,7 +66,8 @@ require_clean_tree() {
 
 # The framework_check binary, built once, so each path is not a cargo run
 framework_check() {
-  cargo build -q -p framework_check
+  # Built before a merge by update(), since a conflicted manifest can't build
+  [[ -n "${FRAMEWORK_CHECK_BUILT:-}" ]] || cargo build -q -p framework_check
   "${CARGO_TARGET_DIR:-$(git rev-parse --show-toplevel)/target}/debug/framework_check" "$@"
 }
 
@@ -95,6 +96,8 @@ update() {
   require_template_branch
   local before
   before="$(git rev-parse HEAD)"
+  cargo build -q -p framework_check
+  FRAMEWORK_CHECK_BUILT=1
   if git merge --no-edit "$remote/$branch"; then
     check
     changelog_show "$before"
@@ -110,7 +113,7 @@ update() {
         git rm -q -- "$path"
         echo "kept the deletion of the example $path"
       fi
-    done < <(framework_check classify $deleted_here)
+    done < <(framework_check classify $deleted_here || echo "could not classify the deleted paths: git rm the examples' by hand" >&2)
   fi
 
   if [[ -n "$(git diff --name-only --diff-filter=U)" ]]; then

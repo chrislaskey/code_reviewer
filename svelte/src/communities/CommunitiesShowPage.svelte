@@ -9,7 +9,7 @@
   import { errorMessageOf } from "../lib/error_message.js";
   import { permits } from "../lib/permitted_ids.js";
   import { navigateToUrl, pathParams } from "../lib/router.js";
-  import { communitiesEditUrl, communitiesIndexUrl } from "../lib/routes.js";
+  import { communitiesEditUrl, communitiesFeedShowUrl, communitiesIndexUrl } from "../lib/routes.js";
   import { writableNow } from "../lib/sync_modes.svelte.js";
   import { currentCommunity, currentCommunityLoad } from "../lib/current_community.svelte.js";
   import CommunitiesDeleteDialog from "./components/CommunitiesDeleteDialog.svelte";
@@ -80,6 +80,7 @@
     </Text>
     <div class="flex flex-wrap gap-2">
       {#if membership}
+        <Button size="sm" href={communitiesFeedShowUrl(id)}>{t`Feed`}</Button>
         <CommunitiesCurrentButton communityId={id} onerror={(problem) => (error = problem)} />
         <Button size="sm" variant="ghost" onclick={() => (leaving = true)}>{t`Leave`}</Button>
       {:else}

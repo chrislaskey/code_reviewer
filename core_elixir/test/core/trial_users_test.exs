@@ -67,8 +67,10 @@ defmodule Core.TrialUsersTest do
     account = AccountsUsers.get(user_id)
     assert account.trial_expires_at == nil and account.confirmed_at != nil
 
+    assert community_names(user_id) == ["Guest"]
+
     alice = signed_up("alice@example.com")
-    assert "Guest" in community_names(alice["user"]["id"])
+    refute "Guest" in community_names(alice["user"]["id"]), "private, as every community of a sign-up is"
   end
 
   test "a trial signing up with a confirmed account's address gets that account's code" do

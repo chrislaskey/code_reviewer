@@ -11,7 +11,6 @@
 <script>
   import { t } from "ttag";
   import BottomBar from "./BottomBar.svelte";
-  import Badge from "../components/Badge.svelte";
   import Icon from "../components/Icon.svelte";
   import ThemeMenu from "./ThemeMenu.svelte";
   import { folderTabPath } from "./folder_tab.js";
@@ -30,7 +29,7 @@
   import { currentServer, currentServerHasSingleCommunity, currentServerLoad } from "../current_server.svelte.js";
   import { APP_PAGES_REQUIRED_SETTINGS } from "../pages.js";
 
-  /** @typedef {{ id: string, label: string, icon: string, href: string, target?: string, count?: string, opens?: (pathname: string) => boolean }} Link */
+  /** @typedef {{ id: string, label: string, icon: string, href: string, target?: string, opens?: (pathname: string) => boolean }} Link */
 
 
   currentServerLoad().catch(() => {});
@@ -105,9 +104,6 @@
     <a href={link.href} target={link.target} class="tile" class:current={current === link.id} bind:this={tiles[link.id]}>
       <Icon name={link.icon} class="tile-icon" />
       {link.label}
-      {#if link.count}
-        <Badge tone="primary">{link.count}</Badge>
-      {/if}
     </a>
   {/each}
   <div class="spacer" data-tauri-drag-region></div>

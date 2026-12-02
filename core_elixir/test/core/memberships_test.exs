@@ -9,7 +9,7 @@ defmodule Core.MembershipsTest do
   test "the first member is the admin, the last admin stays while others remain, and a rejoin is a join" do
     alice = signed_up("alice@example.com")["user"]["id"]
     bob = signed_up("bob@example.com")["user"]["id"]
-    community = personal_community(alice)
+    community = open_community(personal_community(alice))
     assert role_of(alice, community) == "admin"
     {:ok, _} = Memberships.create(bob, community)
     assert role_of(bob, community) == "member"

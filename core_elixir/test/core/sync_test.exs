@@ -158,7 +158,7 @@ defmodule Core.SyncTest do
   test "sync_joining_a_community_backfills_its_files_and_leaving_is_published" do
     %{"user" => %{"id" => alice}} = signed_up("alice@example.com")
     %{"user" => %{"id" => bob}} = signed_up("bob@example.com")
-    gardening = personal_community(alice)
+    gardening = open_community(personal_community(alice))
     file_id = push_file(alice, gardening, "roses.txt")
 
     grant = %{"kind" => "membership", "community_id" => gardening}
