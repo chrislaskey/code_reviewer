@@ -1,6 +1,7 @@
 //! The app's routes: communities, the current user and community, and the sync;
 //! reviews, traces and sessions in `host`.
 
+use app_core::data::app_feeds_viewed::Feed;
 use app_core::updates::Update;
 
 use super::*;

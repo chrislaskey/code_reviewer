@@ -1,6 +1,6 @@
 # Template update to 3b79aca, December 2026
 
-Status: planned 2026-12-02, branch `cr-Templateupdate`.
+Status: steps 1 to 4 done 2026-12-02, branch `cr-Templateupdate`.
 
 ## Goal
 
@@ -62,7 +62,10 @@ Each step is one commit.
 4. **The changelog's steps.** Server settings flattened (`.env`,
    `.env.example`). Synced tables listed. Nav: `permissions` for Ops, no
    Feed tab. Anything else the changelog requires that the build or
-   tests show.
+   tests show. Done: `core/permissions.toml` keeps three example
+   permissions that framework code still names (see Notes for the
+   template). The main checkout's `.env` is flattened at the merge into
+   `main`, not before: the build on `main` still reads `features`.
 5. **Push on the template's base.** The phone registers its token through
    the template (`accounts::push_tokens`, `PUT
    /api/accounts/current/push-token`), replacing
@@ -83,3 +86,12 @@ Each step is one commit.
 
 - `axum/` and `tauri/`'s `posts_reactions.rs`, `files_reactions.rs` and
   `comments.rs` are missing from `examples` in `framework.toml`.
+- `bin/framework update` builds `framework_check` to keep an app's
+  deleted examples deleted, but the build fails while `Cargo.toml` files
+  conflict, so it kept none; they were `git rm`-ed by hand.
+- `axum/src/tests/ops.rs`, a framework file, asserts `ops_staff` holds
+  `app:posts:delete:all`, and `core_elixir`'s file reactions name
+  `app:files_reactions:delete` and `:community`; the permissions test
+  fails when an app deletes them with the examples.
+- At the merge into `main`: rewrite `SERVER_SETTINGS` in the main
+  checkout's `.env` without `features`, and add `APPLE_PUSH_*`.

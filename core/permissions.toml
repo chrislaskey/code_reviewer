@@ -10,11 +10,17 @@
 # community, its creator, is its `admin`.
 [community_roles]
 member = [
+    # The posts and files examples are deleted; kept for core_elixir's
+    # sample and the template's ops test, which name them
+    "app:files_reactions:delete",
     "app:memberships:delete",
 ]
 admin = [
     "app:communities:delete",
     "app:communities:update",
+    # As in member
+    "app:files_reactions:delete",
+    "app:files_reactions:delete:community",
     "app:invites:create:community",
     "app:join_requests:list:community",
     "app:join_requests:update:community",
@@ -27,6 +33,8 @@ admin = [
 # accounts_users_roles. Given from the command line, never from a page.
 [user_roles]
 ops_staff = [
+    # As in member
+    "app:posts:delete:all",
     "ops:app:get",
     "ops:notifications:list:all",
     "ops:suspensions:create:all",
