@@ -7,9 +7,17 @@ choice can be changed back.
   1024x1024 `icon.png` made from it. The picture fills the whole square,
   with no rounded corners; iOS rounds it, and the App Store rejects an
   icon with transparency.
+- **macOS does not round an icon.** It shows `icon.icns` as drawn, so a
+  full square looks larger than the icons around it. `bin/icons` makes
+  the macOS icon from the option: the picture at 824x824 on a 1024x1024
+  transparent square, corners rounded (radius 185), with a soft shadow
+  below, as Apple's icon template has it. `icon.icns` and `icon.png` are
+  made from that; iOS and Windows use the full square. An option still
+  has no rounded corners or shadow of its own.
 - **`tauri/icons/options/default`** names the option in use.
 - **`bin/icons use NAME`** makes an option the icon: it runs
-  `cargo tauri icon` and writes the desktop icons into `tauri/icons/` and
+  `cargo tauri icon` (twice: the square, and the rounded macOS picture
+  made with `magick`) and writes the desktop icons into `tauri/icons/` and
   the iOS icons, without an alpha channel, into
   `tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/`. `bin/icons` lists
   the options. Android has no project here, so its icons are not written.

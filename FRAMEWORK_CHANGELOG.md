@@ -18,6 +18,21 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-03: macOS icon is a rounded square
+
+Commits: this one, and the 2026-12-02 entry below. See
+`docs/design/app-icons.md`.
+
+- **What changed**. macOS shows `icon.icns` as drawn and does not round
+  it as iOS does, so the Dock showed the option as a large square.
+  `bin/icons use` now makes `icon.icns` and `icon.png` from the option
+  at 824x824 on a transparent 1024x1024 square, with rounded corners and
+  a shadow. iOS and Windows icons are unchanged.
+- **What an app does**.
+  - Required for an app with its own icon: run `bin/icons use NAME` again
+    and commit `tauri/icons/icon.icns` and `tauri/icons/icon.png`. It
+    needs ImageMagick (`magick`), which it already used.
+
 ## 2026-12-02: App icon options and `bin/icons`
 
 Commits: this one. See `docs/design/app-icons.md`.
