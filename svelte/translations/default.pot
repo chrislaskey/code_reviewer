@@ -1018,113 +1018,143 @@ msgstr[1] ""
 msgid "${ git.ahead } ahead of, ${ git.behind } behind ${ git.upstream }"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:9
+#: src/sessions/GitMenu.svelte:10
 msgid "Conflicted"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:10
+#: src/sessions/GitMenu.svelte:11
 msgid "Unstaged"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:11
+#: src/sessions/GitMenu.svelte:12
 msgid "Untracked"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:12
+#: src/sessions/GitMenu.svelte:13
 msgid "Staged"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:17
+#: src/sessions/GitMenu.svelte:18
 #, javascript-format
 msgid "${ count } conflicted file"
 msgid_plural "${ count } conflicted files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/sessions/GitMenu.svelte:18
+#: src/sessions/GitMenu.svelte:19
 #, javascript-format
 msgid "${ count } unstaged change"
 msgid_plural "${ count } unstaged changes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/sessions/GitMenu.svelte:19
+#: src/sessions/GitMenu.svelte:20
 #, javascript-format
 msgid "${ count } untracked file"
 msgid_plural "${ count } untracked files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/sessions/GitMenu.svelte:20
+#: src/sessions/GitMenu.svelte:21
 #, javascript-format
 msgid "${ count } staged change"
 msgid_plural "${ count } staged changes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/sessions/GitMenu.svelte:26
+#: src/sessions/GitMenu.svelte:27
 msgid "no git status"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:27
+#: src/sessions/GitMenu.svelte:28
 msgid "no changes"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:32
+#: src/sessions/GitMenu.svelte:33
 #, javascript-format
 msgid "detached at ${ commit }"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:37
+#: src/sessions/GitMenu.svelte:41
+#, javascript-format
+msgid "Merge ${ branch } into ${ target }?"
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:42
+#, javascript-format
+msgid ""
+"This fast-forwards ${ target } with ${ branch }, then removes the worktree, "
+"deletes the branch and closes the session."
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:43
+#, javascript-format
+msgid "Merge into ${ target }"
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:57
 msgid "Git"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:38
+#: src/sessions/GitMenu.svelte:58
 #, javascript-format
 msgid "Git: ${ summary }"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:41
+#: src/sessions/GitMenu.svelte:61
 msgid "Branch"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:43
+#: src/sessions/GitMenu.svelte:63
 msgid "Upstream"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:45
+#: src/sessions/GitMenu.svelte:65
 msgid "Commits"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:46
+#: src/sessions/GitMenu.svelte:66
 #, javascript-format
 msgid "${ git.ahead } ahead, ${ git.behind } behind"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:50
+#: src/sessions/GitMenu.svelte:70
 #, javascript-format
 msgid ""
 "Commit or remove the changes before turning it into a branch or merging it "
 "into ${ mergeBranch }."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:51
+#: src/sessions/GitMenu.svelte:71
+#: src/sessions/GitMenu.svelte:78
 msgid "Turn into branch"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:52
+#: src/sessions/GitMenu.svelte:72
 #, javascript-format
 msgid ""
 "Removes the worktree and closes the session but keeps the branch ${ branch "
 "}, to check out, merge or delete later from the main checkout."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:57
+#: src/sessions/GitMenu.svelte:76
+#, javascript-format
+msgid "Turn ${ branch } into a branch?"
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:77
+#, javascript-format
+msgid ""
+"This removes the worktree and closes the session. The branch ${ branch } is "
+"kept."
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:82
 #, javascript-format
 msgid "Merge into ${ baseBranch }"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:58
+#: src/sessions/GitMenu.svelte:83
 #, javascript-format
 msgid ""
 "Fast-forwards ${ baseBranch }, the branch ${ branch } was created from, "
@@ -1132,12 +1162,12 @@ msgid ""
 "the session. The work lives on in ${ baseBranch }."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:63
+#: src/sessions/GitMenu.svelte:88
 #, javascript-format
 msgid "Merge into ${ mainBranch }"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:65
+#: src/sessions/GitMenu.svelte:90
 #, javascript-format
 msgid ""
 "Fast-forwards ${ mainBranch } with ${ branch }, which brings ${ baseBranch "
@@ -1145,7 +1175,7 @@ msgid ""
 "the session. The work lives on in ${ mainBranch }."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:66
+#: src/sessions/GitMenu.svelte:91
 #, javascript-format
 msgid ""
 "Fast-forwards ${ mainBranch } with ${ branch }, then removes the worktree, "

@@ -2,6 +2,7 @@
   import { msgid, ngettext, t } from "ttag";
   import ChoiceMenu from "../lib/arc/components/ChoiceMenu.svelte";
   import MenuChoice from "../lib/arc/components/MenuChoice.svelte";
+  import { ConfirmDialog, Text } from "../lib/components/index.js";
 
   let { name, git, mainBranch, onMerge, onClose, class: class_ = undefined } = $props();
 
@@ -33,6 +34,25 @@
   });
   let baseBranch = $derived(git?.base_branch && git.base_branch !== mainBranch ? git.base_branch : null);
   let mergeBranch = $derived(baseBranch ?? mainBranch);
+
+  /** Confirms merging into `target`, then removing the worktree and branch. */
+  function mergePending(target) {
+    return {
+      title: t`Merge ${branch} into ${target}?`,
+      body: t`This fast-forwards ${target} with ${branch}, then removes the worktree, deletes the branch and closes the session.`,
+      confirmLabel: t`Merge into ${target}`,
+      run: () => onMerge(name, target),
+    };
+  }
+
+  /** The action waiting for confirmation: `{ title, body, confirmLabel, run }`. */
+  let pending = $state(null);
+
+  function confirmThenRun() {
+    const { run } = pending;
+    pending = null;
+    run();
+  }
 </script>
 
 <ChoiceMenu label={t`Git`} title={t`Git: ${summary}`} class={class_}>
@@ -64,7 +84,12 @@
         explanation={t`Removes the worktree and closes the session but keeps the branch ${branch}, to check out, merge or delete later from the main checkout.`}
         onclick={() => {
           close();
-          onClose(name);
+          pending = {
+            title: t`Turn ${branch} into a branch?`,
+            body: t`This removes the worktree and closes the session. The branch ${branch} is kept.`,
+            confirmLabel: t`Turn into branch`,
+            run: () => onClose(name),
+          };
         }}
       />
       {#if baseBranch}
@@ -73,7 +98,7 @@
           explanation={t`Fast-forwards ${baseBranch}, the branch ${branch} was created from, with ${branch}, then removes the worktree, deletes the branch and closes the session. The work lives on in ${baseBranch}.`}
           onclick={() => {
             close();
-            onMerge(name, baseBranch);
+            pending = mergePending(baseBranch);
           }}
         />
       {/if}
@@ -84,9 +109,21 @@
           : t`Fast-forwards ${mainBranch} with ${branch}, then removes the worktree, deletes the branch and closes the session. The work lives on in ${mainBranch}.`}
         onclick={() => {
           close();
-          onMerge(name, mainBranch);
+          pending = mergePending(mainBranch);
         }}
       />
     {/if}
   {/snippet}
 </ChoiceMenu>
+
+{#if pending}
+  <ConfirmDialog
+    title={pending.title}
+    confirmLabel={pending.confirmLabel}
+    variant="danger"
+    onconfirm={confirmThenRun}
+    oncancel={() => (pending = null)}
+  >
+    <Text>{pending.body}</Text>
+  </ConfirmDialog>
+{/if}

@@ -1081,90 +1081,107 @@ msgid "${ git.ahead } ahead of, ${ git.behind } behind ${ git.upstream }"
 msgstr ""
 "${ git.ahead } por delante de ${ git.upstream } y ${ git.behind } por detrás"
 
-#: src/sessions/GitMenu.svelte:9
+#: src/sessions/GitMenu.svelte:10
 msgid "Conflicted"
 msgstr "En conflicto"
 
-#: src/sessions/GitMenu.svelte:10
+#: src/sessions/GitMenu.svelte:11
 msgid "Unstaged"
 msgstr "Sin preparar"
 
-#: src/sessions/GitMenu.svelte:11
+#: src/sessions/GitMenu.svelte:12
 msgid "Untracked"
 msgstr "Sin seguimiento"
 
-#: src/sessions/GitMenu.svelte:12
+#: src/sessions/GitMenu.svelte:13
 msgid "Staged"
 msgstr "Preparados"
 
-#: src/sessions/GitMenu.svelte:17
+#: src/sessions/GitMenu.svelte:18
 #, javascript-format
 msgid "${ count } conflicted file"
 msgid_plural "${ count } conflicted files"
 msgstr[0] "${ count } archivo en conflicto"
 msgstr[1] "${ count } archivos en conflicto"
 
-#: src/sessions/GitMenu.svelte:18
+#: src/sessions/GitMenu.svelte:19
 #, javascript-format
 msgid "${ count } unstaged change"
 msgid_plural "${ count } unstaged changes"
 msgstr[0] "${ count } cambio sin preparar"
 msgstr[1] "${ count } cambios sin preparar"
 
-#: src/sessions/GitMenu.svelte:19
+#: src/sessions/GitMenu.svelte:20
 #, javascript-format
 msgid "${ count } untracked file"
 msgid_plural "${ count } untracked files"
 msgstr[0] "${ count } archivo sin seguimiento"
 msgstr[1] "${ count } archivos sin seguimiento"
 
-#: src/sessions/GitMenu.svelte:20
+#: src/sessions/GitMenu.svelte:21
 #, javascript-format
 msgid "${ count } staged change"
 msgid_plural "${ count } staged changes"
 msgstr[0] "${ count } cambio preparado"
 msgstr[1] "${ count } cambios preparados"
 
-#: src/sessions/GitMenu.svelte:26
+#: src/sessions/GitMenu.svelte:27
 msgid "no git status"
 msgstr "sin estado de git"
 
-#: src/sessions/GitMenu.svelte:27
+#: src/sessions/GitMenu.svelte:28
 msgid "no changes"
 msgstr "sin cambios"
 
-#: src/sessions/GitMenu.svelte:32
+#: src/sessions/GitMenu.svelte:33
 #, javascript-format
 msgid "detached at ${ commit }"
 msgstr "desconectado en ${ commit }"
 
-#: src/sessions/GitMenu.svelte:37
+#: src/sessions/GitMenu.svelte:41
+#, javascript-format
+msgid  "Merge ${ branch } into ${ target }?"
+msgstr "¿Fusionar ${ branch } en ${ target }?"
+
+#: src/sessions/GitMenu.svelte:42
+#, javascript-format
+msgid  ""
+"This fast-forwards ${ target } with ${ branch }, then removes the worktree, "
+"deletes the branch and closes the session."
+msgstr "Avanza ${ target } hasta ${ branch } (fast-forward), luego quita el worktree, elimina la rama y cierra la sesión."
+
+#: src/sessions/GitMenu.svelte:43
+#, javascript-format
+msgid  "Merge into ${ target }"
+msgstr "Fusionar en ${ target }"
+
+#: src/sessions/GitMenu.svelte:57
 msgid "Git"
 msgstr "Git"
 
-#: src/sessions/GitMenu.svelte:38
+#: src/sessions/GitMenu.svelte:58
 #, javascript-format
 msgid "Git: ${ summary }"
 msgstr "Git: ${ summary }"
 
-#: src/sessions/GitMenu.svelte:41
+#: src/sessions/GitMenu.svelte:61
 msgid "Branch"
 msgstr "Rama"
 
-#: src/sessions/GitMenu.svelte:43
+#: src/sessions/GitMenu.svelte:63
 msgid "Upstream"
 msgstr "Upstream"
 
-#: src/sessions/GitMenu.svelte:45
+#: src/sessions/GitMenu.svelte:65
 msgid "Commits"
 msgstr "Commits"
 
-#: src/sessions/GitMenu.svelte:46
+#: src/sessions/GitMenu.svelte:66
 #, javascript-format
 msgid "${ git.ahead } ahead, ${ git.behind } behind"
 msgstr "${ git.ahead } por delante, ${ git.behind } por detrás"
 
-#: src/sessions/GitMenu.svelte:50
+#: src/sessions/GitMenu.svelte:70
 #, javascript-format
 msgid ""
 "Commit or remove the changes before turning it into a branch or merging it "
@@ -1173,11 +1190,11 @@ msgstr ""
 "Haz commit de los cambios o quítalos antes de convertirlo en una rama o "
 "fusionarlo en ${ mergeBranch }."
 
-#: src/sessions/GitMenu.svelte:51
+#: src/sessions/GitMenu.svelte:71 src/sessions/GitMenu.svelte:78
 msgid "Turn into branch"
 msgstr "Convertir en rama"
 
-#: src/sessions/GitMenu.svelte:52
+#: src/sessions/GitMenu.svelte:72
 #, javascript-format
 msgid ""
 "Removes the worktree and closes the session but keeps the branch $"
@@ -1186,12 +1203,24 @@ msgstr ""
 "Quita el worktree y cierra la sesión pero conserva la rama ${ branch }, para "
 "cambiarte a ella, fusionarla o eliminarla más tarde desde la copia principal."
 
-#: src/sessions/GitMenu.svelte:57
+#: src/sessions/GitMenu.svelte:76
+#, javascript-format
+msgid  "Turn ${ branch } into a branch?"
+msgstr "¿Convertir ${ branch } en rama?"
+
+#: src/sessions/GitMenu.svelte:77
+#, javascript-format
+msgid  ""
+"This removes the worktree and closes the session. The branch ${ branch } is "
+"kept."
+msgstr "Quita el worktree y cierra la sesión. La rama ${ branch } se conserva."
+
+#: src/sessions/GitMenu.svelte:82
 #, javascript-format
 msgid "Merge into ${ baseBranch }"
 msgstr "Fusionar en ${ baseBranch }"
 
-#: src/sessions/GitMenu.svelte:58
+#: src/sessions/GitMenu.svelte:83
 #, javascript-format
 msgid ""
 "Fast-forwards ${ baseBranch }, the branch ${ branch } was created from, with "
@@ -1202,12 +1231,12 @@ msgstr ""
 "{ branch } (fast-forward), luego quita el worktree, elimina la rama y cierra "
 "la sesión. El trabajo sigue en ${ baseBranch }."
 
-#: src/sessions/GitMenu.svelte:63
+#: src/sessions/GitMenu.svelte:88
 #, javascript-format
 msgid "Merge into ${ mainBranch }"
 msgstr "Fusionar en ${ mainBranch }"
 
-#: src/sessions/GitMenu.svelte:65
+#: src/sessions/GitMenu.svelte:90
 #, javascript-format
 msgid ""
 "Fast-forwards ${ mainBranch } with ${ branch }, which brings $"
@@ -1218,7 +1247,7 @@ msgstr ""
 "los commits de ${ baseBranch }, luego quita el worktree, elimina la rama y "
 "cierra la sesión. El trabajo sigue en ${ mainBranch }."
 
-#: src/sessions/GitMenu.svelte:66
+#: src/sessions/GitMenu.svelte:91
 #, javascript-format
 msgid ""
 "Fast-forwards ${ mainBranch } with ${ branch }, then removes the worktree, "
