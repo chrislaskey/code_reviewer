@@ -17,6 +17,7 @@ framework = [
     "FRAMEWORK_CHANGELOG.md",
     "bin/dev",
     "bin/framework",
+    "bin/icons",
     "bin/lint",
     "bin/reinstall",
     "bin/reset",
@@ -272,6 +273,11 @@ examples = [
     # The sample remote backend, see docs/design/backend-seam.md: an app on
     # the Rust backend deletes it, an app on Elixir builds from it
     "core_elixir/**",
+
+    # The app's icon, see docs/design/app-icons.md: an app replaces the
+    # options and runs `bin/icons use`
+    "tauri/icons/**",
+    "tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/**",
 
     "axum/src/app/posts.rs",
     "axum/src/app/posts_communities.rs",

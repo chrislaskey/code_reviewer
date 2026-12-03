@@ -22,11 +22,11 @@ msgstr ""
 
 #: src/public/index.html:23
 msgid ""
-"Arc runs in its apps for the Mac and the iPhone. This website is "
-"only for signing in to your account."
+"Arc runs in its apps for the Mac and the iPhone. This website is only for "
+"signing in to your account."
 msgstr ""
-"Arc funciona en sus apps para Mac y iPhone. Este sitio web es solo "
-"para iniciar sesión en tu cuenta."
+"Arc funciona en sus apps para Mac y iPhone. Este sitio web es solo para "
+"iniciar sesión en tu cuenta."
 
 #: src/public/partials/footer.html:5
 msgid "Home"
@@ -41,8 +41,8 @@ msgid "Privacy"
 msgstr "Privacidad"
 
 #: src/public/partials/header.html:9
-msgid "Sign in"
-msgstr "Iniciar sesión"
+msgid "Start"
+msgstr "Comenzar"
 
 #: src/public/partials/header.html:10
 msgid "Open the app"
@@ -53,11 +53,8 @@ msgid "Privacy Policy"
 msgstr "Política de privacidad"
 
 #: src/public/privacy.html:12
-msgid ""
-"What Arc collects, why, who it shares it with, and how to delete "
-"it."
-msgstr ""
-"Qué recopila Arc, por qué, con quién lo comparte y cómo borrarlo."
+msgid "What Arc collects, why, who it shares it with, and how to delete it."
+msgstr "Qué recopila Arc, por qué, con quién lo comparte y cómo borrarlo."
 
 #: src/public/privacy.html:21 src/public/terms.html:21
 msgid "Effective [Effective date]"
@@ -66,9 +63,9 @@ msgstr "Vigente desde [Effective date]"
 #: src/public/privacy.html:24
 msgid ""
 "This policy explains what [Company name] (\"we\", \"us\") collects when you "
-"use Arc on the web, the desktop or a phone, why, who we share it "
-"with, and the choices you have. We do not sell your personal data, and we do "
-"not use it for advertising."
+"use Arc on the web, the desktop or a phone, why, who we share it with, and "
+"the choices you have. We do not sell your personal data, and we do not use "
+"it for advertising."
 msgstr ""
 "Esta política explica qué recopila [Company name] («nosotros») cuando usas "
 "Arc en la web, el escritorio o un teléfono, por qué, con quién lo "
@@ -386,21 +383,20 @@ msgstr "Términos del servicio"
 #: src/public/terms.html:12
 msgid "The terms for using Arc on the web, the desktop and phones."
 msgstr ""
-"Las condiciones para usar Arc en la web, el escritorio y los "
-"teléfonos."
+"Las condiciones para usar Arc en la web, el escritorio y los teléfonos."
 
 #: src/public/terms.html:24
 msgid ""
 "These terms are an agreement between you and [Company name] (\"we\", \"us\") "
-"for using Arc: the website, the web application, and the desktop "
-"and phone apps (together, \"the service\"). By creating an account or using "
-"the service you accept these terms and our <a href=\"/privacy\" "
+"for using Arc: the website, the web application, and the desktop and phone "
+"apps (together, \"the service\"). By creating an account or using the "
+"service you accept these terms and our <a href=\"/privacy\" "
 "class=\"link\">Privacy Policy</a>. If you do not accept them, do not use the "
 "service."
 msgstr ""
 "Estos términos son un acuerdo entre tú y [Company name] («nosotros») para "
-"usar Arc: el sitio web, la aplicación web y las apps de escritorio "
-"y de teléfono (en conjunto, «el servicio»). Al crear una cuenta o usar el "
+"usar Arc: el sitio web, la aplicación web y las apps de escritorio y de "
+"teléfono (en conjunto, «el servicio»). Al crear una cuenta o usar el "
 "servicio, aceptas estos términos y nuestra <a href=\"/privacy\" "
 "class=\"link\">Política de privacidad</a>. Si no los aceptas, no uses el "
 "servicio."
@@ -708,3 +704,6 @@ msgstr "10. Contacto"
 #: src/public/terms.html:152
 msgid "[Company name], [Postal address]. Email: [Contact email]."
 msgstr "[Company name], [Postal address]. Correo: [Contact email]."
+
+#~ msgid "Sign in"
+#~ msgstr "Iniciar sesión"

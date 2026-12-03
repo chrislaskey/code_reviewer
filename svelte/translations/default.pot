@@ -161,22 +161,22 @@ msgstr ""
 msgid "Walking the calls…"
 msgstr ""
 
-#: src/traces/TracesNewPage.svelte:35
+#: src/traces/TracesNewPage.svelte:37
 msgid "New trace"
 msgstr ""
 
-#: src/traces/TracesNewPage.svelte:36
+#: src/traces/TracesNewPage.svelte:38
 msgid ""
 "A git repository with Elixir or Rust code, and what to compare. The next "
 "page lists its tests to pick one from."
 msgstr ""
 
-#: src/traces/TracesNewPage.svelte:40
+#: src/traces/TracesNewPage.svelte:42
 msgid "List tests"
 msgstr ""
 
 #: src/reviews/ReviewsNewPage.svelte:60
-#: src/traces/TracesNewPage.svelte:42
+#: src/traces/TracesNewPage.svelte:44
 #, javascript-format
 msgid "Could not read the branches: ${ refsError }"
 msgstr ""
@@ -1740,7 +1740,6 @@ msgstr ""
 
 #: src/lib/AccountsGuestNotice.svelte:45
 #: src/lib/AccountsNeeded.svelte:19
-#: src/lib/layouts/AccountMenu.svelte:83
 msgid "Sign up"
 msgstr ""
 
@@ -2055,8 +2054,11 @@ msgstr ""
 #: src/accounts/AccountsSignInPage.svelte:99
 #: src/accounts/components/AccountsSignInSteps.svelte:30
 #: src/lib/layouts/AccountMenu.svelte:79
-#: src/lib/layouts/AccountMenu.svelte:81
 msgid "Log in"
+msgstr ""
+
+#: src/lib/layouts/AccountMenu.svelte:81
+msgid "Start"
 msgstr ""
 
 #: src/lib/layouts/AccountMenu.svelte:47
@@ -2273,8 +2275,8 @@ msgstr ""
 
 #: src/home/HomePage.svelte:11
 msgid ""
-"Sessions, reviews and traces run in Arc's apps for the Mac and "
-"the iPhone. In a browser you can only manage your account."
+"Sessions, reviews and traces run in Arc's apps for the Mac and the iPhone. "
+"In a browser you can only manage your account."
 msgstr ""
 
 #: src/home/HomePage.svelte:14

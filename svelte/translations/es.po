@@ -166,11 +166,11 @@ msgstr "Elige una prueba para recorrer sus llamadas."
 msgid "Walking the calls…"
 msgstr "Recorriendo las llamadas…"
 
-#: src/traces/TracesNewPage.svelte:35
+#: src/traces/TracesNewPage.svelte:37
 msgid "New trace"
 msgstr "Traza nueva"
 
-#: src/traces/TracesNewPage.svelte:36
+#: src/traces/TracesNewPage.svelte:38
 msgid ""
 "A git repository with Elixir or Rust code, and what to compare. The next "
 "page lists its tests to pick one from."
@@ -178,11 +178,11 @@ msgstr ""
 "Un repositorio git con código Elixir o Rust, y qué comparar. La página "
 "siguiente lista sus pruebas para elegir una."
 
-#: src/traces/TracesNewPage.svelte:40
+#: src/traces/TracesNewPage.svelte:42
 msgid "List tests"
 msgstr "Listar pruebas"
 
-#: src/reviews/ReviewsNewPage.svelte:60 src/traces/TracesNewPage.svelte:42
+#: src/reviews/ReviewsNewPage.svelte:60 src/traces/TracesNewPage.svelte:44
 #, javascript-format
 msgid "Could not read the branches: ${ refsError }"
 msgstr "No se pudieron leer las ramas: ${ refsError }"
@@ -1378,8 +1378,7 @@ msgstr "Resultado"
 msgid "Tool result"
 msgstr "Resultado de la herramienta"
 
-#: src/lib/arc/comparison_form.js:13
-#: src/sessions/ChangesMenu.svelte:31
+#: src/lib/arc/comparison_form.js:13 src/sessions/ChangesMenu.svelte:31
 msgid "Uncommitted changes"
 msgstr "Cambios sin commit"
 
@@ -1843,7 +1842,6 @@ msgid "This needs an account, and you are a guest."
 msgstr "Esto necesita una cuenta, y eres un invitado."
 
 #: src/lib/AccountsGuestNotice.svelte:45 src/lib/AccountsNeeded.svelte:19
-#: src/lib/layouts/AccountMenu.svelte:83
 msgid "Sign up"
 msgstr "Regístrate"
 
@@ -2158,9 +2156,13 @@ msgstr "Cerrar sesión"
 #: src/accounts/AccountsSignInPage.svelte:89
 #: src/accounts/AccountsSignInPage.svelte:99
 #: src/accounts/components/AccountsSignInSteps.svelte:30
-#: src/lib/layouts/AccountMenu.svelte:79 src/lib/layouts/AccountMenu.svelte:81
+#: src/lib/layouts/AccountMenu.svelte:79
 msgid "Log in"
 msgstr "Iniciar sesión"
+
+#: src/lib/layouts/AccountMenu.svelte:81
+msgid "Start"
+msgstr "Comenzar"
 
 #: src/lib/layouts/AccountMenu.svelte:47
 #, javascript-format
@@ -2386,11 +2388,11 @@ msgstr ""
 
 #: src/home/HomePage.svelte:11
 msgid ""
-"Sessions, reviews and traces run in Arc's apps for the Mac and the "
-"iPhone. In a browser you can only manage your account."
+"Sessions, reviews and traces run in Arc's apps for the Mac and the iPhone. "
+"In a browser you can only manage your account."
 msgstr ""
-"Las sesiones, revisiones y trazas funcionan en las apps de Arc "
-"para el Mac y el iPhone. En un navegador solo puedes gestionar tu cuenta."
+"Las sesiones, revisiones y trazas funcionan en las apps de Arc para el Mac y "
+"el iPhone. En un navegador solo puedes gestionar tu cuenta."
 
 #: src/home/HomePage.svelte:14
 msgid "The agent sessions started here"

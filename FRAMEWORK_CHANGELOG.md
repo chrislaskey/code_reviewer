@@ -18,6 +18,22 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-02: App icon options and `bin/icons`
+
+Commits: this one. See `docs/design/app-icons.md`.
+
+- **What changed**. `bin/icons` makes one of the folders in
+  `tauri/icons/options/` the app's icon: desktop icons in `tauri/icons/`,
+  iOS icons in the Xcode asset catalog. `tauri/icons/options/default`
+  names the one in use. The template's own icon is a paper plane in four
+  colours. The icon files are examples in `framework.toml`. A merge
+  brings the template's icon into an app that kept the default one.
+- **What an app does**.
+  - Optional, for an app with its own icon: delete the template's folders
+    in `tauri/icons/options/`, add a folder per option with `icon.svg` and
+    a 1024x1024 `icon.png`, then run `bin/icons use NAME` and commit the
+    icons it writes.
+
 ## 2026-12-02: A switch for an app without feeds
 
 Commits: this one. See `docs/design/examples-delete.md`.
