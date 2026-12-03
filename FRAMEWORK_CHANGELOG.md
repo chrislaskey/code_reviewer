@@ -18,6 +18,40 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-03: Icons on the web
+
+Commits: this one, completing the app icons (`bin/icons`).
+
+- **What changed**. `bin/icons use` also writes the web icons into
+  `svelte/src/static/`: `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`,
+  `icon-192.png`, `icon-512.png`. `svelte/src/static/site.webmanifest` is
+  new, and the `<!-- icon-links -->` marker in each HTML entry's `<head>`
+  becomes the links to them. `bin/icons check` confirms every icon file is
+  there, and `bin/lint icons` runs it.
+- **What an app does**.
+  - Required: run `bin/icons use NAME` again, with the name in
+    `tauri/icons/options/default`, which is the app's own icon when it has
+    set one. The merge brought in the template's web icons, its paper
+    plane, so until this runs the web shows the template's icon, and
+    `bin/lint` fails on its new `icons` target if a file is missing. The
+    command rewrites the desktop and iOS icons too, from the same picture,
+    so their files may differ in bytes; commit them with the web icons. An
+    app with no icon of its own yet picks one of the options or adds a
+    folder with an `icon.svg` and a 1024x1024 `icon.png`, see
+    `docs/design/app-icons.md`.
+  - Required: put `<!-- icon-links -->` after the stylesheet link in each
+    HTML page the app added to `svelte/src/`. A page without it has no
+    favicon. The quick picker window needs none.
+  - Required: `bin/icons use` and `cargo tauri icon` need ImageMagick
+    (`magick`), as before.
+  - Optional: set `name` and `short_name` in
+    `svelte/src/static/site.webmanifest` to the app's name. Without it
+    the manifest says "Starter Pack", which shows only if someone installs
+    the web app to their home screen.
+  - Remove any `[[divergence]]` the app declared for the web icons or
+    `bin/icons`, since the template has them now.
+  - Check: `bin/icons check`, or `bin/lint icons`.
+
 ## 2026-12-03: `ConfirmDialog`, the way to confirm an action
 
 Commits: this one.

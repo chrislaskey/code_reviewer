@@ -21,6 +21,19 @@ choice can be changed back.
   the iOS icons, without an alpha channel, into
   `tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/`. `bin/icons` lists
   the options. Android has no project here, so its icons are not written.
+- **Web icons** are written into `svelte/src/static/` (Vite's `publicDir`,
+  served at `/`): `favicon.svg` (the option's `icon.svg`), `favicon.ico`,
+  `apple-touch-icon.png` (180x180), and `icon-192.png` and `icon-512.png`
+  for `site.webmanifest`. They are the plain square, since browsers round
+  it themselves, and the PNGs have no alpha channel, as iOS fills it with
+  black. The `<!-- icon-links -->` marker in each HTML entry becomes the
+  links in `svelte/src/lib/icon_links.html`, see `vite.config.js`; the
+  quick picker is a desktop window and has none. `site.webmanifest` holds
+  the app's name, edited once by hand; there is no service worker, so the
+  app is not usable offline as a web app.
+- **`bin/icons check`** confirms each file `use` writes is there, the web
+  PNGs have their sizes and `favicon.svg` is the option in use. `bin/lint
+  icons` runs it, and it is in `bin/lint`'s default targets.
 - **Framework and app.** `bin/icons` is framework. Everything it reads and
   writes is an example in `framework.toml`: the template ships paper plane
   options, and an app deletes them, adds its own folders and runs

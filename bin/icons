@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
 # Lists the app icon options in tauri/icons/options/, or makes one the app's
-# icon: `bin/icons use NAME` writes the desktop icons into tauri/icons/ and
-# the iOS icons into tauri/gen/apple/. Each option is a folder with its
+# icon: `bin/icons use NAME` writes the desktop icons into tauri/icons/, the
+# iOS icons into tauri/gen/apple/ and the web icons into svelte/src/static/.
+# `bin/icons check` confirms every one of those files is there. Each option is a folder with its
 # `icon.svg` and a 1024x1024 `icon.png` made from it. `options/default`
 # names the one in use. macOS does not round an icon as iOS does, so
 # `icon.icns` and `icon.png` are made from the option drawn as a rounded
@@ -13,6 +14,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OPTIONS="$ROOT/tauri/icons/options"
 IOS="$ROOT/tauri/gen/apple/Assets.xcassets/AppIcon.appiconset"
+WEB="$ROOT/svelte/src/static"
+
+# Each file `use` writes, with its size when it is a square picture
+WEB_PNGS="apple-touch-icon.png:180 icon-192.png:192 icon-512.png:512"
 
 case "${1:-list}" in
   list)
@@ -49,11 +54,39 @@ case "${1:-list}" in
     mkdir "$mac/out"
     (cd "$ROOT/tauri" && cargo tauri icon "$mac/macos.png" -o "$mac/out" >/dev/null)
     cp "$mac/out/icon.icns" "$mac/out/icon.png" "$ROOT/tauri/icons/"
+    # Web: a plain square, as browsers round it themselves. The touch icon
+    # has no alpha channel, as iOS fills it with black otherwise.
+    cp "$OPTIONS/$name/icon.svg" "$WEB/favicon.svg"
+    magick "$OPTIONS/$name/icon.png" -define icon:auto-resize=48,32,16 "$WEB/favicon.ico"
+    for entry in $WEB_PNGS; do
+      magick "$OPTIONS/$name/icon.png" -resize "${entry#*:}x${entry#*:}" -alpha off "$WEB/${entry%%:*}"
+    done
     echo "$name" > "$OPTIONS/default"
     echo "Using $name"
     ;;
+  check)
+    default="$(cat "$OPTIONS/default")"
+    problems=0
+    missing() { echo "Missing or wrong: $1" >&2; problems=$((problems + 1)); }
+    [ -f "$OPTIONS/$default/icon.png" ] || missing "options/$default (named by options/default)"
+    for file in icon.icns icon.ico icon.png 32x32.png 128x128.png 128x128@2x.png; do
+      [ -f "$ROOT/tauri/icons/$file" ] || missing "tauri/icons/$file"
+    done
+    [ -n "$(ls "$IOS"/*.png 2>/dev/null)" ] || missing "the iOS icons in $IOS"
+    for file in favicon.ico favicon.svg site.webmanifest; do
+      [ -f "$WEB/$file" ] || missing "svelte/src/static/$file"
+    done
+    cmp -s "$OPTIONS/$default/icon.svg" "$WEB/favicon.svg" || missing "svelte/src/static/favicon.svg is not options/$default/icon.svg"
+    for entry in $WEB_PNGS; do
+      size="${entry#*:}"
+      [ "$(magick identify -format '%wx%h' "$WEB/${entry%%:*}" 2>/dev/null)" = "${size}x${size}" ] \
+        || missing "svelte/src/static/${entry%%:*} at ${size}x${size}"
+    done
+    [ "$problems" = 0 ] || { echo "Run bin/icons use $default" >&2; exit 1; }
+    echo "Icons are all in place ($default)."
+    ;;
   *)
-    echo "usage: bin/icons [list | use NAME]" >&2
+    echo "usage: bin/icons [list | use NAME | check]" >&2
     exit 1
     ;;
 esac

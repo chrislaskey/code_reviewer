@@ -278,6 +278,10 @@ examples = [
     # options and runs `bin/icons use`
     "tauri/icons/**",
     "tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/**",
+    "svelte/src/static/favicon.*",
+    "svelte/src/static/apple-touch-icon.png",
+    "svelte/src/static/icon-*.png",
+    "svelte/src/static/site.webmanifest",
 
     "axum/src/app/posts.rs",
     "axum/src/app/posts_communities.rs",
