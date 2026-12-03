@@ -27,6 +27,21 @@ function themeScript() {
   };
 }
 
+// The `<!-- icon-links -->` marker in an HTML entry becomes the links in
+// src/lib/icon_links.html: the favicon, the touch icon and the manifest,
+// whose files `bin/icons use` writes to src/static.
+const ICON_LINKS = resolve(import.meta.dirname, "src/lib/icon_links.html");
+const ICON_LINKS_MARKER = "<!-- icon-links -->";
+
+function iconLinks() {
+  return {
+    name: "icon-links",
+    transformIndexHtml(html) {
+      return html.replace(ICON_LINKS_MARKER, () => readFileSync(ICON_LINKS, "utf8").trim());
+    },
+  };
+}
+
 // The public website (src/public): plain HTML pages, one file each, built
 // as entries of their own to dist/public. The web server (../axum) answers
 // `/about` with `public/about.html` and `/` with `public/index.html`; the
@@ -143,7 +158,7 @@ export default defineConfig(({ mode }) => ({
   root: "src",
   base: mode === "ops" ? "/ops/" : "/",
   publicDir: "static",
-  plugins: [themeScript(), publicPages(), translationFiles(), tailwindcss(), svelte()],
+  plugins: [themeScript(), iconLinks(), publicPages(), translationFiles(), tailwindcss(), svelte()],
   clearScreen: false,
   server: {
     port: 1420,

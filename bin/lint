@@ -25,6 +25,8 @@ Targets, any number of them, all when none:
   translations   pnpm translations:check, in svelte/: translations/default.pot
                  has every message the pages write, and each <locale>.po
                  translates them all, none fuzzy. Needs GNU gettext for --fix.
+  icons          bin/icons check: the desktop, iOS and web icon files are
+                 all there, and the web ones match the icon in use.
   elixir         mix format --check-formatted
                  mix compile --warnings-as-errors
                  in core_elixir/, the sample remote backend; among all only
@@ -50,14 +52,14 @@ targets=()
 fix=false
 for argument in "$@"; do
   case "$argument" in
-    rust|svelte|translations|elixir) targets+=("$argument") ;;
+    rust|svelte|translations|icons|elixir) targets+=("$argument") ;;
     --fix) fix=true ;;
     help|-h|--help) help; exit 0 ;;
     *) fail "unknown target or option '$argument'; run \`$0 --help\`" ;;
   esac
 done
 if [ ${#targets[@]} -eq 0 ]; then
-  targets=(rust svelte translations)
+  targets=(rust svelte translations icons)
   [ -d "$ROOT/core_elixir" ] && targets+=(elixir)
 fi
 
@@ -109,6 +111,9 @@ for target in "${targets[@]}"; do
       svelte_dependencies_install
       [ "$fix" = true ] && pnpm --dir svelte --silent translations:update
       check pnpm --dir svelte --silent translations:check
+      ;;
+    icons)
+      check bin/icons check
       ;;
     elixir)
       if [ ! -d "$ROOT/core_elixir" ]; then

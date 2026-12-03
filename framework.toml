@@ -278,6 +278,10 @@ examples = [
     # options and runs `bin/icons use`
     "tauri/icons/**",
     "tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/**",
+    "svelte/src/static/favicon.*",
+    "svelte/src/static/apple-touch-icon.png",
+    "svelte/src/static/icon-*.png",
+    "svelte/src/static/site.webmanifest",
 
     "axum/src/app/posts.rs",
     "axum/src/app/posts_communities.rs",
@@ -316,3 +320,7 @@ examples = [
 [[divergence]]
 path = "bin/dev"
 reason = "Name Arc in the help for per-worktree ports"
+
+[[divergence]]
+path = "svelte/src/static/site.webmanifest"
+reason = "Name the app in the home screen manifest"
