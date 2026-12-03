@@ -161,12 +161,12 @@ msgstr "Cambiaste a ${ name }, donde está esta publicación."
 msgid "in ${ communityNames }"
 msgstr "en ${ communityNames }"
 
-#: src/communities/CommunitiesShowPage.svelte:83
+#: src/communities/CommunitiesShowPage.svelte:81
 #: src/files/FilesShowPage.svelte:130 src/posts/PostsShowPage.svelte:94
 msgid "Edit"
 msgstr "Editar"
 
-#: src/communities/CommunitiesShowPage.svelte:86
+#: src/communities/CommunitiesShowPage.svelte:84
 #: src/files/FilesShowPage.svelte:132 src/posts/PostsShowPage.svelte:96
 #: src/posts/components/PostsComments.svelte:63
 msgid "Delete"
@@ -707,7 +707,7 @@ msgstr "${ name } hizo algo nuevo"
 msgid "Feeds"
 msgstr "Novedades"
 
-#: src/communities/CommunitiesShowPage.svelte:63
+#: src/communities/CommunitiesShowPage.svelte:61
 #: src/communities/feed/CommunitiesFeedShowPage.svelte:14
 #: src/lib/feeds/FeedsSwitch.svelte:22
 msgid "Community"
@@ -772,6 +772,12 @@ msgstr "Un plan de la tienda de un teléfono se administra en el teléfono"
 msgid "Could not copy the image"
 msgstr "No se pudo copiar la imagen"
 
+#: src/accounts/components/AccountsCustomServer.svelte:65
+#: src/accounts/components/AccountsSignInDialog.svelte:47
+#: src/lib/components/ConfirmDialog.svelte:45
+msgid "Cancel"
+msgstr "Cancelar"
+
 #. *
 #.    * @typedef {Object} Props
 #.    * @property {string} [value]
@@ -806,7 +812,7 @@ msgid "Join"
 msgstr "Unirse"
 
 #: src/communities/CommunitiesNewPage.svelte:38
-#: src/communities/CommunitiesShowPage.svelte:100
+#: src/communities/CommunitiesShowPage.svelte:104
 #: src/invites/InvitesShowPage.svelte:42
 msgid "Back to communities"
 msgstr "Volver a las comunidades"
@@ -1146,31 +1152,67 @@ msgstr "Descartarlo"
 msgid "Back to Home"
 msgstr "Volver a Inicio"
 
-#: src/communities/CommunitiesShowPage.svelte:65
+#: src/communities/CommunitiesShowPage.svelte:63
 #, javascript-format
 msgid "Private · created ${ createdOn }"
 msgstr "Privada · creada el ${ createdOn }"
 
-#: src/communities/CommunitiesShowPage.svelte:65
+#: src/communities/CommunitiesShowPage.svelte:63
 #, javascript-format
 msgid "Created ${ createdOn }"
 msgstr "Creada el ${ createdOn }"
 
-#: src/communities/CommunitiesShowPage.svelte:66
+#: src/communities/CommunitiesShowPage.svelte:64
 msgid "you are a member"
 msgstr "eres miembro"
 
-#: src/communities/CommunitiesShowPage.svelte:68
+#: src/communities/CommunitiesShowPage.svelte:66
 msgid "Feed"
 msgstr "Novedades"
 
-#: src/communities/CommunitiesShowPage.svelte:72
+#: src/communities/CommunitiesShowPage.svelte:70
 msgid "Leave"
 msgstr "Salir"
 
-#: src/communities/CommunitiesShowPage.svelte:87
+#: src/communities/CommunitiesShowPage.svelte:85
 msgid "Editing or deleting a community needs a connection."
 msgstr "Editar o eliminar una comunidad necesita conexión."
+
+#: src/communities/CommunitiesShowPage.svelte:91
+#, javascript-format
+msgid "Leave ${ community.name }?"
+msgstr "¿Salir de ${ community.name }?"
+
+#: src/communities/CommunitiesShowPage.svelte:92
+msgid "Leave community"
+msgstr "Salir de la comunidad"
+
+#: src/communities/CommunitiesShowPage.svelte:93
+msgid "Stay"
+msgstr "Quedarme"
+
+#: src/communities/CommunitiesShowPage.svelte:96
+msgid "Your reactions and comments in it are removed."
+msgstr "Se eliminan tus reacciones y comentarios en ella."
+
+#: src/communities/CommunitiesShowPage.svelte:97
+#, javascript-format
+msgid "Delete ${ community.name }?"
+msgstr "¿Eliminar ${ community.name }?"
+
+#: src/communities/CommunitiesShowPage.svelte:98
+msgid "Delete community"
+msgstr "Eliminar comunidad"
+
+#: src/accounts/components/AccountsRemoveDialog.svelte:20
+#: src/communities/CommunitiesShowPage.svelte:99
+msgid "Keep"
+msgstr "Conservar"
+
+#: src/communities/CommunitiesShowPage.svelte:102
+msgid "Every member leaves it, and everything in it is taken out of it."
+msgstr ""
+"Todos los miembros salen de ella y todo lo que contiene se quita de ella."
 
 #: src/communities/CommunitiesIndexPage.svelte:49
 #: src/communities/CommunitiesNewPage.svelte:34
@@ -1279,23 +1321,6 @@ msgstr "Hacer administrador"
 msgid "Changing a role needs a connection."
 msgstr "Cambiar un rol necesita conexión."
 
-#: src/communities/components/CommunitiesLeaveDialog.svelte:25
-#, javascript-format
-msgid "Leave ${ community.name }?"
-msgstr "¿Salir de ${ community.name }?"
-
-#: src/communities/components/CommunitiesLeaveDialog.svelte:26
-msgid "Your reactions and comments in it are removed."
-msgstr "Se eliminan tus reacciones y comentarios en ella."
-
-#: src/communities/components/CommunitiesLeaveDialog.svelte:29
-msgid "Stay"
-msgstr "Quedarme"
-
-#: src/communities/components/CommunitiesLeaveDialog.svelte:32
-msgid "Leave community"
-msgstr "Salir de la comunidad"
-
 #: src/communities/components/CommunitiesJoinRequests.svelte:34
 msgid "Requests to join"
 msgstr "Solicitudes para unirse"
@@ -1362,25 +1387,6 @@ msgstr "Privada: solo quienes reciban una invitación pueden verla y unirse"
 #: src/communities/components/CommunitiesForm.svelte:58
 msgid "Who can find and join it"
 msgstr "Quién puede encontrarla y unirse"
-
-#: src/communities/components/CommunitiesDeleteDialog.svelte:25
-#, javascript-format
-msgid "Delete ${ community.name }?"
-msgstr "¿Eliminar ${ community.name }?"
-
-#: src/communities/components/CommunitiesDeleteDialog.svelte:26
-msgid "Every member leaves it, and everything in it is taken out of it."
-msgstr ""
-"Todos los miembros salen de ella y todo lo que contiene se quita de ella."
-
-#: src/accounts/components/AccountsRemoveDialog.svelte:48
-#: src/communities/components/CommunitiesDeleteDialog.svelte:29
-msgid "Keep"
-msgstr "Conservar"
-
-#: src/communities/components/CommunitiesDeleteDialog.svelte:32
-msgid "Delete community"
-msgstr "Eliminar comunidad"
 
 #: src/communities/components/CommunitiesCurrentRow.svelte:9
 msgid "Your current community"
@@ -1532,8 +1538,8 @@ msgstr "Activa"
 
 #: src/accounts/AccountsIndexPage.svelte:232
 #: src/accounts/products/AccountsProductsShowPage.svelte:99
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:101
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:111
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:102
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:112
 msgid "Switch"
 msgstr "Cambiar"
 
@@ -1542,7 +1548,7 @@ msgid "Logged out"
 msgstr "Sesión cerrada"
 
 #: src/accounts/AccountsIndexPage.svelte:239
-#: src/accounts/components/AccountsRemoveDialog.svelte:51
+#: src/accounts/components/AccountsRemoveDialog.svelte:19
 msgid "Remove from device"
 msgstr "Quitar del dispositivo"
 
@@ -1620,71 +1626,79 @@ msgstr "En pausa"
 msgid "Ended"
 msgstr "Terminado"
 
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:94
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:95
 #, javascript-format
 msgid "Ended ${ endedOn }"
 msgstr "Terminó el ${ endedOn }"
 
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:95
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:96
 #, javascript-format
 msgid "Ends ${ endsOn }"
 msgstr "Termina el ${ endsOn }"
 
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:96
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:97
 #, javascript-format
 msgid "Renews ${ renewsOn }"
 msgstr "Se renueva el ${ renewsOn }"
 
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:97
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:98
 #, javascript-format
 msgid "Changes to ${ scheduledPrice } on ${ scheduledOn }."
 msgstr "Cambia a ${ scheduledPrice } el ${ scheduledOn }."
 
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:98
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:99
 msgid ""
 "Stripe's page is open in your browser. This page updates when you come back."
 msgstr ""
 "La página de Stripe está abierta en tu navegador. Esta página se actualiza "
 "cuando vuelvas."
 
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:99
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:100
 #, javascript-format
 msgid "Bought in ${ boughtIn }: manage it ${ managedWhere }."
 msgstr "Comprado en ${ boughtIn }: adminístralo ${ managedWhere }."
 
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:103
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:104
 #, javascript-format
 msgid "Manage in ${ storeShown }"
 msgstr "Administrar en ${ storeShown }"
 
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:106
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:107
 #, javascript-format
 msgid "Keep ${ currentPrice }"
 msgstr "Mantener ${ currentPrice }"
 
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:109
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:110
 msgid "Resume"
 msgstr "Reanudar"
 
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:114
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:115
 msgid "Cancel at the end of this period"
 msgstr "Cancelar al final de este período"
 
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:117
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:118
 msgid "Card and invoices"
 msgstr "Tarjeta y facturas"
 
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:117
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:118
 msgid "Update your card"
 msgstr "Actualizar tu tarjeta"
 
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:119
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:120
 msgid "Back to plans"
 msgstr "Volver a los planes"
 
-#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:49
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:121
 msgid "Cancel your plan at the end of this period?"
 msgstr "¿Cancelar tu plan al final de este período?"
+
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:122
+msgid "Cancel plan"
+msgstr "Cancelar el plan"
+
+#: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:123
+msgid "Keep plan"
+msgstr "Mantener el plan"
 
 #: src/accounts/current/AccountsCurrentShowPage.svelte:35
 #: src/accounts/subscriptions/AccountsSubscriptionsIndexPage.svelte:13
@@ -2046,11 +2060,6 @@ msgstr "Cuando muestre un código, pégalo aquí."
 msgid "Code from the browser"
 msgstr "Código del navegador"
 
-#: src/accounts/components/AccountsCustomServer.svelte:65
-#: src/accounts/components/AccountsSignInDialog.svelte:47
-msgid "Cancel"
-msgstr "Cancelar"
-
 #: src/accounts/components/AccountsSignInDialog.svelte:50
 msgid "Open the browser again"
 msgstr "Abrir el navegador de nuevo"
@@ -2059,20 +2068,28 @@ msgstr "Abrir el navegador de nuevo"
 msgid "Finish"
 msgstr "Terminar"
 
-#: src/accounts/components/AccountsRemoveDialog.svelte:28
+#: src/accounts/components/AccountsRemoveDialog.svelte:18
 msgid "Remove the account that is only on this device?"
 msgstr "¿Quitar la cuenta que solo está en este dispositivo?"
 
-#: src/accounts/components/AccountsRemoveDialog.svelte:28
+#: src/accounts/components/AccountsRemoveDialog.svelte:18
 #, javascript-format
 msgid "Remove ${ account.email }?"
 msgstr "¿Quitar ${ account.email }?"
 
-#: src/accounts/components/AccountsRemoveDialog.svelte:29
+#: src/accounts/components/AccountsRemoveDialog.svelte:19
+msgid "Delete it all"
+msgstr "Eliminarlo todo"
+
+#: src/accounts/components/AccountsRemoveDialog.svelte:19
+msgid "Remove anyway"
+msgstr "Quitar de todos modos"
+
+#: src/accounts/components/AccountsRemoveDialog.svelte:22
 msgid "This is the only copy."
 msgstr "Esta es la única copia."
 
-#: src/accounts/components/AccountsRemoveDialog.svelte:30
+#: src/accounts/components/AccountsRemoveDialog.svelte:23
 msgid ""
 "Everything in this account is on this device alone and is deleted with it. "
 "This cannot be undone. To keep it, sign up or log in first and move it into "
@@ -2082,25 +2099,25 @@ msgstr ""
 "No se puede deshacer. Para conservarlo, regístrate o inicia sesión primero y "
 "muévelo a tu cuenta."
 
-#: src/accounts/components/AccountsRemoveDialog.svelte:31
+#: src/accounts/components/AccountsRemoveDialog.svelte:24
 #, javascript-format
 msgid "${ loss.pending } change has not reached the server yet."
 msgid_plural "${ loss.pending } changes have not reached the server yet."
 msgstr[0] "${ loss.pending } cambio todavía no llegó al servidor."
 msgstr[1] "${ loss.pending } cambios todavía no llegaron al servidor."
 
-#: src/accounts/components/AccountsRemoveDialog.svelte:36
+#: src/accounts/components/AccountsRemoveDialog.svelte:29
 #, javascript-format
 msgid "${ loss.conflicts } change was not kept by the server."
 msgid_plural "${ loss.conflicts } changes were not kept by the server."
 msgstr[0] "${ loss.conflicts } cambio no lo conservó el servidor."
 msgstr[1] "${ loss.conflicts } cambios no los conservó el servidor."
 
-#: src/accounts/components/AccountsRemoveDialog.svelte:41
+#: src/accounts/components/AccountsRemoveDialog.svelte:34
 msgid "Removing the account drops them from this device."
 msgstr "Quitar la cuenta los borra de este dispositivo."
 
-#: src/accounts/components/AccountsRemoveDialog.svelte:42
+#: src/accounts/components/AccountsRemoveDialog.svelte:35
 msgid ""
 "Any data stored on this device for this account is removed. What was synced "
 "stays on the server and on other devices, and logging in again later "
@@ -2110,17 +2127,9 @@ msgstr ""
 "sincronizó sigue en el servidor y en otros dispositivos, y si vuelves a "
 "iniciar sesión más tarde se descarga de nuevo en este dispositivo."
 
-#: src/accounts/components/AccountsRemoveDialog.svelte:45
+#: src/accounts/components/AccountsRemoveDialog.svelte:38
 msgid "View changes"
 msgstr "Ver los cambios"
-
-#: src/accounts/components/AccountsRemoveDialog.svelte:51
-msgid "Delete it all"
-msgstr "Eliminarlo todo"
-
-#: src/accounts/components/AccountsRemoveDialog.svelte:51
-msgid "Remove anyway"
-msgstr "Quitar de todos modos"
 
 #: src/accounts/components/AccountsMoveDialog.svelte:26
 #, javascript-format

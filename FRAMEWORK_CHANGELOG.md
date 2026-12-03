@@ -18,6 +18,28 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-03: `ConfirmDialog`, the way to confirm an action
+
+Commits: this one.
+
+- **What changed**. `svelte/src/lib/components/ConfirmDialog.svelte` is a
+  core component: a title, a body, and cancel and confirm buttons, with
+  `variant`, `busy`, `error`, `confirmLabel`, `cancelLabel` and an
+  `extraActions` snippet. It is open while it is on the page, so a page
+  renders it in an `{#if}`. Its body and buttons are one form: an input
+  with a `name` in the body is validated by the browser, and its value is
+  in the `FormData` that `onconfirm` gets. It replaces
+  `CommunitiesLeaveDialog` and `CommunitiesDeleteDialog` (deleted), the
+  dialog of `AccountsRemoveDialog`, and the `confirm()` of the
+  subscription page. AGENTS.md says confirmations use it.
+- **What an app does**.
+  - Required for an app that changed any of those files: merge by hand,
+    and remove their `[[divergence]]` entries in `framework.toml` once the
+    file matches the template.
+  - Optional: replace the app's own confirmation dialogs and
+    `window.confirm()` calls with `ConfirmDialog`. A dialog that is not a
+    confirmation, such as `AccountsMoveDialog`, stays on `Dialog`.
+
 ## 2026-12-03: macOS icon is a rounded square
 
 Commits: this one, and the 2026-12-02 entry below. See
