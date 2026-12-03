@@ -13,15 +13,13 @@
   import { communitiesEditUrl, communitiesFeedShowUrl, communitiesIndexUrl } from "../lib/routes.js";
   import { writableNow } from "../lib/sync_modes.svelte.js";
   import { currentCommunity, currentCommunityLoad } from "../lib/current_community.svelte.js";
-  import CommunitiesDeleteDialog from "./components/CommunitiesDeleteDialog.svelte";
   import CommunitiesInviteForm from "./components/CommunitiesInviteForm.svelte";
   import CommunitiesJoinRequests from "./components/CommunitiesJoinRequests.svelte";
   import CommunitiesMembers from "./components/CommunitiesMembers.svelte";
   import CommunitiesCurrentButton from "./components/CommunitiesCurrentButton.svelte";
   import CommunitiesJoinButton from "./components/CommunitiesJoinButton.svelte";
-  import CommunitiesLeaveDialog from "./components/CommunitiesLeaveDialog.svelte";
   import { joinRequestFor, joinRequestsOfPerson } from "./join_requests.js";
-  import { Button, ErrorMessage, Heading, Link, Page, Text } from "../lib/components/index.js";
+  import { Button, ConfirmDialog, ErrorMessage, Heading, Link, Page, Text } from "../lib/components/index.js";
 
   const id = pathParams().id;
   const shown = loaded(() => communitiesGet(id), { reloadOnSync: true });
@@ -123,18 +121,32 @@
         <CommunitiesMembers communityId={id} />
       {/key}
     {/if}
-    <CommunitiesLeaveDialog
-      community={leaving ? community : null}
-      {busy}
-      onleave={leave}
-      oncancel={() => (leaving = false)}
-    />
-    <CommunitiesDeleteDialog
-      community={deleting ? community : null}
-      {busy}
-      ondelete={remove}
-      oncancel={() => (deleting = false)}
-    />
+    {#if leaving}
+      <ConfirmDialog
+        title={t`Leave ${community.name}?`}
+        confirmLabel={t`Leave community`}
+        cancelLabel={t`Stay`}
+        variant="danger"
+        {busy}
+        onconfirm={leave}
+        oncancel={() => (leaving = false)}
+      >
+        <Text>{t`Your reactions and comments in it are removed.`}</Text>
+      </ConfirmDialog>
+    {/if}
+    {#if deleting}
+      <ConfirmDialog
+        title={t`Delete ${community.name}?`}
+        confirmLabel={t`Delete community`}
+        cancelLabel={t`Keep`}
+        variant="danger"
+        {busy}
+        onconfirm={remove}
+        oncancel={() => (deleting = false)}
+      >
+        <Text>{t`Every member leaves it, and everything in it is taken out of it.`}</Text>
+      </ConfirmDialog>
+    {/if}
   {/if}
 
   <Link href={communitiesIndexUrl()}>{t`Back to communities`}</Link>

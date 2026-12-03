@@ -4,7 +4,7 @@
 <script>
   import { msgid, ngettext, t } from "ttag";
   import { conflictsIndexUrl } from "../../lib/routes.js";
-  import { Button, Dialog, DialogActions, Heading, Text } from "../../lib/components/index.js";
+  import { Button, ConfirmDialog, Text } from "../../lib/components/index.js";
 
   /**
    * @typedef {Object} Props
@@ -17,20 +17,18 @@
 
   /** @type {Props} */
   let { account, loss, busy = false, onremove, oncancel } = $props();
-
-  /** @type {HTMLDialogElement | undefined} */
-  let dialog = $state();
-
-  $effect(() => {
-    if (!dialog) return;
-    if (account && !dialog.open) dialog.showModal();
-    if (!account && dialog.open) dialog.close();
-  });
 </script>
 
-<Dialog bind:element={dialog} onclose={oncancel}>
-  {#if account}
-    <Heading>{account.local ? t`Remove the account that is only on this device?` : t`Remove ${account.email}?`}</Heading>
+{#if account}
+  <ConfirmDialog
+    title={account.local ? t`Remove the account that is only on this device?` : t`Remove ${account.email}?`}
+    confirmLabel={account.local ? t`Delete it all` : loss ? t`Remove anyway` : t`Remove from device`}
+    cancelLabel={t`Keep`}
+    variant="danger"
+    {busy}
+    onconfirm={() => onremove(loss !== null)}
+    {oncancel}
+  >
     {#if account.local}
       <Text>
         <strong>{t`This is the only copy.`}</strong>
@@ -63,14 +61,10 @@
         {t`Any data stored on this device for this account is removed. What was synced stays on the server and on other devices, and logging in again later downloads it to this device again.`}
       </Text>
     {/if}
-    <DialogActions>
+    {#snippet extraActions()}
       {#if loss && account.active}
         <Button size="sm" href={conflictsIndexUrl()} onclick={oncancel}>{t`View changes`}</Button>
       {/if}
-      <Button size="sm" variant="ghost" onclick={oncancel} disabled={busy}>{t`Keep`}</Button>
-      <Button size="sm" variant="danger" onclick={() => onremove(loss !== null)} disabled={busy}>
-        {account.local ? t`Delete it all` : loss ? t`Remove anyway` : t`Remove from device`}
-      </Button>
-    </DialogActions>
-  {/if}
-</Dialog>
+    {/snippet}
+  </ConfirmDialog>
+{/if}

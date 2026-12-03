@@ -99,7 +99,7 @@ svelte/src/
   index.html, main.js       the app's entry; ops.html, quick-picker.html
   lib/
     components/   core components: the atoms, and the generic pieces
-                  every page uses: Page, Dialog, DialogActions,
+                  every page uses: Page, Dialog, DialogActions, ConfirmDialog,
                   FieldErrors, TileGrid
     layouts/      AppLayout and what only it shows: the header, nav,
                   bottom bar, menus and banners

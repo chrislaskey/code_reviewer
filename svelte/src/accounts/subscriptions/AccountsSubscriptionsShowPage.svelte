@@ -25,12 +25,13 @@
   import { dateFormat } from "../../lib/formats.js";
   import { storeManagedWhere, storeName } from "../stores.js";
   import { subscriptionStatusSay } from "./subscription_status.js";
-  import { Button, ErrorMessage, Heading, Link, Page, Text } from "../../lib/components/index.js";
+  import { Button, ConfirmDialog, ErrorMessage, Heading, Link, Page, Text } from "../../lib/components/index.js";
 
   const id = pathParams().id;
   let subscription = $state();
   let busy = $state(false);
   let inBrowser = $state(false);
+  let cancelling = $state(false);
   let error = $state("");
   /** Where this app sells: the plan is managed here only when it was bought here. */
   let here = $state("stripe");
@@ -56,7 +57,6 @@
 
   /** @param {{action: "switch_undo" | "cancel" | "resume"}} change */
   async function update(change) {
-    if (change.action === "cancel" && !confirm(t`Cancel your plan at the end of this period?`)) return;
     busy = true;
     error = "";
     try {
@@ -66,6 +66,7 @@
       error = errorMessageOf(problem);
     } finally {
       busy = false;
+      cancelling = false;
     }
   }
 
@@ -149,7 +150,7 @@
           </Button>
         {:else if subscription.gives_plan}
           <Button size="sm" href={accountsProductsShowUrl(subscription.product_id)}>{t`Switch`}</Button>
-          <Button variant="ghost" size="sm" disabled={busy} onclick={() => update({ action: "cancel" })}>
+          <Button variant="ghost" size="sm" disabled={busy} onclick={() => (cancelling = true)}>
             {t`Cancel at the end of this period`}
           </Button>
         {/if}
@@ -161,4 +162,15 @@
   {/if}
 
   <Link href={accountsSubscriptionsIndexUrl()}>{t`Back to plans`}</Link>
+  {#if cancelling}
+    <ConfirmDialog
+      title={t`Cancel your plan at the end of this period?`}
+      confirmLabel={t`Cancel plan`}
+      cancelLabel={t`Keep plan`}
+      variant="danger"
+      {busy}
+      onconfirm={() => update({ action: "cancel" })}
+      oncancel={() => (cancelling = false)}
+    />
+  {/if}
 </Page>
