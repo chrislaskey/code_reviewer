@@ -4,7 +4,9 @@
 # icon: `bin/icons use NAME` writes the desktop icons into tauri/icons/ and
 # the iOS icons into tauri/gen/apple/. Each option is a folder with its
 # `icon.svg` and a 1024x1024 `icon.png` made from it. `options/default`
-# names the one in use.
+# names the one in use. macOS does not round an icon as iOS does, so
+# `icon.icns` and `icon.png` are made from the option drawn as a rounded
+# square on a transparent square with a shadow (docs/design/app-icons.md).
 
 set -euo pipefail
 
@@ -30,7 +32,23 @@ case "${1:-list}" in
       magick "$file" -alpha off "$IOS/$(basename "$file")"
     done
     rm -rf "$tmp/ios"
-    cp "$tmp"/* "$ROOT/tauri/icons/"
+    cp "$tmp"/*.* "$ROOT/tauri/icons/"
+    mac="$tmp/macos"
+    mkdir "$mac"
+    # macOS: the picture at 824x824 of 1024, corners rounded, with a shadow
+    magick -size 824x824 xc:none -fill white \
+      -draw "roundrectangle 0,0 823,823 185,185" "$mac/mask.png"
+    magick "$OPTIONS/$name/icon.png" -resize 824x824 -alpha set \
+      \( "$mac/mask.png" -alpha extract \) -compose CopyOpacity -composite \
+      "$mac/rounded.png"
+    magick -size 1024x1024 xc:none \
+      \( "$mac/rounded.png" -background black -shadow 40x12+0+12 \) \
+      -gravity center -compose over -composite \
+      "$mac/rounded.png" -gravity center -compose over -composite \
+      "$mac/macos.png"
+    mkdir "$mac/out"
+    (cd "$ROOT/tauri" && cargo tauri icon "$mac/macos.png" -o "$mac/out" >/dev/null)
+    cp "$mac/out/icon.icns" "$mac/out/icon.png" "$ROOT/tauri/icons/"
     echo "$name" > "$OPTIONS/default"
     echo "Using $name"
     ;;
