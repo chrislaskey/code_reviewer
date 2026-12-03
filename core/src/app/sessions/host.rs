@@ -13,6 +13,7 @@ use thiserror::Error;
 use tokio::sync::OnceCell;
 
 use crate::app::sessions::artifacts::{ArtifactsServer, FoundArtifact};
+use crate::app::sessions::history::HistoryOption;
 use crate::app::sessions::notifications::{SessionNotification, SessionNotifications};
 use crate::app::sessions::summaries::{SessionSummaries, SessionSummaryCache};
 use crate::app::sessions::{self, DetectedSettings, SessionStatus, Settings};
@@ -196,6 +197,26 @@ impl SessionHost {
         let continued = sessions::continue_session(self.settings().await, name).await;
         self.summaries.forget().await;
         continued.map_err(SessionError)
+    }
+
+    /// Commits every change in a session's worktree with `message`, after
+    /// saving the history `history` says in it. Answers what was done.
+    pub async fn commits_create(
+        &self,
+        name: &str,
+        message: &str,
+        history: HistoryOption,
+    ) -> Result<String, SessionError> {
+        let committed = sessions::commit_session(
+            self.settings().await,
+            &self.open_files,
+            name,
+            message,
+            history,
+        )
+        .await;
+        self.summaries.forget().await;
+        committed.map_err(SessionError)
     }
 
     /// Merges a session's branch into `into_branch` (fast-forward only),

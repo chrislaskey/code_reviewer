@@ -10,6 +10,8 @@ pub mod continue_command;
 #[cfg(feature = "host")]
 pub mod finished_sessions;
 #[cfg(feature = "host")]
+pub mod history;
+#[cfg(feature = "host")]
 pub mod host;
 #[cfg(feature = "host")]
 pub mod notifications;

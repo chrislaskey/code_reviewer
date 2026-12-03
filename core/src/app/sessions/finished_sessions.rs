@@ -192,7 +192,7 @@ fn last_message_line(messages: &[ChatMessage]) -> Option<String> {
         .filter(|message| message.role == ChatRole::Assistant)
         .flat_map(|message| &message.parts)
         .find_map(|part| match part {
-            ChatPart::Text { html } => first_line_of_html(html),
+            ChatPart::Text { html, .. } => first_line_of_html(html),
             _ => None,
         })
 }
@@ -359,7 +359,10 @@ mod tests {
             role,
             timestamp: None,
             note: None,
-            parts: vec![ChatPart::Text { html: html.into() }],
+            parts: vec![ChatPart::Text {
+                html: html.into(),
+                markdown: String::new(),
+            }],
         }
     }
 

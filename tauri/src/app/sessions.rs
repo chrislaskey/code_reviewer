@@ -133,6 +133,19 @@ pub async fn sessions_continuations_create(
 }
 
 #[tauri::command]
+pub async fn sessions_commits_create(
+    app: AppHandle,
+    device: State<'_, DeviceAccounts>,
+    name: String,
+    request: Value,
+) -> Result<Value, CommandError> {
+    let (deployment, transport) = device.active_with_transport().await?;
+    online::commits_create(&deployment, &transport, &name, &request)
+        .await
+        .map_err(|error| sync::online_error(&app, error))
+}
+
+#[tauri::command]
 pub async fn sessions_merges_create(
     app: AppHandle,
     device: State<'_, DeviceAccounts>,

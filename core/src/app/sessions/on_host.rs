@@ -33,6 +33,7 @@ use serde::{Deserialize, Serialize};
 use tokio::process::Command;
 
 use crate::app::sessions::artifacts::{ArtifactsFolder, ArtifactsServer};
+use crate::app::sessions::history::{self, HistoryOption};
 use crate::services::agents::chat::ChatHistory;
 use crate::services::agents::claude_code::{self, ClaudeCodeSession};
 use crate::services::agents::claude_code_chat;
@@ -635,6 +636,40 @@ pub async fn merge_session(
     Ok(format!(
         "Merged {name} into {into_branch}, removed the worktree and deleted the branch{session_closed}{artifacts_deleted}"
     ))
+}
+
+/// Commits every change in a session's worktree with `message`, without
+/// asking the agent. `history` says what of the chat is saved in the
+/// worktree's `history/` folder first, so the commit has it. Returns what
+/// was done, for the log.
+pub async fn commit_session(
+    settings: &Settings,
+    open_files: &OpenFileCache,
+    name: &str,
+    message: &str,
+    history: HistoryOption,
+) -> Result<String, String> {
+    let message = message.trim();
+    if message.is_empty() {
+        return Err("The commit message is empty".to_string());
+    }
+    let worktree = find_worktree(settings, name).await?;
+    let saved = if history == HistoryOption::None {
+        Vec::new()
+    } else {
+        let chat = get_agent_chat_history(settings, open_files, name).await?;
+        let today = chrono::Local::now().date_naive();
+        history::save(&worktree, &chat, history, today).await?
+    };
+    let commit = git_worktree::commit_all(&worktree, message).await?;
+    let history_saved = match saved.len() {
+        0 => String::new(),
+        count => format!(
+            ", with {count} history file{}",
+            if count == 1 { "" } else { "s" }
+        ),
+    };
+    Ok(format!("Committed {commit} in {name}{history_saved}"))
 }
 
 /// Finishes a session by removing its worktree, keeping the branch, and

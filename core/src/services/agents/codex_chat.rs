@@ -526,6 +526,7 @@ fn note_message(
     let part = match kind {
         ChatNoteKind::CompactSummary => ChatPart::Text {
             html: render_markdown_html(text),
+            markdown: text.to_string(),
         },
         _ => ChatPart::PlainText {
             text: tool_text(text.to_string()),

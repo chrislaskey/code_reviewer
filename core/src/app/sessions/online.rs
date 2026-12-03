@@ -126,6 +126,17 @@ pub async fn continuations_create(
     ask(deployment, server, Method::POST, &path, None).await
 }
 
+/// Commits a session's changes: `request` is `{message, history}`.
+pub async fn commits_create(
+    deployment: &Deployment,
+    server: &Http,
+    name: &str,
+    request: &Value,
+) -> Result<Value, OnlineError> {
+    let path = session_path(name, "/commit");
+    ask(deployment, server, Method::POST, &path, Some(request)).await
+}
+
 /// Merges a session's branch: `request` is `{into_branch}`.
 pub async fn merges_create(
     deployment: &Deployment,

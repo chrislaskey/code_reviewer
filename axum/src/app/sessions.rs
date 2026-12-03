@@ -17,6 +17,7 @@ use axum::http::{HeaderMap, StatusCode};
 use serde::Deserialize;
 
 use app_core::app::server_state::ServerState;
+use app_core::app::sessions::history::HistoryOption;
 use app_core::app::sessions::notifications::SessionNotification;
 use app_core::app::sessions::summaries::SessionSummaries;
 use app_core::app::sessions::{DetectedSettings, SessionStatus};
@@ -54,6 +55,13 @@ pub struct NewPrompt {
 pub struct NewPromptImage {
     pub media_type: String,
     pub data_base64: String,
+}
+
+#[derive(Deserialize)]
+pub struct NewCommit {
+    pub message: String,
+    #[serde(default)]
+    pub history: HistoryOption,
 }
 
 #[derive(Deserialize)]
@@ -176,6 +184,20 @@ pub async fn continuations_create(
     Path(name): Path<String>,
 ) -> Result<Json<ShowOutcome>, ApiError> {
     Ok(Json(state.sessions.continuations_create(&name).await?))
+}
+
+pub async fn commits_create(
+    State(state): State<Arc<ServerState>>,
+    CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
+    Path(name): Path<String>,
+    Json(new): Json<NewCommit>,
+) -> Result<Json<String>, ApiError> {
+    Ok(Json(
+        state
+            .sessions
+            .commits_create(&name, &new.message, new.history)
+            .await?,
+    ))
 }
 
 pub async fn merges_create(

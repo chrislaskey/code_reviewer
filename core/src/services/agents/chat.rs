@@ -148,6 +148,9 @@ pub enum ChatPart {
     /// Markdown, rendered as HTML with raw HTML left out.
     Text {
         html: String,
+        /// The text as written, for saving it.
+        #[serde(default)]
+        markdown: String,
     },
     /// Text shown as written, as a note's is, since it is mostly tags.
     PlainText {
@@ -345,6 +348,7 @@ pub(crate) fn text_part(text: &str) -> Option<ChatPart> {
     let text = text.trim();
     (!text.is_empty()).then(|| ChatPart::Text {
         html: render_markdown_html_marking_pasted_content(text),
+        markdown: text.to_string(),
     })
 }
 
@@ -416,7 +420,7 @@ mod tests {
     #[test]
     fn renders_pasted_content_without_its_tags() {
         let text = "Before\n\n<pasted_content id=\"df8b\">\nPasted *text*\n</pasted_content id=\"df8b\">\nAfter";
-        let Some(ChatPart::Text { html }) = text_part(text) else {
+        let Some(ChatPart::Text { html, .. }) = text_part(text) else {
             panic!("expected a text part");
         };
         assert!(!html.contains("pasted_content"));
@@ -428,7 +432,8 @@ mod tests {
 
     #[test]
     fn leaves_an_unclosed_pasted_content_tag_as_text() {
-        let Some(ChatPart::Text { html }) = text_part("<pasted_content id=\"a\"> no end") else {
+        let Some(ChatPart::Text { html, .. }) = text_part("<pasted_content id=\"a\"> no end")
+        else {
             panic!("expected a text part");
         };
         assert!(html.contains("&lt;pasted_content"));

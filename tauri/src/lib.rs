@@ -170,6 +170,7 @@ pub fn run() {
             app::sessions::sessions_prompts_create,
             app::sessions::sessions_prompt_images_create,
             app::sessions::sessions_continuations_create,
+            app::sessions::sessions_commits_create,
             app::sessions::sessions_merges_create,
             app::sessions::sessions_terminal_windows_create,
             app::sessions::sessions_browser_open,

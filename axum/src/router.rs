@@ -143,6 +143,10 @@ fn app_api() -> Router<AppState> {
             "/api/sessions/{name}/continuation",
             post(sessions::continuations_create),
         )
+        .route(
+            "/api/sessions/{name}/commit",
+            post(sessions::commits_create),
+        )
         .route("/api/sessions/{name}/merge", post(sessions::merges_create))
         .route(
             "/api/sessions/{name}/terminal-window",

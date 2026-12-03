@@ -289,6 +289,7 @@ fn note_message(
     let part = match kind {
         ChatNoteKind::CompactSummary => ChatPart::Text {
             html: render_markdown_html(&text),
+            markdown: text.clone(),
         },
         _ => ChatPart::PlainText {
             text: tool_text(text.clone()),
@@ -440,7 +441,8 @@ mod tests {
         assert_eq!(
             messages[0].parts,
             vec![ChatPart::Text {
-                html: render_markdown_html("Fix the **bug**")
+                html: render_markdown_html("Fix the **bug**"),
+                markdown: "Fix the **bug**".to_string(),
             }]
         );
         assert_eq!(messages[1].role, ChatRole::Note);

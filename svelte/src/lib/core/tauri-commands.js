@@ -855,6 +855,14 @@ export function sessionsContinuationsCreate(name) {
  * @param {string} name
  * @param {object} request
  */
+export function sessionsCommitsCreate(name, request) {
+  return invoke("sessions_commits_create", { name, request });
+}
+
+/**
+ * @param {string} name
+ * @param {object} request
+ */
 export function sessionsMergesCreate(name, request) {
   return invoke("sessions_merges_create", { name, request });
 }

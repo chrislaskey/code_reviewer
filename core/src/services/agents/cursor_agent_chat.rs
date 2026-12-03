@@ -196,7 +196,8 @@ mod tests {
             vec![ChatPart::Text {
                 html: crate::app::analysis::markdown_html::render_markdown_html(
                     "hey cursor, are you there?"
-                )
+                ),
+                markdown: "hey cursor, are you there?".to_string(),
             }]
         );
         assert_eq!(

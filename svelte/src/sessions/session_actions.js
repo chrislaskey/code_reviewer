@@ -5,6 +5,7 @@
 import {
   sessionsArtifactsOpen,
   sessionsBrowserOpen,
+  sessionsCommitsCreate,
   sessionsDelete,
   sessionsMergesCreate,
   sessionsTerminalWindowsCreate,
@@ -63,6 +64,16 @@ export function createSessionActions({ refresh, onFinished }) {
       } catch (error) {
         log(t`Opening the artifacts of ${name} failed: ${error}`);
       }
+    },
+
+    // Committing keeps the session, so it only refreshes.
+    async commit(name, message, history) {
+      try {
+        log(await sessionsCommitsCreate(name, { message, history }));
+      } catch (error) {
+        log(t`Committing ${name} failed: ${error}`);
+      }
+      await refresh();
     },
 
     merge: (name, intoBranch) =>

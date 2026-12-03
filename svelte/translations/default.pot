@@ -245,61 +245,66 @@ msgstr ""
 msgid "Nothing here yet."
 msgstr ""
 
-#: src/sessions/session_actions.js:17
+#: src/sessions/session_actions.js:18
 msgid "Brought its window to the front"
 msgstr ""
 
-#: src/sessions/session_actions.js:18
+#: src/sessions/session_actions.js:19
 msgid "Opened a new window"
 msgstr ""
 
 #: src/sessions/SessionsIndexPage.svelte:109
-#: src/sessions/session_actions.js:43
+#: src/sessions/session_actions.js:44
 #, javascript-format
 msgid "${ name }: ${ outcomeText }"
 msgstr ""
 
-#: src/sessions/session_actions.js:45
+#: src/sessions/session_actions.js:46
 #, javascript-format
 msgid "Opening ${ name } failed: ${ error }"
 msgstr ""
 
-#: src/sessions/session_actions.js:53
+#: src/sessions/session_actions.js:54
 #, javascript-format
 msgid "${ name }: Opened in the browser"
 msgstr ""
 
-#: src/sessions/session_actions.js:55
+#: src/sessions/session_actions.js:56
 #, javascript-format
 msgid "Opening ${ name } in the browser failed: ${ error }"
 msgstr ""
 
-#: src/sessions/session_actions.js:62
+#: src/sessions/session_actions.js:63
 #, javascript-format
 msgid "${ name }: Opened its artifacts"
 msgstr ""
 
-#: src/sessions/session_actions.js:64
+#: src/sessions/session_actions.js:65
 #, javascript-format
 msgid "Opening the artifacts of ${ name } failed: ${ error }"
 msgstr ""
 
-#: src/sessions/session_actions.js:72
+#: src/sessions/session_actions.js:74
+#, javascript-format
+msgid "Committing ${ name } failed: ${ error }"
+msgstr ""
+
+#: src/sessions/session_actions.js:83
 #, javascript-format
 msgid "Merging ${ name } failed: ${ error }"
 msgstr ""
 
-#: src/sessions/session_actions.js:75
+#: src/sessions/session_actions.js:86
 #, javascript-format
 msgid "Closing ${ name } failed: ${ error }"
 msgstr ""
 
-#: src/sessions/session_actions.js:82
+#: src/sessions/session_actions.js:93
 #, javascript-format
 msgid "Copied: ${ text }"
 msgstr ""
 
-#: src/sessions/session_actions.js:86
+#: src/sessions/session_actions.js:97
 msgid "Could not copy, the command is selected instead"
 msgstr ""
 
@@ -395,6 +400,7 @@ msgstr ""
 msgid "Only the prompts you wrote."
 msgstr ""
 
+#: src/sessions/GitMenu.svelte:49
 #: src/sessions/chat_filters.js:10
 msgid "None"
 msgstr ""
@@ -1092,69 +1098,94 @@ msgstr ""
 msgid "Merge into ${ target }"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:57
+#: src/sessions/GitMenu.svelte:50
+msgid "Prompts"
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:51
+msgid "Prompts and replies"
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:52
+msgid "Full history"
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:72
 msgid "Git"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:58
+#: src/sessions/GitMenu.svelte:73
 #, javascript-format
 msgid "Git: ${ summary }"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:61
+#: src/sessions/GitMenu.svelte:76
 msgid "Branch"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:63
+#: src/sessions/GitMenu.svelte:78
 msgid "Upstream"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:65
+#: src/sessions/GitMenu.svelte:80
 msgid "Commits"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:66
+#: src/sessions/GitMenu.svelte:81
 #, javascript-format
 msgid "${ git.ahead } ahead, ${ git.behind } behind"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:70
+#: src/sessions/GitMenu.svelte:85
 #, javascript-format
 msgid ""
 "Commit or remove the changes before turning it into a branch or merging it "
 "into ${ mergeBranch }."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:71
-#: src/sessions/GitMenu.svelte:78
+#: src/lib/arc/components/ComparisonFields.svelte:66
+#: src/sessions/GitMenu.svelte:86
+#: src/sessions/GitMenu.svelte:118
+msgid "Commit"
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:87
+msgid ""
+"Commits every change in the worktree with a message you write, without "
+"asking the agent. It can save the session's history in the history folder "
+"first."
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:92
+#: src/sessions/GitMenu.svelte:99
 msgid "Turn into branch"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:72
+#: src/sessions/GitMenu.svelte:93
 #, javascript-format
 msgid ""
 "Removes the worktree and closes the session but keeps the branch ${ branch "
 "}, to check out, merge or delete later from the main checkout."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:76
+#: src/sessions/GitMenu.svelte:97
 #, javascript-format
 msgid "Turn ${ branch } into a branch?"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:77
+#: src/sessions/GitMenu.svelte:98
 #, javascript-format
 msgid ""
 "This removes the worktree and closes the session. The branch ${ branch } is "
 "kept."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:82
+#: src/sessions/GitMenu.svelte:103
 #, javascript-format
 msgid "Merge into ${ baseBranch }"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:83
+#: src/sessions/GitMenu.svelte:104
 #, javascript-format
 msgid ""
 "Fast-forwards ${ baseBranch }, the branch ${ branch } was created from, "
@@ -1162,12 +1193,12 @@ msgid ""
 "the session. The work lives on in ${ baseBranch }."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:88
+#: src/sessions/GitMenu.svelte:109
 #, javascript-format
 msgid "Merge into ${ mainBranch }"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:90
+#: src/sessions/GitMenu.svelte:111
 #, javascript-format
 msgid ""
 "Fast-forwards ${ mainBranch } with ${ branch }, which brings ${ baseBranch "
@@ -1175,12 +1206,37 @@ msgid ""
 "the session. The work lives on in ${ mainBranch }."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:91
+#: src/sessions/GitMenu.svelte:112
 #, javascript-format
 msgid ""
 "Fast-forwards ${ mainBranch } with ${ branch }, then removes the worktree, "
 "deletes the branch and closes the session. The work lives on in ${ "
 "mainBranch }."
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:117
+#, javascript-format
+msgid "Commit the changes of ${ branch }?"
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:121
+#, javascript-format
+msgid "This commits every change in the worktree: ${ summary }."
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:122
+msgid "Commit message"
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:123
+msgid "Save the session's history"
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:125
+#, javascript-format
+msgid ""
+"History goes in history/<date>-${ branch }/ and is committed with the "
+"changes. Full history also copies the agent's own transcript file."
 msgstr ""
 
 #: src/sessions/ChatSummary.svelte:9
@@ -2262,10 +2318,6 @@ msgstr ""
 
 #: src/lib/arc/components/ComparisonFields.svelte:61
 msgid "/path/to/project"
-msgstr ""
-
-#: src/lib/arc/components/ComparisonFields.svelte:66
-msgid "Commit"
 msgstr ""
 
 #: src/lib/arc/components/ComparisonFields.svelte:70

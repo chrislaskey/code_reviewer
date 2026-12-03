@@ -243,6 +243,27 @@ pub async fn merge_worktree(worktree: &Worktree, into_branch: &str) -> Result<()
         .map_err(|stderr| format!("git branch -D failed: {stderr}"))
 }
 
+/// Stages every change in the worktree and commits it with `message`, and
+/// answers the new commit's short hash. Fails with git's reason when there
+/// is nothing to commit.
+pub async fn commit_all(worktree: &Worktree, message: &str) -> Result<String, String> {
+    let directory = Path::new(&worktree.path);
+    run_git(directory, &["add", "--all"])
+        .await?
+        .map_err(|stderr| format!("git add failed: {stderr}"))?;
+    let staged = run_git(directory, &["diff", "--cached", "--quiet"]).await?;
+    if staged.is_ok() {
+        return Err("There are no changes to commit".to_string());
+    }
+    run_git(directory, &["commit", "--message", message])
+        .await?
+        .map_err(|stderr| format!("git commit failed: {stderr}"))?;
+    run_git(directory, &["rev-parse", "--short", "HEAD"])
+        .await?
+        .map(|stdout| stdout.trim().to_string())
+        .map_err(|stderr| format!("git rev-parse failed: {stderr}"))
+}
+
 /// Records the branch `branch` was created from, see
 /// `base_branch_config_key`. Without it the Git menu only offers the main
 /// branch, so a failure is logged.
@@ -712,6 +733,25 @@ mod tests {
         assert!(repository.join("work.txt").exists());
         assert!(!added.path.exists());
         assert_eq!(branches.trim(), "");
+    }
+
+    #[tokio::test]
+    async fn commits_every_change_and_refuses_when_there_is_none() {
+        let directory = TestDirectory::create("commit");
+        let repository = directory.init_repository("repo").await;
+        let added = add_worktree(&repository, "cr-commit", "main")
+            .await
+            .expect("the worktree is added");
+        std::fs::write(added.path.join("new.txt"), "new").expect("the file is written");
+        let worktree = worktree_named(&directory.path, "cr-commit").await;
+
+        let commit = commit_all(&worktree, "Add new file").await;
+        let subject = git(&added.path, &["log", "-1", "--format=%s"]).await;
+        let nothing_left = commit_all(&worktree, "Again").await;
+
+        assert!(commit.is_ok());
+        assert_eq!(subject.trim(), "Add new file");
+        assert!(nothing_left.is_err());
     }
 
     #[tokio::test]

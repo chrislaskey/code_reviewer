@@ -2,9 +2,9 @@
   import { msgid, ngettext, t } from "ttag";
   import ChoiceMenu from "../lib/arc/components/ChoiceMenu.svelte";
   import MenuChoice from "../lib/arc/components/MenuChoice.svelte";
-  import { ConfirmDialog, Text } from "../lib/components/index.js";
+  import { ConfirmDialog, Label, Select, Text, Textarea } from "../lib/components/index.js";
 
-  let { name, git, mainBranch, onMerge, onClose, class: class_ = undefined } = $props();
+  let { name, git, mainBranch, onCommit, onMerge, onClose, class: class_ = undefined } = $props();
 
   const CHANGES = [
     ["conflicted", t`Conflicted`],
@@ -45,6 +45,21 @@
     };
   }
 
+  const HISTORY_OPTIONS = [
+    ["none", t`None`],
+    ["prompts", t`Prompts`],
+    ["prompts_and_replies", t`Prompts and replies`],
+    ["full", t`Full history`],
+  ];
+
+  let committing = $state(false);
+
+  /** @param {FormData} values */
+  function commit(values) {
+    committing = false;
+    onCommit(name, String(values.get("message")), String(values.get("history")));
+  }
+
   /** The action waiting for confirmation: `{ title, body, confirmLabel, run }`. */
   let pending = $state(null);
 
@@ -78,6 +93,14 @@
           {t`Commit or remove the changes before turning it into a branch or merging it into ${mergeBranch}.`}
         </p>
       </li>
+      <MenuChoice
+        label={t`Commit`}
+        explanation={t`Commits every change in the worktree with a message you write, without asking the agent. It can save the session's history in the history folder first.`}
+        onclick={() => {
+          close();
+          committing = true;
+        }}
+      />
     {:else}
       <MenuChoice
         label={t`Turn into branch`}
@@ -116,11 +139,32 @@
   {/snippet}
 </ChoiceMenu>
 
+{#if committing}
+  <ConfirmDialog
+    title={t`Commit the changes of ${branch}?`}
+    confirmLabel={t`Commit`}
+    onconfirm={commit}
+    oncancel={() => (committing = false)}
+  >
+    <Text>{t`This commits every change in the worktree: ${summary}.`}</Text>
+    <Label text={t`Commit message`}>
+      <Textarea name="message" required rows="3" />
+    </Label>
+    <Label text={t`Save the session's history`}>
+      <Select name="history" value="none">
+        {#each HISTORY_OPTIONS as [value, label] (value)}
+          <option {value}>{label}</option>
+        {/each}
+      </Select>
+    </Label>
+    <Text>{t`History goes in history/<date>-${branch}/ and is committed with the changes. Full history also copies the agent's own transcript file.`}</Text>
+  </ConfirmDialog>
+{/if}
+
 {#if pending}
   <ConfirmDialog
     title={pending.title}
     confirmLabel={pending.confirmLabel}
-    variant="danger"
     onconfirm={confirmThenRun}
     oncancel={() => (pending = null)}
   >
