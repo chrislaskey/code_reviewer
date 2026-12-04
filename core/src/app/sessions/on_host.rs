@@ -46,6 +46,7 @@ use crate::services::agents::{AgentKind, AgentSession};
 use crate::services::git_status::{self, GitStatus};
 use crate::services::git_worktree::{self, Worktree};
 use crate::services::process::{self, Process};
+use crate::services::rex;
 use crate::services::terminal_app::{self, InstalledTerminalApp, ShowOutcome, TerminalApp};
 use crate::services::tmux::{self, Pane, Session, Tmux};
 
@@ -158,15 +159,80 @@ pub struct SessionAgent {
     pub agent: Option<AgentSession>,
 }
 
-/// The tmux sessions the app started (see `has_session_name_prefix`), each
-/// with the agent running in it.
+/// Arc tmux sessions and foreground coding agents in local Rex terminal blocks.
 pub async fn list_session_agents(
     settings: &Settings,
     open_files: &OpenFileCache,
 ) -> Result<Vec<SessionAgent>, String> {
     let tmux = Tmux::new(&settings.tmux_path);
-    let sessions = list_app_sessions(&tmux, settings).await?;
-    find_session_agents(&tmux, open_files, sessions).await
+    let tmux_agents = async {
+        let sessions = list_app_sessions(&tmux, settings).await?;
+        find_session_agents(&tmux, open_files, sessions).await
+    };
+    let (tmux, rex) = tokio::join!(tmux_agents, rex_agents(open_files, None));
+    match (tmux, rex) {
+        (Ok(mut sessions), Ok(blocks)) => {
+            sessions.extend(blocks);
+            Ok(sessions)
+        }
+        (Ok(sessions), Err(error)) | (Err(error), Ok(sessions)) => {
+            tracing::debug!(%error, "One session provider is unavailable");
+            Ok(sessions)
+        }
+        (Err(tmux), Err(rex)) => Err(format!("{tmux}. {rex}")),
+    }
+}
+
+async fn rex_agents(
+    open_files: &OpenFileCache,
+    target: Option<&str>,
+) -> Result<Vec<SessionAgent>, String> {
+    let blocks = rex::list_blocks().await?;
+    let processes = process::list_processes().await?;
+    let claude = claude_code::list_sessions(&processes).await;
+    let mut sessions = Vec::new();
+    for id in blocks
+        .into_iter()
+        .filter(|id| target.is_none_or(|name| name == id))
+    {
+        let fg = match rex::foreground(&id).await {
+            Ok(Some(process)) => process,
+            Ok(None) => continue,
+            Err(error) if target.is_some() => return Err(error),
+            Err(error) => {
+                tracing::debug!(%id, %error, "Skipping unavailable Rex block");
+                continue;
+            }
+        };
+        let Some(process) = processes.iter().find(|p| p.pid == fg.pid) else {
+            continue;
+        };
+        let agent = if process.is_claude_code() {
+            claude
+                .iter()
+                .find(|s| s.pid == fg.pid)
+                .cloned()
+                .unwrap_or_else(|| ClaudeCodeSession::without_status_file(fg.pid))
+                .into()
+        } else if process.is_codex() {
+            codex::get_session(open_files, fg.pid, &fg.cwd).await
+        } else if process.is_cursor_agent() {
+            cursor_agent::get_session(open_files, fg.pid).await
+        } else {
+            continue;
+        };
+        sessions.push(SessionAgent {
+            session: Session {
+                name: id,
+                window_count: 1,
+                attached_clients: 0,
+                current_command: process.name.clone(),
+            },
+            directory: Some(fg.cwd),
+            agent: Some(agent),
+        });
+    }
+    Ok(sessions)
 }
 
 /// One of the app's running tmux sessions, with its agent and git status.
@@ -176,6 +242,20 @@ pub async fn get_session(
     open_files: &OpenFileCache,
     name: &str,
 ) -> Result<SessionStatus, String> {
+    if name.starts_with("block:") {
+        let found = get_session_agent(settings, open_files, name).await?;
+        let git = match &found.directory {
+            Some(directory) => git_status::get_status(directory).await,
+            None => None,
+        };
+        return Ok(SessionStatus {
+            session: found.session,
+            agent: found.agent,
+            directory: found.directory,
+            git,
+            port: None,
+        });
+    }
     validate_app_session_name(settings, name)?;
     let tmux = Tmux::new(&settings.tmux_path);
     let session = find_app_session(&tmux, settings, name).await?;
@@ -196,6 +276,12 @@ async fn get_session_agent(
     open_files: &OpenFileCache,
     name: &str,
 ) -> Result<SessionAgent, String> {
+    if name.starts_with("block:") {
+        return rex_agents(open_files, Some(name))
+            .await?
+            .pop()
+            .ok_or_else(|| format!("No agent is running in Rex {name}"));
+    }
     validate_app_session_name(settings, name)?;
     let tmux = Tmux::new(&settings.tmux_path);
     let session = find_app_session(&tmux, settings, name).await?;
@@ -273,6 +359,11 @@ pub async fn send_prompt_to_session(
     let prompt = prompt.trim();
     if prompt.is_empty() {
         return Err("The prompt is empty".to_string());
+    }
+    if name.starts_with("block:") {
+        let session = get_session_agent(settings, open_files, name).await?;
+        let agent = session.agent.ok_or("No foreground Rex agent")?;
+        return rex::send_prompt(name, prompt, agent.pid).await;
     }
     let session = get_session(settings, open_files, name).await?;
     let pane_id = session

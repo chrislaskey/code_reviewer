@@ -94,7 +94,7 @@ const IMAGE_PATH_SETTLE_TIME: std::time::Duration = std::time::Duration::from_mi
 const IMAGE_EXTENSIONS: [&str; 5] = [".png", ".jpg", ".jpeg", ".gif", ".webp"];
 
 /// How long to wait between pasting `prompt` and pressing Enter.
-fn paste_settle_time(prompt: &str) -> std::time::Duration {
+pub(super) fn paste_settle_time(prompt: &str) -> std::time::Duration {
     let image_paths = prompt.split_whitespace().filter(|word| is_image_path(word));
     let image_path_count = u32::try_from(image_paths.count()).unwrap_or(u32::MAX);
     PASTE_SETTLE_TIME.saturating_add(IMAGE_PATH_SETTLE_TIME.saturating_mul(image_path_count))

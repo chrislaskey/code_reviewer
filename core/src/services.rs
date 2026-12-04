@@ -19,6 +19,8 @@ pub mod mailer;
 #[cfg(feature = "host")]
 pub mod process;
 pub mod push;
+#[cfg(feature = "host")]
+pub mod rex;
 #[cfg(feature = "object-storage")]
 pub mod storage;
 #[cfg(feature = "stripe")]

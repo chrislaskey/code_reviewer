@@ -47,6 +47,7 @@
 
   const name = sessionNameFromPath(window.location.pathname);
 
+  const rex = name?.startsWith("block:");
   let mainBranch = $state("main");
   let session = $state();
   let sessionError = $state();
@@ -63,9 +64,10 @@
     shownMessages.map((message, index) => ({ message, previous: shownMessages[index - 1] })).reverse(),
   );
 
+  const shortId = name?.slice(-8);
   let working = $derived(session?.agent?.status === "busy");
   let promptDisabledReason = $derived(
-    !session ? t`No running session to write to` : !session.agent?.tmux_pane_id ? t`No agent running in the session` : "",
+    !session ? t`No running session to write to` : !(rex ? session.agent : session.agent?.tmux_pane_id) ? t`No agent running in the session` : "",
   );
 
   let waves;
@@ -190,13 +192,13 @@
   <Header>
     <a href={sessionsIndexUrl()} class="title-link">
       <Icon name="hero-chevron-left" class="size-5" />
-      {name ?? t`No session`}
+      {rex ? t`Rex · ${shortId}` : name ?? t`No session`}
     </a>
     {#snippet subtitle()}
       {t`The session's status and actions, and the agent's chat history. Refreshes every 5 seconds.`}
     {/snippet}
     {#snippet actions()}
-      {#if name !== null}<NotificationBell {name} />{/if}
+      {#if name !== null && !rex}<NotificationBell {name} />{/if}
     {/snippet}
   </Header>
 
@@ -240,7 +242,7 @@
             {t`Read from the transcript the agent writes as it works, once it has one.`}
           {/if}
           <p class="mt-2">
-            {t`A prompt is typed into the agent's tmux pane, then Enter, as if you typed it there. Nothing is sent until you press Enter or Send, and Shift+Enter starts a new line. A pasted, dropped or attached image is saved in the session's artifacts and its path put in the prompt, for the agent to read.`}
+            {rex ? t`Arc pastes the prompt into this Rex pane and presses Enter. Shift+Enter starts a new line.` : t`A prompt is typed into the agent's tmux pane, then Enter, as if you typed it there. Nothing is sent until you press Enter or Send, and Shift+Enter starts a new line. A pasted, dropped or attached image is saved in the session's artifacts and its path put in the prompt, for the agent to read.`}
           </p>
         </InfoPopover>
       </div>
@@ -262,7 +264,7 @@
           disabled={promptDisabledReason !== ""}
           disabledReason={promptDisabledReason}
           onSend={sendPrompt}
-          onAttachImage={attachImage}
+          onAttachImage={rex ? undefined : attachImage}
           onAttachmentError={(message) => log(t`${name}: ${message}`)}
           controls={chatControls}
         />

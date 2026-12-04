@@ -75,7 +75,7 @@ msgid_plural "${ count } functions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/sessions/SessionStatusBar.svelte:38
+#: src/sessions/SessionStatusBar.svelte:39
 #: src/traces/TracesShowPage.svelte:103
 msgid "Trace"
 msgstr ""
@@ -442,84 +442,96 @@ msgstr ""
 msgid "Make the prompt box taller"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:64
+#: src/sessions/SessionsShowPage.svelte:66
 msgid "No running session to write to"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:64
+#: src/sessions/SessionsShowPage.svelte:66
 msgid "No agent running in the session"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:45
-#: src/sessions/SessionsShowPage.svelte:137
+#: src/sessions/SessionsNewPage.svelte:46
+#: src/sessions/SessionsShowPage.svelte:139
 #, javascript-format
 msgid "Detecting the settings failed: ${ error }"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:150
+#: src/sessions/SessionsShowPage.svelte:152
 msgid "Which messages the chat shows"
 msgstr ""
 
 #: src/reviews/ReviewsShowPage.svelte:135
-#: src/sessions/SessionsShowPage.svelte:151
+#: src/sessions/SessionsShowPage.svelte:153
 msgid "Show"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:160
+#: src/sessions/SessionSummary.svelte:15
+#: src/sessions/SessionsShowPage.svelte:162
+#, javascript-format
+msgid "Rex · ${ shortId }"
+msgstr ""
+
+#: src/sessions/SessionsShowPage.svelte:162
 msgid "No session"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:161
+#: src/sessions/SessionsShowPage.svelte:163
 msgid ""
 "The session's status and actions, and the agent's chat history. Refreshes "
 "every 5 seconds."
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:162
+#: src/sessions/SessionsShowPage.svelte:164
 msgid "The address names no session."
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:163
+#: src/sessions/SessionsShowPage.svelte:165
 #, javascript-format
 msgid "${ sessionError }. Showing it as it was last seen."
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:165
-#: src/sessions/SessionsShowPage.svelte:192
+#: src/sessions/SessionsShowPage.svelte:167
+#: src/sessions/SessionsShowPage.svelte:194
 msgid "Loading…"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:166
+#: src/sessions/SessionsShowPage.svelte:168
 msgid "Chat"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:168
+#: src/sessions/SessionsShowPage.svelte:170
 #, javascript-format
 msgid "${ total } message"
 msgid_plural "${ total } messages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/sessions/SessionsShowPage.svelte:169
+#: src/sessions/SessionsShowPage.svelte:171
 #, javascript-format
 msgid "${ shown } of ${ total } message"
 msgid_plural "${ shown } of ${ total } messages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/sessions/SessionsShowPage.svelte:170
+#: src/sessions/SessionsShowPage.svelte:172
 msgid "Context window used"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:172
+#: src/sessions/SessionsShowPage.svelte:174
 msgid "What the chat holds, and how prompts are sent"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:173
+#: src/sessions/SessionsShowPage.svelte:175
 msgid "Read from the transcript the agent writes as it works, once it has one."
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:174
+#: src/sessions/SessionsShowPage.svelte:176
+msgid ""
+"Arc pastes the prompt into this Rex pane and presses Enter. Shift+Enter "
+"starts a new line."
+msgstr ""
+
+#: src/sessions/SessionsShowPage.svelte:176
 msgid ""
 "A prompt is typed into the agent's tmux pane, then Enter, as if you typed "
 "it there. Nothing is sent until you press Enter or Send, and Shift+Enter "
@@ -528,65 +540,65 @@ msgid ""
 msgstr ""
 
 #: src/sessions/SessionsIndexPage.svelte:145
-#: src/sessions/SessionsShowPage.svelte:177
+#: src/sessions/SessionsShowPage.svelte:179
 msgid "Refresh"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:184
+#: src/sessions/SessionsShowPage.svelte:186
 #, javascript-format
 msgid "${ name }: ${ message }"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:190
+#: src/sessions/SessionsShowPage.svelte:192
 msgid "No chat history without a running session."
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:191
+#: src/sessions/SessionsShowPage.svelte:193
 msgid "No agent is running in the session."
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:88
+#: src/sessions/SessionsShowPage.svelte:90
 #, javascript-format
 msgid "Refreshing ${ name } failed: ${ refreshError }"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:97
+#: src/sessions/SessionsShowPage.svelte:99
 #, javascript-format
 msgid "${ name }: Refreshed"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:103
+#: src/sessions/SessionsShowPage.svelte:105
 #, javascript-format
 msgid "${ name }: Sent the prompt"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:105
+#: src/sessions/SessionsShowPage.svelte:107
 #, javascript-format
 msgid "Sending the prompt to ${ name } failed: ${ error }"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:116
+#: src/sessions/SessionsShowPage.svelte:118
 #, javascript-format
 msgid "${ name }: Saved the image at ${ path }"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:119
+#: src/sessions/SessionsShowPage.svelte:121
 #, javascript-format
 msgid "Saving the image for ${ name } failed: ${ error }"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:50
+#: src/sessions/SessionsNewPage.svelte:51
 #, javascript-format
 msgid "Finding a free port failed: ${ error }"
 msgstr ""
 
 #: src/sessions/SessionsIndexPage.svelte:131
 #: src/sessions/SessionsIndexPage.svelte:133
-#: src/sessions/SessionsNewPage.svelte:54
+#: src/sessions/SessionsNewPage.svelte:55
 msgid "New session"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:55
+#: src/sessions/SessionsNewPage.svelte:56
 #, javascript-format
 msgid ""
 "Creates a git worktree of a repository and a tmux session, both named ${ "
@@ -596,15 +608,15 @@ msgstr ""
 
 #: src/communities/components/CommunitiesForm.svelte:55
 #: src/profile/ProfileEditPage.svelte:158
-#: src/sessions/SessionsNewPage.svelte:57
+#: src/sessions/SessionsNewPage.svelte:58
 msgid "Name"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:58
+#: src/sessions/SessionsNewPage.svelte:59
 msgid "What the name sets"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:59
+#: src/sessions/SessionsNewPage.svelte:60
 #, javascript-format
 msgid ""
 "The worktree goes in the repository's ${ worktreeDirectory } directory, on "
@@ -613,23 +625,23 @@ msgid ""
 "made here."
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:60
+#: src/sessions/SessionsNewPage.svelte:61
 msgid "Sessions started here are named with this prefix"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:62
+#: src/sessions/SessionsNewPage.svelte:63
 msgid "fix-login"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:63
+#: src/sessions/SessionsNewPage.svelte:64
 msgid "Repository"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:64
+#: src/sessions/SessionsNewPage.svelte:65
 msgid "What the repository is"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:65
+#: src/sessions/SessionsNewPage.svelte:66
 #, javascript-format
 msgid ""
 "The repository to make the worktree of. A leading ${ homeTilde } is your "
@@ -637,46 +649,46 @@ msgid ""
 msgstr ""
 
 #: src/sessions/SessionsIndexPage.svelte:140
-#: src/sessions/SessionsNewPage.svelte:66
+#: src/sessions/SessionsNewPage.svelte:67
 msgid "Detecting…"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:67
+#: src/sessions/SessionsNewPage.svelte:68
 msgid "Base branch"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:68
+#: src/sessions/SessionsNewPage.svelte:69
 msgid "What the base branch is"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:69
+#: src/sessions/SessionsNewPage.svelte:70
 msgid ""
 "The branch a new worktree branch starts from. It's not used when a branch "
 "with the session's name already exists."
 msgstr ""
 
 #: src/sessions/ChatMessage.svelte:15
-#: src/sessions/SessionsNewPage.svelte:70
+#: src/sessions/SessionsNewPage.svelte:71
 msgid "Command"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:71
+#: src/sessions/SessionsNewPage.svelte:72
 msgid "What the command does"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:72
+#: src/sessions/SessionsNewPage.svelte:73
 msgid "The command typed into the shell. Leave it empty for a shell at a prompt."
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:73
+#: src/sessions/SessionsNewPage.svelte:74
 msgid "Port"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:74
+#: src/sessions/SessionsNewPage.svelte:75
 msgid "What the port is for"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:75
+#: src/sessions/SessionsNewPage.svelte:76
 #, javascript-format
 msgid ""
 "Set in the session's ${ portVariable } variable, for the servers started in "
@@ -685,19 +697,19 @@ msgid ""
 "holds."
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:76
+#: src/sessions/SessionsNewPage.svelte:77
 msgid "Finding…"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:78
+#: src/sessions/SessionsNewPage.svelte:79
 msgid "Creating…"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:78
+#: src/sessions/SessionsNewPage.svelte:79
 msgid "Create and open"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:33
+#: src/sessions/SessionsNewPage.svelte:34
 #, javascript-format
 msgid "Creating ${ name } failed: ${ error }"
 msgstr ""
@@ -731,8 +743,8 @@ msgstr ""
 
 #: src/sessions/SessionsIndexPage.svelte:129
 msgid ""
-"The tmux sessions started here, with the agent status in each, then the "
-"worktrees with no session running. Refreshes every 2 seconds."
+"Local Rex agents and Arc tmux sessions, followed by available worktrees. "
+"Refreshes every 2 seconds."
 msgstr ""
 
 #: src/lib/feeds/FeedsList.svelte:81
@@ -751,10 +763,10 @@ msgstr ""
 #: src/sessions/SessionsIndexPage.svelte:136
 #, javascript-format
 msgid ""
-"Only tmux sessions named ${ prefix }-… are listed, and the worktrees named "
-"${ prefix }-… of the repositories in ${ watchedDirectories } that have no "
-"session, as after a restart. A session opens its page, with the agent's "
-"chat and the Open, Review, Trace and Git menus."
+"Rex terminals running a supported agent are listed alongside tmux sessions "
+"named ${ prefix }-… and the worktrees named ${ prefix }-… of the "
+"repositories in ${ watchedDirectories } that have no session, as after a "
+"restart. Select a session to open its chat."
 msgstr ""
 
 #: src/sessions/SessionsIndexPage.svelte:137
@@ -820,36 +832,41 @@ msgstr ""
 msgid "Continuing ${ name } failed: ${ error }"
 msgstr ""
 
+#: src/sessions/SessionSummary.svelte:15
+#, javascript-format
+msgid "tmux · ${ session.name }"
+msgstr ""
+
 #: src/sessions/SessionChoices.svelte:40
-#: src/sessions/SessionStatusBar.svelte:21
-#: src/sessions/SessionSummary.svelte:17
+#: src/sessions/SessionStatusBar.svelte:22
+#: src/sessions/SessionSummary.svelte:18
 msgid "no agent"
 msgstr ""
 
 #: src/sessions/SessionChoices.svelte:41
-#: src/sessions/SessionStatusBar.svelte:22
-#: src/sessions/SessionSummary.svelte:18
+#: src/sessions/SessionStatusBar.svelte:23
+#: src/sessions/SessionSummary.svelte:19
 msgid "No agent is running in the session"
 msgstr ""
 
-#: src/sessions/SessionStatusBar.svelte:23
+#: src/sessions/SessionStatusBar.svelte:24
 msgid "detached"
 msgstr ""
 
-#: src/sessions/SessionStatusBar.svelte:24
+#: src/sessions/SessionStatusBar.svelte:25
 msgid "No terminal window is attached to the session, so Open starts a new one"
 msgstr ""
 
 #: src/reviews/ReviewsShowPage.svelte:120
-#: src/sessions/SessionStatusBar.svelte:32
+#: src/sessions/SessionStatusBar.svelte:33
 msgid "Review"
 msgstr ""
 
-#: src/sessions/SessionStatusBar.svelte:33
+#: src/sessions/SessionStatusBar.svelte:34
 msgid "Open the changes in Reviews"
 msgstr ""
 
-#: src/sessions/SessionStatusBar.svelte:39
+#: src/sessions/SessionStatusBar.svelte:40
 msgid "Trace a test through the changes in Traces"
 msgstr ""
 
@@ -2352,11 +2369,11 @@ msgstr ""
 msgid "Also changed in this review. Click to jump to it."
 msgstr ""
 
-#: src/lib/arc/LogList.svelte:5
+#: src/lib/arc/LogList.svelte:10
 msgid "Recent logs"
 msgstr ""
 
-#: src/lib/arc/LogList.svelte:8
+#: src/lib/arc/LogList.svelte:15
 msgid "Nothing logged yet. What the buttons on this page do shows up here."
 msgstr ""
 

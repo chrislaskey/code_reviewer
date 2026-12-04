@@ -11,13 +11,14 @@
 
   let { session } = $props();
 
+  let shortId = $derived(session.name.slice(-8));
   let working = $derived(session.agent?.status === "busy");
 </script>
 
 <a class="raised-panel session-link" class:working href={sessionsShowUrl(session.name)}>
   <div class="session-header">
     <span class="session-title">
-      <span class="name">{session.name}</span>
+      <span class="name">{session.name.startsWith("block:") ? t`Rex · ${shortId}` : t`tmux · ${session.name}`}</span>
       {#if session.repository_name}<span class="repository-name">{session.repository_name}</span>{/if}
     </span>
     {#if session.notifications_enabled}<NotificationsEnabledIcon />{/if}

@@ -153,7 +153,7 @@
   <Header>
     {t`Sessions`}
     {#snippet subtitle()}
-      {t`The tmux sessions started here, with the agent status in each, then the worktrees with no session running. Refreshes every 2 seconds.`}
+      {t`Local Rex agents and Arc tmux sessions, followed by available worktrees. Refreshes every 2 seconds.`}
     {/snippet}
     {#snippet actions()}
       <Button variant="primary" href={sessionsNewUrl()} aria-label={t`New session`}>
@@ -167,7 +167,7 @@
       <div class="section-title">
         <h2 class="section-heading">{t`Current sessions`}</h2>
         <InfoPopover title={t`Which sessions are listed, and what the actions do`}>
-          {t`Only tmux sessions named ${prefix}-… are listed, and the worktrees named ${prefix}-… of the repositories in ${watchedDirectories} that have no session, as after a restart. A session opens its page, with the agent's chat and the Open, Review, Trace and Git menus.`}
+          {t`Rex terminals running a supported agent are listed alongside tmux sessions named ${prefix}-… and the worktrees named ${prefix}-… of the repositories in ${watchedDirectories} that have no session, as after a restart. Select a session to open its chat.`}
           <TranslatedParts
             parts={jt`Open new tmux session starts a session in the worktree, types the command that resumes the agent last chatting there (${claudeContinue}, ${codexResume} or ${cursorResume}) and opens its page. The agent is Claude Code, Cursor's ${cursorAgent} or ${codex}. Claude Code's status is read from ${claudeSessions}, which it doesn't document, so it may change. ${cursorAgent} and ${codex} report none, so each is busy when its chat was written to in the last few seconds, else idle.`}
           />
@@ -199,9 +199,21 @@
       {#if empty}
         <div class="raised-panel empty muted">{t`No sessions or worktrees. New session starts one, named ${prefix}-…`}</div>
       {/if}
-      {#each sessionList?.sessions ?? [] as session (session.name)}
-        <SessionSummary {session} />
-      {/each}
+      {#if sessionList?.sessions.length}
+        {@const tmux = sessionList.sessions.filter((session) => !session.name.startsWith("block:"))}
+        {@const rex = sessionList.sessions.filter((session) => session.name.startsWith("block:"))}
+        <div class={["grid gap-3", tmux.length > 0 && rex.length > 0 && "lg:grid-cols-2"]}>
+          {#each [tmux, rex] as group}
+            {#if group.length}
+              <div class="session-list content-start">
+                {#each group as session (session.name)}
+                  <SessionSummary {session} />
+                {/each}
+              </div>
+            {/if}
+          {/each}
+        </div>
+      {/if}
       {#each sessionList?.worktrees ?? [] as worktree (worktree.path)}
         <WorktreeWithNoSession {worktree} onContinue={continueInWorktree} />
       {/each}

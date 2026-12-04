@@ -101,9 +101,10 @@ fn summarize(session_agents: Vec<SessionAgent>, worktrees: Vec<Worktree>) -> Ses
     let worktrees = worktrees
         .into_iter()
         .filter(|worktree| {
-            !session_agents
-                .iter()
-                .any(|session_agent| session_agent.session.name == worktree.name)
+            !session_agents.iter().any(|session_agent| {
+                session_agent.session.name == worktree.name
+                    || session_agent.directory.as_deref() == Some(worktree.path.as_str())
+            })
         })
         .collect();
     SessionSummaries {
@@ -116,7 +117,10 @@ fn summarize(session_agents: Vec<SessionAgent>, worktrees: Vec<Worktree>) -> Ses
 fn repository_name_of(session_agent: &SessionAgent, worktrees: &[Worktree]) -> Option<String> {
     let path = worktrees
         .iter()
-        .find(|worktree| worktree.name == session_agent.session.name)
+        .find(|worktree| {
+            worktree.name == session_agent.session.name
+                || session_agent.directory.as_deref() == Some(worktree.path.as_str())
+        })
         .map(|worktree| worktree.repository.as_str())
         .or(session_agent.directory.as_deref())?;
     let name = Path::new(path).file_name()?.to_str()?;
@@ -264,8 +268,13 @@ mod tests {
             vec![
                 session_agent("cr-a", "/code/app/.worktrees/cr-a", "busy"),
                 session_agent("cr-b", "/code/notes", "idle"),
+                session_agent("block:one", "/code/app/.worktrees/cr-d", "idle"),
             ],
-            vec![worktree("cr-a", "/code/app"), worktree("cr-c", "/code/app")],
+            vec![
+                worktree("cr-a", "/code/app"),
+                worktree("cr-c", "/code/app"),
+                worktree("cr-d", "/code/app"),
+            ],
         );
 
         let names: Vec<_> = summaries
@@ -273,7 +282,14 @@ mod tests {
             .iter()
             .map(|session| (session.name.as_str(), session.repository_name.as_deref()))
             .collect();
-        assert_eq!(names, [("cr-a", Some("app")), ("cr-b", Some("notes"))]);
+        assert_eq!(
+            names,
+            [
+                ("cr-a", Some("app")),
+                ("cr-b", Some("notes")),
+                ("block:one", Some("app"))
+            ]
+        );
         assert_eq!(summaries.worktrees, [worktree("cr-c", "/code/app")]);
     }
 
