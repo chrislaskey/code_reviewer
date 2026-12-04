@@ -18,14 +18,14 @@
   import StillWaves from "../lib/arc/components/StillWaves.svelte";
   import TopBackgroundPattern from "../lib/arc/components/TopBackgroundPattern.svelte";
 
-  let newSession = $state({ kind: "tmux", name: "", repository: "", baseBranch: "", command: "claude", port: "" });
+  let newSession = $state({ kind: "rex", name: "", repository: "", baseBranch: "", command: "claude", port: "" });
   let creating = $state(false);
   let prefix = $state("");
   let rexInstalled = $state(false);
 
   const KIND_OPTIONS = [
+    { value: "rex", label: "rex" },
     { value: "tmux", label: "tmux" },
-    { value: "rex", label: "Rex" },
   ];
 
   async function submit(event) {
