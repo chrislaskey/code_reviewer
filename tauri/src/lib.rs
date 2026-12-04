@@ -15,6 +15,8 @@
 mod accounts;
 mod app;
 mod command_error;
+#[cfg(all(debug_assertions, desktop))]
+mod dev_directories;
 mod device_accounts;
 mod feature_flags;
 #[cfg(target_os = "ios")]
@@ -34,6 +36,10 @@ pub(crate) const MAIN_WINDOW: &str = "main";
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg_attr(not(all(debug_assertions, desktop)), allow(unused_mut))]
+    let mut context = tauri::generate_context!();
+    #[cfg(all(debug_assertions, desktop))]
+    dev_directories::apply(&mut context);
     let builder = tauri::Builder::default();
     #[cfg(target_os = "ios")]
     let builder = builder
@@ -179,7 +185,7 @@ pub fn run() {
             app::sessions::sessions_bell_get,
             app::sessions::sessions_bell_update
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running tauri application");
 }
 

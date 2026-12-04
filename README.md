@@ -366,10 +366,18 @@ Where each deployment's file is:
   database, `app.db`, and the bytes of its files, `files/`, listed in
   `device.db`, in `DATA_DIR` when set, else the app data directory Tauri
   gives it, under `~/Library/Application Support` on macOS and inside the
-  app's sandbox on a phone. Set `DATA_DIR` in dev to keep worktrees
-  apart. See "Accounts on a device".
+  app's sandbox on a phone. A debug build on a desktop keeps its data in
+  the `dev` folder of the installed app's, `<identifier>/dev`, with its
+  cache, logs and webview storage (the signed-in flag, theme and language
+  in localStorage), so running it never touches an installed app's, and
+  deleting `<identifier>` removes both. `bin/dev` from a worktree uses
+  `dev/worktrees/<name>` for the databases, so worktrees stay apart; set
+  `DATA_DIR` to choose another. `bin/lib/dev_data.sh` names these folders
+  for `bin/dev` and `bin/reset`. `dev` is reserved in the installed app's
+  folder. See "Accounts on a device".
 
-`bin/reset` deletes every one of these SQLite files and drops the dev
+`bin/reset` deletes every one of these SQLite files, the Tauri app's in
+the dev folder only, never the installed app's, and drops the dev
 PostgreSQL database, creating it again empty, with the servers stopped,
 so the next start rebuilds each from nothing; `--dry-run` lists what it
 would do.

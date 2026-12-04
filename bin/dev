@@ -473,7 +473,7 @@ for target in "${targets[@]}"; do
       ;;
     macos)
       echo "bin/dev: the macOS app"
-      (cd "$ROOT/tauri" && exec cargo tauri dev --config "$tauri_config") &
+      (cd "$ROOT/tauri" && exec env DATA_DIR="$("$ROOT/bin/lib/dev_data.sh" dir)" cargo tauri dev --config "$tauri_config") &
       pids+=($!)
       ;;
     ios|android)

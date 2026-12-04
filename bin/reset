@@ -3,9 +3,8 @@
 # Resets every local database of this worktree's deployments, so the next
 # start rebuilds each from nothing: deletes the web server's SQLite file
 # under axum/data/ and the Tauri app's files, device.db and accounts/, each
-# account's database and the bytes of its files, in
-# DATA_DIR when set, else in the app data directory, named by the
-# identifier in tauri/tauri.conf.json; and drops the dev
+# account's database and the bytes of its files, in the dev app's data
+# directory, see bin/lib/dev_data.sh, never the installed app's; and drops the dev
 # PostgreSQL database, the one
 # DATABASE_URL names when it is a postgres URL, else the one named by the
 # productName in tauri/tauri.conf.json, starter_pack for "Starter Pack",
@@ -21,7 +20,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_IDENTIFIER="$(sed -n 's/^ *"identifier": *"\([^"]*\)".*/\1/p' "$ROOT/tauri/tauri.conf.json" | head -n 1)"
 [ -n "$APP_IDENTIFIER" ] || { echo "error: no identifier in tauri/tauri.conf.json" >&2; exit 1; }
-APP_DATA_DIR="$HOME/Library/Application Support/$APP_IDENTIFIER"
+# The dev app's, never the installed app's, see bin/lib/dev_data.sh
+APP_DATA_DIR="$("$ROOT/bin/lib/dev_data.sh" dir)"
 APP_NAME="$(sed -n 's/^ *"productName": *"\([^"]*\)".*/\1/p' "$ROOT/tauri/tauri.conf.json" | head -n 1)"
 [ -n "$APP_NAME" ] || { echo "error: no productName in tauri/tauri.conf.json" >&2; exit 1; }
 DATABASE_NAME="$(printf '%s' "$APP_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/_/g; s/^_+//; s/_+$//')"
@@ -37,10 +37,13 @@ Usage: $0 [--dry-run]
 
 Deleted, when present:
   axum/data/*.db*                              the web server's SQLite file
-  \$DATA_DIR/device.db*, \$DATA_DIR/accounts/    the Tauri app's files, when set
   $APP_DATA_DIR/device.db*
   $APP_DATA_DIR/accounts/
-                                               the Tauri app's files otherwise
+                                               the dev Tauri app's files:
+                                               \$DATA_DIR when set, else the
+                                               dev folder of the app data
+                                               directory, never the installed
+                                               app's
 
 Dropped and created again, empty, when the server is reachable:
   the PostgreSQL database \$DATABASE_URL names when it is a postgres URL,
@@ -95,8 +98,7 @@ reset_postgres() {
 
 shopt -s nullglob
 delete "$ROOT"/axum/data/*.db*
-app_dir="${DATA_DIR:-$APP_DATA_DIR}"
-delete "$app_dir"/*.db* "$app_dir/accounts"
+delete "$APP_DATA_DIR"/*.db* "$APP_DATA_DIR/accounts"
 
 case "${DATABASE_URL:-}" in
   postgres://*|postgresql://*) reset_postgres "$DATABASE_URL" ;;

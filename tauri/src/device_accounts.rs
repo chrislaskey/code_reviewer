@@ -7,7 +7,8 @@
 //! one server's user, see `servers` and `docs/design/multi-server.md`.
 //! This is the only code that opens, closes, chooses or deletes an
 //! account's folder; `app_core` never learns there is more than one.
-//! The app data directory, `DATA_DIR` in dev, holds them all. At start
+//! The app data directory, `DATA_DIR` in dev, holds them all; a debug
+//! build's is a `dev` folder of the installed app's, see `dev_directories`. At start
 //! the list is swept of orphans, every database is brought up to date,
 //! and the last active account is opened again if it is still signed
 //! in. One of the accounts may be a local user, made by Skip with no

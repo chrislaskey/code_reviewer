@@ -22,6 +22,7 @@ serde_json = { workspace = true }
 log = "0.4"
 percent-encoding = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+sha2 = "0.10"
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "macros", "migrate", "chrono", "uuid"] }
 thiserror = { workspace = true }
 tokio = { version = "1", features = ["sync", "time", "fs", "rt", "macros"] }
