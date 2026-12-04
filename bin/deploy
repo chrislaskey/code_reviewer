@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/bin/release-common.sh"
+
+help() {
+  cat <<USAGE
+Deploys production artifacts from bin/build.
+
+Usage: $0 [TARGET...]
+
+  web       Push the built Docker image and deploy it to Fly.io (default).
+  desktop   Deploy the desktop group (currently macos).
+  macos     Upload the built Tauri DMG to GitHub Releases.
+
+For macOS, set MACOS_RELEASE_TAG to an existing GitHub release tag.
+The GitHub CLI uses this checkout's repository unless GH_REPO is set.
+USAGE
+}
+
+web_prepare() {
+  local image_file="$release_artifacts/web.image"
+  [ -s "$image_file" ] || fail "run bin/build web first"
+  web_image_id="$(cat "$image_file")"
+  [[ "$web_image_id" =~ ^sha256:[0-9a-f]{64}$ ]] || fail "invalid web image ID in $image_file"
+  docker image inspect "$web_image_id" > /dev/null ||
+    fail "the built web image is missing from the local Docker store"
+  fly_app="$(fly_config_read app)"
+  [ -n "$fly_app" ] || fail "set app in fly.toml"
+}
+
+web_deploy() {
+  local image="registry.fly.io/$fly_app:build-${web_image_id#sha256:}"
+  fly auth docker
+  docker image tag "$web_image_id" "$image"
+  docker push "$image"
+  fly deploy --config "$ROOT/fly.toml" --app "$fly_app" --ha=false --image "$image"
+}
+
+macos_prepare() {
+  [ -s "$release_artifacts/macos.dmg" ] || fail "run bin/build macos first"
+  [ -n "${MACOS_RELEASE_TAG:-}" ] || fail "set MACOS_RELEASE_TAG to an existing GitHub release tag"
+  command -v gh > /dev/null || fail "install and sign in to the GitHub CLI to publish macOS"
+  gh release view -- "$MACOS_RELEASE_TAG" > /dev/null
+}
+
+macos_deploy() {
+  gh release upload -- "$MACOS_RELEASE_TAG" "$release_artifacts/macos.dmg"
+}
+
+release_targets_read "$@"
+cd "$ROOT"
+for target in "${targets[@]}"; do
+  case "$target" in
+    web) web_prepare ;;
+    macos) macos_prepare ;;
+  esac
+done
+
+for target in "${targets[@]}"; do
+  case "$target" in
+    web) web_deploy ;;
+    macos) macos_deploy ;;
+  esac
+done

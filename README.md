@@ -754,6 +754,31 @@ from the Svelte dev server, which `TAURI_DEV_HOST` (set by the CLI) makes
 listen on this machine's network address so a phone reaches it, see
 `svelte/vite.config.js`.
 
+### Production builds and deploys
+
+`bin/build` prepares artifacts and `bin/deploy` publishes them. Both
+default to `web` and accept more than one target. `desktop` selects
+`macos`.
+
+```sh
+bin/build web desktop
+bin/deploy web
+MACOS_RELEASE_TAG=v0.1.0 bin/deploy macos
+```
+
+The scripts use the last successful build for each target in the current
+checkout. The web image stays in the local Docker image store. Its ID is
+recorded in `target/release-artifacts/web.image`. The macOS installer is
+`target/release-artifacts/macos.dmg`. It is built on a Mac for that
+machine's architecture and uses `SERVER_URL` from `fly.toml` unless
+`SYNC_SERVER_URL` is set in the build environment. Tauri uses its usual
+[macOS signing and notarization settings](https://v2.tauri.app/distribute/sign/macos/).
+
+For macOS publishing, sign in with the GitHub CLI and set
+`MACOS_RELEASE_TAG` to an existing release. The installer is added as
+`macos.dmg` in this checkout's repository. Set `GH_REPO` to publish to
+another repository.
+
 ### Fly.io
 
 The web server deploys to Fly.io from the `Dockerfile` and `fly.toml` at
@@ -765,11 +790,13 @@ with its name and region in `fly.toml` (`app`, `primary_region`, and
 ```sh
 fly apps create starter-pack
 fly volumes create data --size 1 --region ord --app starter-pack
-fly deploy --ha=false
+bin/build web
+bin/deploy web
 ```
 
-It runs one machine with the SQLite database on the `data` volume;
-`--ha=false` keeps it at one. After restoring the database from a
+It runs one machine with the SQLite database on the `data` volume.
+The deploy script pushes the image built by local Docker to the Fly.io
+registry, then runs `fly deploy --ha=false` with that image. After restoring the database from a
 backup, a volume snapshot say, run `fly ssh console -C "app_web sync feed
 renew"` before people sync again: the feed gets a new id and every
 device resyncs, since the restored database may give out again versions

@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/bin/release-common.sh"
+
+help() {
+  cat <<USAGE
+Builds production artifacts for bin/deploy.
+
+Usage: $0 [TARGET...]
+
+  web       Build the Linux AMD64 Docker image from Dockerfile (default).
+  desktop   Build the desktop group (currently macos).
+  macos     Build a Tauri DMG for the current Mac's architecture.
+
+Artifacts are recorded in target/release-artifacts. The web image itself
+stays in the local Docker image store. The macOS app uses SYNC_SERVER_URL
+from the environment or SERVER_URL in fly.toml. Tauri reads its usual
+Apple signing and notarization settings from the environment.
+USAGE
+}
+
+web_build() (
+  local image_file image_id
+  image_file="$(mktemp "$release_artifacts/.web-image.XXXXXX")"
+  trap 'rm -f "$image_file"' EXIT
+
+  docker build --platform linux/amd64 --load --iidfile "$image_file" "$ROOT"
+  image_id="$(docker image inspect --format '{{.Id}}' "$(cat "$image_file")")"
+  printf '%s\n' "$image_id" > "$image_file"
+  mv -f "$image_file" "$release_artifacts/web.image"
+  echo "Web image recorded in $release_artifacts/web.image"
+)
+
+macos_build() (
+  local sync_server_url tauri_config macos_target staging
+  case "$(uname -s):$(uname -m)" in
+    Darwin:arm64) macos_target=aarch64-apple-darwin ;;
+    Darwin:x86_64) macos_target=x86_64-apple-darwin ;;
+    *) fail "building the macOS installer requires a Mac" ;;
+  esac
+
+  sync_server_url="${SYNC_SERVER_URL:-$(fly_config_read env SERVER_URL)}"
+  [ -n "$sync_server_url" ] || fail "set SYNC_SERVER_URL or SERVER_URL in fly.toml"
+  tauri_config="$(python3 -c '
+import json, sys
+
+print(json.dumps({"plugins": {"starter-pack": {
+    "syncServerUrl": sys.argv[1], "browserSignInUrl": ""
+}}}))
+' "${sync_server_url%/}")"
+
+  staging="$release_artifacts/.macos-build"
+  mkdir "$staging" || fail "another macOS build is using $staging"
+  trap 'rm -f "$staging/macos.dmg"; rmdir "$staging"' EXIT
+
+  pnpm --dir "$ROOT/svelte" install --frozen-lockfile
+  (
+    cd "$ROOT/tauri"
+    CARGO_TARGET_DIR="$ROOT/target" cargo tauri build --target "$macos_target" \
+      --bundles dmg --config "$tauri_config"
+  )
+  set -- "$ROOT/target/$macos_target/release/bundle/dmg/"*.dmg
+  [ "$#" -eq 1 ] && [ -s "$1" ] || fail "expected one macOS DMG from Tauri"
+  cp "$1" "$staging/macos.dmg"
+  mv -f "$staging/macos.dmg" "$release_artifacts/macos.dmg"
+  echo "macOS installer saved to $release_artifacts/macos.dmg"
+)
+
+release_targets_read "$@"
+mkdir -p "$release_artifacts"
+for target in "${targets[@]}"; do
+  case "$target" in
+    web) web_build ;;
+    macos) macos_build ;;
+  esac
+done

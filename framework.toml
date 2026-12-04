@@ -15,11 +15,14 @@
 
 framework = [
     "FRAMEWORK_CHANGELOG.md",
+    "bin/build",
+    "bin/deploy",
     "bin/dev",
     "bin/framework",
     "bin/icons",
     "bin/lint",
     "bin/reinstall",
+    "bin/release-common.sh",
     "bin/reset",
     "bin/storage",
     "bin/worktree",

@@ -18,6 +18,24 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-04: Separate production build and deploy commands
+
+Commits: this one. See `bin/build --help` and `bin/deploy --help`.
+
+- **What changed**. `bin/build web` builds the web image in local Docker.
+  `bin/deploy web` pushes that image to Fly.io and deploys it.
+  `bin/build macos` builds a DMG for the current Mac, and
+  `bin/deploy macos` uploads it to an existing GitHub release.
+  `desktop` selects `macos` in both scripts.
+- **What an app does**.
+  - Optional: build with local Docker and deploy using the app already
+    named in `fly.toml`. If the app already has a `bin/deploy`, merge it
+    with the template's script before using the new commands.
+  - Optional: configure Tauri signing and notarization, then set
+    `MACOS_RELEASE_TAG` to publish the Mac installer to GitHub Releases.
+  - Remove any `[[divergence]]` for the same scripts once they match
+    the template.
+
 ## 2026-12-04: Platform targets in `bin/dev`
 
 Commits: this one. See `bin/dev --help`.
