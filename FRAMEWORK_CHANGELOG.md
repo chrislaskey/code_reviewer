@@ -18,6 +18,20 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-04: Platform targets in `bin/dev`
+
+Commits: this one. See `bin/dev --help`.
+
+- **What changed**. `desktop` selects the macOS platform, and `mobile`
+  selects iOS. Select either platform directly with `macos` or `ios`.
+  Android remains available through its own `android` target. Each
+  platform starts once when selected through both a group and its name.
+- **What an app does**.
+  - Optional: use `macos` or `ios` in commands that target one platform,
+    and `desktop` or `mobile` in commands that should follow the group.
+  - Remove any `[[divergence]]` for the same target handling once the
+    app's script matches the template.
+
 ## 2026-12-03: Icons on the web
 
 Commits: this one, completing the app icons (`bin/icons`).

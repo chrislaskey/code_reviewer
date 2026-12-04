@@ -679,14 +679,16 @@ and Xcode's command line tools.
 
 ```sh
 bin/dev                # the web: the server on 4000, the pages with hot reload on 1420
-bin/dev desktop        # the desktop app, its pages from the dev server on 1420
-bin/dev desktop ios    # both apps side by side, on the one dev server
+bin/dev macos          # the macOS app, its pages from the dev server on 1420
+bin/dev desktop mobile # both app groups side by side, on the one dev server
 ```
 
-Or to run everything at once:
+The `desktop` group runs `macos`, and the `mobile` group runs `ios`.
+Select `android` explicitly to run the Android emulator. To run the web
+server alongside both groups and pick an iOS simulator:
 
 ```
-bin/dev web desktop ios "iPhone 16"
+bin/dev web desktop mobile "iPhone 16"
 ```
 
 `bin/dev` starts the Svelte dev server once and every target named loads
