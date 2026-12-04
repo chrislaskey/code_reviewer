@@ -15,12 +15,13 @@
    * @property {import("svelte").Snippet<[]>} [buttonContent] shown in the button in place of `label`
    * @property {string} [title]
    * @property {any} [class]
+   * @property {boolean} [caret] whether the down caret follows the button's content
    * @property {"start" | "end"} [align] which edge of the button the menu lines up with
    * @property {import("svelte").Snippet<[{ close: () => void }]>} children
    */
 
   /** @type {Props} */
-  let { label, buttonContent, title, class: class_ = "btn btn-ghost", align = "end", children } = $props();
+  let { label, buttonContent, title, class: class_ = "btn btn-ghost", align = "end", caret = true, children } = $props();
 
   let open = $state(false);
   let element;
@@ -59,7 +60,7 @@
 <details class={["dropdown", align === "start" ? "dropdown-start" : "dropdown-end"]} bind:open bind:this={element}>
   <summary class={class_} {title} bind:this={button}>
     {#if buttonContent}{@render buttonContent()}{:else}{label}{/if}
-    <Icon name="hero-chevron-down-micro" class="size-4" />
+    {#if caret}<Icon name="hero-chevron-down-micro" class="size-4" />{/if}
   </summary>
   <ul
     class="dropdown-content menu choice-menu raised-panel w-[24rem] max-sm:fixed! max-sm:inset-x-(--page-gutter) max-sm:top-(--menu-top) max-sm:w-auto"

@@ -168,7 +168,11 @@
         <Icon name={toggle.icon} class="size-4" />
       </button>
     {/each}
-    <ChoiceMenu title={t`The size of the chat's text`} class="btn btn-ghost btn-sm" align="start">
+    <ChoiceMenu title={t`The size of the chat's text`}
+      class="btn btn-ghost btn-sm btn-square"
+      align="start"
+      caret={false}
+    >
       {#snippet buttonContent()}
         <Icon name="lucide-a-large-small" class="size-4" />
       {/snippet}
