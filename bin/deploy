@@ -3,54 +3,98 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-source "$ROOT/bin/release-common.sh"
+source "$ROOT/bin/lib/release.sh"
 
 help() {
   cat <<USAGE
 Deploys production artifacts from bin/build.
 
-Usage: $0 [TARGET...]
+Usage: $0 [TARGET...] [OPTIONS]
 
-  web       Push the built Docker image and deploy it to Fly.io (default).
+  web       Roll out the built image from Fly.io's registry (default).
   desktop   Deploy the desktop group (currently macos).
-  macos     Upload the built Tauri DMG to GitHub Releases.
+  macos     Publish the built DMG.
 
-For macOS, set MACOS_RELEASE_TAG to an existing GitHub release tag.
+  --publish-to=github     Upload the DMG to GitHub Releases (default).
+  --publish-to=DIRECTORY  Copy the DMG to a local directory.
+  --tag=TAG               Override the GitHub release tag from the build.
+
 The GitHub CLI uses this checkout's repository unless GH_REPO is set.
 USAGE
+}
+
+release_option_read() {
+  case "$1" in
+    --publish-to=?*) publish_to="${1#*=}" ;;
+    --tag=?*) release_tag="${1#*=}" ;;
+    *) fail "unknown option '$1'; see $0 --help" ;;
+  esac
 }
 
 web_prepare() {
   local image_file="$release_artifacts/web.image"
   [ -s "$image_file" ] || fail "run bin/build web first"
-  web_image_id="$(cat "$image_file")"
-  [[ "$web_image_id" =~ ^sha256:[0-9a-f]{64}$ ]] || fail "invalid web image ID in $image_file"
-  docker image inspect "$web_image_id" > /dev/null ||
-    fail "the built web image is missing from the local Docker store"
-  fly_app="$(fly_config_read app)"
-  [ -n "$fly_app" ] || fail "set app in fly.toml"
+  IFS= read -r web_image < "$image_file"
+  fly_app_read
+  [[ "$web_image" == "registry.fly.io/$fly_app:build-"* &&
+     "${web_image##*:build-}" =~ ^[0-9a-f]{32}$ ]] ||
+    fail "run bin/build web to prepare an image for $fly_app"
 }
 
 web_deploy() {
-  local image="registry.fly.io/$fly_app:build-${web_image_id#sha256:}"
-  fly auth docker
-  docker image tag "$web_image_id" "$image"
-  docker push "$image"
-  fly deploy --config "$ROOT/fly.toml" --app "$fly_app" --ha=false --image "$image"
+  fly deploy "$ROOT" --config "$ROOT/fly.toml" --app "$fly_app" --ha=false --image "$web_image"
 }
 
 macos_prepare() {
-  [ -s "$release_artifacts/macos.dmg" ] || fail "run bin/build macos first"
-  [ -n "${MACOS_RELEASE_TAG:-}" ] || fail "set MACOS_RELEASE_TAG to an existing GitHub release tag"
-  command -v gh > /dev/null || fail "install and sign in to the GitHub CLI to publish macOS"
-  gh release view -- "$MACOS_RELEASE_TAG" > /dev/null
+  local version recorded_sha256 actual_sha256
+  macos_dmg="$release_artifacts/macos.dmg"
+  [ -s "$macos_dmg" ] || fail "run bin/build macos first"
+  if [ "$publish_to" = github ]; then
+    command -v gh > /dev/null || fail "install and sign in to the GitHub CLI to publish macOS"
+    macos_publish_dir="$(mktemp -d "$release_artifacts/.macos-publish.XXXXXX")"
+    trap 'rm -f "$macos_publish_dir/macos.dmg"; rmdir "$macos_publish_dir"' EXIT
+    ln "$macos_dmg" "$macos_publish_dir/macos.dmg"
+    macos_dmg="$macos_publish_dir/macos.dmg"
+    if [ -z "$release_tag" ]; then
+      [ -s "$release_artifacts/macos.version" ] &&
+        read -r version recorded_sha256 < "$release_artifacts/macos.version" &&
+        release_version_is_valid "$version" ||
+        fail "build the DMG with bin/build macos to record its version, or pass --tag=TAG"
+      actual_sha256="$(release_artifact_sha256 "$macos_dmg")"
+      [ "$actual_sha256" = "$recorded_sha256" ] ||
+        fail "the DMG differs from the recorded build; rerun bin/build macos"
+      release_tag="v$version"
+    fi
+    gh release view -- "$release_tag" > /dev/null
+  else
+    mkdir -p -- "$publish_to"
+    [ ! -d "$publish_to/macos.dmg" ] || fail "$publish_to/macos.dmg is a directory"
+  fi
 }
 
-macos_deploy() {
-  gh release upload -- "$MACOS_RELEASE_TAG" "$release_artifacts/macos.dmg"
-}
+macos_deploy() (
+  if [ "$publish_to" = github ]; then
+    gh release upload -- "$release_tag" "$macos_dmg"
+  else
+    local staged_dmg
+    staged_dmg="$(mktemp "$publish_to/.macos.dmg.XXXXXX")"
+    trap 'rm -f "$staged_dmg"' EXIT
+    cp -p "$macos_dmg" "$staged_dmg"
+    mv -f "$staged_dmg" "$publish_to/macos.dmg"
+    echo "macOS installer saved to $publish_to/macos.dmg"
+  fi
+)
 
+publish_to=""
+release_tag=""
 release_targets_read "$@"
+macos_publish_options_check "$publish_to" "$release_tag"
+case "${publish_to:-github}" in
+  github) publish_to=github ;;
+  '~/'*) publish_to="$HOME/${publish_to#\~/}" ;;
+  /*) ;;
+  *) publish_to="$PWD/$publish_to" ;;
+esac
 cd "$ROOT"
 for target in "${targets[@]}"; do
   case "$target" in

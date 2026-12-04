@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/bin/lib/release.sh"
+
+help() {
+  cat <<USAGE
+Builds the selected targets, then deploys them if the build succeeds.
+
+Usage: $0 [web|desktop|macos ...] [OPTIONS]
+
+  web                         Release to Fly.io (default).
+  desktop                     Release the desktop group (currently macos).
+  macos                       Release the macOS DMG.
+  --docker-build=remote|local  Choose the web builder.
+  --app-store-config=FILE     Also build a Mac App Store package.
+  --publish-to=github|DIR     Choose where to publish the macOS DMG.
+  --tag=TAG                   Override the GitHub release tag from the build.
+
+See bin/build --help and bin/deploy --help for prerequisites.
+USAGE
+}
+
+release_option_read() {
+  case "$1" in
+    --docker-build=remote|--docker-build=local) docker_options=("$1") ;;
+    --app-store-config=?*) store_options=("$1") ;;
+    --publish-to=?*) publish_to="${1#*=}" ;;
+    --tag=?*) release_tag="${1#*=}" ;;
+    *) fail "unknown option '$1'; see $0 --help" ;;
+  esac
+}
+
+docker_options=()
+store_options=()
+publish_options=()
+publish_to=""
+release_tag=""
+release_targets_read "$@"
+macos_publish_options_check "$publish_to" "$release_tag"
+[ -z "$publish_to" ] || publish_options+=("--publish-to=$publish_to")
+[ -z "$release_tag" ] || publish_options+=("--tag=$release_tag")
+"$ROOT/bin/build" "${targets[@]}" ${docker_options[@]+"${docker_options[@]}"} ${store_options[@]+"${store_options[@]}"}
+"$ROOT/bin/deploy" "${targets[@]}" ${publish_options[@]+"${publish_options[@]}"}
