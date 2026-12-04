@@ -24,6 +24,8 @@ pub(crate) enum ReadError {
     Json(#[from] serde_json::Error),
     #[error("Local Codex request timed out")]
     Timeout,
+    #[error("Codex {method} failed: {error}")]
+    Request { method: String, error: Value },
     #[error("{0}")]
     Protocol(String),
 }
@@ -134,9 +136,20 @@ impl Reader {
         let mut turns = Vec::new();
         let mut cursor = Value::Null;
         loop {
-            let page = self.request("thread/turns/list", json!({
+            let page = match self.request("thread/turns/list", json!({
                 "threadId":id, "cursor":cursor, "limit":100, "sortDirection":"asc", "itemsView":"full"
-            })).await?;
+            })).await {
+                Err(ReadError::Request { error, .. })
+                    if cursor.is_null()
+                        && error["code"] == -32600
+                        && error["message"] == format!(
+                            "thread {id} is not materialized yet; thread/turns/list is unavailable before first user message"
+                        ) =>
+                {
+                    return Ok(turns);
+                }
+                result => result?,
+            };
             let data = page["data"]
                 .as_array()
                 .ok_or_else(|| ReadError::Protocol("Codex omitted turn history".into()))?;
@@ -182,9 +195,10 @@ impl Reader {
                     continue;
                 }
                 if let Some(error) = response.get("error") {
-                    return Err(ReadError::Protocol(format!(
-                        "Codex {method} failed: {error}"
-                    )));
+                    return Err(ReadError::Request {
+                        method: method.to_string(),
+                        error: error.clone(),
+                    });
                 }
                 return response.get("result").cloned().ok_or_else(|| {
                     ReadError::Protocol(format!("Codex {method} omitted its result"))
@@ -226,24 +240,32 @@ mod tests {
             let mut socket = tokio_tungstenite::accept_async(stream)
                 .await
                 .expect("handshake");
-            for (method, result) in [
-                ("initialize", json!({})),
+            for (method, response) in [
+                ("initialize", json!({"result":{}})),
                 ("initialized", Value::Null),
                 (
                     "thread/loaded/list",
-                    json!({"data":["thread-1"],"nextCursor":null}),
+                    json!({"result":{"data":["thread-1"],"nextCursor":null}}),
                 ),
                 (
                     "thread/read",
-                    json!({"thread":{"id":"thread-1","cwd":"/worktree","status":{"type":"idle"},"source":"cli"}}),
+                    json!({"result":{"thread":{"id":"thread-1","cwd":"/worktree","status":{"type":"idle"},"source":"cli"}}}),
                 ),
                 (
                     "thread/turns/list",
-                    json!({"data":[{"id":"turn-1"}],"nextCursor":"next-page"}),
+                    json!({"error":{"code":-32600,"message":"thread thread-1 is not materialized yet; thread/turns/list is unavailable before first user message"}}),
                 ),
                 (
                     "thread/turns/list",
-                    json!({"data":[{"id":"turn-2"}],"nextCursor":null}),
+                    json!({"error":{"code":-32600,"message":"Thread not found"}}),
+                ),
+                (
+                    "thread/turns/list",
+                    json!({"result":{"data":[{"id":"turn-1"}],"nextCursor":"next-page"}}),
+                ),
+                (
+                    "thread/turns/list",
+                    json!({"result":{"data":[{"id":"turn-2"}],"nextCursor":null}}),
                 ),
             ] {
                 let request = socket.next().await.expect("request").expect("message");
@@ -256,8 +278,10 @@ mod tests {
                 if method == "thread/turns/list" {
                     assert_eq!(request["params"]["itemsView"], "full");
                     assert_eq!(request["params"]["sortDirection"], "asc");
-                    if result["nextCursor"].is_null() {
+                    if response["result"]["data"][0]["id"] == "turn-2" {
                         assert_eq!(request["params"]["cursor"], "next-page");
+                    } else {
+                        assert!(request["params"]["cursor"].is_null());
                     }
                 }
                 socket
@@ -268,12 +292,10 @@ mod tests {
                     ))
                     .await
                     .expect("notification");
+                let mut response = response;
+                response["id"] = request["id"].clone();
                 socket
-                    .send(Message::Text(
-                        json!({"id":request["id"],"result":result})
-                            .to_string()
-                            .into(),
-                    ))
+                    .send(Message::Text(response.to_string().into()))
                     .await
                     .expect("response");
             }
@@ -284,6 +306,10 @@ mod tests {
             .await
             .expect("find thread");
         assert_eq!(thread.id, "thread-1");
+        let turns = reader.read_turns(&thread.id).await.expect("empty history");
+        assert!(turns.is_empty());
+        let error = reader.read_turns(&thread.id).await.unwrap_err();
+        assert!(error.to_string().contains("Thread not found"));
         let turns = reader.read_turns(&thread.id).await.expect("read history");
         assert_eq!(turns, vec![json!({"id":"turn-1"}), json!({"id":"turn-2"})]);
         server.await.expect("server task");
