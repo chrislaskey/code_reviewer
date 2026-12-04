@@ -27,6 +27,7 @@
   import Icon from "../lib/components/Icon.svelte";
   import MenuChoice from "../lib/arc/components/MenuChoice.svelte";
   import { chatFilters, filterChatMessages } from "./chat_filters.js";
+  import { chatFontSizes, loadChatFontSize, saveChatFontSize } from "./chat_font_size.js";
   import ChatMessage from "./ChatMessage.svelte";
   import ChatSummary from "./ChatSummary.svelte";
   import { contextUsagePercent, sessionTitle } from "./formatting.js";
@@ -58,6 +59,9 @@
   // `pinned` keeps the prompt in view while the chat scrolls; `large` makes it taller.
   let chatLayout = $state({ pinned: false, large: false });
   const CHAT_FILTERS = chatFilters();
+  const CHAT_FONT_SIZES = chatFontSizes();
+  let chatFontSize = $state(loadChatFontSize());
+  let chatFontScale = $derived(CHAT_FONT_SIZES.find((size) => size.value === chatFontSize)?.scale ?? 1);
   let chatFilterLabel = $derived(CHAT_FILTERS.find((filter) => filter.value === chatFilter)?.label);
   let shownMessages = $derived(chat ? filterChatMessages(chat.messages, chatFilter) : []);
   // Newest first, each with the one shown before it in time, for "16 seconds later".
@@ -164,6 +168,24 @@
         <Icon name={toggle.icon} class="size-4" />
       </button>
     {/each}
+    <ChoiceMenu title={t`The size of the chat's text`} class="btn btn-ghost btn-sm" align="start">
+      {#snippet buttonContent()}
+        <Icon name="lucide-a-large-small" class="size-4" />
+      {/snippet}
+      {#snippet children({ close })}
+        {#each CHAT_FONT_SIZES as size (size.value)}
+          <MenuChoice
+            label={size.label}
+            explanation={size.value === chatFontSize ? t`The current size.` : t`Makes the chat's text this size.`}
+            onclick={() => {
+              chatFontSize = size.value;
+              saveChatFontSize(size.value);
+              close();
+            }}
+          />
+        {/each}
+      {/snippet}
+    </ChoiceMenu>
     <ChoiceMenu title={t`Which messages the chat shows`} class="btn btn-ghost btn-sm" align="start">
       {#snippet buttonContent()}
         <span class="max-sm:hidden">{t`Show`}</span>
@@ -272,7 +294,7 @@
       </div>
     {/if}
     {#if chat}
-      <div class="chat-history">
+      <div class="chat-history" style:zoom={chatFontScale}>
         {#each newestFirst as { message, previous } (message.id)}
           <ChatMessage
             {message}
