@@ -5,6 +5,7 @@
      With `onAttachImage`, images pasted, dropped or picked are saved by it and
      their paths put in the prompt where the cursor is. -->
 <script>
+  import { onMount } from "svelte";
   import { t } from "ttag";
   import Button from "../lib/components/Button.svelte";
   import Icon from "../lib/components/Icon.svelte";
@@ -29,6 +30,11 @@
 
   $effect(() => {
     if (draftKey) savePromptDraft(draftKey, prompt);
+  });
+
+  // Only on joining the page, so the focus is never taken back later.
+  onMount(() => {
+    if (!disabled) textarea?.focus();
   });
 
   let canSend = $derived(!disabled && !sending && attachingCount === 0 && prompt.trim() !== "");

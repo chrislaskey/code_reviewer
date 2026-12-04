@@ -257,7 +257,7 @@ msgstr "Trajo su ventana al frente"
 msgid "Opened a new window"
 msgstr "Abrió una ventana nueva"
 
-#: src/sessions/SessionsIndexPage.svelte:114 src/sessions/session_actions.js:45
+#: src/sessions/SessionsIndexPage.svelte:110 src/sessions/session_actions.js:45
 #, javascript-format
 msgid "${ name }: ${ outcomeText }"
 msgstr "${ name }: ${ outcomeText }"
@@ -383,6 +383,22 @@ msgstr "${ used } tokens"
 msgid "${ used } of ${ window } tokens (${ percent_used }%)"
 msgstr "${ used } de ${ window } tokens (${ percent_used } %)"
 
+#: src/sessions/chat_font_size.js:11
+msgid "Small"
+msgstr "Pequeño"
+
+#: src/sessions/chat_font_size.js:12
+msgid "Medium"
+msgstr "Mediano"
+
+#: src/sessions/chat_font_size.js:13
+msgid "Large"
+msgstr "Grande"
+
+#: src/sessions/chat_font_size.js:14
+msgid "Extra large"
+msgstr "Extra grande"
+
 #: src/communities/CommunitiesIndexPage.svelte:20
 #: src/sessions/chat_filters.js:7
 msgid "All"
@@ -437,47 +453,59 @@ msgid "Open new tmux session"
 msgstr "Abrir una sesión de tmux nueva"
 
 #.  Toggles for the prompt box's layout, each on or off by itself.
-#: src/sessions/SessionsShowPage.svelte:40
+#: src/sessions/SessionsShowPage.svelte:41
 msgid "Pin the prompt in view while the chat scrolls"
 msgstr "Fijar el prompt a la vista mientras el chat se desplaza"
 
 #.  Toggles for the prompt box's layout, each on or off by itself.
-#: src/sessions/SessionsShowPage.svelte:41
+#: src/sessions/SessionsShowPage.svelte:42
 msgid "Make the prompt box taller"
 msgstr "Hacer más alto el cuadro del prompt"
 
-#: src/sessions/SessionsShowPage.svelte:63
+#: src/sessions/SessionsShowPage.svelte:67
 msgid "Rex terminal"
 msgstr "Terminal de Rex"
 
-#: src/sessions/SessionsShowPage.svelte:66
+#: src/sessions/SessionsShowPage.svelte:70
 msgid "No running session to write to"
 msgstr "No hay ninguna sesión en marcha a la que escribir"
 
-#: src/sessions/SessionsShowPage.svelte:66
+#: src/sessions/SessionsShowPage.svelte:70
 msgid "No agent running in the session"
 msgstr "No hay ningún agente en marcha en la sesión"
 
 #: src/sessions/SessionsNewPage.svelte:55
-#: src/sessions/SessionsShowPage.svelte:139
+#: src/sessions/SessionsShowPage.svelte:143
 #, javascript-format
 msgid "Detecting the settings failed: ${ error }"
 msgstr "No se pudo detectar la configuración: ${ error }"
 
-#: src/sessions/SessionsShowPage.svelte:152
+#: src/sessions/SessionsShowPage.svelte:156
+msgid "The size of the chat's text"
+msgstr "El tamaño del texto del chat"
+
+#: src/sessions/SessionsShowPage.svelte:158
+msgid "The current size."
+msgstr "El tamaño actual."
+
+#: src/sessions/SessionsShowPage.svelte:158
+msgid "Makes the chat's text this size."
+msgstr "Pone el texto del chat de este tamaño."
+
+#: src/sessions/SessionsShowPage.svelte:164
 msgid "Which messages the chat shows"
 msgstr "Qué mensajes muestra el chat"
 
 #: src/reviews/ReviewsShowPage.svelte:135
-#: src/sessions/SessionsShowPage.svelte:153
+#: src/sessions/SessionsShowPage.svelte:165
 msgid "Show"
 msgstr "Ver"
 
-#: src/sessions/SessionsShowPage.svelte:162
+#: src/sessions/SessionsShowPage.svelte:174
 msgid "No session"
 msgstr "Sin sesión"
 
-#: src/sessions/SessionsShowPage.svelte:163
+#: src/sessions/SessionsShowPage.svelte:175
 msgid ""
 "The session's status and actions, and the agent's chat history. Refreshes "
 "every 5 seconds."
@@ -485,105 +513,110 @@ msgstr ""
 "El estado y las acciones de la sesión, y el historial de chat del agente. Se "
 "actualiza cada 5 segundos."
 
-#: src/sessions/SessionsShowPage.svelte:164
+#: src/sessions/SessionsShowPage.svelte:176
 msgid "The address names no session."
 msgstr "La dirección no indica ninguna sesión."
 
-#: src/sessions/SessionsShowPage.svelte:165
+#: src/sessions/SessionsShowPage.svelte:177
 #, javascript-format
 msgid "${ sessionError }. Showing it as it was last seen."
 msgstr "${ sessionError }. Se muestra como se vio por última vez."
 
-#: src/sessions/SessionsShowPage.svelte:167
-#: src/sessions/SessionsShowPage.svelte:194
+#: src/sessions/SessionsShowPage.svelte:179
+#: src/sessions/SessionsShowPage.svelte:207
 msgid "Loading…"
 msgstr "Cargando…"
 
-#: src/sessions/SessionsShowPage.svelte:168
+#: src/sessions/SessionsShowPage.svelte:180
 msgid "Chat"
 msgstr "Chat"
 
-#: src/sessions/SessionsShowPage.svelte:170
+#: src/sessions/SessionsShowPage.svelte:182
 #, javascript-format
 msgid "${ total } message"
 msgid_plural "${ total } messages"
 msgstr[0] "${ total } mensaje"
 msgstr[1] "${ total } mensajes"
 
-#: src/sessions/SessionsShowPage.svelte:171
+#: src/sessions/SessionsShowPage.svelte:183
 #, javascript-format
 msgid "${ shown } of ${ total } message"
 msgid_plural "${ shown } of ${ total } messages"
 msgstr[0] "${ shown } de ${ total } mensaje"
 msgstr[1] "${ shown } de ${ total } mensajes"
 
-#: src/sessions/SessionsShowPage.svelte:172
+#: src/sessions/SessionsShowPage.svelte:184
 msgid "Context window used"
 msgstr "Ventana de contexto usada"
 
-#: src/sessions/SessionsShowPage.svelte:174
+#: src/sessions/SessionsShowPage.svelte:186
 msgid "What the chat holds, and how prompts are sent"
 msgstr "Qué contiene el chat y cómo se envían los prompts"
 
-#: src/sessions/SessionsShowPage.svelte:175
+#: src/sessions/SessionsShowPage.svelte:187
 msgid "Read from the transcript the agent writes as it works, once it has one."
 msgstr ""
 "Se lee de la transcripción que escribe el agente mientras trabaja, cuando ya "
 "tiene una."
 
-#: src/sessions/SessionsShowPage.svelte:176
+#: src/sessions/SessionsShowPage.svelte:188
 msgid ""
 "A prompt is typed into the agent's tmux pane or Rex terminal, then Enter, as "
 "if you typed it there. Nothing is sent until you press Enter or Send, and "
 "Shift+Enter starts a new line. A pasted, dropped or attached image is saved "
 "in the session's artifacts and its path put in the prompt, for the agent to "
 "read."
-msgstr "Un prompt se escribe en el panel de tmux o el terminal de Rex del agente y luego Intro, como si lo escribieras allí. No se envía nada hasta que pulses Intro o Enviar, y Mayús+Intro empieza una línea nueva. Una imagen pegada, soltada o adjuntada se guarda en los artefactos de la sesión y su ruta se pone en el prompt, para que el agente la lea."
+msgstr ""
+"Un prompt se escribe en el panel de tmux o el terminal de Rex del agente y "
+"luego Intro, como si lo escribieras allí. No se envía nada hasta que pulses "
+"Intro o Enviar, y Mayús+Intro empieza una línea nueva. Una imagen pegada, "
+"soltada o adjuntada se guarda en los artefactos de la sesión y su ruta se "
+"pone en el prompt, para que el agente la lea."
 
-#: src/sessions/SessionsIndexPage.svelte:150
-#: src/sessions/SessionsShowPage.svelte:179
+#: src/sessions/SessionsIndexPage.svelte:146
+#: src/sessions/SessionsShowPage.svelte:191
 msgid "Refresh"
 msgstr "Actualizar"
 
-#: src/sessions/SessionsShowPage.svelte:186
+#: src/sessions/SessionsShowPage.svelte:198
 #, javascript-format
 msgid "${ title }: ${ message }"
 msgstr "${ title }: ${ message }"
 
-#: src/sessions/SessionsShowPage.svelte:192
+#: src/sessions/SessionsShowPage.svelte:205
 msgid "No chat history without a running session."
 msgstr "No hay historial de chat sin una sesión en marcha."
 
-#: src/sessions/SessionsShowPage.svelte:193
+#: src/sessions/SessionsShowPage.svelte:206
 msgid "No agent is running in the session."
 msgstr "No hay ningún agente en marcha en la sesión."
 
-#: src/sessions/SessionsShowPage.svelte:90
+#: src/sessions/SessionsShowPage.svelte:94
 #, javascript-format
 msgid "Refreshing ${ title } failed: ${ refreshError }"
 msgstr "No se pudo actualizar ${ title }: ${ refreshError }"
 
-#: src/sessions/SessionsShowPage.svelte:99
+#: src/sessions/SessionsShowPage.svelte:103
 #, javascript-format
 msgid "${ title }: Refreshed"
 msgstr "${ title }: actualizada"
 
-#: src/sessions/SessionsShowPage.svelte:105
+#: src/sessions/SessionsShowPage.svelte:109
 #, javascript-format
 msgid "${ title }: Sent the prompt"
 msgstr "${ title }: prompt enviado"
 
-#: src/sessions/SessionsShowPage.svelte:107
+#: src/sessions/SessionsShowPage.svelte:111
 #, javascript-format
 msgid "Sending the prompt to ${ title } failed: ${ error }"
 msgstr "No se pudo enviar el prompt a ${ title }: ${ error }"
 
-#: src/sessions/SessionsShowPage.svelte:118
+#: src/sessions/SessionsShowPage.svelte:122
 #, javascript-format
 msgid "${ title }: Saved the image at ${ path }"
 msgstr "${ title }: imagen guardada en ${ path }"
 
-#: src/sessions/SessionsShowPage.svelte:121
+#: src/sessions/SessionsShowPage.svelte:125
 #, javascript-format
 msgid "Saving the image for ${ title } failed: ${ error }"
 msgstr "No se pudo guardar la imagen para ${ title }: ${ error }"
@@ -593,8 +626,8 @@ msgstr "No se pudo guardar la imagen para ${ title }: ${ error }"
 msgid "Finding a free port failed: ${ error }"
 msgstr "No se pudo encontrar un puerto libre: ${ error }"
 
-#: src/sessions/SessionsIndexPage.svelte:136
-#: src/sessions/SessionsIndexPage.svelte:138
+#: src/sessions/SessionsIndexPage.svelte:132
+#: src/sessions/SessionsIndexPage.svelte:134
 #: src/sessions/SessionsNewPage.svelte:64
 msgid "New session"
 msgstr "Sesión nueva"
@@ -605,7 +638,10 @@ msgid ""
 "Creates a git worktree of a repository and a tmux or Rex session, both named "
 "${ prefix }-…, running your shell in the worktree with a command typed in, "
 "and shows it in your terminal app or Rex."
-msgstr "Crea un worktree de git de un repositorio y una sesión de tmux o de Rex, ambos llamados ${ prefix }-…, con tu shell en el worktree y un comando escrito, y la muestra en tu app de terminal o en Rex."
+msgstr ""
+"Crea un worktree de git de un repositorio y una sesión de tmux o de Rex, "
+"ambos llamados ${ prefix }-…, con tu shell en el worktree y un comando "
+"escrito, y la muestra en tu app de terminal o en Rex."
 
 #: src/sessions/SessionsNewPage.svelte:67
 msgid "Runs in"
@@ -620,7 +656,10 @@ msgid ""
 "tmux opens the session in your terminal app. Rex opens it as a session in "
 "the Rex app, its tab labeled with the port. Both show here side by side, "
 "with the agent's chat."
-msgstr "tmux abre la sesión en tu app de terminal. Rex la abre como una sesión en la app de Rex, con su pestaña etiquetada con el puerto. Ambas se muestran aquí lado a lado, con el chat del agente."
+msgstr ""
+"tmux abre la sesión en tu app de terminal. Rex la abre como una sesión en la "
+"app de Rex, con su pestaña etiquetada con el puerto. Ambas se muestran aquí "
+"lado a lado, con el chat del agente."
 
 #: src/communities/components/CommunitiesForm.svelte:55
 #: src/profile/ProfileEditPage.svelte:158
@@ -670,7 +709,7 @@ msgstr ""
 "El repositorio del que crear el worktree. Un ${ homeTilde } al principio es "
 "tu directorio personal."
 
-#: src/sessions/SessionsIndexPage.svelte:145
+#: src/sessions/SessionsIndexPage.svelte:141
 #: src/sessions/SessionsNewPage.svelte:82
 msgid "Detecting…"
 msgstr "Detectando…"
@@ -744,60 +783,63 @@ msgstr "Crear y abrir"
 msgid "Creating ${ name } failed: ${ error }"
 msgstr "No se pudo crear ${ name }: ${ error }"
 
-#: src/sessions/SessionsIndexPage.svelte:44
+#: src/sessions/SessionsIndexPage.svelte:40
 msgid "Shell"
 msgstr "Shell"
 
-#: src/sessions/SessionsIndexPage.svelte:45
+#: src/sessions/SessionsIndexPage.svelte:41
 msgid "Terminal app"
 msgstr "App de terminal"
 
-#: src/sessions/SessionsIndexPage.svelte:47
+#: src/sessions/SessionsIndexPage.svelte:43
 msgid "Session prefix"
 msgstr "Prefijo de sesión"
 
-#: src/sessions/SessionsIndexPage.svelte:48
+#: src/sessions/SessionsIndexPage.svelte:44
 msgid "Watched directories"
 msgstr "Directorios vigilados"
 
-#: src/sessions/SessionsIndexPage.svelte:49
+#: src/sessions/SessionsIndexPage.svelte:45
 msgid "Installed"
 msgstr "Instalado"
 
-#: src/sessions/SessionsIndexPage.svelte:49
+#: src/sessions/SessionsIndexPage.svelte:45
 msgid "Not installed"
 msgstr "No instalado"
 
-#: src/sessions/SessionsIndexPage.svelte:77
+#: src/sessions/SessionsIndexPage.svelte:73
 #, javascript-format
 msgid "${ name }: agent ${ from } → ${ to }"
 msgstr "${ name }: agente ${ from } → ${ to }"
 
 #: src/home/HomePage.svelte:13 src/lib/layouts/BottomBar.svelte:42
-#: src/sessions/SessionsIndexPage.svelte:133
+#: src/sessions/SessionsIndexPage.svelte:129
 msgid "Sessions"
 msgstr "Sesiones"
 
-#: src/sessions/SessionsIndexPage.svelte:134
+#: src/sessions/SessionsIndexPage.svelte:130
 msgid ""
 "The tmux sessions started here beside the agents running in Rex, with the "
 "agent status in each, then the worktrees with no session running. Refreshes "
 "every 2 seconds."
-msgstr "Las sesiones de tmux iniciadas aquí junto a los agentes en marcha en Rex, con el estado del agente en cada una, y luego los worktrees sin sesión en marcha. Se actualiza cada 2 segundos."
+msgstr ""
+"Las sesiones de tmux iniciadas aquí junto a los agentes en marcha en Rex, "
+"con el estado del agente en cada una, y luego los worktrees sin sesión en "
+"marcha. Se actualiza cada 2 segundos."
 
-#: src/lib/feeds/FeedsList.svelte:81 src/sessions/SessionsIndexPage.svelte:137
+#: src/lib/feeds/FeedsList.svelte:81 src/sessions/SessionsIndexPage.svelte:133
 msgid "New"
 msgstr "Nueva"
 
-#: src/sessions/SessionsIndexPage.svelte:139
+#: src/sessions/SessionsIndexPage.svelte:135
 msgid "Current sessions"
 msgstr "Sesiones actuales"
 
-#: src/sessions/SessionsIndexPage.svelte:140
+#: src/sessions/SessionsIndexPage.svelte:136
 msgid "Which sessions are listed, and what the actions do"
 msgstr "Qué sesiones se listan y qué hacen las acciones"
 
-#: src/sessions/SessionsIndexPage.svelte:141
+#: src/sessions/SessionsIndexPage.svelte:137
 #, javascript-format
 msgid ""
 "Listed are the tmux sessions named ${ prefix }-…, the Rex terminals running "
@@ -806,9 +848,15 @@ msgid ""
 "{ watchedDirectories } that have no session, as after a restart. A session "
 "opens its page, with the agent's chat and the Open, Review, Trace and Git "
 "menus."
-msgstr "Se muestran las sesiones de tmux llamadas ${ prefix }-…, los terminales de Rex con Claude Code, Codex o el agente de Cursor, todos los terminales de una sesión de Rex llamada ${ prefix }-…, y los worktrees llamados ${ prefix }-… de los repositorios en ${ watchedDirectories } que no tienen sesión, como tras un reinicio. Una sesión abre su página, con el chat del agente y los menús Abrir, Revisar, Trazar y Git."
+msgstr ""
+"Se muestran las sesiones de tmux llamadas ${ prefix }-…, los terminales de "
+"Rex con Claude Code, Codex o el agente de Cursor, todos los terminales de "
+"una sesión de Rex llamada ${ prefix }-…, y los worktrees llamados $"
+"{ prefix }-… de los repositorios en ${ watchedDirectories } que no tienen "
+"sesión, como tras un reinicio. Una sesión abre su página, con el chat del "
+"agente y los menús Abrir, Revisar, Trazar y Git."
 
-#: src/sessions/SessionsIndexPage.svelte:142
+#: src/sessions/SessionsIndexPage.svelte:138
 #, javascript-format
 msgid ""
 "Open new tmux session starts a session in the worktree, types the command "
@@ -828,16 +876,16 @@ msgstr ""
 "ocupado cuando se escribió en su chat en los últimos segundos, y si no, "
 "inactivo."
 
-#: src/sessions/SessionsIndexPage.svelte:143
+#: src/sessions/SessionsIndexPage.svelte:139
 msgid "The settings detected on this Mac"
 msgstr "La configuración detectada en este Mac"
 
-#: src/sessions/SessionsIndexPage.svelte:144
+#: src/sessions/SessionsIndexPage.svelte:140
 #, javascript-format
 msgid "Detecting failed: ${ detectError }"
 msgstr "No se pudo detectar: ${ detectError }"
 
-#: src/sessions/SessionsIndexPage.svelte:148
+#: src/sessions/SessionsIndexPage.svelte:144
 msgid ""
 "The shell, terminal app and tmux the app found on this Mac, the prefix of "
 "the sessions and worktrees it creates, and the directories whose "
@@ -849,47 +897,43 @@ msgstr ""
 "repositorios se buscan worktrees. Las sesiones nuevas usan el shell, y Abrir "
 "usa la app de terminal."
 
-#: src/sessions/SessionsIndexPage.svelte:151
+#: src/sessions/SessionsIndexPage.svelte:147
 #, javascript-format
 msgid "No sessions or worktrees. New session starts one, named ${ prefix }-…"
 msgstr ""
 "No hay sesiones ni worktrees. Sesión nueva inicia una, llamada ${ prefix }-…"
 
-#: src/sessions/SessionsIndexPage.svelte:153
+#: src/sessions/SessionsIndexPage.svelte:148
 #, javascript-format
-msgid "No tmux sessions. New session starts one, named ${ prefix }-…"
-msgstr "No hay sesiones de tmux. Sesión nueva inicia una, llamada ${ prefix }-…"
+msgid "No sessions. New session starts one, named ${ prefix }-…"
+msgstr ""
+"No hay sesiones. Sesión nueva inicia una, llamada ${ prefix }-…"
 
-#: src/sessions/SessionsIndexPage.svelte:154
-msgid ""
-"No agents in Rex. Start one in a Rex terminal, or pick Rex in New session."
-msgstr "No hay agentes en Rex. Inicia uno en un terminal de Rex, o elige Rex en Sesión nueva."
-
-#: src/sessions/SessionsIndexPage.svelte:68
+#: src/sessions/SessionsIndexPage.svelte:64
 #, javascript-format
 msgid "Listing the sessions failed: ${ error }"
 msgstr "No se pudieron listar las sesiones: ${ error }"
 
-#: src/sessions/SessionsIndexPage.svelte:93
+#: src/sessions/SessionsIndexPage.svelte:89
 #, javascript-format
 msgid "${ sessionCount } session"
 msgid_plural "${ sessionCount } sessions"
 msgstr[0] "${ sessionCount } sesión"
 msgstr[1] "${ sessionCount } sesiones"
 
-#: src/sessions/SessionsIndexPage.svelte:94
+#: src/sessions/SessionsIndexPage.svelte:90
 #, javascript-format
 msgid "${ worktreeCount } worktree"
 msgid_plural "${ worktreeCount } worktrees"
 msgstr[0] "${ worktreeCount } worktree"
 msgstr[1] "${ worktreeCount } worktrees"
 
-#: src/sessions/SessionsIndexPage.svelte:95
+#: src/sessions/SessionsIndexPage.svelte:91
 #, javascript-format
 msgid "Refreshed: ${ sessions } and ${ worktrees } with no session"
 msgstr "Actualizado: ${ sessions } y ${ worktrees } sin sesión"
 
-#: src/sessions/SessionsIndexPage.svelte:116
+#: src/sessions/SessionsIndexPage.svelte:112
 #, javascript-format
 msgid "Continuing ${ name } failed: ${ error }"
 msgstr "No se pudo continuar ${ name }: ${ error }"
@@ -3819,6 +3863,12 @@ msgstr "El pago no se completó y no se cobró nada."
 #: src/accounts/checkouts/AccountsCheckoutsShowPage.svelte:62
 msgid "This checkout expired, and nothing was charged."
 msgstr "Este pago caducó y no se cobró nada."
+
+#~ msgid ""
+#~ "No agents in Rex. Start one in a Rex terminal, or pick Rex in New session."
+#~ msgstr ""
+#~ "No hay agentes en Rex. Inicia uno en un terminal de Rex, o elige Rex en "
+#~ "Sesión nueva."
 
 #, javascript-format
 #~ msgid "Rex · ${ shortId }"

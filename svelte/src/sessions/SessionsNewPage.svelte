@@ -1,7 +1,6 @@
 <!-- The new session page: creates a git worktree of a repository and a tmux
      or Rex session named with the app's prefix in it, with a port of its own
-     in PORT and a command typed in, shows it in the terminal app or Rex and
-     goes to the session's page. Rex is offered when it's installed. -->
+     in PORT and a command typed in, and goes to the session's page. Rex is offered when it's installed. -->
 <script>
   import { jt, t } from "ttag";
   import { Page, TranslatedParts } from "../lib/components/index.js";
@@ -18,14 +17,14 @@
   import StillWaves from "../lib/arc/components/StillWaves.svelte";
   import TopBackgroundPattern from "../lib/arc/components/TopBackgroundPattern.svelte";
 
-  let newSession = $state({ kind: "tmux", name: "", repository: "", baseBranch: "", command: "claude", port: "" });
+  let newSession = $state({ kind: "rex", name: "", repository: "", baseBranch: "", command: "claude", port: "" });
   let creating = $state(false);
   let prefix = $state("");
   let rexInstalled = $state(false);
 
   const KIND_OPTIONS = [
+    { value: "rex", label: "rex" },
     { value: "tmux", label: "tmux" },
-    { value: "rex", label: "Rex" },
   ];
 
   async function submit(event) {
@@ -80,7 +79,7 @@
   <Header>
     {t`New session`}
     {#snippet subtitle()}
-      {t`Creates a git worktree of a repository and a tmux or Rex session, both named ${prefix}-…, running your shell in the worktree with a command typed in, and shows it in your terminal app or Rex.`}
+      {t`Creates a git worktree of a repository and a tmux or Rex session, both named ${prefix}-…, running your shell in the worktree with a command typed in, then shows its page here.`}
     {/snippet}
   </Header>
 
@@ -90,7 +89,7 @@
         <span class="field-label">
           <span>{t`Runs in`}</span>
           <InfoPopover title={t`What the session runs in`}>
-            {t`tmux opens the session in your terminal app. Rex opens it as a session in the Rex app, its tab labeled with the port. Both show here side by side, with the agent's chat.`}
+            {t`tmux runs the session in your terminal app. Rex runs it as a session in the Rex app, its tab labeled with the port. Both show here side by side, with the agent's chat.`}
           </InfoPopover>
         </span>
         <SegmentedControl size="medium" value={newSession.kind} options={KIND_OPTIONS} onchange={(kind) => (newSession.kind = kind)} />

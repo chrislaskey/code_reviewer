@@ -38,10 +38,6 @@
   let prefix = $derived(detected?.settings.session_name_prefix ?? "");
   let watchedDirectories = $derived(detected?.settings.watched_directories.join(", ") ?? "");
   let empty = $derived(sessionList?.sessions.length === 0 && sessionList?.worktrees.length === 0);
-  let tmuxSessions = $derived(sessionList?.sessions.filter((session) => !session.rex) ?? []);
-  let rexSessions = $derived(sessionList?.sessions.filter((session) => session.rex) ?? []);
-  // Rex's column shows once Rex is installed, or when it lists a session.
-  let showRex = $derived(detected?.rex_installed || rexSessions.length > 0);
 
   let detectedSettings = $derived.by(() => {
     if (!detected) return [];
@@ -207,29 +203,12 @@
         <div class="raised-panel empty muted">{t`No sessions or worktrees. New session starts one, named ${prefix}-…`}</div>
       {/if}
       {#if sessionList && !empty}
-        <div class={["session-columns", showRex && "with-rex"]}>
-          <div class="session-list content-start">
-            {#if showRex}
-              <!-- untranslated: a product name -->
-              <h3 class="session-column-heading">tmux</h3>
-            {/if}
-            {#each tmuxSessions as session (session.name)}
-              <SessionSummary {session} />
-            {:else}
-              <div class="raised-panel empty muted">{t`No tmux sessions. New session starts one, named ${prefix}-…`}</div>
-            {/each}
-          </div>
-          {#if showRex}
-            <div class="session-list content-start">
-              <!-- untranslated: a product name -->
-              <h3 class="session-column-heading">Rex</h3>
-              {#each rexSessions as session (session.name)}
-                <SessionSummary {session} />
-              {:else}
-                <div class="raised-panel empty muted">{t`No agents in Rex. Start one in a Rex terminal, or pick Rex in New session.`}</div>
-              {/each}
-            </div>
-          {/if}
+        <div class="session-list content-start">
+          {#each sessionList.sessions as session (session.name)}
+            <SessionSummary {session} />
+          {:else}
+            <div class="raised-panel empty muted">{t`No sessions. New session starts one, named ${prefix}-…`}</div>
+          {/each}
         </div>
       {/if}
       {#each sessionList?.worktrees ?? [] as worktree (worktree.path)}

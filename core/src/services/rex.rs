@@ -249,7 +249,9 @@ struct ClientInfo {
     kind: String,
 }
 
-/// Shows a session in every connected Rex app. Returns how many showed it.
+/// Shows a session in every connected Rex app and brings the Rex app to the
+/// front. Returns how many showed it. When none did and a Rex app refused,
+/// returns its error, such as Remote Control being off in its settings.
 pub async fn show_session(session_id: &str) -> Result<usize, String> {
     let clients: Clients = read(&["client", "ls", "--json"]).await?;
     let apps = clients.clients.iter().filter(|client| {
@@ -263,13 +265,32 @@ pub async fn show_session(session_id: &str) -> Result<usize, String> {
     }))
     .await;
     let mut count = 0;
+    let mut last_error = None;
     for result in shown {
         match result {
             Ok(_) => count += 1,
-            Err(error) => tracing::debug!(%error, "A Rex app didn't show the session"),
+            Err(error) => {
+                tracing::debug!(%error, "A Rex app didn't show the session");
+                last_error = Some(error);
+            }
         }
     }
-    Ok(count)
+    match (count, last_error) {
+        (0, Some(error)) => Err(error),
+        _ => {
+            bring_app_to_front().await;
+            Ok(count)
+        }
+    }
+}
+
+/// Activates the Rex app, as clicking its Dock icon does.
+async fn bring_app_to_front() {
+    if cfg!(target_os = "macos") {
+        if let Err(error) = Command::new("open").args(["-a", "Rex"]).status().await {
+            tracing::debug!(%error, "Bringing Rex to the front failed");
+        }
+    }
 }
 
 /// Pastes one prompt and submits it to the foreground agent.

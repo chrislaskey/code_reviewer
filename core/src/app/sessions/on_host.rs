@@ -828,8 +828,15 @@ pub async fn create_session(
     );
     match kind {
         SessionKind::Tmux => {
-            start_session_in_directory(settings, &session_name, &worktree.path, command, port)
-                .await?;
+            start_session_in_directory(
+                settings,
+                &session_name,
+                &worktree.path,
+                command,
+                port,
+                false,
+            )
+            .await?;
             Ok(session_name)
         }
         SessionKind::Rex => {
@@ -875,11 +882,6 @@ async fn start_rex_session_in_directory(
     if !command.trim().is_empty() {
         rex::send_command(&terminal.block_id, command.trim()).await?;
     }
-    match rex::show_session(&terminal.session_id).await {
-        Ok(0) => tracing::info!("No Rex app is open to show {session_name}"),
-        Ok(_) => {}
-        Err(error) => tracing::warn!("Showing {session_name} in Rex failed: {error}"),
-    }
     Ok(terminal.block_id)
 }
 
@@ -906,7 +908,7 @@ pub async fn continue_session(settings: &Settings, name: &str) -> Result<ShowOut
             .map_err(|error| format!("Finding the agent to continue failed: {error}"))?
     };
 
-    start_session_in_directory(settings, name, &directory, &command, port).await
+    start_session_in_directory(settings, name, &directory, &command, port, true).await
 }
 
 /// Finishes a session by merging its branch into `into_branch`, the main
@@ -1134,14 +1136,15 @@ async fn close_tmux_session_if_running(
 }
 
 /// Creates the tmux session `session_name` running the user's shell in
-/// `directory` with `PORT` set to `port`, types `command` into it and opens
-/// it in the terminal app.
+/// `directory` with `PORT` set to `port`, types `command` into it and, with
+/// `open_window`, opens it in the terminal app.
 async fn start_session_in_directory(
     settings: &Settings,
     session_name: &str,
     directory: &Path,
     command: &str,
     port: u16,
+    open_window: bool,
 ) -> Result<ShowOutcome, String> {
     let tmux = Tmux::new(&settings.tmux_path);
     tmux.create_session(
@@ -1157,7 +1160,9 @@ async fn start_session_in_directory(
         tmux.send_command(session_name, command.trim()).await?;
     }
 
-    terminal_app::open_window(settings.terminal_app, &settings.tmux_path, session_name).await?;
+    if open_window {
+        terminal_app::open_window(settings.terminal_app, &settings.tmux_path, session_name).await?;
+    }
     Ok(ShowOutcome::Opened)
 }
 
