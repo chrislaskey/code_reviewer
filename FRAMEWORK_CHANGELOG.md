@@ -18,6 +18,44 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-04: Production releases for web and macOS
+
+Commits: this one. See `bin/release --help`.
+
+- **What changed**. `bin/release` runs `bin/build` and then `bin/deploy`.
+  The web build uses Fly's remote builder by default and saves a registry
+  reference for deployment. The macOS build produces a Developer ID-signed,
+  notarized DMG. Deployment uploads it to an existing GitHub release or
+  copies it to a local directory. Builds use the Tauri version. GitHub
+  publishing defaults to the DMG's recorded version with a `v` prefix.
+  `desktop` selects `macos`.
+- **What an app does**.
+  - Optional: run `bin/release web` for the app named in `fly.toml`.
+    Pass `--docker-build=local` to use local Docker. If the app already has
+    a `bin/deploy`, merge it with the template's script first.
+  - Optional: configure Developer ID signing and set `MACOS_NOTARY_PROFILE`
+    to release a DMG. Create the matching GitHub release before publishing.
+    Pass `--tag=TAG` to select another existing release or
+    `--publish-to=DIRECTORY` for a local copy.
+  - Optional: supply `--app-store-config=FILE` and Apple distribution
+    identities to also build a Mac App Store package for manual submission.
+  - Remove any `[[divergence]]` for the same scripts once they match
+    the template.
+
+## 2026-12-04: Platform targets in `bin/dev`
+
+Commits: this one. See `bin/dev --help`.
+
+- **What changed**. `desktop` selects the macOS platform, and `mobile`
+  selects iOS. Select either platform directly with `macos` or `ios`.
+  Android remains available through its own `android` target. Each
+  platform starts once when selected through both a group and its name.
+- **What an app does**.
+  - Optional: use `macos` or `ios` in commands that target one platform,
+    and `desktop` or `mobile` in commands that should follow the group.
+  - Remove any `[[divergence]]` for the same target handling once the
+    app's script matches the template.
+
 ## 2026-12-03: Icons on the web
 
 Commits: this one, completing the app icons (`bin/icons`).

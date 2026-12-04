@@ -19,16 +19,20 @@ Usage: $0 [TARGET...] [ARGS...]
 Targets, any number of them, \`web\` when none:
   web       The web server (\`cargo run -p app_web\`), with the dev server
             sending /api to it.
-  desktop   The desktop app (\`cargo tauri dev\`).
+  desktop   All desktop targets (currently macos).
+  mobile    All mobile targets in this group (currently ios).
+  macos     The macOS app (\`cargo tauri dev\`).
   ios       The iOS app in a simulator (\`cargo tauri ios dev\`), after
             \`cargo tauri ios init\` the first time. Needs Xcode, see README.md.
-  android   The Android app in an emulator (\`cargo tauri android dev\`),
+  android   The Android app in an emulator, selected explicitly
+            (\`cargo tauri android dev\`),
             after \`cargo tauri android init\` the first time. Needs Android
             Studio, see README.md.
   ports     Print the ports the targets would use, without starting anything.
   help      Show this help. Also -h and --help.
 
-ARGS, whatever follows the targets, go to the mobile app's dev command:
+Each platform starts once, even when named directly and through a group.
+ARGS, whatever follows the targets, go to the iOS or Android dev command:
 \`bin/dev ios "iPhone 16"\` picks that simulator, booted first so the
 install does not race its start. Closing the dev server (Ctrl-C) stops
 every target.
@@ -105,8 +109,8 @@ The backend, see docs/design/backend-seam.md:
 
 Examples:
   bin/dev                          # the web, on 4000 and 1420
-  bin/dev desktop                  # the desktop app, its pages on 1420
-  PORT=4003 bin/dev desktop ios    # both apps, their pages on 5003
+  bin/dev macos                    # the macOS app, its pages on 1420
+  PORT=4003 bin/dev desktop mobile # both app groups, their pages on 5003
   BACKEND=elixir bin/dev           # the web over core_elixir, on 7000
 USAGE
 }
@@ -132,10 +136,22 @@ FALLBACK_PORT=4010
 
 # The targets are the leading arguments; the rest go to the mobile dev command.
 targets=()
+targets_add() {
+  local target
+  for target in "$@"; do
+    case " ${targets[*]} " in
+      *" $target "*) ;;
+      *) targets+=("$target") ;;
+    esac
+  done
+}
+
 only_print_ports=false
 while [ $# -gt 0 ]; do
   case "$1" in
-    web|desktop|ios|android) targets+=("$1"); shift ;;
+    desktop) targets_add macos; shift ;;
+    mobile) targets_add ios; shift ;;
+    web|macos|ios|android) targets_add "$1"; shift ;;
     ports) only_print_ports=true; shift ;;
     help|-h|--help) help; exit 0 ;;
     -*) fail "unknown option '$1'; run \`$0 --help\`" ;;
@@ -455,8 +471,8 @@ for target in "${targets[@]}"; do
       (cd "$ROOT" && exec env ${web_env_unset[@]+"${web_env_unset[@]}"} ${storage_env[@]+"${storage_env[@]}"} ${web_push_env[@]+"${web_push_env[@]}"} "${web_backend_env[@]}" PORT="$web_port" PAGES_DEV_URL="http://localhost:$vite_port" TRIAL_USERS_MAX="${TRIAL_USERS_MAX:-100}" SERVER_SETTINGS="$(read_setting SERVER_SETTINGS)" cargo run -p app_web) &
       pids+=($!)
       ;;
-    desktop)
-      echo "bin/dev: the desktop app"
+    macos)
+      echo "bin/dev: the macOS app"
       (cd "$ROOT/tauri" && exec cargo tauri dev --config "$tauri_config") &
       pids+=($!)
       ;;

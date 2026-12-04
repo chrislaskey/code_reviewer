@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/bin/lib/release.sh"
+
+help() {
+  cat <<USAGE
+Builds production artifacts for bin/deploy.
+
+Usage: $0 [TARGET...] [OPTIONS]
+
+  web       Build the web container image with Fly.io (default).
+  desktop   Build the desktop group (currently macos).
+  macos     Build a Tauri DMG for the current Mac's architecture.
+
+  --docker-build=remote|local  Use Fly's remote builder (default) or local Docker.
+  --app-store-config=FILE      Also build a Mac App Store package.
+
+Fly's registry stores the web image. The macOS app uses SYNC_SERVER_URL
+from the environment or SERVER_URL in fly.toml. The DMG requires a
+Developer ID Application signature and MACOS_NOTARY_PROFILE. The App Store build also needs
+MACOS_APP_STORE_SIGNING_IDENTITY and MACOS_APP_STORE_INSTALLER_IDENTITY.
+The release version comes from tauri/tauri.conf.json.
+USAGE
+}
+
+release_option_read() {
+  case "$1" in
+    --docker-build=remote|--docker-build=local) docker_build="${1#*=}" ;;
+    --app-store-config=?*) app_store_config="${1#*=}" ;;
+    *) fail "unknown option '$1'; see $0 --help" ;;
+  esac
+}
+
+web_build() (
+  local image_file label build_location
+  fly_app_read
+  label="build-$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
+  image_file="$(mktemp "$release_artifacts/.web-image.XXXXXX")"
+  trap 'rm -f "$image_file"' EXIT
+
+  build_location="--${docker_build:-remote}-only"
+  fly deploy "$ROOT" --config "$ROOT/fly.toml" --app "$fly_app" \
+    --build-only --push "$build_location" --image-label "$label"
+  printf '%s\n' "registry.fly.io/$fly_app:$label" "$release_version" > "$image_file"
+  mv -f "$image_file" "$release_artifacts/web.image"
+  echo "Web image recorded in $release_artifacts/web.image"
+)
+
+app_store_build() (
+  local output_dir="$1" target="$2" config="$3" package="$4"
+  cd "$ROOT/tauri"
+  unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD
+  unset APPLE_TEAM_ID APPLE_API_KEY APPLE_API_ISSUER APPLE_API_KEY_PATH
+  export APPLE_SIGNING_IDENTITY="$MACOS_APP_STORE_SIGNING_IDENTITY"
+  CARGO_TARGET_DIR="$ROOT/target" cargo tauri build --target "$target" \
+    --bundles app --config "$config" --config "$app_store_config" \
+    --config "{\"version\":\"$release_version\"}"
+  set -- "$output_dir/macos/"*.app
+  [ "$#" -eq 1 ] && [ -d "$1" ] || fail "expected one macOS app bundle from Tauri"
+  xcrun productbuild --sign "$MACOS_APP_STORE_INSTALLER_IDENTITY" \
+    --component "$1" /Applications "$package"
+)
+
+macos_build() (
+  local sync_server_url tauri_config macos_target staging bundle_dir dmg_signature dmg_sha256
+  case "$(uname -s):$(uname -m)" in
+    Darwin:arm64) macos_target=aarch64-apple-darwin ;;
+    Darwin:x86_64) macos_target=x86_64-apple-darwin ;;
+    *) fail "building the macOS installer requires a Mac" ;;
+  esac
+
+  sync_server_url="${SYNC_SERVER_URL:-$(fly_config_read env SERVER_URL)}"
+  [ -n "$sync_server_url" ] || fail "set SYNC_SERVER_URL or SERVER_URL in fly.toml"
+  tauri_config="$(python3 -c '
+import json, sys
+
+print(json.dumps({"version": sys.argv[2], "plugins": {"starter-pack": {
+    "syncServerUrl": sys.argv[1], "browserSignInUrl": ""
+}}}))
+' "${sync_server_url%/}" "$release_version")"
+
+  staging="$release_artifacts/.macos-build"
+  mkdir "$staging" || fail "another macOS build is using $staging"
+  trap 'rm -f "$staging/macos.dmg" "$staging/macos.version" "$staging/macos-app-store.pkg"; rmdir "$staging"' EXIT
+
+  pnpm --dir "$ROOT/svelte" install --frozen-lockfile
+  (
+    cd "$ROOT/tauri"
+    # Notarize the disk image after Tauri packages and signs it.
+    unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID APPLE_API_KEY APPLE_API_ISSUER APPLE_API_KEY_PATH
+    CARGO_TARGET_DIR="$ROOT/target" cargo tauri build --target "$macos_target" \
+      --bundles dmg --config "$tauri_config"
+  )
+  bundle_dir="$ROOT/target/$macos_target/release/bundle"
+  set -- "$bundle_dir/dmg/"*.dmg
+  [ "$#" -eq 1 ] && [ -s "$1" ] || fail "expected one macOS DMG from Tauri"
+  dmg_signature="$(codesign --display --verbose=4 "$1" 2>&1)" || dmg_signature=""
+  [[ "$dmg_signature" == *"Authority=Developer ID Application:"* ]] ||
+    fail "the website installer requires a Developer ID Application signature"
+  cp "$1" "$staging/macos.dmg"
+  xcrun notarytool submit "$staging/macos.dmg" --keychain-profile "$MACOS_NOTARY_PROFILE" --wait
+  xcrun stapler staple "$staging/macos.dmg"
+  dmg_sha256="$(release_artifact_sha256 "$staging/macos.dmg")"
+  printf '%s %s\n' "$release_version" "$dmg_sha256" > "$staging/macos.version"
+  if [ -n "$app_store_config" ]; then
+    app_store_build "$bundle_dir" "$macos_target" "$tauri_config" "$staging/macos-app-store.pkg"
+    mv -f "$staging/macos-app-store.pkg" "$release_artifacts/macos-app-store.pkg"
+    echo "Mac App Store package saved to $release_artifacts/macos-app-store.pkg"
+  fi
+  mv -f "$staging/macos.dmg" "$release_artifacts/macos.dmg"
+  mv -f "$staging/macos.version" "$release_artifacts/macos.version"
+  echo "macOS installer saved to $release_artifacts/macos.dmg"
+)
+
+docker_build=""
+app_store_config=""
+release_targets_read "$@"
+if [ -n "$docker_build" ]; then
+  release_target_selected web || fail "--docker-build requires the web target"
+fi
+if release_target_selected macos; then
+  [ -n "${MACOS_NOTARY_PROFILE:-}" ] || fail "set MACOS_NOTARY_PROFILE to a notarytool keychain profile"
+fi
+if [ -n "$app_store_config" ]; then
+  release_target_selected macos || fail "--app-store-config requires the macos target"
+  [ -f "$app_store_config" ] || fail "App Store config file not found: $app_store_config"
+  app_store_config="$(cd "$(dirname "$app_store_config")" && pwd)/$(basename "$app_store_config")"
+  [ -n "${MACOS_APP_STORE_SIGNING_IDENTITY:-}" ] || fail "set MACOS_APP_STORE_SIGNING_IDENTITY"
+  [ -n "${MACOS_APP_STORE_INSTALLER_IDENTITY:-}" ] || fail "set MACOS_APP_STORE_INSTALLER_IDENTITY"
+fi
+release_version="$(python3 -c '
+import json
+from pathlib import Path
+import sys
+
+config = Path(sys.argv[1])
+version = json.loads(config.read_text()).get("version")
+if isinstance(version, str):
+    package = config.parent / version
+    if package.is_file():
+        version = json.loads(package.read_text()).get("version")
+if isinstance(version, str):
+    print(version)
+' "$ROOT/tauri/tauri.conf.json")"
+release_version_is_valid "$release_version" || fail "set a version such as 0.1.0 in tauri/tauri.conf.json"
+mkdir -p "$release_artifacts"
+for target in "${targets[@]}"; do
+  case "$target" in
+    web) web_build ;;
+    macos) macos_build ;;
+  esac
+done

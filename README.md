@@ -688,14 +688,16 @@ and Xcode's command line tools.
 
 ```sh
 bin/dev                # the web: the server on 4000, the pages with hot reload on 1420
-bin/dev desktop        # the desktop app, its pages from the dev server on 1420
-bin/dev desktop ios    # both apps side by side, on the one dev server
+bin/dev macos          # the macOS app, its pages from the dev server on 1420
+bin/dev desktop mobile # both app groups side by side, on the one dev server
 ```
 
-Or to run everything at once:
+The `desktop` group runs `macos`, and the `mobile` group runs `ios`.
+Select `android` explicitly to run the Android emulator. To run the web
+server alongside both groups and pick an iOS simulator:
 
 ```
-bin/dev web desktop ios "iPhone 16"
+bin/dev web desktop mobile "iPhone 16"
 ```
 
 `bin/dev` starts the Svelte dev server once and every target named loads
@@ -761,6 +763,60 @@ from the Svelte dev server, which `TAURI_DEV_HOST` (set by the CLI) makes
 listen on this machine's network address so a phone reaches it, see
 `svelte/vite.config.js`.
 
+### Production builds and deploys
+
+`bin/release` runs `bin/build` and then `bin/deploy` for the selected
+targets. All three commands default to `web`, accept more than one
+target, and use `desktop` for the group that currently contains `macos`.
+
+```sh
+bin/release web
+bin/release web --docker-build=local
+bin/build macos
+bin/deploy macos --publish-to=~/Desktop
+bin/release macos
+```
+
+Builds use the version in `tauri/tauri.conf.json`. Standalone deploys use
+the artifacts from the last successful build for each target in the current
+checkout. The web build uses Fly's remote builder and pushes the image to
+Fly's registry. It records the unique image reference and the product version
+in `target/release-artifacts/web.image`. Choose local Docker when you want
+to use its local cache or investigate the container build.
+
+#### macOS downloads
+
+The DMG is built on a Mac for that machine's architecture. The app uses
+`SERVER_URL` from `fly.toml` unless `SYNC_SERVER_URL` is set in the
+build environment.
+
+Configure Tauri with a Developer ID Application certificate, for example
+by setting `APPLE_SIGNING_IDENTITY` to a certificate in your keychain.
+Create a keychain profile with `xcrun notarytool store-credentials` and
+set `MACOS_NOTARY_PROFILE` to its name in the build environment. The build
+checks the signature, submits the signed DMG for notarization, and staples
+the ticket before saving `target/release-artifacts/macos.dmg`. See
+[Tauri's signing guide](https://v2.tauri.app/distribute/sign/macos/) and
+[Apple's distribution guide](https://developer.apple.com/documentation/xcode/packaging-mac-software-for-distribution).
+
+GitHub Releases is the default. Sign in with the GitHub CLI and create the
+release before publishing. The tag defaults to the version recorded when
+the DMG was built, with a `v` prefix, such as `v0.1.0`. Use `--tag=TAG`
+to select a different existing release. Set `GH_REPO` to choose a
+repository. To copy the installer locally, pass a directory using
+`--publish-to`. Relative directories resolve from where you invoke the
+command.
+
+#### Mac App Store package
+
+Use `bin/build macos --app-store-config=/path/to/tauri.appstore.conf.json`
+to also create `target/release-artifacts/macos-app-store.pkg` for
+submission through Transporter. Set `MACOS_APP_STORE_SIGNING_IDENTITY` to
+the app distribution identity and `MACOS_APP_STORE_INSTALLER_IDENTITY` to the
+installer distribution identity in your keychain. Keep the app-specific
+sandbox entitlements and embedded Mac App Store provisioning profile in the
+supplied Tauri config. See [Tauri's App Store guide](https://v2.tauri.app/distribute/app-store/).
+
 ### Fly.io
 
 The web server deploys to Fly.io from the `Dockerfile` and `fly.toml` at
@@ -772,11 +828,12 @@ with its name and region in `fly.toml` (`app`, `primary_region`, and
 ```sh
 fly apps create starter-pack
 fly volumes create data --size 1 --region ord --app starter-pack
-fly deploy --ha=false
+bin/release web
 ```
 
-It runs one machine with the SQLite database on the `data` volume;
-`--ha=false` keeps it at one. After restoring the database from a
+It runs one machine with the SQLite database on the `data` volume.
+The deploy script runs `fly deploy --ha=false` with the image already in
+the Fly.io registry. After restoring the database from a
 backup, a volume snapshot say, run `fly ssh console -C "app_web sync feed
 renew"` before people sync again: the feed gets a new id and every
 device resyncs, since the restored database may give out again versions
