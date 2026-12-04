@@ -16,7 +16,7 @@ use crate::app::sessions::artifacts::{ArtifactsServer, FoundArtifact};
 use crate::app::sessions::history::HistoryOption;
 use crate::app::sessions::notifications::{SessionNotification, SessionNotifications};
 use crate::app::sessions::summaries::{SessionSummaries, SessionSummaryCache};
-use crate::app::sessions::{self, DetectedSettings, SessionStatus, Settings};
+use crate::app::sessions::{self, DetectedSettings, SessionKind, SessionStatus, Settings};
 use crate::data::accounts_push_tokens::{self, PushToken};
 use crate::data::accounts_tokens::{self, Context};
 use crate::data::app_users;
@@ -124,11 +124,13 @@ impl SessionHost {
     }
 
     /// A git worktree of `repository` on a branch named `name`, from
-    /// `base_branch` unless the branch exists, and a tmux session in it
-    /// with `PORT` set to `port`, `command` typed into it and opened in the
-    /// terminal app. Answers the session's full name.
+    /// `base_branch` unless the branch exists, and a tmux or Rex session in
+    /// it (`kind`) with `PORT` set to `port`, `command` typed into it and
+    /// shown in the terminal app or Rex. Answers what the session's page is
+    /// named by: the tmux session's full name or the Rex terminal's block ID.
     pub async fn create(
         &self,
+        kind: SessionKind,
         name: &str,
         repository: &str,
         base_branch: &str,
@@ -137,6 +139,7 @@ impl SessionHost {
     ) -> Result<String, SessionError> {
         let created = sessions::create_session(
             self.settings().await,
+            kind,
             name,
             repository,
             base_branch,

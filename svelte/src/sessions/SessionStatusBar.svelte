@@ -1,6 +1,7 @@
-<!-- A tmux session's status bar: its name and repository, the agent's
-     status, and the Open, Review, Trace and Git menus, which move to a
-     second line of smaller buttons on small windows. On a session's page.
+<!-- A tmux session's or Rex terminal's status bar: its name and
+     repository, the agent's status, and the Open, Review, Trace and Git
+     menus (no Git menu for Rex yet), which move to a second line of smaller
+     buttons on small windows. On a session's page.
      `actions` comes from createSessionActions (session_actions.js). -->
 <script>
   import { t } from "ttag";
@@ -8,6 +9,7 @@
   import AgentBadge from "./AgentBadge.svelte";
   import Badge from "./Badge.svelte";
   import ChangesMenu from "./ChangesMenu.svelte";
+  import { sessionTitle } from "./formatting.js";
   import GitMenu from "./GitMenu.svelte";
   import OpenMenu from "./OpenMenu.svelte";
   import RepositoryName from "./RepositoryName.svelte";
@@ -16,13 +18,13 @@
 
   const ACTION_BUTTON_CLASS = "btn btn-ghost max-sm:btn-sm";
 
-  let rex = $derived(session.name.startsWith("block:"));
+  let rex = $derived(Boolean(session.rex));
   let attached = $derived(session.attached_clients > 0);
 </script>
 
 <div class="session-header">
   <span class="session-title">
-    <span class="name">{rex ? session.current_command : session.name}</span>
+    <span class="name">{sessionTitle(session)}</span>
     <RepositoryName path={session.directory ?? ""} git={session.git} />
   </span>
   {#if session.agent}
@@ -34,15 +36,16 @@
     <Badge text={t`detached`} title={t`No terminal window is attached to the session, so Open starts a new one`} />
   {/if}
   <div class="session-actions">
-    {#if !rex}<OpenMenu
+    <OpenMenu
       name={session.name}
       port={session.port}
+      {rex}
       onOpen={actions.showInTerminalApp}
       onOpenInBrowser={actions.openInBrowser}
       onOpenArtifacts={actions.openArtifactsInBrowser}
       onCopy={actions.copyText}
       class={ACTION_BUTTON_CLASS}
-    />{/if}
+    />
     {#if session.directory}
       <ChangesMenu label={t`Review`} title={t`Open the changes in Reviews`} directory={session.directory} git={session.git} {mainBranch} urlFor={reviewsShowUrl} class={ACTION_BUTTON_CLASS} />
       <ChangesMenu label={t`Trace`} title={t`Trace a test through the changes in Traces`} directory={session.directory} git={session.git} {mainBranch} urlFor={tracesShowUrl} class={ACTION_BUTTON_CLASS} />

@@ -1,7 +1,7 @@
 <!-- The new session page: creates a git worktree of a repository and a tmux
-     session named with the app's prefix in it, with a port of its own in
-     PORT and a command typed in, opens it in the terminal app and goes to the
-     session's page. -->
+     or Rex session named with the app's prefix in it, with a port of its own
+     in PORT and a command typed in, shows it in the terminal app or Rex and
+     goes to the session's page. Rex is offered when it's installed. -->
 <script>
   import { jt, t } from "ttag";
   import { Page, TranslatedParts } from "../lib/components/index.js";
@@ -11,15 +11,22 @@
   import Button from "../lib/components/Button.svelte";
   import Header from "../lib/arc/components/Header.svelte";
   import InfoPopover from "../lib/arc/components/InfoPopover.svelte";
+  import SegmentedControl from "../lib/arc/components/SegmentedControl.svelte";
   import { sessionsCreate, sessionsDefaultPortGet, sessionsSettingsGet } from "../lib/core/index.js";
   import { log } from "../lib/arc/log.svelte.js";
   import LogList from "../lib/arc/LogList.svelte";
   import StillWaves from "../lib/arc/components/StillWaves.svelte";
   import TopBackgroundPattern from "../lib/arc/components/TopBackgroundPattern.svelte";
 
-  let newSession = $state({ name: "", repository: "", baseBranch: "", command: "claude", port: "" });
+  let newSession = $state({ kind: "tmux", name: "", repository: "", baseBranch: "", command: "claude", port: "" });
   let creating = $state(false);
   let prefix = $state("");
+  let rexInstalled = $state(false);
+
+  const KIND_OPTIONS = [
+    { value: "tmux", label: "tmux" },
+    { value: "rex", label: "Rex" },
+  ];
 
   async function submit(event) {
     event.preventDefault();
@@ -27,6 +34,7 @@
     creating = true;
     try {
       const sessionName = await sessionsCreate({
+        kind: newSession.kind,
         name,
         repository: newSession.repository,
         base_branch: newSession.baseBranch,
@@ -44,6 +52,7 @@
     sessionsSettingsGet()
       .then((detected) => {
         prefix = detected.settings.session_name_prefix;
+        rexInstalled = detected.rex_installed;
         if (newSession.repository === "") newSession.repository = detected.directory;
         if (newSession.baseBranch === "") newSession.baseBranch = detected.settings.main_branch;
       })
@@ -71,11 +80,22 @@
   <Header>
     {t`New session`}
     {#snippet subtitle()}
-      {t`Creates a git worktree of a repository and a tmux session, both named ${prefix}-…, running your shell in the worktree with a command typed in, and opens it in your terminal app.`}
+      {t`Creates a git worktree of a repository and a tmux or Rex session, both named ${prefix}-…, running your shell in the worktree with a command typed in, and shows it in your terminal app or Rex.`}
     {/snippet}
   </Header>
 
   <form class="raised-panel new-session" onsubmit={submit}>
+    {#if rexInstalled}
+      <div class="field">
+        <span class="field-label">
+          <span>{t`Runs in`}</span>
+          <InfoPopover title={t`What the session runs in`}>
+            {t`tmux opens the session in your terminal app. Rex opens it as a session in the Rex app, its tab labeled with the port. Both show here side by side, with the agent's chat.`}
+          </InfoPopover>
+        </span>
+        <SegmentedControl size="medium" value={newSession.kind} options={KIND_OPTIONS} onchange={(kind) => (newSession.kind = kind)} />
+      </div>
+    {/if}
     <div class="field">
       <span class="field-label">
         <label for="new-session-name">{t`Name`}</label>

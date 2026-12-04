@@ -3,13 +3,14 @@
   import ChoiceMenu from "../lib/arc/components/ChoiceMenu.svelte";
   import MenuChoice from "../lib/arc/components/MenuChoice.svelte";
 
-  let { name, port, onOpen, onOpenInBrowser, onOpenArtifacts, onCopy, class: class_ = undefined } = $props();
+  // `rex` is true for a Rex terminal, which Rex shows and has no attach command.
+  let { name, port, rex = false, onOpen, onOpenInBrowser, onOpenArtifacts, onCopy, class: class_ = undefined } = $props();
 
   // A phone has no terminal app of the server's to bring forward.
   const onPhone = document.documentElement.dataset.app === "mobile";
 
   let attachCommand = $derived(`tmux attach -t ${name}`);
-  let attachCommandElement;
+  let attachCommandElement = $state();
 </script>
 
 <ChoiceMenu label={t`Open`} title={t`Get to the session`} class={class_}>
@@ -32,7 +33,16 @@
         onOpenArtifacts(name);
       }}
     />
-    {#if !onPhone}
+    {#if !onPhone && rex}
+      <MenuChoice
+        label={t`Open in Rex`}
+        explanation={t`Shows the session in the Rex app.`}
+        onclick={() => {
+          close();
+          onOpen(name);
+        }}
+      />
+    {:else if !onPhone}
       <MenuChoice
         label={t`Open in the terminal app`}
         explanation={t`Brings the session's window to the front, or opens a new window attached to it.`}
@@ -42,7 +52,7 @@
         }}
       />
     {/if}
-    <MenuChoice
+    {#if !rex}<MenuChoice
       label={t`Copy attach command`}
       explanation={t`To paste into any terminal:`}
       onclick={async () => {
@@ -51,6 +61,6 @@
       }}
     >
       <code class="attach-command" bind:this={attachCommandElement}>{attachCommand}</code>
-    </MenuChoice>
+    </MenuChoice>{/if}
   {/snippet}
 </ChoiceMenu>

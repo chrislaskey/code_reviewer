@@ -1,6 +1,8 @@
 <!-- The sessions page: the tmux sessions this app started, named with the
-     app's prefix, with the agent status in each, each opening its own page,
-     then its git worktrees with no session running, to start one in. The
+     app's prefix, beside the Rex terminals running an agent or in a Rex
+     session this app started, with the agent status in each, each opening
+     its own page, then its git worktrees with no session running, to start
+     one in. The
      list comes from the backend's cache (server/src/session_summaries.rs),
      so it shows at once and is at most a refresh old. -->
 <script>
@@ -36,6 +38,10 @@
   let prefix = $derived(detected?.settings.session_name_prefix ?? "");
   let watchedDirectories = $derived(detected?.settings.watched_directories.join(", ") ?? "");
   let empty = $derived(sessionList?.sessions.length === 0 && sessionList?.worktrees.length === 0);
+  let tmuxSessions = $derived(sessionList?.sessions.filter((session) => !session.rex) ?? []);
+  let rexSessions = $derived(sessionList?.sessions.filter((session) => session.rex) ?? []);
+  // Rex's column shows once Rex is installed, or when it lists a session.
+  let showRex = $derived(detected?.rex_installed || rexSessions.length > 0);
 
   let detectedSettings = $derived.by(() => {
     if (!detected) return [];
@@ -47,6 +53,7 @@
       ["tmux", settings.tmux_path],
       [t`Session prefix`, `${settings.session_name_prefix}-…`],
       [t`Watched directories`, settings.watched_directories.join(", ")],
+      ["Rex", detected.rex_installed ? t`Installed` : t`Not installed`],
     ];
   });
 
@@ -153,7 +160,7 @@
   <Header>
     {t`Sessions`}
     {#snippet subtitle()}
-      {t`Local Rex agents and Arc tmux sessions, followed by available worktrees. Refreshes every 2 seconds.`}
+      {t`The tmux sessions started here beside the agents running in Rex, with the agent status in each, then the worktrees with no session running. Refreshes every 2 seconds.`}
     {/snippet}
     {#snippet actions()}
       <Button variant="primary" href={sessionsNewUrl()} aria-label={t`New session`}>
@@ -167,7 +174,7 @@
       <div class="section-title">
         <h2 class="section-heading">{t`Current sessions`}</h2>
         <InfoPopover title={t`Which sessions are listed, and what the actions do`}>
-          {t`Rex terminals running a supported agent are listed alongside tmux sessions named ${prefix}-… and the worktrees named ${prefix}-… of the repositories in ${watchedDirectories} that have no session, as after a restart. Select a session to open its chat.`}
+          {t`Listed are the tmux sessions named ${prefix}-…, the Rex terminals running Claude Code, Codex or Cursor's agent, every terminal of a Rex session named ${prefix}-…, and the worktrees named ${prefix}-… of the repositories in ${watchedDirectories} that have no session, as after a restart. A session opens its page, with the agent's chat and the Open, Review, Trace and Git menus.`}
           <TranslatedParts
             parts={jt`Open new tmux session starts a session in the worktree, types the command that resumes the agent last chatting there (${claudeContinue}, ${codexResume} or ${cursorResume}) and opens its page. The agent is Claude Code, Cursor's ${cursorAgent} or ${codex}. Claude Code's status is read from ${claudeSessions}, which it doesn't document, so it may change. ${cursorAgent} and ${codex} report none, so each is busy when its chat was written to in the last few seconds, else idle.`}
           />
@@ -199,19 +206,30 @@
       {#if empty}
         <div class="raised-panel empty muted">{t`No sessions or worktrees. New session starts one, named ${prefix}-…`}</div>
       {/if}
-      {#if sessionList?.sessions.length}
-        {@const tmux = sessionList.sessions.filter((session) => !session.name.startsWith("block:"))}
-        {@const rex = sessionList.sessions.filter((session) => session.name.startsWith("block:"))}
-        <div class={["grid gap-3", tmux.length > 0 && rex.length > 0 && "lg:grid-cols-2"]}>
-          {#each [tmux, rex] as group}
-            {#if group.length}
-              <div class="session-list content-start">
-                {#each group as session (session.name)}
-                  <SessionSummary {session} />
-                {/each}
-              </div>
+      {#if sessionList && !empty}
+        <div class={["session-columns", showRex && "with-rex"]}>
+          <div class="session-list content-start">
+            {#if showRex}
+              <!-- untranslated: a product name -->
+              <h3 class="session-column-heading">tmux</h3>
             {/if}
-          {/each}
+            {#each tmuxSessions as session (session.name)}
+              <SessionSummary {session} />
+            {:else}
+              <div class="raised-panel empty muted">{t`No tmux sessions. New session starts one, named ${prefix}-…`}</div>
+            {/each}
+          </div>
+          {#if showRex}
+            <div class="session-list content-start">
+              <!-- untranslated: a product name -->
+              <h3 class="session-column-heading">Rex</h3>
+              {#each rexSessions as session (session.name)}
+                <SessionSummary {session} />
+              {:else}
+                <div class="raised-panel empty muted">{t`No agents in Rex. Start one in a Rex terminal, or pick Rex in New session.`}</div>
+              {/each}
+            </div>
+          {/if}
         </div>
       {/if}
       {#each sessionList?.worktrees ?? [] as worktree (worktree.path)}

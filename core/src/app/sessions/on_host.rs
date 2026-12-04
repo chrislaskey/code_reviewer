@@ -46,7 +46,7 @@ use crate::services::agents::{AgentKind, AgentSession};
 use crate::services::git_status::{self, GitStatus};
 use crate::services::git_worktree::{self, Worktree};
 use crate::services::process::{self, Process};
-use crate::services::rex;
+use crate::services::rex::{self, Terminal};
 use crate::services::terminal_app::{self, InstalledTerminalApp, ShowOutcome, TerminalApp};
 use crate::services::tmux::{self, Pane, Session, Tmux};
 
@@ -65,6 +65,9 @@ const FIRST_SESSION_PORT: u16 = 4001;
 const LOWEST_ALLOWED_PORT: u16 = 1024;
 /// The variable a session's port is set in.
 const PORT_VARIABLE: &str = "PORT";
+/// What the label of the first window of a Rex session the app started
+/// starts with, before its port: Rex keeps no variables Arc can read back.
+const REX_PORT_WINDOW_LABEL_PREFIX: &str = "PORT=";
 const FALLBACK_SHELL: &str = "/bin/zsh";
 /// Where tmux usually is: Homebrew on Apple Silicon, Homebrew on Intel and
 /// MacPorts.
@@ -97,6 +100,17 @@ pub struct DetectedSettings {
     /// The repository new sessions are worktrees of, unless the user picks
     /// another.
     pub directory: String,
+    /// Whether Rex is installed, for new sessions to run in.
+    pub rex_installed: bool,
+}
+
+/// What a new session runs in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SessionKind {
+    #[default]
+    Tmux,
+    Rex,
 }
 
 pub async fn detect_settings() -> DetectedSettings {
@@ -119,6 +133,7 @@ pub async fn detect_settings() -> DetectedSettings {
         },
         terminal_apps,
         directory: detect_directory().display().to_string(),
+        rex_installed: rex::is_installed(),
     }
 }
 
@@ -147,6 +162,9 @@ pub struct SessionStatus {
     pub git: Option<GitStatus>,
     /// The port in the session's `PORT` variable, when it has one.
     pub port: Option<u16>,
+    /// The Rex terminal the session is, for one in Rex.
+    #[serde(default)]
+    pub rex: Option<Terminal>,
 }
 
 /// One of the app's running tmux sessions with the directory of its current
@@ -157,9 +175,21 @@ pub struct SessionAgent {
     pub session: Session,
     pub directory: Option<String>,
     pub agent: Option<AgentSession>,
+    /// The Rex terminal the session is, for one in Rex.
+    #[serde(default)]
+    pub rex: Option<Terminal>,
 }
 
-/// Arc tmux sessions and foreground coding agents in local Rex terminal blocks.
+/// Whether `name` is a Rex terminal's block ID rather than a tmux session's
+/// name.
+pub fn is_rex_block_id(name: &str) -> bool {
+    name.starts_with("block:")
+}
+
+/// The tmux sessions the app started (see `has_session_name_prefix`) and
+/// the Rex terminals with an agent or in a Rex session the app started,
+/// each with the agent running in it. When only one of tmux and Rex
+/// answers, its sessions are listed alone.
 pub async fn list_session_agents(
     settings: &Settings,
     open_files: &OpenFileCache,
@@ -169,10 +199,13 @@ pub async fn list_session_agents(
         let sessions = list_app_sessions(&tmux, settings).await?;
         find_session_agents(&tmux, open_files, sessions).await
     };
-    let (tmux, rex) = tokio::join!(tmux_agents, rex_agents(open_files, None));
+    let (tmux, rex) = tokio::join!(
+        tmux_agents,
+        list_rex_session_agents(settings, open_files, None)
+    );
     match (tmux, rex) {
-        (Ok(mut sessions), Ok(blocks)) => {
-            sessions.extend(blocks);
+        (Ok(mut sessions), Ok(terminals)) => {
+            sessions.extend(terminals);
             Ok(sessions)
         }
         (Ok(sessions), Err(error)) | (Err(error), Ok(sessions)) => {
@@ -183,77 +216,152 @@ pub async fn list_session_agents(
     }
 }
 
-async fn rex_agents(
+/// The Rex terminals running an agent, and every terminal of the Rex
+/// sessions the app started, as `<prefix>-<name>`, agent or not. With
+/// `block_id`, only that terminal, agent or not. None when Rex isn't
+/// installed.
+async fn list_rex_session_agents(
+    settings: &Settings,
     open_files: &OpenFileCache,
-    target: Option<&str>,
+    block_id: Option<&str>,
 ) -> Result<Vec<SessionAgent>, String> {
-    let blocks = rex::list_blocks().await?;
-    let processes = process::list_processes().await?;
-    let claude = claude_code::list_sessions(&processes).await;
-    let mut sessions = Vec::new();
-    for id in blocks
+    if !rex::is_installed() {
+        return Ok(Vec::new());
+    }
+    let terminals: Vec<Terminal> = rex::list_terminals()
+        .await?
         .into_iter()
-        .filter(|id| target.is_none_or(|name| name == id))
-    {
-        let fg = match rex::foreground(&id).await {
-            Ok(Some(process)) => process,
-            Ok(None) => continue,
-            Err(error) if target.is_some() => return Err(error),
+        .filter(|terminal| block_id.is_none_or(|id| id == terminal.block_id))
+        .collect();
+    if terminals.is_empty() {
+        return Ok(Vec::new());
+    }
+    let processes = process::list_processes().await?;
+    let claude_code_sessions = claude_code::list_sessions(&processes).await;
+    let foregrounds = join_all(
+        terminals
+            .iter()
+            .map(|terminal| rex::get_foreground(&terminal.block_id)),
+    )
+    .await;
+
+    let mut sessions = Vec::new();
+    for (terminal, foreground) in terminals.into_iter().zip(foregrounds) {
+        let foreground = match foreground {
+            Ok(foreground) => foreground,
+            Err(error) if block_id.is_some() => return Err(error),
             Err(error) => {
-                tracing::debug!(%id, %error, "Skipping unavailable Rex block");
+                tracing::debug!(block_id = %terminal.block_id, %error, "Skipping a Rex terminal that couldn't be read");
                 continue;
             }
         };
-        let Some(process) = processes.iter().find(|p| p.pid == fg.pid) else {
-            continue;
+        let agent = match &foreground {
+            Some(foreground) => {
+                find_rex_agent(open_files, foreground, &processes, &claude_code_sessions).await
+            }
+            None => None,
         };
-        let agent = if process.is_claude_code() {
-            claude
-                .iter()
-                .find(|s| s.pid == fg.pid)
-                .cloned()
-                .unwrap_or_else(|| ClaudeCodeSession::without_status_file(fg.pid))
-                .into()
-        } else if process.is_codex() {
-            codex::get_session(open_files, fg.pid, &fg.cwd).await
-        } else if process.is_cursor_agent() {
-            cursor_agent::get_session(open_files, fg.pid).await
-        } else {
+        let started_here =
+            has_session_name_prefix(&settings.session_name_prefix, &terminal.session_label);
+        if agent.is_none() && !started_here && block_id.is_none() {
             continue;
-        };
+        }
         sessions.push(SessionAgent {
             session: Session {
-                name: id,
+                name: terminal.block_id.clone(),
                 window_count: 1,
                 attached_clients: 0,
-                current_command: process.name.clone(),
+                current_command: foreground
+                    .as_ref()
+                    .map(|foreground| foreground.name.clone())
+                    .unwrap_or_default(),
             },
-            directory: Some(fg.cwd),
-            agent: Some(agent),
+            directory: foreground.map(|foreground| foreground.cwd),
+            agent,
+            rex: Some(terminal),
         });
     }
     Ok(sessions)
 }
 
-/// One of the app's running tmux sessions, with its agent and git status.
-/// `name` is the full session name, prefix included.
+/// The agent a Rex terminal's foreground process is: Claude Code, Codex or
+/// Cursor's `agent`.
+async fn find_rex_agent(
+    open_files: &OpenFileCache,
+    foreground: &rex::Foreground,
+    processes: &[Process],
+    claude_code_sessions: &[ClaudeCodeSession],
+) -> Option<AgentSession> {
+    let process = processes
+        .iter()
+        .find(|process| process.pid == foreground.pid)?;
+    if process.is_claude_code() {
+        let session = claude_code_sessions
+            .iter()
+            .find(|session| session.pid == foreground.pid)
+            .cloned()
+            .unwrap_or_else(|| ClaudeCodeSession::without_status_file(foreground.pid));
+        Some(session.into())
+    } else if process.is_codex() {
+        Some(codex::get_session(open_files, foreground.pid, &foreground.cwd).await)
+    } else if process.is_cursor_agent() {
+        Some(cursor_agent::get_session(open_files, foreground.pid).await)
+    } else {
+        None
+    }
+}
+
+/// The ports the Rex sessions the app started hold, from the label of
+/// their first window (see `REX_PORT_WINDOW_LABEL_PREFIX`).
+async fn list_rex_session_ports(settings: &Settings) -> Result<Vec<(String, u16)>, String> {
+    if !rex::is_installed() {
+        return Ok(Vec::new());
+    }
+    let mut ports: Vec<(String, u16)> = rex::list_terminals()
+        .await?
+        .into_iter()
+        .filter(|terminal| {
+            has_session_name_prefix(&settings.session_name_prefix, &terminal.session_label)
+        })
+        .filter_map(|terminal| Some((terminal.session_label, rex_port_of(&terminal.window_label)?)))
+        .collect();
+    ports.dedup();
+    Ok(ports)
+}
+
+/// The port in a Rex window label the app gave, `PORT=<port>`.
+fn rex_port_of(window_label: &str) -> Option<u16> {
+    window_label
+        .strip_prefix(REX_PORT_WINDOW_LABEL_PREFIX)?
+        .parse()
+        .ok()
+}
+
+/// One of the app's running sessions, with its agent and git status.
+/// `name` is the full tmux session name, prefix included, or a Rex
+/// terminal's block ID.
 pub async fn get_session(
     settings: &Settings,
     open_files: &OpenFileCache,
     name: &str,
 ) -> Result<SessionStatus, String> {
-    if name.starts_with("block:") {
+    if is_rex_block_id(name) {
         let found = get_session_agent(settings, open_files, name).await?;
         let git = match &found.directory {
             Some(directory) => git_status::get_status(directory).await,
             None => None,
         };
+        let port = found
+            .rex
+            .as_ref()
+            .and_then(|terminal| rex_port_of(&terminal.window_label));
         return Ok(SessionStatus {
             session: found.session,
             agent: found.agent,
             directory: found.directory,
             git,
-            port: None,
+            port,
+            rex: found.rex,
         });
     }
     validate_app_session_name(settings, name)?;
@@ -269,18 +377,18 @@ pub async fn get_session(
     Ok(status)
 }
 
-/// One of the app's running tmux sessions with its agent, as
+/// One of the app's running sessions with its agent, as
 /// `list_session_agents` gives it.
 async fn get_session_agent(
     settings: &Settings,
     open_files: &OpenFileCache,
     name: &str,
 ) -> Result<SessionAgent, String> {
-    if name.starts_with("block:") {
-        return rex_agents(open_files, Some(name))
+    if is_rex_block_id(name) {
+        return list_rex_session_agents(settings, open_files, Some(name))
             .await?
             .pop()
-            .ok_or_else(|| format!("No agent is running in Rex {name}"));
+            .ok_or_else(|| format!("There is no Rex terminal {name}"));
     }
     validate_app_session_name(settings, name)?;
     let tmux = Tmux::new(&settings.tmux_path);
@@ -360,9 +468,11 @@ pub async fn send_prompt_to_session(
     if prompt.is_empty() {
         return Err("The prompt is empty".to_string());
     }
-    if name.starts_with("block:") {
+    if is_rex_block_id(name) {
         let session = get_session_agent(settings, open_files, name).await?;
-        let agent = session.agent.ok_or("No foreground Rex agent")?;
+        let agent = session
+            .agent
+            .ok_or_else(|| format!("No agent is running in the Rex terminal {name}"))?;
         return rex::send_prompt(name, prompt, agent.pid).await;
     }
     let session = get_session(settings, open_files, name).await?;
@@ -402,10 +512,10 @@ async fn list_app_sessions(tmux: &Tmux, settings: &Settings) -> Result<Vec<Sessi
 }
 
 /// The port a new session gets unless the user picks one: the lowest from
-/// `FIRST_SESSION_PORT` up that none of the app's running sessions holds.
+/// `FIRST_SESSION_PORT` up that none of the app's running sessions holds,
+/// in tmux or Rex.
 pub async fn get_default_session_port(settings: &Settings) -> Result<u16, String> {
-    let tmux = Tmux::new(&settings.tmux_path);
-    let used: Vec<u16> = list_session_ports(&tmux, settings)
+    let used: Vec<u16> = list_all_session_ports(settings)
         .await?
         .into_iter()
         .map(|(_, port)| port)
@@ -413,7 +523,23 @@ pub async fn get_default_session_port(settings: &Settings) -> Result<u16, String
     Ok(lowest_free_port(&used))
 }
 
-/// The ports the app's running sessions hold, with the session's name.
+/// The ports the app's running tmux and Rex sessions hold, with the
+/// session's name. Rex's are left out when Rex doesn't answer.
+async fn list_all_session_ports(settings: &Settings) -> Result<Vec<(String, u16)>, String> {
+    let tmux = Tmux::new(&settings.tmux_path);
+    let (tmux_ports, rex_ports) = tokio::join!(
+        list_session_ports(&tmux, settings),
+        list_rex_session_ports(settings)
+    );
+    let mut ports = tmux_ports?;
+    match rex_ports {
+        Ok(rex_ports) => ports.extend(rex_ports),
+        Err(error) => tracing::debug!(%error, "Rex's session ports are unavailable"),
+    }
+    Ok(ports)
+}
+
+/// The ports the app's running tmux sessions hold, with the session's name.
 async fn list_session_ports(
     tmux: &Tmux,
     settings: &Settings,
@@ -487,6 +613,7 @@ async fn get_session_statuses(
             agent: agent.agent,
             git: None,
             port,
+            rex: None,
         })
         .collect())
 }
@@ -520,6 +647,7 @@ async fn find_session_agents(
                 agent: find_agent(open_files, &session_panes, processes, claude_code_sessions)
                     .await,
                 session,
+                rex: None,
             }
         }
     }))
@@ -611,11 +739,14 @@ fn runs_in_pane(session: &ClaudeCodeSession, pane: &Pane) -> bool {
 
 /// Creates a session named `<prefix>-<name>`: a git worktree of
 /// `repository` on a branch of that same name, created from `base_branch`
-/// unless it exists (see `git_worktree::add_worktree`), and a tmux session running the user's
-/// shell in it with `PORT` set to `port`, with `command` typed in, opened
-/// in the terminal app. Returns the session's full name, prefix included.
+/// unless it exists (see `git_worktree::add_worktree`), and a tmux or Rex
+/// session (`kind`) running the user's shell in it with `PORT` set to
+/// `port`, with `command` typed in, shown in the terminal app or Rex.
+/// Returns what the session's page is named by: the tmux session's full
+/// name, prefix included, or the Rex terminal's block ID.
 pub async fn create_session(
     settings: &Settings,
+    kind: SessionKind,
     name: &str,
     repository: &str,
     base_branch: &str,
@@ -635,12 +766,16 @@ pub async fn create_session(
     let repository_root = git_worktree::find_repository_root(&repository).await?;
 
     let tmux = Tmux::new(&settings.tmux_path);
-    if tmux.has_session(&session_name).await? {
+    let exists = match kind {
+        SessionKind::Tmux => tmux.has_session(&session_name).await?,
+        SessionKind::Rex => has_rex_session(&session_name).await?,
+    };
+    if exists {
         return Err(format!(
             "A session named {session_name} already exists, open it from the list"
         ));
     }
-    let holder = list_session_ports(&tmux, settings)
+    let holder = list_all_session_ports(settings)
         .await?
         .into_iter()
         .find(|(_, held)| *held == port);
@@ -668,8 +803,61 @@ pub async fn create_session(
         },
         worktree.branch
     );
-    start_session_in_directory(settings, &session_name, &worktree.path, command, port).await?;
-    Ok(session_name)
+    match kind {
+        SessionKind::Tmux => {
+            start_session_in_directory(settings, &session_name, &worktree.path, command, port)
+                .await?;
+            Ok(session_name)
+        }
+        SessionKind::Rex => {
+            start_rex_session_in_directory(&session_name, &worktree.path, command, port).await
+        }
+    }
+}
+
+/// Whether Rex has a session labeled `label`. Fails when Rex isn't running,
+/// so no worktree is made for a session that can't start.
+async fn has_rex_session(label: &str) -> Result<bool, String> {
+    if !rex::is_installed() {
+        return Err("Rex isn't installed".to_string());
+    }
+    let terminals = rex::list_terminals()
+        .await
+        .map_err(|error| format!("Rex isn't answering, is the Rex app open? {error}"))?;
+    Ok(terminals
+        .iter()
+        .any(|terminal| terminal.session_label == label))
+}
+
+/// Creates the Rex session `session_name` running the user's shell in
+/// `directory` with `PORT` set to `port`, its window labeled with the port
+/// (see `REX_PORT_WINDOW_LABEL_PREFIX`), types `command` into it and shows
+/// it in the Rex app. Returns the terminal's block ID.
+async fn start_rex_session_in_directory(
+    session_name: &str,
+    directory: &Path,
+    command: &str,
+    port: u16,
+) -> Result<String, String> {
+    let port = port.to_string();
+    let window_label = format!("{REX_PORT_WINDOW_LABEL_PREFIX}{port}");
+    let terminal = rex::create_session(
+        session_name,
+        &window_label,
+        &directory.display().to_string(),
+        &[(PORT_VARIABLE, &port)],
+    )
+    .await?;
+    tracing::info!("Started the Rex session {session_name} with {PORT_VARIABLE}={port}");
+    if !command.trim().is_empty() {
+        rex::send_command(&terminal.block_id, command.trim()).await?;
+    }
+    match rex::show_session(&terminal.session_id).await {
+        Ok(0) => tracing::info!("No Rex app is open to show {session_name}"),
+        Ok(_) => {}
+        Err(error) => tracing::warn!("Showing {session_name} in Rex failed: {error}"),
+    }
+    Ok(terminal.block_id)
 }
 
 /// Starts a session again in one of the app's worktrees (see
@@ -886,6 +1074,9 @@ pub async fn show_session_in_terminal_app(
     settings: &Settings,
     name: &str,
 ) -> Result<ShowOutcome, String> {
+    if is_rex_block_id(name) {
+        return show_rex_terminal(name).await;
+    }
     validate_app_session_name(settings, name)?;
     let tmux = Tmux::new(&settings.tmux_path);
     if !tmux.has_session(name).await? {
@@ -903,9 +1094,33 @@ pub async fn show_session_in_terminal_app(
     .await
 }
 
+/// Shows the Rex session a terminal is in, in the Rex app.
+async fn show_rex_terminal(block_id: &str) -> Result<ShowOutcome, String> {
+    let terminal = find_rex_terminal(block_id).await?;
+    match rex::show_session(&terminal.session_id).await? {
+        0 => Err("No Rex app is open to show the session in".to_string()),
+        _ => Ok(ShowOutcome::Focused),
+    }
+}
+
+/// One of the Rex terminals on this machine, by block ID.
+async fn find_rex_terminal(block_id: &str) -> Result<Terminal, String> {
+    rex::list_terminals()
+        .await?
+        .into_iter()
+        .find(|terminal| terminal.block_id == block_id)
+        .ok_or_else(|| format!("There is no Rex terminal {block_id}"))
+}
+
 /// The `http://localhost:<PORT>` of one of the app's sessions, to open in
 /// a browser.
 pub async fn get_session_browser_url(settings: &Settings, name: &str) -> Result<String, String> {
+    if is_rex_block_id(name) {
+        let terminal = find_rex_terminal(name).await?;
+        let port = rex_port_of(&terminal.window_label)
+            .ok_or_else(|| format!("{} has no {PORT_VARIABLE} to open", terminal.session_label))?;
+        return Ok(localhost_url(port));
+    }
     validate_app_session_name(settings, name)?;
     let tmux = Tmux::new(&settings.tmux_path);
     let port: u16 = tmux
@@ -958,6 +1173,14 @@ async fn find_session_artifacts_folder(
     settings: &Settings,
     name: &str,
 ) -> Result<ArtifactsFolder, String> {
+    if is_rex_block_id(name) {
+        let terminal = find_rex_terminal(name).await?;
+        let directory = rex::get_foreground(&terminal.block_id)
+            .await?
+            .map(|foreground| foreground.cwd)
+            .ok_or_else(|| format!("{name} has no directory to find artifacts for"))?;
+        return ArtifactsFolder::of_directory(Path::new(&directory)).await;
+    }
     validate_app_session_name(settings, name)?;
     let tmux = Tmux::new(&settings.tmux_path);
     let session = find_app_session(&tmux, settings, name).await?;
@@ -1194,6 +1417,22 @@ mod tests {
             Err("other-session is not a session this app started".into())
         );
         assert_eq!(localhost_url(4040), "http://localhost:4040");
+    }
+
+    #[test]
+    fn reads_the_port_in_a_rex_window_label() {
+        assert_eq!(rex_port_of("PORT=4005"), Some(4005));
+        assert_eq!(rex_port_of("PORT="), None);
+        assert_eq!(rex_port_of("PORT=abc"), None);
+        assert_eq!(rex_port_of("Window 20e0534a"), None);
+    }
+
+    #[test]
+    fn tells_rex_block_ids_from_tmux_session_names() {
+        assert!(is_rex_block_id(
+            "block:01a24211-7670-7042-bce4-8271f227e288"
+        ));
+        assert!(!is_rex_block_id("cr-fix-login"));
     }
 
     #[test]

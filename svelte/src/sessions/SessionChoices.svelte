@@ -1,5 +1,5 @@
 <!-- A menu's choices of session, to switch between them: each of the app's
-     tmux sessions with its repository, bell and agent status, from the cached
+     tmux sessions and Rex terminals with its repository, bell and agent status, from the cached
      list the sessions page shows, asked for again while the menu is open.
      Nothing shows until there are sessions, an error included; `sessions`
      is bindable so the menu can show its heading only then. A choice opens
@@ -12,6 +12,7 @@
   import { sessionsShowUrl } from "../lib/routes.js";
   import AgentBadge from "./AgentBadge.svelte";
   import Badge from "./Badge.svelte";
+  import { sessionTitle } from "./formatting.js";
   import NotificationsEnabledIcon from "./NotificationsEnabledIcon.svelte";
 
   const REFRESH_INTERVAL_MS = 2000;
@@ -44,7 +45,11 @@
     <li>
       <a href={sessionsShowUrl(session.name)} class="session-choice text-base-content no-underline" onclick={onchoose}>
         <span class="session-choice-name">
-          {session.name}
+          {sessionTitle(session)}
+          {#if session.rex}
+            <!-- untranslated: a product name -->
+            <span class="session-choice-repository">Rex</span>
+          {/if}
           {#if session.repository_name}<span class="session-choice-repository">{session.repository_name}</span>{/if}
         </span>
         {#if session.notifications_enabled}<NotificationsEnabledIcon />{/if}

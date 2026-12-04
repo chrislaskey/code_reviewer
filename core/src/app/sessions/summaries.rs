@@ -18,6 +18,7 @@ use crate::app::sessions::{self, SessionAgent, Settings};
 use crate::services::agents::AgentSession;
 use crate::services::agents::recent_writes::OpenFileCache;
 use crate::services::git_worktree::Worktree;
+use crate::services::rex::Terminal;
 
 /// Finding the agents takes a tmux and a `ps` call, so it's done often.
 const SESSION_AGENTS_MAX_AGE: Duration = Duration::from_secs(1);
@@ -43,6 +44,9 @@ pub struct SessionSummary {
     /// Whether the asking device's bell is on for the session.
     #[serde(default)]
     pub notifications_enabled: bool,
+    /// The Rex terminal the session is, for one in Rex.
+    #[serde(default)]
+    pub rex: Option<Terminal>,
 }
 
 /// The two parts of the list, each refreshed on its own.
@@ -96,15 +100,15 @@ fn summarize(session_agents: Vec<SessionAgent>, worktrees: Vec<Worktree>) -> Ses
             repository_name: repository_name_of(session_agent, &worktrees),
             agent: session_agent.agent.clone(),
             notifications_enabled: false,
+            rex: session_agent.rex.clone(),
         })
         .collect();
     let worktrees = worktrees
         .into_iter()
         .filter(|worktree| {
-            !session_agents.iter().any(|session_agent| {
-                session_agent.session.name == worktree.name
-                    || session_agent.directory.as_deref() == Some(worktree.path.as_str())
-            })
+            !session_agents
+                .iter()
+                .any(|session_agent| is_in_worktree(session_agent, worktree))
         })
         .collect();
     SessionSummaries {
@@ -113,14 +117,22 @@ fn summarize(session_agents: Vec<SessionAgent>, worktrees: Vec<Worktree>) -> Ses
     }
 }
 
+/// Whether a session runs in a worktree: the app names a worktree after its
+/// tmux or Rex session, and a Rex terminal may be in one it didn't start.
+fn is_in_worktree(session_agent: &SessionAgent, worktree: &Worktree) -> bool {
+    session_agent.session.name == worktree.name
+        || session_agent
+            .rex
+            .as_ref()
+            .is_some_and(|terminal| terminal.session_label == worktree.name)
+        || session_agent.directory.as_deref() == Some(worktree.path.as_str())
+}
+
 /// The app's worktrees are named after their sessions.
 fn repository_name_of(session_agent: &SessionAgent, worktrees: &[Worktree]) -> Option<String> {
     let path = worktrees
         .iter()
-        .find(|worktree| {
-            worktree.name == session_agent.session.name
-                || session_agent.directory.as_deref() == Some(worktree.path.as_str())
-        })
+        .find(|worktree| is_in_worktree(session_agent, worktree))
         .map(|worktree| worktree.repository.as_str())
         .or(session_agent.directory.as_deref())?;
     let name = Path::new(path).file_name()?.to_str()?;
@@ -250,6 +262,19 @@ mod tests {
                 status: Some(status.into()),
                 status_updated_at: None,
             }),
+            rex: None,
+        }
+    }
+
+    fn rex_session_agent(block_id: &str, session_label: &str, directory: &str) -> SessionAgent {
+        SessionAgent {
+            rex: Some(Terminal {
+                block_id: block_id.into(),
+                session_id: "session:one".into(),
+                session_label: session_label.into(),
+                window_label: "PORT=4001".into(),
+            }),
+            ..session_agent(block_id, directory, "idle")
         }
     }
 
@@ -268,12 +293,14 @@ mod tests {
             vec![
                 session_agent("cr-a", "/code/app/.worktrees/cr-a", "busy"),
                 session_agent("cr-b", "/code/notes", "idle"),
-                session_agent("block:one", "/code/app/.worktrees/cr-d", "idle"),
+                rex_session_agent("block:one", "shy-moor", "/code/app/.worktrees/cr-d"),
+                rex_session_agent("block:two", "cr-e", "/code/elsewhere"),
             ],
             vec![
                 worktree("cr-a", "/code/app"),
                 worktree("cr-c", "/code/app"),
                 worktree("cr-d", "/code/app"),
+                worktree("cr-e", "/code/app"),
             ],
         );
 
@@ -287,7 +314,8 @@ mod tests {
             [
                 ("cr-a", Some("app")),
                 ("cr-b", Some("notes")),
-                ("block:one", Some("app"))
+                ("block:one", Some("app")),
+                ("block:two", Some("app"))
             ]
         );
         assert_eq!(summaries.worktrees, [worktree("cr-c", "/code/app")]);

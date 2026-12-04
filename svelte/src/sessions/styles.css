@@ -590,3 +590,25 @@ a.session-link {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   overflow-wrap: anywhere;
 }
+
+/* The sessions page's tmux and Rex columns, side by side on wide windows. */
+
+.session-columns {
+  display: grid;
+  gap: 1.1rem;
+}
+
+@media (min-width: 64rem) {
+  .session-columns.with-rex {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.session-column-heading {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}

@@ -246,6 +246,7 @@ mod tests {
                 status_updated_at: None,
             }),
             notifications_enabled: false,
+            rex: None,
         }
     }
 

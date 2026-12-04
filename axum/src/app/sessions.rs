@@ -20,7 +20,7 @@ use app_core::app::server_state::ServerState;
 use app_core::app::sessions::history::HistoryOption;
 use app_core::app::sessions::notifications::SessionNotification;
 use app_core::app::sessions::summaries::SessionSummaries;
-use app_core::app::sessions::{DetectedSettings, SessionStatus};
+use app_core::app::sessions::{DetectedSettings, SessionKind, SessionStatus};
 use app_core::data::accounts_tokens;
 use app_core::services::agents::chat::ChatHistory;
 use app_core::services::terminal_app::ShowOutcome;
@@ -39,6 +39,9 @@ const FORWARDED_FOR_HEADER: &str = "x-forwarded-for";
 
 #[derive(Deserialize)]
 pub struct NewSession {
+    /// What the session runs in, tmux unless the request says.
+    #[serde(default)]
+    pub kind: SessionKind,
     pub name: String,
     pub repository: String,
     pub base_branch: String,
@@ -125,6 +128,7 @@ pub async fn create(
     let name = state
         .sessions
         .create(
+            new.kind,
             &new.name,
             &new.repository,
             &new.base_branch,

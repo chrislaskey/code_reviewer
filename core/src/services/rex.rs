@@ -1,20 +1,39 @@
-//! Discovery and prompt delivery through the local Rex CLI.
-use std::path::Path;
+//! The local Rex server, through the Rex CLI: its terminals, the program in
+//! the foreground of each, new sessions and prompts typed into them.
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
 
-use serde::Deserialize;
+use futures_util::future::join_all;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 
+/// The CLI inside the app, used when `rex` isn't on the PATH, as for an app
+/// launched from Finder.
 const BUNDLED_CLI: &str =
     "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex";
+/// The creator of Rex's terminal blocks.
+const TERMINAL_CREATOR: &str = "com.superlogical.terminal";
+
+/// Where the Rex CLI is, or `None` when Rex isn't installed.
+pub fn find_cli() -> Option<PathBuf> {
+    if Path::new(BUNDLED_CLI).is_file() {
+        return Some(PathBuf::from(BUNDLED_CLI));
+    }
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path)
+        .map(|directory| directory.join("rex"))
+        .find(|cli| cli.is_file())
+}
+
+/// Whether Rex is installed on this machine.
+pub fn is_installed() -> bool {
+    find_cli().is_some()
+}
 
 fn command(args: &[&str]) -> Command {
-    let cli = if Path::new(BUNDLED_CLI).is_file() {
-        BUNDLED_CLI
-    } else {
-        "rex"
-    };
-    let mut command = Command::new(cli);
+    let mut command = Command::new(find_cli().unwrap_or_else(|| PathBuf::from("rex")));
     command
         .args(["--autostart=false", "--timeout", "3s"])
         .args(args)
@@ -47,16 +66,29 @@ struct Server {
 
 #[derive(Deserialize)]
 struct Sessions {
-    sessions: Vec<Session>,
+    sessions: Vec<SessionId>,
 }
 
 #[derive(Deserialize)]
-struct Session {
+struct SessionId {
     session_id: String,
 }
 
 #[derive(Deserialize)]
-struct Blocks {
+struct SessionLayout {
+    session_id: String,
+    label: String,
+    windows: Vec<Window>,
+}
+
+#[derive(Deserialize)]
+struct Window {
+    label: String,
+    layers: Vec<Layer>,
+}
+
+#[derive(Deserialize)]
+struct Layer {
     blocks: Vec<Block>,
 }
 
@@ -67,33 +99,60 @@ struct Block {
     creator_name: String,
 }
 
-/// The local terminal blocks across all Rex sessions.
-pub async fn list_blocks() -> Result<Vec<String>, String> {
+/// A terminal block in a Rex session, with the labels the Rex app shows.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+pub struct Terminal {
+    pub block_id: String,
+    pub session_id: String,
+    pub session_label: String,
+    /// The label of the window (tab) the terminal is in.
+    pub window_label: String,
+}
+
+/// The terminals on this machine, in every Rex session. A session closed
+/// while it's being read is left out.
+pub async fn list_terminals() -> Result<Vec<Terminal>, String> {
     let (server, sessions) = tokio::try_join!(
         read::<Server>(&["whoami", "--json"]),
         read::<Sessions>(&["ls", "--json"])
     )?;
-    let mut ids = Vec::new();
-    for session in sessions.sessions {
-        let blocks: Blocks = read(&["block", "ls", "-s", &session.session_id, "--json"]).await?;
-        ids.extend(
-            blocks
-                .blocks
-                .into_iter()
-                .filter(|block| {
-                    block.host_id == server.host_id
-                        && block.creator_name == "com.superlogical.terminal"
-                })
-                .map(|block| block.block_id),
-        );
+    let layouts = join_all(sessions.sessions.iter().map(|session| async move {
+        read::<SessionLayout>(&["session", "inspect", &session.session_id, "--json"]).await
+    }))
+    .await;
+    let mut terminals = Vec::new();
+    for layout in layouts {
+        let layout = match layout {
+            Ok(layout) => layout,
+            Err(error) => {
+                tracing::debug!(%error, "Skipping a Rex session that couldn't be read");
+                continue;
+            }
+        };
+        for window in &layout.windows {
+            let blocks = window.layers.iter().flat_map(|layer| &layer.blocks);
+            terminals.extend(
+                blocks
+                    .filter(|block| {
+                        block.host_id == server.host_id && block.creator_name == TERMINAL_CREATOR
+                    })
+                    .map(|block| Terminal {
+                        block_id: block.block_id.clone(),
+                        session_id: layout.session_id.clone(),
+                        session_label: layout.label.clone(),
+                        window_label: window.label.clone(),
+                    }),
+            );
+        }
     }
-    Ok(ids)
+    Ok(terminals)
 }
 
 /// The program currently receiving input in a terminal block.
-#[derive(Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 pub struct Foreground {
     pub pid: u32,
+    pub name: String,
     pub cwd: String,
 }
 
@@ -102,15 +161,113 @@ struct Process {
     foreground: Option<Foreground>,
 }
 
-/// Reads the foreground process of a block returned by Rex.
-pub async fn foreground(id: &str) -> Result<Option<Foreground>, String> {
-    Ok(read::<Process>(&["block", "call", "-b", id, "process"])
-        .await?
-        .foreground)
+/// The foreground process of a terminal block, or `None` when nothing runs
+/// in it, as after its program exited.
+pub async fn get_foreground(block_id: &str) -> Result<Option<Foreground>, String> {
+    Ok(
+        read::<Process>(&["block", "call", "-b", block_id, "process"])
+            .await?
+            .foreground,
+    )
+}
+
+#[derive(Deserialize)]
+struct CreatedSession {
+    session_id: String,
+    initial_windows: Vec<CreatedWindow>,
+}
+
+#[derive(Deserialize)]
+struct CreatedWindow {
+    block_ids: Vec<String>,
+}
+
+/// A session Rex created, with the terminal it holds.
+pub struct NewTerminal {
+    pub session_id: String,
+    pub block_id: String,
+}
+
+/// Creates a session labeled `label`, with one window labeled
+/// `window_label` holding a terminal running the user's shell in
+/// `directory`, with the `environment` variables set.
+pub async fn create_session(
+    label: &str,
+    window_label: &str,
+    directory: &str,
+    environment: &[(&str, &str)],
+) -> Result<NewTerminal, String> {
+    let variables: Vec<String> = environment
+        .iter()
+        .map(|(name, value)| format!("{name}={value}"))
+        .collect();
+    let mut args = vec!["new", label, "--cwd", directory, "--window", window_label];
+    for variable in &variables {
+        args.extend(["--env", variable.as_str()]);
+    }
+    args.push("--json");
+    let created: CreatedSession = read(&args).await?;
+    let block_id = created
+        .initial_windows
+        .into_iter()
+        .flat_map(|window| window.block_ids)
+        .next()
+        .ok_or("Rex created a session with no terminal")?;
+    Ok(NewTerminal {
+        session_id: created.session_id,
+        block_id,
+    })
+}
+
+/// Types `text` into a terminal and presses Enter.
+pub async fn send_command(block_id: &str, text: &str) -> Result<(), String> {
+    run(&["send", "-b", block_id, text]).await?;
+    run(&["send-key", "-b", block_id, "enter"]).await?;
+    Ok(())
+}
+
+#[derive(Deserialize)]
+struct Clients {
+    clients: Vec<Client>,
+}
+
+#[derive(Deserialize)]
+struct Client {
+    client_id: String,
+    info: Option<ClientInfo>,
+    connection_state: String,
+}
+
+#[derive(Deserialize)]
+struct ClientInfo {
+    kind: String,
+}
+
+/// Shows a session in every connected Rex app. Returns how many showed it.
+pub async fn show_session(session_id: &str) -> Result<usize, String> {
+    let clients: Clients = read(&["client", "ls", "--json"]).await?;
+    let apps = clients.clients.iter().filter(|client| {
+        client.connection_state == "connected"
+            && client.info.as_ref().is_some_and(|info| info.kind == "app")
+    });
+    let argument = format!("session_id={session_id}");
+    let argument = argument.as_str();
+    let shown = join_all(apps.map(|app| async move {
+        run(&["-C", &app.client_id, "do", "session.select", argument]).await
+    }))
+    .await;
+    let mut count = 0;
+    for result in shown {
+        match result {
+            Ok(_) => count += 1,
+            Err(error) => tracing::debug!(%error, "A Rex app didn't show the session"),
+        }
+    }
+    Ok(count)
 }
 
 /// Pastes one prompt and submits it to the foreground agent.
-pub async fn send_prompt(id: &str, prompt: &str, pid: u32) -> Result<(), String> {
+pub async fn send_prompt(block_id: &str, prompt: &str, pid: u32) -> Result<(), String> {
     if prompt
         .chars()
         .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
@@ -118,9 +275,7 @@ pub async fn send_prompt(id: &str, prompt: &str, pid: u32) -> Result<(), String>
         return Err("The prompt contains terminal control characters".into());
     }
     let paste = format!("\x1b[200~{prompt}\x1b[201~");
-    use std::process::Stdio;
-    use tokio::io::AsyncWriteExt;
-    let mut child = command(&["send", "-b", id])
+    let mut child = command(&["send", "-b", block_id])
         .stdin(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -142,12 +297,12 @@ pub async fn send_prompt(id: &str, prompt: &str, pid: u32) -> Result<(), String>
         ));
     }
     tokio::time::sleep(super::tmux::paste_settle_time(prompt)).await;
-    if foreground(id)
+    if get_foreground(block_id)
         .await?
         .is_none_or(|process| process.pid != pid)
     {
         return Err("The agent exited before the prompt was submitted".into());
     }
-    run(&["send-key", "-b", id, "enter"]).await?;
+    run(&["send-key", "-b", block_id, "enter"]).await?;
     Ok(())
 }

@@ -49,3 +49,8 @@ export function contextUsageText({ used_tokens, window_tokens, percent_used }) {
 
 /** The agents' names, by `AgentKind`. */
 export const AGENT_NAMES = { claude_code: "Claude Code", cursor_agent: "Cursor", codex: "Codex" };
+
+/** A session's name as shown: a tmux session's name, or the label of the Rex session a Rex terminal is in. */
+export function sessionTitle(session) {
+  return session.rex ? session.rex.session_label : session.name;
+}

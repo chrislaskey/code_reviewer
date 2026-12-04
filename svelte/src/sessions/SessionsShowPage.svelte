@@ -1,7 +1,8 @@
-<!-- A tmux session's page: the status bar of the sessions page, with the same
+<!-- A tmux session's or Rex terminal's page: the status bar of the sessions page, with the same
      actions, and the chat history of the agent running in it, read from the
      transcript the agent writes, Claude Code's, Cursor's or Codex's. The session is
-     named in the path, `/sessions/<name>`. Refreshes like the sessions page. -->
+     named in the path, `/sessions/<name>`, a Rex terminal by its block ID.
+     Refreshes like the sessions page. -->
 <script>
   import { msgid, ngettext, t } from "ttag";
   import NotificationBell from "./NotificationBell.svelte";
@@ -28,7 +29,7 @@
   import { chatFilters, filterChatMessages } from "./chat_filters.js";
   import ChatMessage from "./ChatMessage.svelte";
   import ChatSummary from "./ChatSummary.svelte";
-  import { contextUsagePercent } from "./formatting.js";
+  import { contextUsagePercent, sessionTitle } from "./formatting.js";
   import GitStatus from "./GitStatus.svelte";
   import PromptForm from "./PromptForm.svelte";
   import { readFileAsBase64 } from "./prompt_images.js";
@@ -47,7 +48,7 @@
 
   const name = sessionNameFromPath(window.location.pathname);
 
-  const rex = name?.startsWith("block:");
+  const rex = name?.startsWith("block:") ?? false;
   let mainBranch = $state("main");
   let session = $state();
   let sessionError = $state();
@@ -64,7 +65,7 @@
     shownMessages.map((message, index) => ({ message, previous: shownMessages[index - 1] })).reverse(),
   );
 
-  const shortId = name?.slice(-8);
+  let title = $derived(session ? sessionTitle(session) : rex ? t`Rex terminal` : name);
   let working = $derived(session?.agent?.status === "busy");
   let promptDisabledReason = $derived(
     !session ? t`No running session to write to` : !(rex ? session.agent : session.agent?.tmux_pane_id) ? t`No agent running in the session` : "",
@@ -91,7 +92,7 @@
     }
     // Refreshes repeat, so only log an error once until it changes.
     const refreshError = sessionError ?? chatError;
-    if (refreshError && refreshError !== lastRefreshError) log(t`Refreshing ${name} failed: ${refreshError}`);
+    if (refreshError && refreshError !== lastRefreshError) log(t`Refreshing ${title} failed: ${refreshError}`);
     lastRefreshError = refreshError;
     refreshing = false;
     return !refreshError;
@@ -100,15 +101,15 @@
   async function refreshFromButton(event) {
     const box = event.currentTarget.getBoundingClientRect();
     waves.ripple(REFRESH_RIPPLE_STRENGTH, box.left + box.width / 2);
-    if (await refresh()) log(t`${name}: Refreshed`);
+    if (await refresh()) log(t`${title}: Refreshed`);
   }
 
   async function sendPrompt(prompt) {
     try {
       await sessionsPromptsCreate(name, { prompt });
-      log(t`${name}: Sent the prompt`);
+      log(t`${title}: Sent the prompt`);
     } catch (error) {
-      log(t`Sending the prompt to ${name} failed: ${error}`);
+      log(t`Sending the prompt to ${title} failed: ${error}`);
       return false;
     }
     // The agent writes the prompt to its transcript as it reads it.
@@ -119,10 +120,10 @@
   async function attachImage(file) {
     try {
       const path = await sessionsPromptImagesCreate(name, { media_type: file.type, data_base64: await readFileAsBase64(file) });
-      log(t`${name}: Saved the image at ${path}`);
+      log(t`${title}: Saved the image at ${path}`);
       return path;
     } catch (error) {
-      log(t`Saving the image for ${name} failed: ${error}`);
+      log(t`Saving the image for ${title} failed: ${error}`);
       return null;
     }
   }
@@ -192,7 +193,7 @@
   <Header>
     <a href={sessionsIndexUrl()} class="title-link">
       <Icon name="hero-chevron-left" class="size-5" />
-      {rex ? t`Rex · ${shortId}` : name ?? t`No session`}
+      {title ?? t`No session`}
     </a>
     {#snippet subtitle()}
       {t`The session's status and actions, and the agent's chat history. Refreshes every 5 seconds.`}
@@ -242,7 +243,7 @@
             {t`Read from the transcript the agent writes as it works, once it has one.`}
           {/if}
           <p class="mt-2">
-            {rex ? t`Arc pastes the prompt into this Rex pane and presses Enter. Shift+Enter starts a new line.` : t`A prompt is typed into the agent's tmux pane, then Enter, as if you typed it there. Nothing is sent until you press Enter or Send, and Shift+Enter starts a new line. A pasted, dropped or attached image is saved in the session's artifacts and its path put in the prompt, for the agent to read.`}
+            {t`A prompt is typed into the agent's tmux pane or Rex terminal, then Enter, as if you typed it there. Nothing is sent until you press Enter or Send, and Shift+Enter starts a new line. A pasted, dropped or attached image is saved in the session's artifacts and its path put in the prompt, for the agent to read.`}
           </p>
         </InfoPopover>
       </div>
@@ -264,8 +265,8 @@
           disabled={promptDisabledReason !== ""}
           disabledReason={promptDisabledReason}
           onSend={sendPrompt}
-          onAttachImage={rex ? undefined : attachImage}
-          onAttachmentError={(message) => log(t`${name}: ${message}`)}
+          onAttachImage={attachImage}
+          onAttachmentError={(message) => log(t`${title}: ${message}`)}
           controls={chatControls}
         />
       </div>
