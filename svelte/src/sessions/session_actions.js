@@ -8,6 +8,7 @@ import {
   sessionsCommitsCreate,
   sessionsDelete,
   sessionsMergesCreate,
+  sessionsRebasesCreate,
   sessionsTerminalWindowsCreate,
 } from "../lib/core/index.js";
 import { t } from "ttag";
@@ -72,6 +73,16 @@ export function createSessionActions({ refresh, onFinished }) {
         log(await sessionsCommitsCreate(name, { message, history }));
       } catch (error) {
         log(t`Committing ${name} failed: ${error}`);
+      }
+      await refresh();
+    },
+
+    // Rebasing keeps the session, so it only refreshes.
+    async rebase(name, ontoBranch) {
+      try {
+        log(await sessionsRebasesCreate(name, { onto_branch: ontoBranch }));
+      } catch (error) {
+        log(t`Rebasing ${name} failed: ${error}`);
       }
       await refresh();
     },

@@ -89,6 +89,7 @@ export const sessionsPromptsCreate = core.sessionsPromptsCreate;
 export const sessionsPromptImagesCreate = core.sessionsPromptImagesCreate;
 export const sessionsContinuationsCreate = core.sessionsContinuationsCreate;
 export const sessionsCommitsCreate = core.sessionsCommitsCreate;
+export const sessionsRebasesCreate = core.sessionsRebasesCreate;
 export const sessionsMergesCreate = core.sessionsMergesCreate;
 export const sessionsTerminalWindowsCreate = core.sessionsTerminalWindowsCreate;
 export const sessionsBrowserOpen = core.sessionsBrowserOpen;

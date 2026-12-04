@@ -863,6 +863,14 @@ export function sessionsCommitsCreate(name, request) {
  * @param {string} name
  * @param {object} request
  */
+export function sessionsRebasesCreate(name, request) {
+  return invoke("sessions_rebases_create", { name, request });
+}
+
+/**
+ * @param {string} name
+ * @param {object} request
+ */
 export function sessionsMergesCreate(name, request) {
   return invoke("sessions_merges_create", { name, request });
 }

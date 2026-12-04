@@ -893,6 +893,14 @@ export function sessionsCommitsCreate(name, request) {
  * @param {string} name
  * @param {object} request
  */
+export function sessionsRebasesCreate(name, request) {
+  return send("POST", sessionPath(name, "/rebase"), request);
+}
+
+/**
+ * @param {string} name
+ * @param {object} request
+ */
 export function sessionsMergesCreate(name, request) {
   return send("POST", sessionPath(name, "/merge"), request);
 }

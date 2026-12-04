@@ -245,66 +245,71 @@ msgstr ""
 msgid "Nothing here yet."
 msgstr ""
 
-#: src/sessions/session_actions.js:18
+#: src/sessions/session_actions.js:19
 msgid "Brought its window to the front"
 msgstr ""
 
-#: src/sessions/session_actions.js:19
+#: src/sessions/session_actions.js:20
 msgid "Opened a new window"
 msgstr ""
 
 #: src/sessions/SessionsIndexPage.svelte:109
-#: src/sessions/session_actions.js:44
+#: src/sessions/session_actions.js:45
 #, javascript-format
 msgid "${ name }: ${ outcomeText }"
 msgstr ""
 
-#: src/sessions/session_actions.js:46
+#: src/sessions/session_actions.js:47
 #, javascript-format
 msgid "Opening ${ name } failed: ${ error }"
 msgstr ""
 
-#: src/sessions/session_actions.js:54
+#: src/sessions/session_actions.js:55
 #, javascript-format
 msgid "${ name }: Opened in the browser"
 msgstr ""
 
-#: src/sessions/session_actions.js:56
+#: src/sessions/session_actions.js:57
 #, javascript-format
 msgid "Opening ${ name } in the browser failed: ${ error }"
 msgstr ""
 
-#: src/sessions/session_actions.js:63
+#: src/sessions/session_actions.js:64
 #, javascript-format
 msgid "${ name }: Opened its artifacts"
 msgstr ""
 
-#: src/sessions/session_actions.js:65
+#: src/sessions/session_actions.js:66
 #, javascript-format
 msgid "Opening the artifacts of ${ name } failed: ${ error }"
 msgstr ""
 
-#: src/sessions/session_actions.js:74
+#: src/sessions/session_actions.js:75
 #, javascript-format
 msgid "Committing ${ name } failed: ${ error }"
 msgstr ""
 
-#: src/sessions/session_actions.js:83
+#: src/sessions/session_actions.js:85
+#, javascript-format
+msgid "Rebasing ${ name } failed: ${ error }"
+msgstr ""
+
+#: src/sessions/session_actions.js:94
 #, javascript-format
 msgid "Merging ${ name } failed: ${ error }"
 msgstr ""
 
-#: src/sessions/session_actions.js:86
+#: src/sessions/session_actions.js:97
 #, javascript-format
 msgid "Closing ${ name } failed: ${ error }"
 msgstr ""
 
-#: src/sessions/session_actions.js:93
+#: src/sessions/session_actions.js:104
 #, javascript-format
 msgid "Copied: ${ text }"
 msgstr ""
 
-#: src/sessions/session_actions.js:97
+#: src/sessions/session_actions.js:108
 msgid "Could not copy, the command is selected instead"
 msgstr ""
 
@@ -400,7 +405,7 @@ msgstr ""
 msgid "Only the prompts you wrote."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:49
+#: src/sessions/GitMenu.svelte:59
 #: src/sessions/chat_filters.js:10
 msgid "None"
 msgstr ""
@@ -1098,45 +1103,62 @@ msgstr ""
 msgid "Merge into ${ target }"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:50
-msgid "Prompts"
-msgstr ""
-
 #: src/sessions/GitMenu.svelte:51
-msgid "Prompts and replies"
+#, javascript-format
+msgid "Rebase ${ branch } onto ${ target }?"
 msgstr ""
 
 #: src/sessions/GitMenu.svelte:52
+#, javascript-format
+msgid ""
+"This replays the commits of ${ branch } on top of the latest ${ target }. "
+"If they conflict, the rebase is aborted and nothing changes."
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:53
+#, javascript-format
+msgid "Rebase onto ${ target }"
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:60
+msgid "Prompts"
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:61
+msgid "Prompts and replies"
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:62
 msgid "Full history"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:72
+#: src/sessions/GitMenu.svelte:82
 msgid "Git"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:73
+#: src/sessions/GitMenu.svelte:83
 #, javascript-format
 msgid "Git: ${ summary }"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:76
+#: src/sessions/GitMenu.svelte:86
 msgid "Branch"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:78
+#: src/sessions/GitMenu.svelte:88
 msgid "Upstream"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:80
+#: src/sessions/GitMenu.svelte:90
 msgid "Commits"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:81
+#: src/sessions/GitMenu.svelte:91
 #, javascript-format
 msgid "${ git.ahead } ahead, ${ git.behind } behind"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:85
+#: src/sessions/GitMenu.svelte:95
 #, javascript-format
 msgid ""
 "Commit or remove the changes before turning it into a branch or merging it "
@@ -1144,48 +1166,48 @@ msgid ""
 msgstr ""
 
 #: src/lib/arc/components/ComparisonFields.svelte:66
-#: src/sessions/GitMenu.svelte:86
-#: src/sessions/GitMenu.svelte:118
+#: src/sessions/GitMenu.svelte:96
+#: src/sessions/GitMenu.svelte:140
 msgid "Commit"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:87
+#: src/sessions/GitMenu.svelte:97
 msgid ""
 "Commits every change in the worktree with a message you write, without "
 "asking the agent. It can save the session's history in the history folder "
 "first."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:92
-#: src/sessions/GitMenu.svelte:99
+#: src/sessions/GitMenu.svelte:102
+#: src/sessions/GitMenu.svelte:109
 msgid "Turn into branch"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:93
+#: src/sessions/GitMenu.svelte:103
 #, javascript-format
 msgid ""
 "Removes the worktree and closes the session but keeps the branch ${ branch "
 "}, to check out, merge or delete later from the main checkout."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:97
+#: src/sessions/GitMenu.svelte:107
 #, javascript-format
 msgid "Turn ${ branch } into a branch?"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:98
+#: src/sessions/GitMenu.svelte:108
 #, javascript-format
 msgid ""
 "This removes the worktree and closes the session. The branch ${ branch } is "
 "kept."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:103
+#: src/sessions/GitMenu.svelte:113
 #, javascript-format
 msgid "Merge into ${ baseBranch }"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:104
+#: src/sessions/GitMenu.svelte:114
 #, javascript-format
 msgid ""
 "Fast-forwards ${ baseBranch }, the branch ${ branch } was created from, "
@@ -1193,12 +1215,12 @@ msgid ""
 "the session. The work lives on in ${ baseBranch }."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:109
+#: src/sessions/GitMenu.svelte:119
 #, javascript-format
 msgid "Merge into ${ mainBranch }"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:111
+#: src/sessions/GitMenu.svelte:121
 #, javascript-format
 msgid ""
 "Fast-forwards ${ mainBranch } with ${ branch }, which brings ${ baseBranch "
@@ -1206,7 +1228,7 @@ msgid ""
 "the session. The work lives on in ${ mainBranch }."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:112
+#: src/sessions/GitMenu.svelte:122
 #, javascript-format
 msgid ""
 "Fast-forwards ${ mainBranch } with ${ branch }, then removes the worktree, "
@@ -1214,25 +1236,51 @@ msgid ""
 "mainBranch }."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:117
+#: src/sessions/GitMenu.svelte:127
+#, javascript-format
+msgid "Rebase onto ${ baseBranch }"
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:128
+#, javascript-format
+msgid ""
+"Replays the commits of ${ branch } on top of the latest ${ baseBranch }, "
+"the branch it was created from, so it can fast-forward it. Keeps the "
+"session. A conflict aborts the rebase and leaves the worktree as it was."
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:133
+#, javascript-format
+msgid "Rebase onto ${ mainBranch }"
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:134
+#, javascript-format
+msgid ""
+"Replays the commits of ${ branch } on top of the latest ${ mainBranch }, so "
+"it can fast-forward it. Keeps the session. A conflict aborts the rebase and "
+"leaves the worktree as it was."
+msgstr ""
+
+#: src/sessions/GitMenu.svelte:139
 #, javascript-format
 msgid "Commit the changes of ${ branch }?"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:121
+#: src/sessions/GitMenu.svelte:143
 #, javascript-format
 msgid "This commits every change in the worktree: ${ summary }."
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:122
+#: src/sessions/GitMenu.svelte:144
 msgid "Commit message"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:123
+#: src/sessions/GitMenu.svelte:145
 msgid "Save the session's history"
 msgstr ""
 
-#: src/sessions/GitMenu.svelte:125
+#: src/sessions/GitMenu.svelte:147
 #, javascript-format
 msgid ""
 "History goes in history/<date>-${ branch }/ and is committed with the "

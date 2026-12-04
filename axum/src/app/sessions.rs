@@ -65,6 +65,11 @@ pub struct NewCommit {
 }
 
 #[derive(Deserialize)]
+pub struct NewRebase {
+    pub onto_branch: String,
+}
+
+#[derive(Deserialize)]
 pub struct NewMerge {
     pub into_branch: String,
 }
@@ -196,6 +201,20 @@ pub async fn commits_create(
         state
             .sessions
             .commits_create(&name, &new.message, new.history)
+            .await?,
+    ))
+}
+
+pub async fn rebases_create(
+    State(state): State<Arc<ServerState>>,
+    CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
+    Path(name): Path<String>,
+    Json(new): Json<NewRebase>,
+) -> Result<Json<String>, ApiError> {
+    Ok(Json(
+        state
+            .sessions
+            .rebases_create(&name, &new.onto_branch)
             .await?,
     ))
 }

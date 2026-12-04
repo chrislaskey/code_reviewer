@@ -137,6 +137,17 @@ pub async fn commits_create(
     ask(deployment, server, Method::POST, &path, Some(request)).await
 }
 
+/// Rebases a session's branch: `request` is `{onto_branch}`.
+pub async fn rebases_create(
+    deployment: &Deployment,
+    server: &Http,
+    name: &str,
+    request: &Value,
+) -> Result<Value, OnlineError> {
+    let path = session_path(name, "/rebase");
+    ask(deployment, server, Method::POST, &path, Some(request)).await
+}
+
 /// Merges a session's branch: `request` is `{into_branch}`.
 pub async fn merges_create(
     deployment: &Deployment,

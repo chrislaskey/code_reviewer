@@ -46,6 +46,6 @@
       <ChangesMenu label={t`Review`} title={t`Open the changes in Reviews`} directory={session.directory} git={session.git} {mainBranch} urlFor={reviewsShowUrl} class={ACTION_BUTTON_CLASS} />
       <ChangesMenu label={t`Trace`} title={t`Trace a test through the changes in Traces`} directory={session.directory} git={session.git} {mainBranch} urlFor={tracesShowUrl} class={ACTION_BUTTON_CLASS} />
     {/if}
-    <GitMenu name={session.name} git={session.git} {mainBranch} onCommit={actions.commit} onMerge={actions.merge} onClose={actions.close} class={ACTION_BUTTON_CLASS} />
+    <GitMenu name={session.name} git={session.git} {mainBranch} onCommit={actions.commit} onRebase={actions.rebase} onMerge={actions.merge} onClose={actions.close} class={ACTION_BUTTON_CLASS} />
   </div>
 </div>

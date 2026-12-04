@@ -4,7 +4,7 @@
   import MenuChoice from "../lib/arc/components/MenuChoice.svelte";
   import { ConfirmDialog, Label, Select, Text, Textarea } from "../lib/components/index.js";
 
-  let { name, git, mainBranch, onCommit, onMerge, onClose, class: class_ = undefined } = $props();
+  let { name, git, mainBranch, onCommit, onRebase, onMerge, onClose, class: class_ = undefined } = $props();
 
   const CHANGES = [
     ["conflicted", t`Conflicted`],
@@ -42,6 +42,16 @@
       body: t`This fast-forwards ${target} with ${branch}, then removes the worktree, deletes the branch and closes the session.`,
       confirmLabel: t`Merge into ${target}`,
       run: () => onMerge(name, target),
+    };
+  }
+
+  /** Confirms rebasing the branch onto `target`, which keeps the session. */
+  function rebasePending(target) {
+    return {
+      title: t`Rebase ${branch} onto ${target}?`,
+      body: t`This replays the commits of ${branch} on top of the latest ${target}. If they conflict, the rebase is aborted and nothing changes.`,
+      confirmLabel: t`Rebase onto ${target}`,
+      run: () => onRebase(name, target),
     };
   }
 
@@ -133,6 +143,24 @@
         onclick={() => {
           close();
           pending = mergePending(mainBranch);
+        }}
+      />
+      {#if baseBranch}
+        <MenuChoice
+          label={t`Rebase onto ${baseBranch}`}
+          explanation={t`Replays the commits of ${branch} on top of the latest ${baseBranch}, the branch it was created from, so it can fast-forward it. Keeps the session. A conflict aborts the rebase and leaves the worktree as it was.`}
+          onclick={() => {
+            close();
+            pending = rebasePending(baseBranch);
+          }}
+        />
+      {/if}
+      <MenuChoice
+        label={t`Rebase onto ${mainBranch}`}
+        explanation={t`Replays the commits of ${branch} on top of the latest ${mainBranch}, so it can fast-forward it. Keeps the session. A conflict aborts the rebase and leaves the worktree as it was.`}
+        onclick={() => {
+          close();
+          pending = rebasePending(mainBranch);
         }}
       />
     {/if}

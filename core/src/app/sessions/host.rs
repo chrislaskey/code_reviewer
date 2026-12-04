@@ -219,6 +219,17 @@ impl SessionHost {
         committed.map_err(SessionError)
     }
 
+    /// Rebases a session's branch onto `onto_branch`. Answers what was done.
+    pub async fn rebases_create(
+        &self,
+        name: &str,
+        onto_branch: &str,
+    ) -> Result<String, SessionError> {
+        let rebased = sessions::rebase_session(self.settings().await, name, onto_branch).await;
+        self.summaries.forget().await;
+        rebased.map_err(SessionError)
+    }
+
     /// Merges a session's branch into `into_branch` (fast-forward only),
     /// removes its worktree, deletes the branch and closes its tmux
     /// session. Answers what was done.

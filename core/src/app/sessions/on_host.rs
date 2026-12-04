@@ -638,6 +638,28 @@ pub async fn merge_session(
     ))
 }
 
+/// Rebases a session's branch onto `onto_branch`, without asking the agent.
+/// Like a merge, `onto_branch` is the main branch or the one the session
+/// was created from. Returns what was done, for the log.
+pub async fn rebase_session(
+    settings: &Settings,
+    name: &str,
+    onto_branch: &str,
+) -> Result<String, String> {
+    let worktree = find_worktree(settings, name).await?;
+    let base_branch = match &worktree.branch {
+        Some(branch) => git_status::get_base_branch(&worktree.path, branch).await,
+        None => None,
+    };
+    if onto_branch != settings.main_branch && base_branch.as_deref() != Some(onto_branch) {
+        return Err(format!(
+            "{name} can only rebase onto {} or the branch it was created from",
+            settings.main_branch
+        ));
+    }
+    git_worktree::rebase_worktree(&worktree, onto_branch).await
+}
+
 /// Commits every change in a session's worktree with `message`, without
 /// asking the agent. `history` says what of the chat is saved in the
 /// worktree's `history/` folder first, so the commit has it. Returns what

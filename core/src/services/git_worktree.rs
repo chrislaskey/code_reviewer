@@ -264,6 +264,58 @@ pub async fn commit_all(worktree: &Worktree, message: &str) -> Result<String, St
         .map_err(|stderr| format!("git rev-parse failed: {stderr}"))
 }
 
+/// Rebases the worktree's branch onto the local branch `onto`. Refuses a
+/// worktree with uncommitted changes. On a conflict the rebase is aborted,
+/// so the worktree is left as it was, and the error says so. Answers what
+/// was done.
+pub async fn rebase_worktree(worktree: &Worktree, onto: &str) -> Result<String, String> {
+    let directory = Path::new(&worktree.path);
+    let branch = worktree
+        .branch
+        .as_deref()
+        .ok_or_else(|| format!("{} is not on a branch to rebase", worktree.name))?;
+    let onto_reference = format!("refs/heads/{onto}");
+    run_git(
+        directory,
+        &["rev-parse", "--verify", "--quiet", &onto_reference],
+    )
+    .await?
+    .map_err(|_| format!("{onto} is not a local branch to rebase onto"))?;
+    let changes = run_git(directory, &["status", "--porcelain"])
+        .await?
+        .map_err(|stderr| format!("git status failed: {stderr}"))?;
+    if !changes.trim().is_empty() {
+        return Err(format!(
+            "{branch} has uncommitted changes, commit or remove them before rebasing"
+        ));
+    }
+    let behind = run_git(
+        directory,
+        &[
+            "rev-list",
+            "--count",
+            &format!("{branch}..{onto_reference}"),
+        ],
+    )
+    .await?
+    .map_err(|stderr| format!("git rev-list failed: {stderr}"))?;
+    if behind.trim() == "0" {
+        return Ok(format!("{branch} already has every commit of {onto}"));
+    }
+    if let Err(stderr) = run_git(directory, &["rebase", &onto_reference]).await? {
+        let aborted = run_git(directory, &["rebase", "--abort"]).await?.is_ok();
+        let left = if aborted {
+            "The rebase was aborted and the worktree is as it was"
+        } else {
+            "The rebase could not be aborted, run `git rebase --abort` in the worktree"
+        };
+        return Err(format!(
+            "Rebasing {branch} onto {onto} failed: {stderr}\n{left}. Ask the agent to resolve it."
+        ));
+    }
+    Ok(format!("Rebased {branch} onto {onto}"))
+}
+
 /// Records the branch `branch` was created from, see
 /// `base_branch_config_key`. Without it the Git menu only offers the main
 /// branch, so a failure is logged.
@@ -752,6 +804,43 @@ mod tests {
         assert!(commit.is_ok());
         assert_eq!(subject.trim(), "Add new file");
         assert!(nothing_left.is_err());
+    }
+
+    #[tokio::test]
+    async fn rebases_onto_a_moved_branch_and_aborts_on_a_conflict() {
+        let directory = TestDirectory::create("rebase");
+        let repository = directory.init_repository("repo").await;
+        let added = add_worktree(&repository, "cr-rebase", "main")
+            .await
+            .expect("the worktree is added");
+        std::fs::write(added.path.join("a.txt"), "mine").expect("the file is written");
+        git(&added.path, &["add", "a.txt"]).await;
+        git(&added.path, &["commit", "-q", "-m", "Add a"]).await;
+        std::fs::write(repository.join("b.txt"), "other").expect("the file is written");
+        git(&repository, &["add", "b.txt"]).await;
+        git(&repository, &["commit", "-q", "-m", "Add b"]).await;
+        let worktree = worktree_named(&directory.path, "cr-rebase").await;
+
+        let rebased = rebase_worktree(&worktree, "main").await;
+        let again = rebase_worktree(&worktree, "main").await;
+
+        assert!(rebased.is_ok());
+        assert!(added.path.join("b.txt").exists());
+        assert!(again.expect("it is up to date").contains("already"));
+
+        std::fs::write(repository.join("a.txt"), "theirs").expect("the file is written");
+        git(&repository, &["add", "a.txt"]).await;
+        git(&repository, &["commit", "-q", "-m", "Add a too"]).await;
+
+        let conflicted = rebase_worktree(&worktree, "main").await;
+        let status = git(&added.path, &["status", "--porcelain"]).await;
+
+        assert!(conflicted.expect_err("it conflicts").contains("aborted"));
+        assert_eq!(status.trim(), "");
+        assert_eq!(
+            std::fs::read_to_string(added.path.join("a.txt")).expect("the file is read"),
+            "mine"
+        );
     }
 
     #[tokio::test]
