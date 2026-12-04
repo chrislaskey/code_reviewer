@@ -96,7 +96,7 @@ async fn check_watched_sessions(
             .and_then(|chat| last_message_line(&chat.messages))
             .unwrap_or_else(|| BODY_WHEN_NO_MESSAGE.to_string());
         let notification = SessionNotification {
-            title: name.clone(),
+            title: title_of(&summaries.sessions, &name),
             session_name: name,
             body,
         };
@@ -182,6 +182,19 @@ impl WatchedSession {
         self.not_busy_since = None;
         true
     }
+}
+
+/// A tmux session's name, or the label of the Rex session a terminal is in:
+/// a Rex terminal's own name is its block ID.
+fn title_of(listed: &[SessionSummary], name: &str) -> String {
+    listed
+        .iter()
+        .find(|summary| summary.name == name)
+        .and_then(|summary| summary.rex.as_ref())
+        .map_or_else(
+            || name.to_string(),
+            |terminal| terminal.session_label.clone(),
+        )
 }
 
 /// The first line of the newest assistant message with text, as plain text.
@@ -379,6 +392,24 @@ mod tests {
         ];
 
         assert_eq!(last_message_line(&messages).as_deref(), Some("Done: a & b"));
+    }
+
+    #[test]
+    fn a_rex_terminal_is_titled_by_its_session_label() {
+        let terminal = SessionSummary {
+            rex: Some(crate::services::rex::Terminal {
+                block_id: "block:one".into(),
+                session_id: "session:one".into(),
+                session_label: "cr-e".into(),
+                window_label: String::new(),
+            }),
+            ..summary("block:one", AgentKind::ClaudeCode, "idle")
+        };
+        let listed = [terminal, summary("cr-a", AgentKind::ClaudeCode, "idle")];
+
+        assert_eq!(title_of(&listed, "block:one"), "cr-e");
+        assert_eq!(title_of(&listed, "cr-a"), "cr-a");
+        assert_eq!(title_of(&listed, "gone"), "gone");
     }
 
     #[test]

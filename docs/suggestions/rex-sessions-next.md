@@ -8,9 +8,6 @@ can start one. These were left out of the first version.
   else by its program's directory. Merge and close end the Rex session too,
   only when its label is the worktree's name. A terminal in no worktree has no
   Git menu. Commit, rebase or merge could also work on any repository.
-- **Bells for Rex sessions.** The finished-sessions watcher already sees Rex
-  terminals in the list. The bell is hidden on their page because a
-  notification would name the block ID, not the session label.
 - **Continue a worktree in Rex.** A worktree with no session offers only
   "Open new tmux session".
 - **Agent status from Rex.** Rex's `program_status` block method reports

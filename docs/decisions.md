@@ -1036,6 +1036,11 @@ adds it per caller to the cached list, so the cache stays shared.
   removes a session missing from the list two checks in a row (the list
   can be a refresh old), so a session continued later under the same name
   starts with no bells; revoking a device removes its bells.
+* **Rex terminals** have a bell too, keyed by their block ID. The
+  notification's title is the label of the Rex session the terminal is in,
+  since the block ID means nothing to read; two terminals in one session
+  share a title. A closed terminal is missing from the list, so its bell is
+  turned off like a tmux session's.
 * **Per device**: the access middleware now adds the `Caller` to each
   request (`desktop` for the localhost token, the paired device's id for a
   tailnet one), and the routes act on the caller's own bell.

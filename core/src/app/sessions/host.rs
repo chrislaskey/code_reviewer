@@ -293,7 +293,7 @@ impl SessionHost {
 
     /// Whether `device_id`'s bell is on for a session.
     pub async fn bell_get(&self, device_id: &str, name: &str) -> Result<bool, SessionError> {
-        sessions::validate_app_session_name(self.settings().await, name).map_err(SessionError)?;
+        self.validate_bell_session_name(name).await?;
         Ok(self.notifications.is_enabled(name, device_id))
     }
 
@@ -305,11 +305,19 @@ impl SessionHost {
         name: &str,
         enabled: bool,
     ) -> Result<bool, SessionError> {
-        sessions::validate_app_session_name(self.settings().await, name).map_err(SessionError)?;
+        self.validate_bell_session_name(name).await?;
         self.notifications
             .set_enabled(name, device_id, enabled)
             .map_err(SessionError)?;
         Ok(enabled)
+    }
+
+    /// A bell's session is a tmux session the app started or a Rex terminal.
+    async fn validate_bell_session_name(&self, name: &str) -> Result<(), SessionError> {
+        if sessions::is_rex_block_id(name) {
+            return sessions::validate_rex_block_id(name).map_err(SessionError);
+        }
+        sessions::validate_app_session_name(self.settings().await, name).map_err(SessionError)
     }
 
     /// The notifications waiting for `device_id`, else the next ones within

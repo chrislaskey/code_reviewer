@@ -190,6 +190,16 @@ pub fn is_rex_block_id(name: &str) -> bool {
     name.starts_with("block:")
 }
 
+/// Checks a Rex block ID is `block:` and then only letters, digits and `-`.
+pub fn validate_rex_block_id(name: &str) -> Result<(), String> {
+    let id = name.strip_prefix("block:").unwrap_or_default();
+    if id.is_empty() || id.len() > 64 || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+    {
+        return Err(format!("{name} is not a Rex terminal's block ID"));
+    }
+    Ok(())
+}
+
 /// The tmux sessions the app started (see `has_session_name_prefix`) and
 /// the Rex terminals with an agent or in a Rex session the app started,
 /// each with the agent running in it. When only one of tmux and Rex
@@ -1501,6 +1511,14 @@ mod tests {
             Err("other-session is not a session this app started".into())
         );
         assert_eq!(localhost_url(4040), "http://localhost:4040");
+    }
+
+    #[test]
+    fn validates_rex_block_ids() {
+        assert!(validate_rex_block_id("block:01a24247-eeba-7cc5").is_ok());
+        assert!(validate_rex_block_id("block:").is_err());
+        assert!(validate_rex_block_id("cr-a").is_err());
+        assert!(validate_rex_block_id("block:a/b").is_err());
     }
 
     #[test]

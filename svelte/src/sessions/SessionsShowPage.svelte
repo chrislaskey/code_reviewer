@@ -199,7 +199,7 @@
       {t`The session's status and actions, and the agent's chat history. Refreshes every 5 seconds.`}
     {/snippet}
     {#snippet actions()}
-      {#if name !== null && !rex}<NotificationBell {name} />{/if}
+      {#if name !== null}<NotificationBell {name} />{/if}
     {/snippet}
   </Header>
 
