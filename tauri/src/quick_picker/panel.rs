@@ -26,6 +26,8 @@ tauri_panel! {
 /// Creates the panel hidden. A panel shown in the call that creates it
 /// loses key status while its page loads, so it is created at startup.
 pub fn create(app: &AppHandle) -> Result<(), String> {
+    #[cfg(debug_assertions)]
+    let data_store = crate::dev_directories::webview_data_store(&app.config().identifier);
     PanelBuilder::<_, QuickPickerPanel>::new(app, LABEL)
         .url(WebviewUrl::App(PAGE.into()))
         .title("Quick picker")
@@ -46,12 +48,17 @@ pub fn create(app: &AppHandle) -> Result<(), String> {
         )
         .no_activate(true)
         .hides_on_deactivate(false)
-        .with_window(|window| {
-            window
+        .with_window(move |window| {
+            let window = window
                 .decorations(false)
                 .skip_taskbar(true)
                 .accept_first_mouse(true)
-                .visible(false)
+                .visible(false);
+            // The panel is no window of the config, so it takes the debug
+            // build's own webview storage here
+            #[cfg(debug_assertions)]
+            let window = window.data_store_identifier(data_store);
+            window
         })
         .build()
         .map_err(|error| error.to_string())?;

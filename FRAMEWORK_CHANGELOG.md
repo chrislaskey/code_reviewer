@@ -18,6 +18,30 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-04: A debug build keeps its data apart from the installed app's
+
+Commits: this one.
+
+- **What changed**. A debug build of the desktop app wrote to the same
+  Application Support folder as the installed app, so `bin/dev` on a Mac
+  that also ran the app shared its `device.db` and accounts, and
+  `bin/reset` deleted the installed app's. Now a debug build on a desktop
+  keeps its data, cache, logs and webview storage in `<identifier>/dev`
+  (`tauri/src/dev_directories.rs`, Tauri's `appDirectoriesOverride` and a
+  webview `dataStoreIdentifier`). `bin/dev` from a worktree sets
+  `DATA_DIR` to `dev/worktrees/<name>`, and `bin/reset` deletes only the
+  dev folder, both through `bin/lib/dev_data.sh`. Needs Tauri 2.12.
+- **What an app does**.
+  - Required: nothing breaks, but the dev app starts with no data. Move
+    or delete the dev databases in `<identifier>/` (`device.db*`,
+    `accounts/`), left from before; `bin/reset` no longer reaches them.
+  - Required: remove an app's own `DATA_DIR` workaround in `bin/dev` or
+    `bin/reset`, or a `[[divergence]]` for them.
+  - Required when the app creates its own windows: give each the webview
+    storage of the debug build, as `quick_picker/panel.rs` does.
+  - Reserved: the installed app's data directory must hold no entry
+    named `dev`.
+
 ## 2026-12-04: Production releases for web and macOS
 
 Commits: this one. See `bin/release --help`.
