@@ -226,6 +226,12 @@ pub async fn send_command(block_id: &str, text: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Ends a session and every program running in it.
+pub async fn kill_session(session_id: &str) -> Result<(), String> {
+    run(&["kill", session_id]).await?;
+    Ok(())
+}
+
 #[derive(Deserialize)]
 struct Clients {
     clients: Vec<Client>,

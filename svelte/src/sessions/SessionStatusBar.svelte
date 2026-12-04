@@ -1,6 +1,6 @@
 <!-- A tmux session's or Rex terminal's status bar: its name and
      repository, the agent's status, and the Open, Review, Trace and Git
-     menus (no Git menu for Rex yet), which move to a second line of smaller
+     menus (the Git menu for a Rex terminal only in a worktree), which move to a second line of smaller
      buttons on small windows. On a session's page.
      `actions` comes from createSessionActions (session_actions.js). -->
 <script>
@@ -50,6 +50,6 @@
       <ChangesMenu label={t`Review`} title={t`Open the changes in Reviews`} directory={session.directory} git={session.git} {mainBranch} urlFor={reviewsShowUrl} class={ACTION_BUTTON_CLASS} />
       <ChangesMenu label={t`Trace`} title={t`Trace a test through the changes in Traces`} directory={session.directory} git={session.git} {mainBranch} urlFor={tracesShowUrl} class={ACTION_BUTTON_CLASS} />
     {/if}
-    {#if !rex}<GitMenu name={session.name} git={session.git} {mainBranch} onCommit={actions.commit} onRebase={actions.rebase} onMerge={actions.merge} onClose={actions.close} class={ACTION_BUTTON_CLASS} />{/if}
+    {#if !rex || session.in_worktree}<GitMenu name={session.name} git={session.git} {mainBranch} onCommit={actions.commit} onRebase={actions.rebase} onMerge={actions.merge} onClose={actions.close} class={ACTION_BUTTON_CLASS} />{/if}
   </div>
 </div>

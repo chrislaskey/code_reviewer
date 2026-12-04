@@ -3,11 +3,11 @@
 Rex sessions show beside tmux sessions on the Sessions pages, and New session
 can start one. These were left out of the first version.
 
-- **Git menu for Rex sessions.** Commit, rebase, merge and close work on a
-  worktree by name. A Rex session the app started is labeled with its
-  worktree's name, so the menu could use that label. Merge and close should
-  then also close the Rex session (`rex kill SESSION`). Commit with history
-  reads the chat by session name, so it needs to find the Rex terminal too.
+- **Git menu for Rex terminals outside a worktree.** The menu shows for a
+  Rex terminal in one of the app's worktrees, found by its session's label,
+  else by its program's directory. Merge and close end the Rex session too,
+  only when its label is the worktree's name. A terminal in no worktree has no
+  Git menu. Commit, rebase or merge could also work on any repository.
 - **Bells for Rex sessions.** The finished-sessions watcher already sees Rex
   terminals in the list. The bell is hidden on their page because a
   notification would name the block ID, not the session label.

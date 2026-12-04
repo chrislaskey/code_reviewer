@@ -165,6 +165,10 @@ pub struct SessionStatus {
     /// The Rex terminal the session is, for one in Rex.
     #[serde(default)]
     pub rex: Option<Terminal>,
+    /// Whether a Rex terminal is in one of the app's worktrees, so the Git
+    /// menu applies. Always false for a tmux session.
+    #[serde(default)]
+    pub in_worktree: bool,
 }
 
 /// One of the app's running tmux sessions with the directory of its current
@@ -355,6 +359,13 @@ pub async fn get_session(
             .rex
             .as_ref()
             .and_then(|terminal| rex_port_of(&terminal.window_label));
+        let in_worktree = match &found.rex {
+            Some(terminal) => {
+                let worktrees = list_worktrees(settings).await;
+                match_rex_worktree(&worktrees, terminal, found.directory.as_deref()).is_some()
+            }
+            None => false,
+        };
         return Ok(SessionStatus {
             session: found.session,
             agent: found.agent,
@@ -362,6 +373,7 @@ pub async fn get_session(
             git,
             port,
             rex: found.rex,
+            in_worktree,
         });
     }
     validate_app_session_name(settings, name)?;
@@ -614,6 +626,7 @@ async fn get_session_statuses(
             git: None,
             port,
             rex: None,
+            in_worktree: false,
         })
         .collect())
 }
@@ -898,7 +911,7 @@ pub async fn merge_session(
     name: &str,
     into_branch: &str,
 ) -> Result<String, String> {
-    let worktree = find_worktree(settings, name).await?;
+    let SessionWorktree { worktree, rex } = find_session_worktree(settings, name).await?;
     let base_branch = match &worktree.branch {
         Some(branch) => git_status::get_base_branch(&worktree.path, branch).await,
         None => None,
@@ -910,10 +923,10 @@ pub async fn merge_session(
         ));
     }
     git_worktree::merge_worktree(&worktree, into_branch).await?;
-    let session_closed = close_tmux_session_if_running(settings, name).await?;
     let artifacts_deleted = delete_worktree_artifacts(artifacts, &worktree).await;
+    let session_closed = close_sessions_if_running(settings, &worktree.name, rex.as_ref()).await?;
     Ok(format!(
-        "Merged {name} into {into_branch}, removed the worktree and deleted the branch{session_closed}{artifacts_deleted}"
+        "Merged {name} into {into_branch}, removed the worktree and deleted the branch{artifacts_deleted}{session_closed}"
     ))
 }
 
@@ -925,7 +938,7 @@ pub async fn rebase_session(
     name: &str,
     onto_branch: &str,
 ) -> Result<String, String> {
-    let worktree = find_worktree(settings, name).await?;
+    let worktree = find_session_worktree(settings, name).await?.worktree;
     let base_branch = match &worktree.branch {
         Some(branch) => git_status::get_base_branch(&worktree.path, branch).await,
         None => None,
@@ -954,7 +967,7 @@ pub async fn commit_session(
     if message.is_empty() {
         return Err("The commit message is empty".to_string());
     }
-    let worktree = find_worktree(settings, name).await?;
+    let worktree = find_session_worktree(settings, name).await?.worktree;
     let saved = if history == HistoryOption::None {
         Vec::new()
     } else {
@@ -981,12 +994,12 @@ pub async fn close_session(
     artifacts: Option<&ArtifactsServer>,
     name: &str,
 ) -> Result<String, String> {
-    let worktree = find_worktree(settings, name).await?;
+    let SessionWorktree { worktree, rex } = find_session_worktree(settings, name).await?;
     git_worktree::close_worktree(&worktree, &settings.main_branch).await?;
-    let session_closed = close_tmux_session_if_running(settings, name).await?;
     let artifacts_deleted = delete_worktree_artifacts(artifacts, &worktree).await;
+    let session_closed = close_sessions_if_running(settings, &worktree.name, rex.as_ref()).await?;
     Ok(format!(
-        "Removed the worktree of {name}, keeping its branch{session_closed}{artifacts_deleted}"
+        "Removed the worktree of {name}, keeping its branch{artifacts_deleted}{session_closed}"
     ))
 }
 
@@ -1023,6 +1036,77 @@ async fn find_worktree(settings: &Settings, name: &str) -> Result<Worktree, Stri
         .into_iter()
         .find(|worktree| worktree.name == name)
         .ok_or_else(|| format!("There is no worktree named {name} under the watched directories"))
+}
+
+/// A worktree, with the Rex session to close with it when the app started
+/// that session.
+struct SessionWorktree {
+    worktree: Worktree,
+    rex: Option<Terminal>,
+}
+
+/// The worktree of one of the app's sessions. `name` is the worktree's name,
+/// prefix included, or a Rex terminal's block ID.
+async fn find_session_worktree(settings: &Settings, name: &str) -> Result<SessionWorktree, String> {
+    if !is_rex_block_id(name) {
+        let worktree = find_worktree(settings, name).await?;
+        return Ok(SessionWorktree {
+            worktree,
+            rex: None,
+        });
+    }
+    let terminal = rex::list_terminals()
+        .await?
+        .into_iter()
+        .find(|terminal| terminal.block_id == name)
+        .ok_or_else(|| format!("There is no Rex terminal {name}"))?;
+    let directory = rex::get_foreground(name)
+        .await?
+        .map(|foreground| foreground.cwd);
+    let worktrees = list_worktrees(settings).await;
+    let worktree = match_rex_worktree(&worktrees, &terminal, directory.as_deref())
+        .ok_or_else(|| format!("The Rex terminal {name} is not in a worktree this app created"))?;
+    let started_here = terminal.session_label == worktree.name;
+    Ok(SessionWorktree {
+        worktree,
+        rex: started_here.then_some(terminal),
+    })
+}
+
+/// The worktree a Rex terminal is in: the one named like its Rex session,
+/// else the one holding its foreground program's directory.
+fn match_rex_worktree(
+    worktrees: &[Worktree],
+    terminal: &Terminal,
+    directory: Option<&str>,
+) -> Option<Worktree> {
+    worktrees
+        .iter()
+        .find(|worktree| worktree.name == terminal.session_label)
+        .or_else(|| {
+            let directory = Path::new(directory?);
+            worktrees
+                .iter()
+                .find(|worktree| directory.starts_with(&worktree.path))
+        })
+        .cloned()
+}
+
+/// Closes the worktree's tmux session and its Rex session when they're
+/// running. Returns a phrase for the log.
+async fn close_sessions_if_running(
+    settings: &Settings,
+    name: &str,
+    rex: Option<&Terminal>,
+) -> Result<String, String> {
+    let mut closed = close_tmux_session_if_running(settings, name)
+        .await?
+        .to_string();
+    if let Some(terminal) = rex {
+        rex::kill_session(&terminal.session_id).await?;
+        closed.push_str(", and closed the Rex session");
+    }
+    Ok(closed)
 }
 
 /// Closes the tmux session `name` when it's running. Returns a phrase for
@@ -1425,6 +1509,44 @@ mod tests {
         assert_eq!(rex_port_of("PORT="), None);
         assert_eq!(rex_port_of("PORT=abc"), None);
         assert_eq!(rex_port_of("Window 20e0534a"), None);
+    }
+
+    fn terminal_in(session_label: &str) -> Terminal {
+        Terminal {
+            block_id: "block:one".into(),
+            session_id: "session:one".into(),
+            session_label: session_label.into(),
+            window_label: "Window".into(),
+        }
+    }
+
+    fn worktree_named(name: &str) -> Worktree {
+        Worktree {
+            name: name.into(),
+            path: format!("/code/app/.worktrees/{name}"),
+            branch: Some(name.into()),
+            repository: "/code/app".into(),
+        }
+    }
+
+    #[test]
+    fn matches_a_rex_terminal_to_its_worktree_by_label_then_directory() {
+        let worktrees = [worktree_named("cr-a"), worktree_named("cr-b")];
+        let by_label = match_rex_worktree(&worktrees, &terminal_in("cr-b"), Some("/elsewhere"));
+        assert_eq!(by_label.map(|worktree| worktree.name), Some("cr-b".into()));
+        let by_directory = match_rex_worktree(
+            &worktrees,
+            &terminal_in("shy-moor"),
+            Some("/code/app/.worktrees/cr-a/core"),
+        );
+        assert_eq!(
+            by_directory.map(|worktree| worktree.name),
+            Some("cr-a".into())
+        );
+        assert!(
+            match_rex_worktree(&worktrees, &terminal_in("shy-moor"), Some("/code/app")).is_none()
+        );
+        assert!(match_rex_worktree(&worktrees, &terminal_in("shy-moor"), None).is_none());
     }
 
     #[test]
