@@ -13,6 +13,7 @@
   import InfoPopover from "../lib/arc/components/InfoPopover.svelte";
   import { sessionsCreate, sessionsDefaultPortGet, sessionsSettingsGet } from "../lib/core/index.js";
   import { log } from "../lib/arc/log.svelte.js";
+  import LogList from "../lib/arc/LogList.svelte";
   import StillWaves from "../lib/arc/components/StillWaves.svelte";
   import TopBackgroundPattern from "../lib/arc/components/TopBackgroundPattern.svelte";
 
@@ -156,4 +157,6 @@
     </div>
     <Button variant="primary" type="submit" disabled={creating}>{creating ? t`Creating…` : t`Create and open`}</Button>
   </form>
+
+  <LogList />
 </Page>

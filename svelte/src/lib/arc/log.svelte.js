@@ -1,4 +1,4 @@
-// The log both pages show at the bottom: newest first, the last 30.
+// The log shown on the Sessions pages: newest first, the last 30.
 
 const MAX_ENTRIES = 30;
 
