@@ -18,9 +18,8 @@ Each waits for an app that needs it.
 
 Found while building it, 2026-12-05:
 
-- **"Open Settings" on a refused permission**: a Tauri command that
-  opens the system's settings for the app, for a step whose
-  permission was turned off.
+- **Open Settings only when refused**: the Notifications step shows
+  it always; telling refused from not asked would show it only then.
 - **Notifications on the desktop**: the example step shows only on an
   iPhone, since only an iPhone is notified today. Waits for the desktop
   to be notified.

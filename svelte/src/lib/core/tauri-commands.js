@@ -156,6 +156,15 @@ export function accountsPushTokensUpdate() {
 }
 
 /**
+ * Opens the system's notification settings for this app: this app's page
+ * in an iPhone's Settings, or the Notifications pane of a Mac's System
+ * Settings (../../../../tauri/src/notifications_settings.rs).
+ */
+export function notificationsSettingsOpen() {
+  return invoke("notifications_settings_open");
+}
+
+/**
  * Calls back with the page a tapped notification opens, also when the
  * tap launched the app; nothing on a device that is not pushed to.
  * @param {(path: string) => unknown} callback

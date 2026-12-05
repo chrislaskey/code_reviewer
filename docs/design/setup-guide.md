@@ -680,6 +680,14 @@ the template.
      there is no answer, the desktop included, since only an iPhone is
      notified today (`docs/design/notifications.md`). Its button is the
      existing `accountsPushTokensUpdate()`.
+   - Open Settings is always on the Notifications step (settled
+     2026-12-05), for someone who turned notifications off, whom iOS
+     no longer asks. The page does not tell refused from not asked.
+     It calls `notificationsSettingsOpen()`, the
+     `notifications_settings_open` command
+     (`tauri/src/notifications_settings.rs`): this app's page in an
+     iPhone's Settings (`app-settings:`), or the Notifications pane of
+     a Mac's System Settings.
    - The pages are `svelte/src/setup/steps/WelcomeStep.svelte` and
      `NotificationsStep.svelte`, listed in `steps/index.js`.
 6. **Close-out**: this doc becomes the built design, and the

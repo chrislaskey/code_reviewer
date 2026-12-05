@@ -25,6 +25,7 @@ mod feature_flags;
 mod keyboard_accessory_bar;
 #[cfg(target_os = "macos")]
 mod macos;
+mod notifications_settings;
 mod public_pages;
 mod quick_picker;
 mod server_urls;
@@ -177,6 +178,7 @@ pub fn run() {
             feature_flags::feature_flags_current_list,
             servers::servers_get,
             version::version_get,
+            notifications_settings::notifications_settings_open,
             setup_guide::setup_guide_get,
             setup_guide::setup_guide_steps_update,
             app::local_users::local_users_can_create,

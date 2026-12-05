@@ -38,6 +38,8 @@ one.
   `core/src/app/setup_guide.rs` (the steps and when the guide opens),
   `svelte/src/setup/steps/index.js` (each step's component) and
   `tauri/src/app/setup_guide_facts.rs` (the device's native answers).
+  `notificationsSettingsOpen()`, the `notifications_settings_open`
+  command, opens the system's notification settings for the app.
   The template's two steps, Welcome and Notifications, are examples,
   shown on the desktop and the phone.
 - **What an app does**.

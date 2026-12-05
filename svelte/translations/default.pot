@@ -69,26 +69,30 @@ msgid ""
 "from Settings."
 msgstr ""
 
-#: src/setup/steps/NotificationsStep.svelte:26
+#: src/setup/steps/NotificationsStep.svelte:35
 msgid "Notifications"
 msgstr ""
 
-#: src/setup/steps/NotificationsStep.svelte:27
+#: src/setup/steps/NotificationsStep.svelte:36
 msgid ""
 "Get notified of what happens in your communities, even when the app is "
 "closed."
 msgstr ""
 
-#: src/setup/steps/NotificationsStep.svelte:28
+#: src/setup/steps/NotificationsStep.svelte:37
 msgid "Notifications are on."
 msgstr ""
 
-#: src/setup/steps/NotificationsStep.svelte:31
+#: src/setup/steps/NotificationsStep.svelte:40
 msgid "Allow notifications"
 msgstr ""
 
-#: src/setup/steps/NotificationsStep.svelte:32
-msgid "If you turned them off before, turn them on in the iPhone's Settings."
+#: src/setup/steps/NotificationsStep.svelte:41
+msgid "If you turned them off before, turn them on in Settings."
+msgstr ""
+
+#: src/setup/steps/NotificationsStep.svelte:43
+msgid "Open Settings"
 msgstr ""
 
 #: src/setup/components/SetupGuideDots.svelte:12
@@ -376,17 +380,17 @@ msgstr ""
 msgid "Delete this comment?"
 msgstr ""
 
-#: src/lib/router.js:93
+#: src/lib/router.js:101
 #, javascript-format
 msgid "Could not check the setup guide: ${ reason }"
 msgstr ""
 
-#: src/lib/router.js:105
+#: src/lib/router.js:113
 #, javascript-format
 msgid "Could not check who is signed in: ${ reason }"
 msgstr ""
 
-#: src/lib/router.js:126
+#: src/lib/router.js:134
 #, javascript-format
 msgid "This page could not load: ${ reason }"
 msgstr ""
@@ -844,15 +848,15 @@ msgstr ""
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:1101
+#: src/lib/core/http-api.js:1106
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:1105
+#: src/lib/core/http-api.js:1110
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:1109
+#: src/lib/core/http-api.js:1114
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 

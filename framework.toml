@@ -140,6 +140,7 @@ framework = [
     "axum/src/setup_guide.rs",
     "tauri/src/version.rs",
     "tauri/src/setup_guide.rs",
+    "tauri/src/notifications_settings.rs",
     "axum/src/user_auth.rs",
     "axum/src/app/avatars.rs",
     "axum/src/app/avatars/**",

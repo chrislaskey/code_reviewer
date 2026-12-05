@@ -1,6 +1,6 @@
 # The SHA-256 of each framework file as the template ships it, see
 # framework.toml. Written by `cargo run -p framework_check -- lock`.
-ebf3ad20014b709c1bbc592e38e21de20ba339f28f45aba6336e881e543b71b0  FRAMEWORK_CHANGELOG.md
+98d63ad3eefae05cfa172a5eae408880c0a2092f6f438c63d48a3e726bbb1a14  FRAMEWORK_CHANGELOG.md
 bcbd008d9b9fefdfc6bc7ce74a53efdacf5c01ffd371594a46a2a35758555fc3  axum/app_web.example.toml
 8eb07b6753c6f1922e352fa0a1dd8aae716a428eefbb055bb55778360dfa491f  axum/src/accounts.rs
 dfdf353a942c730f3c0cea40c9e89a737bcf5fbf06960b91baab16578564a327  axum/src/accounts/app_store_notifications.rs
@@ -514,6 +514,7 @@ d417af274ee499320996dddf0de18780f1e1e8bde1ef0846b2dbf4c28a63f676  tauri/src/devi
 6351b44b5ea516c0be4f623ee1bdc77f96dca9bc6d6ea3adb90617b608b56aa9  tauri/src/feature_flags.rs
 2fca3f8c66aca2dcd526be7d52a8edaec37349fe64da6f031b83180d3d245ff9  tauri/src/keyboard_accessory_bar.rs
 fc43c0a660805d41a8371665dc5a12e8bf19f0dda9e99e956085dcbaa5100c9d  tauri/src/main.rs
+cf6b4894d708cbfdf84d36be80280ef8eea0386c42157a3d204858e59a7284e0  tauri/src/notifications_settings.rs
 efa08aa8f5f59404e584f857a8d6fec65e123c1a7da030fbcb5116fd9abb8a87  tauri/src/public_pages.rs
 d677ac331ad401e55cd323b4655767e5f9a7bce48ca46d91e405f3ba576add5d  tauri/src/server_urls.rs
 e0ace52dc904b32fec4402b10c6659f8e9328cff353b3c4aafa0f0720e7befff  tauri/src/servers.rs

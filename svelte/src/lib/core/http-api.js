@@ -1077,6 +1077,11 @@ export function accountsPushTokensUpdate() {
   return Promise.reject(new Error("a browser has no phone to push to"));
 }
 
+/** A browser has no notification settings to open. */
+export function notificationsSettingsOpen() {
+  return Promise.reject(new Error("Only the app can open the notification settings"));
+}
+
 /** @param {(path: string) => unknown} _callback */
 export function onPushTapped(_callback) {
   return Promise.resolve();

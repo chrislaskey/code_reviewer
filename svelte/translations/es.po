@@ -66,11 +66,11 @@ msgstr ""
 "Unos pocos pasos preparan la aplicación en este dispositivo. Puedes volver a "
 "ellos desde Ajustes."
 
-#: src/setup/steps/NotificationsStep.svelte:26
+#: src/setup/steps/NotificationsStep.svelte:35
 msgid "Notifications"
 msgstr "Notificaciones"
 
-#: src/setup/steps/NotificationsStep.svelte:27
+#: src/setup/steps/NotificationsStep.svelte:36
 msgid ""
 "Get notified of what happens in your communities, even when the app is "
 "closed."
@@ -78,17 +78,21 @@ msgstr ""
 "Recibe avisos de lo que pasa en tus comunidades, incluso con la aplicación "
 "cerrada."
 
-#: src/setup/steps/NotificationsStep.svelte:28
+#: src/setup/steps/NotificationsStep.svelte:37
 msgid "Notifications are on."
 msgstr "Las notificaciones están activadas."
 
-#: src/setup/steps/NotificationsStep.svelte:31
+#: src/setup/steps/NotificationsStep.svelte:40
 msgid "Allow notifications"
 msgstr "Permitir notificaciones"
 
-#: src/setup/steps/NotificationsStep.svelte:32
-msgid "If you turned them off before, turn them on in the iPhone's Settings."
-msgstr "Si las desactivaste antes, actívalas en los Ajustes del iPhone."
+#: src/setup/steps/NotificationsStep.svelte:41
+msgid "If you turned them off before, turn them on in Settings."
+msgstr "Si las desactivaste antes, actívalas en Ajustes."
+
+#: src/setup/steps/NotificationsStep.svelte:43
+msgid "Open Settings"
+msgstr "Abrir Ajustes"
 
 #: src/setup/components/SetupGuideDots.svelte:12
 #, javascript-format
@@ -364,17 +368,17 @@ msgstr "Comentar"
 msgid "Delete this comment?"
 msgstr "¿Eliminar este comentario?"
 
-#: src/lib/router.js:93
+#: src/lib/router.js:101
 #, javascript-format
 msgid "Could not check the setup guide: ${ reason }"
 msgstr "No se pudo comprobar la guía de configuración: ${ reason }"
 
-#: src/lib/router.js:105
+#: src/lib/router.js:113
 #, javascript-format
 msgid "Could not check who is signed in: ${ reason }"
 msgstr "No se pudo comprobar quién inició sesión: ${ reason }"
 
-#: src/lib/router.js:126
+#: src/lib/router.js:134
 #, javascript-format
 msgid "This page could not load: ${ reason }"
 msgstr "Esta página no se pudo cargar: ${ reason }"
@@ -841,15 +845,15 @@ msgstr "La subida no pudo llegar al almacenamiento; inténtalo de nuevo"
 msgid "Could not read the image (${ response.status })"
 msgstr "No se pudo leer la imagen (${ response.status })"
 
-#: src/lib/core/http-api.js:1101
+#: src/lib/core/http-api.js:1106
 msgid "On the web, plans and products are bought through Stripe"
 msgstr "En la web, los planes y productos se compran a través de Stripe"
 
-#: src/lib/core/http-api.js:1105
+#: src/lib/core/http-api.js:1110
 msgid "Restoring purchases is in the iPhone app"
 msgstr "Restaurar compras está en la app de iPhone"
 
-#: src/lib/core/http-api.js:1109
+#: src/lib/core/http-api.js:1114
 msgid "A plan from a phone's store is managed on the phone"
 msgstr "Un plan de la tienda de un teléfono se administra en el teléfono"
 
