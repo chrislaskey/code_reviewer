@@ -484,8 +484,8 @@ The aim is to change none:
   `bin/build`.
 - **`core/src/app/sessions/host.rs`** (Arc's): its `DATA_DIRECTORY` comes
   from the server's config. No divergence.
-- **`tauri/src/lib.rs`, `tauri/Cargo.toml`, `tauri/src/server_urls.rs`**
-  are not framework files.
+- **`tauri/src/lib.rs` and `tauri/Cargo.toml`** are not framework files.
+  **`tauri/src/server_urls.rs`** is, and has a `[[divergence]]` (step 6).
 
 ## The starter pack change: `app_web` as a library, with a settings file
 
@@ -632,7 +632,10 @@ Each step is small and leaves dev working.
 6. **The desktop's own server address.** In the `server` build,
    `server_urls::sync_server_url` answers
    `http://127.0.0.1:<the running server's port>`, so a changed port in
-   `server.toml` needs no rebuild.
+   `server.toml` needs no rebuild. Done, checked live with port 4822.
+   `tauri/src/server_urls.rs` turned out to be a framework file, so it
+   has a `[[divergence]]`: three lines that ask `web_server::url` first.
+   When the server did not start, the default is the build's, as before.
 7. **The release build.** An Arc script runs `bin/build macos` with the
    `server` feature and ships the pages as Resources. Check the DMG on a
    clean Mac account: start, close the window, quit, force-quit,

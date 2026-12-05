@@ -19,6 +19,7 @@ mod log_file;
 mod settings_file;
 mod tailscale;
 
+use std::net::{Ipv4Addr, SocketAddr};
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -39,6 +40,7 @@ const PAGES_FOLDER: &str = "pages";
 
 /// The server the app started, until it quits.
 pub struct DesktopWebServer {
+    address: SocketAddr,
     running: Mutex<Option<RunningServer>>,
     tailscale_serve: Mutex<Option<TailscaleServe>>,
 }
@@ -55,6 +57,7 @@ pub fn start(app: &App) {
         Ok(server) => {
             let port = server.address().port();
             app.manage(DesktopWebServer {
+                address: server.address(),
                 running: Mutex::new(Some(server)),
                 tailscale_serve: Mutex::new(None),
             });
@@ -70,6 +73,23 @@ pub fn start(app: &App) {
                 .show(|_| {});
         }
     }
+}
+
+/// The server the app runs, `http://127.0.0.1:<port>`, for the app
+/// itself; none when it did not start.
+pub fn url(app: &AppHandle) -> Option<String> {
+    let state = app.try_state::<DesktopWebServer>()?;
+    Some(url_of(state.address))
+}
+
+/// Where the app reaches a server listening on `address`: `127.0.0.1`
+/// when it listens on every address.
+fn url_of(address: SocketAddr) -> String {
+    let mut address = address;
+    if address.ip().is_unspecified() {
+        address.set_ip(Ipv4Addr::LOCALHOST.into());
+    }
+    format!("http://{address}")
 }
 
 /// Turns `tailscale serve` off, then stops the server, waiting up to
@@ -178,6 +198,22 @@ fn path_text(path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn web_server_url_is_on_localhost() {
+        assert_eq!(
+            url_of("127.0.0.1:4821".parse().unwrap()),
+            "http://127.0.0.1:4821"
+        );
+        assert_eq!(
+            url_of("0.0.0.0:4900".parse().unwrap()),
+            "http://127.0.0.1:4900"
+        );
+        assert_eq!(
+            url_of("[::]:4900".parse().unwrap()),
+            "http://127.0.0.1:4900"
+        );
+    }
 
     #[test]
     fn web_server_sets_the_database_in_the_data_folder() {

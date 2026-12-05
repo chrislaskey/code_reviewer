@@ -332,3 +332,7 @@ reason = "Name Arc in the help for per-worktree ports"
 [[divergence]]
 path = "svelte/src/static/site.webmanifest"
 reason = "Name the app in the home screen manifest"
+
+[[divergence]]
+path = "tauri/src/server_urls.rs"
+reason = "Arc's desktop with the server feature syncs with the server it runs, see docs/plans/desktop-runs-web-server.md"

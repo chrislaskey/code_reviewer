@@ -7,7 +7,9 @@
 //! a value reaches a phone build, since no environment does; else the
 //! dev server's port, and the sign-in page on the sync server itself,
 //! where the pages are in production. Another server the person added
-//! has its pages on itself, see `device_accounts::servers`.
+//! has its pages on itself, see `device_accounts::servers`. With the
+//! `server` feature, the desktop's default is the server it runs, see
+//! `web_server`.
 
 use std::env;
 
@@ -21,6 +23,10 @@ const SIGN_IN_PATH: &str = "/accounts/sign-in";
 
 /// The build's default web server.
 pub fn sync_server_url(app: &AppHandle) -> String {
+    #[cfg(all(feature = "server", desktop))]
+    if let Some(url) = crate::web_server::url(app) {
+        return url;
+    }
     pick(
         env::var("SYNC_SERVER_URL").ok(),
         configured(app, "syncServerUrl"),
