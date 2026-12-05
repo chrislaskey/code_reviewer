@@ -5,22 +5,23 @@
 //! record, or `stripe_tax`, the business itself. See
 //! `app_core::services::stripe` and `docs/design/purchasing.md`.
 
-use std::env;
 use std::sync::Arc;
 
 use secrecy::SecretString;
 
 use app_core::services::stripe::{Stripe, StripeTax};
 
-pub fn open() -> Result<Option<Stripe>, String> {
-    let tax = match env::var("STRIPE_TAX") {
-        Ok(name) => StripeTax::from_name(&name).ok_or_else(|| {
+use crate::settings::Settings;
+
+pub fn open(settings: &Settings) -> Result<Option<Stripe>, String> {
+    let tax = match settings.get("STRIPE_TAX") {
+        Some(name) => StripeTax::from_name(&name).ok_or_else(|| {
             format!("STRIPE_TAX must be managed_payments or stripe_tax, got '{name}'")
         })?,
-        Err(_) => StripeTax::default(),
+        None => StripeTax::default(),
     };
-    let stripe = env::var("STRIPE_SECRET_KEY")
-        .ok()
+    let stripe = settings
+        .get("STRIPE_SECRET_KEY")
         .filter(|key| !key.trim().is_empty())
         .map(|key| Stripe::api(&SecretString::from(key), tax));
     match &stripe {
@@ -35,9 +36,9 @@ pub fn open() -> Result<Option<Stripe>, String> {
 pub struct StripeSigningSecret(pub Option<Arc<SecretString>>);
 
 /// `STRIPE_WEBHOOK_SECRET`, unset or blank for none.
-pub fn open_signing_secret() -> StripeSigningSecret {
-    let secret = env::var("STRIPE_WEBHOOK_SECRET")
-        .ok()
+pub fn open_signing_secret(settings: &Settings) -> StripeSigningSecret {
+    let secret = settings
+        .get("STRIPE_WEBHOOK_SECRET")
         .filter(|secret| !secret.trim().is_empty())
         .map(|secret| Arc::new(SecretString::from(secret)));
     tracing::info!(

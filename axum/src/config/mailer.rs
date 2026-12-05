@@ -4,15 +4,15 @@
 //! `RESEND_API_KEY` and `MAIL_FROM`, the sender as `Name <address>` or a
 //! plain address, see `app_core::services::mailer`.
 
-use std::env;
-
 use app_core::services::mailer::{Mailer, Resend};
 use secrecy::SecretString;
 
-pub fn open() -> Result<Mailer, String> {
-    let choice = env::var("MAILER").unwrap_or_else(|_| "log".to_string());
-    let api_key = env::var("RESEND_API_KEY").ok().map(SecretString::from);
-    let from = env::var("MAIL_FROM").ok();
+use crate::settings::Settings;
+
+pub fn open(settings: &Settings) -> Result<Mailer, String> {
+    let choice = settings.get("MAILER").unwrap_or_else(|| "log".to_string());
+    let api_key = settings.get("RESEND_API_KEY").map(SecretString::from);
+    let from = settings.get("MAIL_FROM");
     let mailer = from_values(&choice, api_key, from)?;
     tracing::info!(
         "mailer: {}",

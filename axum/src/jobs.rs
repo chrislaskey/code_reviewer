@@ -8,15 +8,18 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use tokio::task::JoinSet;
+
 use app_core::deployment::{self, Deployment};
 use app_core::jobs;
 
 /// How often the loop asks for the jobs due.
 const TICK: Duration = Duration::from_secs(15 * 60);
 
-/// Runs the jobs due now, at startup and then every `TICK`.
-pub fn spawn(deployment: Deployment) {
-    tokio::spawn(async move {
+/// Runs the jobs due now, at startup and then every `TICK`, in
+/// `background`, until it is shut down.
+pub fn spawn(background: &mut JoinSet<()>, deployment: Deployment) {
+    background.spawn(async move {
         let mut last_runs = BTreeMap::new();
         loop {
             let now = deployment::now();

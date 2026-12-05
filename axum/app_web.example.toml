@@ -1,0 +1,53 @@
+# The web server's settings, read with `app_web --config <path>` or
+# APP_WEB_CONFIG=<path>. Each key is an environment variable's name in
+# lower case, with the same value; a variable that is set wins over its
+# key here. An unknown key stops the server at start. A file holding a
+# secret must be readable by its owner alone: chmod 600 it. Every key is
+# optional; the README's Running section says what each does.
+
+# host = "127.0.0.1"
+# port = 4000
+# database_url = "sqlite:/absolute/path/to/app.db"
+# svelte_dist = "/absolute/path/to/svelte/dist"
+# svelte_ops_dist = "/absolute/path/to/svelte/dist-ops"
+# server_url = "http://localhost:4000"
+# server_name = "default"
+# server_display_name = "Starter Pack"
+# listed_servers = "acme=https://acme.example,beta=https://beta.example"
+# trial_users_max = 0
+# trust_proxy_headers = false
+
+# backend = "rust"
+# backend_url = "http://localhost:4100"
+# backend_service_token = "a secret"
+
+# mailer = "log"
+# mail_from = "Starter Pack <hello@example.com>"
+# resend_api_key = "a secret"
+
+# stripe_secret_key = "a secret"
+# stripe_tax = "managed_payments"
+# stripe_webhook_secret = "a secret"
+
+# storage_bucket = "pictures"
+# storage_public_url = "https://pictures.example.com"
+# storage_private_bucket = "files"
+# storage_endpoint = "https://fly.storage.tigris.dev"
+# storage_region = "auto"
+# storage_access_key_id = "an id"
+# storage_secret_access_key = "a secret"
+
+# apple_push_key = "a secret, the .p8's text"
+# apple_push_key_id = ""
+# apple_push_team_id = ""
+# apple_push_topic = "com.example.app"
+
+# app_store_bundle_id = "com.example.app"
+# app_store_issuer_id = ""
+# app_store_key_id = ""
+# app_store_private_key = "a secret, the .p8's text"
+# app_store_app_id = 0
+
+# server_settings, a table rather than SERVER_SETTINGS's JSON:
+# [server_settings]
+# accounts_sign_up = false
