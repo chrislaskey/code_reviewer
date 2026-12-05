@@ -839,6 +839,12 @@ repository. To copy the installer locally, pass a directory using
 `--publish-to`. Relative directories resolve from where you invoke the
 command.
 
+Use `bin/build macos --macos-config=/path/to/tauri.dmg.conf.json` to merge
+a Tauri config file into the DMG's, such as one that turns on a cargo
+feature with `build.features`. The Tauri CLI reads `build.features` only
+from a config file given on its command line, not from `TAURI_CONFIG`.
+The App Store package doesn't use this file.
+
 #### Arc's DMG with its own server
 
 `bin/build-macos-server` builds the DMG whose app runs the web server

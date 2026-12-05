@@ -18,6 +18,21 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-04: `bin/build` merges a Tauri config into the DMG's
+
+Commits: this one.
+
+- **What changed**. `bin/build macos --macos-config=FILE` merges `FILE`
+  into the DMG's Tauri config, after the version and server URL. Use it
+  to turn on a cargo feature with `build.features`, which the Tauri CLI
+  reads only from a config file on its command line, not from
+  `TAURI_CONFIG`. The App Store package doesn't use it.
+- **What an app does**.
+  - Optional: pass `--macos-config=FILE` to build a DMG with its own
+    Tauri settings, such as a cargo feature.
+  - Remove any `[[divergence]]` for `bin/build` that added the same
+    option, once the app's script matches the template.
+
 ## 2026-12-04: The web server is a library, and reads a settings file
 
 Commits: this one.
