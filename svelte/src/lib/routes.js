@@ -39,6 +39,7 @@ export const COMMUNITIES_FEED_SHOW_PATH = "/communities/:id/feed";
 export const CONFLICTS_INDEX_PATH = "/conflicts";
 export const INVITES_SHOW_PATH = "/invites/:code";
 export const PROFILE_EDIT_PATH = "/profile/edit";
+export const SETTINGS_INDEX_PATH = "/settings";
 export const USERS_CURRENT_FEED_SHOW_PATH = "/users/current/feed";
 // The other apps, each under its own path, see docs/design/multi-app.md.
 export const SUPPORT_INDEX_PATH = "/support";
@@ -50,6 +51,7 @@ export const OPS_HOME_PATH = "/ops";
 /** The pages anyone sees; every other page needs someone signed in. */
 export const OPEN_PATHS = [
   HOME_PATH,
+  SETTINGS_INDEX_PATH,
   ACCOUNTS_INDEX_PATH,
   ACCOUNTS_SIGN_IN_PATH,
   ACCOUNTS_TRIAL_PATH,
@@ -204,6 +206,10 @@ export function invitesShowUrl(code) {
 
 export function conflictsIndexUrl() {
   return CONFLICTS_INDEX_PATH;
+}
+
+export function settingsIndexUrl() {
+  return SETTINGS_INDEX_PATH;
 }
 
 export function profileEditUrl() {

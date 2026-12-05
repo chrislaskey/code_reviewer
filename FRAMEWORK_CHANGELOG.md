@@ -18,6 +18,33 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-05: A settings page and the app's version
+
+Commits: this one.
+
+- **What changed**. `/settings`, which anyone sees, shows the app's
+  version, links to the website and the terms, and the theme choices;
+  someone signed in also sees the account menu's content,
+  `AccountMenuContent.svelte`, now shared with the header's menu. The
+  Settings tile replaces the theme menu (`ThemeMenu.svelte`, removed) in
+  the navigation gutter, and Settings is a link in the small-window
+  menu. The version is `tauri/tauri.conf.json`'s, read by
+  `core/build.rs` into `app_core::version::VERSION`, and answered by
+  `GET /api/version` and the `version_get` command. A test fails when
+  the workspace's `Cargo.toml` or `svelte/package.json` has another
+  version. `publicPagesOpen` takes `home` as a page.
+- **What an app does**.
+  - Required: keep `version` in `tauri/tauri.conf.json`,
+    `[workspace.package]` of `Cargo.toml` and `svelte/package.json` the
+    same; `cargo test` checks it.
+  - Remove any other use of `ThemeMenu.svelte`.
+  - Merge `AppNav.svelte`, `BottomBar.svelte`, `routes.js`, `pages.js`
+    and `lib/core/` (seams) by hand if the app changed them: add the
+    Settings tile and link, the `/settings` path and page, and
+    `versionGet`.
+  - Optional: add the app's own settings to
+    `svelte/src/settings/SettingsIndexPage.svelte`.
+
 ## 2026-12-04: `bin/build` merges a Tauri config into the DMG's
 
 Commits: this one.

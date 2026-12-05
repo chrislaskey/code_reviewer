@@ -49,3 +49,4 @@ pub mod servers;
 pub mod services;
 pub mod sync;
 pub mod updates;
+pub mod version;

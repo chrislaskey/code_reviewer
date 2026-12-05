@@ -994,14 +994,20 @@ export function onQuickPickerOpened(_callback) {
   return () => {};
 }
 
+/** The app's version, such as `0.1.0`: one for every release. */
+export function versionGet() {
+  return send("GET", "/api/version");
+}
+
 /**
- * Opens a public page, `terms` or `privacy`, in a new tab, in the
+ * Opens a public page, `home`, `terms` or `privacy`, in a new tab, in the
  * language the pages show: `/es/terms`, or `/terms` in English.
- * @param {"terms" | "privacy"} page
+ * @param {"home" | "terms" | "privacy"} page
  * @param {string} locale
  */
 export function publicPagesOpen(page, locale) {
-  window.open(locale === "en" ? `/${page}` : `/${locale}/${page}`, "_blank", "noopener");
+  const path = page === "home" ? "" : `/${page}`;
+  window.open(locale === "en" ? path || "/" : `/${locale}${path}`, "_blank", "noopener");
   return Promise.resolve();
 }
 

@@ -973,11 +973,16 @@ export function onQuickPickerOpened(callback) {
   };
 }
 
+/** The app's version, such as `0.1.0`: one for every release. */
+export function versionGet() {
+  return invoke("version_get");
+}
+
 /**
- * Opens a public page, `terms` or `privacy`, in the system browser, since
+ * Opens a public page, `home`, `terms` or `privacy`, in the system browser, since
  * the app never shows one (../../../../tauri/src/public_pages.rs), in the
  * language the pages show.
- * @param {"terms" | "privacy"} page
+ * @param {"home" | "terms" | "privacy"} page
  * @param {string} locale
  */
 export function publicPagesOpen(page, locale) {

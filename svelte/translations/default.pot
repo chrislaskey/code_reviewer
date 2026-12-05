@@ -20,6 +20,37 @@ msgstr ""
 msgid "Nothing here yet."
 msgstr ""
 
+#: src/lib/layouts/AppNav.svelte:99
+#: src/lib/layouts/BottomBar.svelte:42
+#: src/settings/SettingsIndexPage.svelte:22
+msgid "Settings"
+msgstr ""
+
+#: src/settings/SettingsIndexPage.svelte:24
+#, javascript-format
+msgid "Version ${ version.value }"
+msgstr ""
+
+#: src/settings/SettingsIndexPage.svelte:27
+msgid "Website"
+msgstr ""
+
+#: src/lib/PublicPagesLinks.svelte:18
+#: src/settings/SettingsIndexPage.svelte:30
+msgid "Terms of Service"
+msgstr ""
+
+#: src/lib/layouts/BottomBar.svelte:43
+#: src/settings/SettingsIndexPage.svelte:32
+msgid "Theme"
+msgstr ""
+
+#: src/accounts/current/AccountsCurrentShowPage.svelte:25
+#: src/lib/layouts/AccountMenu.svelte:37
+#: src/settings/SettingsIndexPage.svelte:34
+msgid "Account"
+msgstr ""
+
 #: src/quick-picker/QuickPickerPage.svelte:135
 msgid "Search images by name…"
 msgstr ""
@@ -70,7 +101,7 @@ msgstr ""
 msgid "Copying…"
 msgstr ""
 
-#: src/lib/layouts/AccountMenu.svelte:67
+#: src/lib/layouts/AccountMenuContent.svelte:39
 #: src/profile/ProfileEditPage.svelte:149
 msgid "Profile"
 msgstr ""
@@ -290,10 +321,6 @@ msgstr ""
 msgid "${ megabytes } MB"
 msgstr ""
 
-#: src/lib/PublicPagesLinks.svelte:18
-msgid "Terms of Service"
-msgstr ""
-
 #: src/lib/PublicPagesLinks.svelte:21
 msgid "Privacy Policy"
 msgstr ""
@@ -448,16 +475,6 @@ msgstr ""
 msgid "No reactions yet."
 msgstr ""
 
-#: src/lib/layouts/ThemeMenu.svelte:27
-#, javascript-format
-msgid "Theme: ${ current }"
-msgstr ""
-
-#: src/lib/layouts/BottomBar.svelte:39
-#: src/lib/layouts/ThemeMenu.svelte:28
-msgid "Theme"
-msgstr ""
-
 #: src/lib/layouts/ThemeChoices.svelte:36
 msgid "System"
 msgstr ""
@@ -557,29 +574,29 @@ msgstr ""
 msgid "Join / Manage Communities"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:31
+#: src/lib/layouts/BottomBar.svelte:32
 msgid "Close menu"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:33
-#: src/lib/layouts/BottomBar.svelte:55
+#: src/lib/layouts/BottomBar.svelte:34
+#: src/lib/layouts/BottomBar.svelte:59
 msgid "Menu"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:85
-#: src/lib/layouts/BottomBar.svelte:41
+#: src/lib/layouts/AppNav.svelte:90
+#: src/lib/layouts/BottomBar.svelte:45
 msgid "Main"
 msgstr ""
 
 #: src/lib/layouts/AppHeader.svelte:21
 #: src/lib/layouts/AppHeader.svelte:22
-#: src/lib/layouts/BottomBar.svelte:48
+#: src/lib/layouts/BottomBar.svelte:52
 msgid "Back"
 msgstr ""
 
 #: src/lib/layouts/AppHeader.svelte:25
 #: src/lib/layouts/AppHeader.svelte:26
-#: src/lib/layouts/BottomBar.svelte:51
+#: src/lib/layouts/BottomBar.svelte:55
 msgid "Forward"
 msgstr ""
 
@@ -616,34 +633,29 @@ msgstr ""
 msgid "Update your payment"
 msgstr ""
 
-#: src/lib/layouts/AccountMenu.svelte:57
-msgid "Account, as a guest"
-msgstr ""
-
-#: src/accounts/current/AccountsCurrentShowPage.svelte:25
-#: src/lib/layouts/AccountMenu.svelte:57
-msgid "Account"
-msgstr ""
-
-#: src/lib/layouts/AccountMenu.svelte:60
+#: src/lib/layouts/AccountMenuContent.svelte:32
 msgid "Guest"
 msgstr ""
 
 #: src/accounts/AccountsIndexPage.svelte:223
-#: src/lib/layouts/AccountMenu.svelte:64
+#: src/lib/layouts/AccountMenuContent.svelte:36
 msgid "On this device only"
 msgstr ""
 
-#: src/lib/layouts/AccountMenu.svelte:70
+#: src/lib/layouts/AccountMenuContent.svelte:42
 msgid "Account settings"
 msgstr ""
 
-#: src/lib/layouts/AccountMenu.svelte:73
+#: src/lib/layouts/AccountMenuContent.svelte:45
 msgid "Switch account"
 msgstr ""
 
-#: src/lib/layouts/AccountMenu.svelte:76
+#: src/lib/layouts/AccountMenuContent.svelte:48
 msgid "Log out"
+msgstr ""
+
+#: src/lib/layouts/AccountMenu.svelte:37
+msgid "Account, as a guest"
 msgstr ""
 
 #: src/accounts/AccountsIndexPage.svelte:53
@@ -651,20 +663,20 @@ msgstr ""
 #: src/accounts/AccountsSignInPage.svelte:89
 #: src/accounts/AccountsSignInPage.svelte:99
 #: src/accounts/components/AccountsSignInSteps.svelte:30
-#: src/lib/layouts/AccountMenu.svelte:79
+#: src/lib/layouts/AccountMenu.svelte:42
 msgid "Log in"
 msgstr ""
 
-#: src/lib/layouts/AccountMenu.svelte:81
+#: src/lib/layouts/AccountMenu.svelte:44
 msgid "Start"
 msgstr ""
 
-#: src/lib/layouts/AccountMenu.svelte:47
+#: src/lib/layouts/AccountMenu.svelte:27
 #, javascript-format
 msgid "Switched to ${ name }"
 msgstr ""
 
-#: src/lib/layouts/AccountMenu.svelte:51
+#: src/lib/layouts/AccountMenu.svelte:31
 #, javascript-format
 msgid "Could not switch accounts: ${ reason }"
 msgstr ""
@@ -760,15 +772,15 @@ msgstr ""
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:1060
+#: src/lib/core/http-api.js:1066
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:1064
+#: src/lib/core/http-api.js:1070
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:1068
+#: src/lib/core/http-api.js:1074
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 

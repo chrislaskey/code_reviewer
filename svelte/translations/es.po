@@ -18,6 +18,34 @@ msgstr "Soporte"
 msgid "Nothing here yet."
 msgstr "Todavía no hay nada aquí."
 
+#: src/lib/layouts/AppNav.svelte:99 src/lib/layouts/BottomBar.svelte:42
+#: src/settings/SettingsIndexPage.svelte:22
+msgid "Settings"
+msgstr "Ajustes"
+
+#: src/settings/SettingsIndexPage.svelte:24
+#, javascript-format
+msgid "Version ${ version.value }"
+msgstr "Versión ${ version.value }"
+
+#: src/settings/SettingsIndexPage.svelte:27
+msgid "Website"
+msgstr "Sitio web"
+
+#: src/lib/PublicPagesLinks.svelte:18 src/settings/SettingsIndexPage.svelte:30
+msgid "Terms of Service"
+msgstr "Términos del servicio"
+
+#: src/lib/layouts/BottomBar.svelte:43 src/settings/SettingsIndexPage.svelte:32
+msgid "Theme"
+msgstr "Tema"
+
+#: src/accounts/current/AccountsCurrentShowPage.svelte:25
+#: src/lib/layouts/AccountMenu.svelte:37
+#: src/settings/SettingsIndexPage.svelte:34
+msgid "Account"
+msgstr "Cuenta"
+
 #: src/quick-picker/QuickPickerPage.svelte:135
 msgid "Search images by name…"
 msgstr "Buscar imágenes por nombre…"
@@ -68,7 +96,8 @@ msgstr "abrir"
 msgid "Copying…"
 msgstr "Copiando…"
 
-#: src/lib/layouts/AccountMenu.svelte:67 src/profile/ProfileEditPage.svelte:149
+#: src/lib/layouts/AccountMenuContent.svelte:39
+#: src/profile/ProfileEditPage.svelte:149
 msgid "Profile"
 msgstr "Perfil"
 
@@ -279,10 +308,6 @@ msgstr "${ kilobytes } KB"
 msgid "${ megabytes } MB"
 msgstr "${ megabytes } MB"
 
-#: src/lib/PublicPagesLinks.svelte:18
-msgid "Terms of Service"
-msgstr "Términos del servicio"
-
 #: src/lib/PublicPagesLinks.svelte:21
 msgid "Privacy Policy"
 msgstr "Política de privacidad"
@@ -442,15 +467,6 @@ msgstr "Historial de reacciones"
 msgid "No reactions yet."
 msgstr "Aún no hay reacciones."
 
-#: src/lib/layouts/ThemeMenu.svelte:27
-#, javascript-format
-msgid "Theme: ${ current }"
-msgstr "Tema: ${ current }"
-
-#: src/lib/layouts/BottomBar.svelte:39 src/lib/layouts/ThemeMenu.svelte:28
-msgid "Theme"
-msgstr "Tema"
-
 #: src/lib/layouts/ThemeChoices.svelte:36
 msgid "System"
 msgstr "Sistema"
@@ -550,25 +566,25 @@ msgstr "Ninguna comunidad coincide."
 msgid "Join / Manage Communities"
 msgstr "Unirse / Administrar comunidades"
 
-#: src/lib/layouts/BottomBar.svelte:31
+#: src/lib/layouts/BottomBar.svelte:32
 msgid "Close menu"
 msgstr "Cerrar menú"
 
-#: src/lib/layouts/BottomBar.svelte:33 src/lib/layouts/BottomBar.svelte:55
+#: src/lib/layouts/BottomBar.svelte:34 src/lib/layouts/BottomBar.svelte:59
 msgid "Menu"
 msgstr "Menú"
 
-#: src/lib/layouts/AppNav.svelte:85 src/lib/layouts/BottomBar.svelte:41
+#: src/lib/layouts/AppNav.svelte:90 src/lib/layouts/BottomBar.svelte:45
 msgid "Main"
 msgstr "Principal"
 
 #: src/lib/layouts/AppHeader.svelte:21 src/lib/layouts/AppHeader.svelte:22
-#: src/lib/layouts/BottomBar.svelte:48
+#: src/lib/layouts/BottomBar.svelte:52
 msgid "Back"
 msgstr "Atrás"
 
 #: src/lib/layouts/AppHeader.svelte:25 src/lib/layouts/AppHeader.svelte:26
-#: src/lib/layouts/BottomBar.svelte:51
+#: src/lib/layouts/BottomBar.svelte:55
 msgid "Forward"
 msgstr "Adelante"
 
@@ -605,55 +621,50 @@ msgstr ""
 msgid "Update your payment"
 msgstr "Actualizar tu pago"
 
-#: src/lib/layouts/AccountMenu.svelte:57
-msgid "Account, as a guest"
-msgstr "Cuenta, como invitado"
-
-#: src/accounts/current/AccountsCurrentShowPage.svelte:25
-#: src/lib/layouts/AccountMenu.svelte:57
-msgid "Account"
-msgstr "Cuenta"
-
-#: src/lib/layouts/AccountMenu.svelte:60
+#: src/lib/layouts/AccountMenuContent.svelte:32
 msgid "Guest"
 msgstr "Invitado"
 
 #: src/accounts/AccountsIndexPage.svelte:223
-#: src/lib/layouts/AccountMenu.svelte:64
+#: src/lib/layouts/AccountMenuContent.svelte:36
 msgid "On this device only"
 msgstr "Solo en este dispositivo"
 
-#: src/lib/layouts/AccountMenu.svelte:70
+#: src/lib/layouts/AccountMenuContent.svelte:42
 msgid "Account settings"
 msgstr "Configuración de la cuenta"
 
-#: src/lib/layouts/AccountMenu.svelte:73
+#: src/lib/layouts/AccountMenuContent.svelte:45
 msgid "Switch account"
 msgstr "Cambiar de cuenta"
 
-#: src/lib/layouts/AccountMenu.svelte:76
+#: src/lib/layouts/AccountMenuContent.svelte:48
 msgid "Log out"
 msgstr "Cerrar sesión"
+
+#: src/lib/layouts/AccountMenu.svelte:37
+msgid "Account, as a guest"
+msgstr "Cuenta, como invitado"
 
 #: src/accounts/AccountsIndexPage.svelte:53
 #: src/accounts/AccountsIndexPage.svelte:236
 #: src/accounts/AccountsSignInPage.svelte:89
 #: src/accounts/AccountsSignInPage.svelte:99
 #: src/accounts/components/AccountsSignInSteps.svelte:30
-#: src/lib/layouts/AccountMenu.svelte:79
+#: src/lib/layouts/AccountMenu.svelte:42
 msgid "Log in"
 msgstr "Iniciar sesión"
 
-#: src/lib/layouts/AccountMenu.svelte:81
+#: src/lib/layouts/AccountMenu.svelte:44
 msgid "Start"
 msgstr "Comenzar"
 
-#: src/lib/layouts/AccountMenu.svelte:47
+#: src/lib/layouts/AccountMenu.svelte:27
 #, javascript-format
 msgid "Switched to ${ name }"
 msgstr "Cambiaste a ${ name }"
 
-#: src/lib/layouts/AccountMenu.svelte:51
+#: src/lib/layouts/AccountMenu.svelte:31
 #, javascript-format
 msgid "Could not switch accounts: ${ reason }"
 msgstr "No se pudo cambiar de cuenta: ${ reason }"
@@ -756,15 +767,15 @@ msgstr "La subida no pudo llegar al almacenamiento; inténtalo de nuevo"
 msgid "Could not read the image (${ response.status })"
 msgstr "No se pudo leer la imagen (${ response.status })"
 
-#: src/lib/core/http-api.js:1060
+#: src/lib/core/http-api.js:1066
 msgid "On the web, plans and products are bought through Stripe"
 msgstr "En la web, los planes y productos se compran a través de Stripe"
 
-#: src/lib/core/http-api.js:1064
+#: src/lib/core/http-api.js:1070
 msgid "Restoring purchases is in the iPhone app"
 msgstr "Restaurar compras está en la app de iPhone"
 
-#: src/lib/core/http-api.js:1068
+#: src/lib/core/http-api.js:1074
 msgid "A plan from a phone's store is managed on the phone"
 msgstr "Un plan de la tienda de un teléfono se administra en el teléfono"
 
@@ -2293,6 +2304,10 @@ msgstr "Este pago caducó y no se cobró nada."
 msgctxt "verb"
 msgid "Post"
 msgstr "Publicar"
+
+#, javascript-format
+#~ msgid "Theme: ${ current }"
+#~ msgstr "Tema: ${ current }"
 
 #~ msgid "Yours"
 #~ msgstr "Tuyas"

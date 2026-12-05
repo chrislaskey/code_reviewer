@@ -1,6 +1,7 @@
 <!-- The app's navigation on small windows, where the gutter is hidden: a
      bar along the window's bottom edge with Home, Back, Forward and Menu.
-     Menu slides up a sheet with the navigation links and theme choices; it
+     Menu slides up a sheet with the navigation links, Settings and theme
+     choices; it
      closes on Menu, a tap above it, a choice and Escape. `links` and
      `current` are AppNav's; `current` marks the open tab in the sheet. -->
 <script>
@@ -8,6 +9,7 @@
   import { fade, fly } from "svelte/transition";
   import Icon from "../components/Icon.svelte";
   import ThemeChoices from "./ThemeChoices.svelte";
+  import { settingsIndexUrl } from "../routes.js";
   import {
     goBackInHistory,
     goForwardInHistory,
@@ -48,6 +50,12 @@
           </a>
         </li>
       {/each}
+      <li>
+        <a href={settingsIndexUrl()} class="sheet-link" class:current={current === "settings"} onclick={close}>
+          <Icon name="hero-cog-6-tooth" class="size-6" />
+          {t`Settings`}
+        </a>
+      </li>
     </ul>
     <h2 class="sheet-heading">{t`Theme`}</h2>
     <ul class="menu w-full p-0">

@@ -50,6 +50,7 @@ mod sync;
 mod tests;
 mod updates;
 mod user_auth;
+mod version;
 
 use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;

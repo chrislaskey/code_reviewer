@@ -32,6 +32,7 @@ mod servers;
 mod sync;
 mod updates;
 mod user_auth;
+mod version;
 
 use tauri::{Manager, WindowEvent};
 
@@ -174,6 +175,7 @@ pub fn run() {
             servers::servers_current_get,
             feature_flags::feature_flags_current_list,
             servers::servers_get,
+            version::version_get,
             app::local_users::local_users_can_create,
             app::local_users::local_users_create,
             app::local_users::local_users_move,

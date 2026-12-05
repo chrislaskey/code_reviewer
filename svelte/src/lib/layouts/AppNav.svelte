@@ -1,7 +1,7 @@
 <!-- The app's navigation: a gutter down the window's left edge with a tab
      per part of the app, the open one joined to the page like a file
-     folder's tab, and the theme menu as a tile at the bottom, below the
-     app's header (AppHeader). On the desktop its empty parts drag the
+     folder's tab, and at the bottom, below the
+     app's header (AppHeader), the Settings tile. On the desktop its empty parts drag the
      window. On small windows the gutter is hidden and BottomBar
      takes its place. A visitor sees Home only; staff on the web see Ops,
      another entry, which the router leaves to the browser (`target`).
@@ -12,7 +12,6 @@
   import { t } from "ttag";
   import BottomBar from "./BottomBar.svelte";
   import Icon from "../components/Icon.svelte";
-  import ThemeMenu from "./ThemeMenu.svelte";
   import { folderTabPath } from "./folder_tab.js";
   import { currentPathname } from "../router.js";
   import {
@@ -22,6 +21,7 @@
     homeUrl,
     opsHomeUrl,
     postsIndexUrl,
+    settingsIndexUrl,
     supportIndexUrl,
   } from "../routes.js";
   import { currentUser } from "../current_user.svelte.js";
@@ -60,10 +60,15 @@
 
   let links = $derived(everyLink.filter(linkEnabled));
 
+  const settingsHref = settingsIndexUrl();
+  let settingsOpen = $derived(currentPathname() === settingsHref || currentPathname().startsWith(`${settingsHref}/`));
+
   let current = $derived(
-    links.find(({ href, opens }) =>
-      opens ? opens(currentPathname()) : currentPathname() === href || currentPathname().startsWith(`${href}/`),
-    )?.id ?? "",
+    settingsOpen
+      ? "settings"
+      : (links.find(({ href, opens }) =>
+          opens ? opens(currentPathname()) : currentPathname() === href || currentPathname().startsWith(`${href}/`),
+        )?.id ?? ""),
   );
 
   /* The shape spills this far under the page, so the two never show a seam;
@@ -105,7 +110,10 @@
     </a>
   {/each}
   <div class="spacer" data-tauri-drag-region></div>
-  <ThemeMenu />
+  <a href={settingsHref} class="tile" class:current={current === "settings"} bind:this={tiles.settings}>
+    <Icon name="hero-cog-6-tooth" class="tile-icon" />
+    {t`Settings`}
+  </a>
 </nav>
 
 <BottomBar {links} {current} />

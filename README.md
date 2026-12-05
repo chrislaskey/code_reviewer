@@ -586,8 +586,8 @@ so it works offline on every deployment.
 
 The theme is `data-theme` on `<html>`. `svelte/src/lib/theme_script.js`
 sets it before the first paint and switches it on the `app:set-theme`
-events the theme menu (`ThemeMenu.svelte`, `ThemeChoices.svelte`, in the
-nav) dispatches, keeping the choice in `localStorage` under `app:theme`;
+events the theme choices (`ThemeChoices.svelte`, on the settings page
+and in the small-window menu) dispatch, keeping the choice in `localStorage` under `app:theme`;
 "System" follows the OS light or dark setting. The script isn't bundled:
 `vite.config.js` inlines it at the `<!-- theme-script -->` marker in
 `index.html`, in dev and in builds. The pages' own styles
