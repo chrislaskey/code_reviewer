@@ -264,15 +264,15 @@ mod tests {
     }
 
     fn watched() -> Vec<String> {
-        vec!["cr-a".to_string()]
+        vec!["arc-a".to_string()]
     }
 
     #[test]
     fn claude_code_finishes_at_once_and_again_after_each_busy_spell() {
         let mut detector = FinishDetector::default();
         let start = Instant::now();
-        let busy = [summary("cr-a", AgentKind::ClaudeCode, "busy")];
-        let idle = [summary("cr-a", AgentKind::ClaudeCode, "idle")];
+        let busy = [summary("arc-a", AgentKind::ClaudeCode, "busy")];
+        let idle = [summary("arc-a", AgentKind::ClaudeCode, "idle")];
 
         assert!(
             detector
@@ -288,7 +288,7 @@ mod tests {
         );
         assert_eq!(
             detector.observe(&watched(), &idle, start).finished,
-            ["cr-a"]
+            ["arc-a"]
         );
         assert!(
             detector
@@ -299,7 +299,7 @@ mod tests {
         detector.observe(&watched(), &busy, start);
         assert_eq!(
             detector.observe(&watched(), &idle, start).finished,
-            ["cr-a"]
+            ["arc-a"]
         );
     }
 
@@ -307,8 +307,8 @@ mod tests {
     fn a_guessed_status_finishes_only_after_staying_quiet() {
         let mut detector = FinishDetector::default();
         let start = Instant::now();
-        let busy = [summary("cr-a", AgentKind::Codex, "busy")];
-        let idle = [summary("cr-a", AgentKind::Codex, "idle")];
+        let busy = [summary("arc-a", AgentKind::Codex, "busy")];
+        let idle = [summary("arc-a", AgentKind::Codex, "idle")];
 
         detector.observe(&watched(), &busy, start);
         assert!(
@@ -330,7 +330,7 @@ mod tests {
         let settled = quiet_tool_call_over + GUESSED_STATUS_SETTLE_TIME;
         assert_eq!(
             detector.observe(&watched(), &idle, settled).finished,
-            ["cr-a"]
+            ["arc-a"]
         );
     }
 
@@ -340,18 +340,18 @@ mod tests {
         let now = Instant::now();
         let exited = [SessionSummary {
             agent: None,
-            ..summary("cr-a", AgentKind::Codex, "idle")
+            ..summary("arc-a", AgentKind::Codex, "idle")
         }];
 
         detector.observe(
             &watched(),
-            &[summary("cr-a", AgentKind::Codex, "busy")],
+            &[summary("arc-a", AgentKind::Codex, "busy")],
             now,
         );
 
         assert_eq!(
             detector.observe(&watched(), &exited, now).finished,
-            ["cr-a"]
+            ["arc-a"]
         );
     }
 
@@ -359,12 +359,12 @@ mod tests {
     fn a_session_missing_from_two_checks_in_a_row_is_gone() {
         let mut detector = FinishDetector::default();
         let now = Instant::now();
-        let listed = [summary("cr-a", AgentKind::ClaudeCode, "idle")];
+        let listed = [summary("arc-a", AgentKind::ClaudeCode, "idle")];
 
         assert!(detector.observe(&watched(), &[], now).gone.is_empty());
         assert!(detector.observe(&watched(), &listed, now).gone.is_empty());
         assert!(detector.observe(&watched(), &[], now).gone.is_empty());
-        assert_eq!(detector.observe(&watched(), &[], now).gone, ["cr-a"]);
+        assert_eq!(detector.observe(&watched(), &[], now).gone, ["arc-a"]);
     }
 
     fn message(role: ChatRole, html: &str) -> ChatMessage {
@@ -400,15 +400,15 @@ mod tests {
             rex: Some(crate::services::rex::Terminal {
                 block_id: "block:one".into(),
                 session_id: "session:one".into(),
-                session_label: "cr-e".into(),
+                session_label: "arc-e".into(),
                 window_label: String::new(),
             }),
             ..summary("block:one", AgentKind::ClaudeCode, "idle")
         };
-        let listed = [terminal, summary("cr-a", AgentKind::ClaudeCode, "idle")];
+        let listed = [terminal, summary("arc-a", AgentKind::ClaudeCode, "idle")];
 
-        assert_eq!(title_of(&listed, "block:one"), "cr-e");
-        assert_eq!(title_of(&listed, "cr-a"), "cr-a");
+        assert_eq!(title_of(&listed, "block:one"), "arc-e");
+        assert_eq!(title_of(&listed, "arc-a"), "arc-a");
         assert_eq!(title_of(&listed, "gone"), "gone");
     }
 

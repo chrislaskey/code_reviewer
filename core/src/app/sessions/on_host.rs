@@ -52,7 +52,7 @@ use crate::services::tmux::{self, Pane, Session, Tmux};
 
 /// What the names of the sessions the app creates start with, as
 /// `<prefix>-<name>`. The list shows only sessions and worktrees named so.
-const SESSION_NAME_PREFIX: &str = "cr";
+const SESSION_NAME_PREFIX: &str = "arc";
 /// Where the app's worktrees are looked for: these directories and their
 /// first-level subdirectories that are git repositories.
 const WATCHED_DIRECTORIES: [&str; 1] = ["~/code"];
@@ -1438,19 +1438,19 @@ mod tests {
 
     #[test]
     fn names_sessions_with_the_prefix() {
-        assert_eq!(add_session_name_prefix("cr", "claude"), "cr-claude");
-        assert!(has_session_name_prefix("cr", "cr-claude"));
-        assert!(!has_session_name_prefix("cr", "cr-"));
-        assert!(!has_session_name_prefix("cr", "cr"));
-        assert!(!has_session_name_prefix("cr", "crm-claude"));
-        assert!(!has_session_name_prefix("cr", "claude"));
+        assert_eq!(add_session_name_prefix("arc", "claude"), "arc-claude");
+        assert!(has_session_name_prefix("arc", "arc-claude"));
+        assert!(!has_session_name_prefix("arc", "arc-"));
+        assert!(!has_session_name_prefix("arc", "arc"));
+        assert!(!has_session_name_prefix("arc", "arcm-claude"));
+        assert!(!has_session_name_prefix("arc", "claude"));
     }
 
     #[test]
     fn finds_the_claude_code_session_in_a_sessions_panes() {
         let panes = [
-            pane("cr-review", "%1", "ttys001", false),
-            pane("cr-review", "%2", "ttys002", true),
+            pane("arc-review", "%1", "ttys001", false),
+            pane("arc-review", "%2", "ttys002", true),
             pane("other", "%3", "ttys003", true),
         ];
         let review_panes: Vec<&Pane> = panes.iter().take(2).collect();
@@ -1479,7 +1479,7 @@ mod tests {
     #[test]
     fn finds_the_cursor_agent_process_in_a_sessions_panes() {
         let panes = [
-            pane("cr-review", "%1", "ttys001", true),
+            pane("arc-review", "%1", "ttys001", true),
             pane("other", "%2", "ttys002", true),
         ];
         let review_panes: Vec<&Pane> = panes.iter().take(1).collect();
@@ -1506,7 +1506,7 @@ mod tests {
             shell: "/bin/zsh".into(),
             terminal_app: TerminalApp::Terminal,
             tmux_path: "tmux".into(),
-            session_name_prefix: "cr".into(),
+            session_name_prefix: "arc".into(),
             watched_directories: vec![],
             main_branch: "main".into(),
         };
@@ -1522,7 +1522,7 @@ mod tests {
     fn validates_rex_block_ids() {
         assert!(validate_rex_block_id("block:01a24247-eeba-7cc5").is_ok());
         assert!(validate_rex_block_id("block:").is_err());
-        assert!(validate_rex_block_id("cr-a").is_err());
+        assert!(validate_rex_block_id("arc-a").is_err());
         assert!(validate_rex_block_id("block:a/b").is_err());
     }
 
@@ -1554,17 +1554,17 @@ mod tests {
 
     #[test]
     fn matches_a_rex_terminal_to_its_worktree_by_label_then_directory() {
-        let worktrees = [worktree_named("cr-a"), worktree_named("cr-b")];
-        let by_label = match_rex_worktree(&worktrees, &terminal_in("cr-b"), Some("/elsewhere"));
-        assert_eq!(by_label.map(|worktree| worktree.name), Some("cr-b".into()));
+        let worktrees = [worktree_named("arc-a"), worktree_named("arc-b")];
+        let by_label = match_rex_worktree(&worktrees, &terminal_in("arc-b"), Some("/elsewhere"));
+        assert_eq!(by_label.map(|worktree| worktree.name), Some("arc-b".into()));
         let by_directory = match_rex_worktree(
             &worktrees,
             &terminal_in("shy-moor"),
-            Some("/code/app/.worktrees/cr-a/core"),
+            Some("/code/app/.worktrees/arc-a/core"),
         );
         assert_eq!(
             by_directory.map(|worktree| worktree.name),
-            Some("cr-a".into())
+            Some("arc-a".into())
         );
         assert!(
             match_rex_worktree(&worktrees, &terminal_in("shy-moor"), Some("/code/app")).is_none()
@@ -1577,7 +1577,7 @@ mod tests {
         assert!(is_rex_block_id(
             "block:01a24211-7670-7042-bce4-8271f227e288"
         ));
-        assert!(!is_rex_block_id("cr-fix-login"));
+        assert!(!is_rex_block_id("arc-fix-login"));
     }
 
     #[test]

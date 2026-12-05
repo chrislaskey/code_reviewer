@@ -291,7 +291,7 @@ such link between the two features, and more will follow (a session from a
 review, a commit from a card).
 **Decision:** a page's input is its query, flat and named the way a web
 server would read it (`/reviews/show.html?repo_path=…&base_ref=main&
-head_ref=cr-fix&compare_from_merge_base=true`, a list as a repeated key),
+head_ref=arc-fix&compare_from_merge_base=true`, a list as a repeated key),
 and `src/lib/routes.js` is the one module that knows every page's path and
 parameters: `reviewShowUrl(request)`, `reviewNewUrl(request)`,
 `sessionsIndexUrl()` and so on, and `reviewRequestFromSearch(search)` for

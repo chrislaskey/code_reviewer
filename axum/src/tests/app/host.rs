@@ -122,7 +122,7 @@ async fn sessions_routes_refuse_the_cookie_and_the_terminal_window_refuses_the_t
     ] {
         let mut request = Request::builder()
             .method(Method::POST)
-            .uri("/api/sessions/cr-anything/terminal-window")
+            .uri("/api/sessions/arc-anything/terminal-window")
             .header(header::AUTHORIZATION, format!("Bearer {}", router.token));
         for (header_name, value) in headers {
             request = request.header(header_name, value);

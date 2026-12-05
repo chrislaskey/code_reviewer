@@ -233,7 +233,7 @@ export function opsHomeUrl() {
 }
 
 // Reviews and traces: a page takes its comparison from its query, flat and
-// named, `/reviews/show?repo_path=…&base_ref=main&head_ref=cr-fix`, with a
+// named, `/reviews/show?repo_path=…&base_ref=main&head_ref=arc-fix`, with a
 // list as a repeated key.
 export const REVIEWS_NEW_PATH = "/reviews/new";
 export const REVIEWS_SHOW_PATH = "/reviews/show";
@@ -348,7 +348,7 @@ export function traceRequestFromSearch(search) {
   return request;
 }
 
-// Sessions: a session's page takes its name from its path, `/sessions/cr-fix`.
+// Sessions: a session's page takes its name from its path, `/sessions/arc-fix`.
 export const SESSIONS_INDEX_PATH = "/sessions";
 export const SESSIONS_NEW_PATH = "/sessions/new";
 export const SESSIONS_SHOW_PATH = "/sessions/:name";

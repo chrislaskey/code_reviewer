@@ -77,7 +77,7 @@ Once the app is installed, it logs its device token at launch.
   push, but doesn't check the key or token:
 
   ```sh
-  echo '{"aps":{"alert":{"title":"cr-test","body":"Finished"}}}' > push.apns
+  echo '{"aps":{"alert":{"title":"arc-test","body":"Finished"}}}' > push.apns
   xcrun simctl push booted com.chrislaskey.arc push.apns
   ```
 

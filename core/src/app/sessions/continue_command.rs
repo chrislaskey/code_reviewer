@@ -74,7 +74,7 @@ fn find_claude_code_chat(projects: &Path, directory: &Path) -> Option<FoundChat>
     })
 }
 
-/// `/Users/me/code/app/.worktrees/cr-x` → `-Users-me-code-app--worktrees-cr-x`.
+/// `/Users/me/code/app/.worktrees/arc-x` → `-Users-me-code-app--worktrees-arc-x`.
 fn claude_code_project_name(directory: &str) -> String {
     directory
         .chars()
@@ -211,8 +211,8 @@ mod tests {
     #[test]
     fn names_each_agents_directory_for_a_worktree() {
         assert_eq!(
-            claude_code_project_name("/Users/me/code/arc/.worktrees/cr-x"),
-            "-Users-me-code-arc--worktrees-cr-x"
+            claude_code_project_name("/Users/me/code/arc/.worktrees/arc-x"),
+            "-Users-me-code-arc--worktrees-arc-x"
         );
         assert_eq!(
             cursor_agent_workspace_name("/Users/chrislaskey/code/arc"),

@@ -291,16 +291,16 @@ mod tests {
     fn lists_worktrees_with_no_session_and_names_each_sessions_repository() {
         let summaries = summarize(
             vec![
-                session_agent("cr-a", "/code/app/.worktrees/cr-a", "busy"),
-                session_agent("cr-b", "/code/notes", "idle"),
-                rex_session_agent("block:one", "shy-moor", "/code/app/.worktrees/cr-d"),
-                rex_session_agent("block:two", "cr-e", "/code/elsewhere"),
+                session_agent("arc-a", "/code/app/.worktrees/arc-a", "busy"),
+                session_agent("arc-b", "/code/notes", "idle"),
+                rex_session_agent("block:one", "shy-moor", "/code/app/.worktrees/arc-d"),
+                rex_session_agent("block:two", "arc-e", "/code/elsewhere"),
             ],
             vec![
-                worktree("cr-a", "/code/app"),
-                worktree("cr-c", "/code/app"),
-                worktree("cr-d", "/code/app"),
-                worktree("cr-e", "/code/app"),
+                worktree("arc-a", "/code/app"),
+                worktree("arc-c", "/code/app"),
+                worktree("arc-d", "/code/app"),
+                worktree("arc-e", "/code/app"),
             ],
         );
 
@@ -312,13 +312,13 @@ mod tests {
         assert_eq!(
             names,
             [
-                ("cr-a", Some("app")),
-                ("cr-b", Some("notes")),
+                ("arc-a", Some("app")),
+                ("arc-b", Some("notes")),
                 ("block:one", Some("app")),
                 ("block:two", Some("app"))
             ]
         );
-        assert_eq!(summaries.worktrees, [worktree("cr-c", "/code/app")]);
+        assert_eq!(summaries.worktrees, [worktree("arc-c", "/code/app")]);
     }
 
     #[tokio::test]

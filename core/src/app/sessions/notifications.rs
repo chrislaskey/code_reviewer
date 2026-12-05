@@ -201,44 +201,44 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let notifications = open_in(&directory);
 
-        notifications.set_enabled("cr-a", "desktop", true).unwrap();
-        notifications.set_enabled("cr-a", "phone", true).unwrap();
-        notifications.set_enabled("cr-a", "phone", false).unwrap();
+        notifications.set_enabled("arc-a", "desktop", true).unwrap();
+        notifications.set_enabled("arc-a", "phone", true).unwrap();
+        notifications.set_enabled("arc-a", "phone", false).unwrap();
 
         let reopened = open_in(&directory);
-        assert!(reopened.is_enabled("cr-a", "desktop"));
-        assert!(!reopened.is_enabled("cr-a", "phone"));
-        assert_eq!(reopened.list_watched_session_names(), ["cr-a"]);
+        assert!(reopened.is_enabled("arc-a", "desktop"));
+        assert!(!reopened.is_enabled("arc-a", "phone"));
+        assert_eq!(reopened.list_watched_session_names(), ["arc-a"]);
     }
 
     #[test]
     fn removing_a_session_or_a_device_turns_its_bells_off() {
         let directory = tempfile::tempdir().unwrap();
         let notifications = open_in(&directory);
-        notifications.set_enabled("cr-a", "desktop", true).unwrap();
-        notifications.set_enabled("cr-b", "desktop", true).unwrap();
-        notifications.set_enabled("cr-b", "phone", true).unwrap();
+        notifications.set_enabled("arc-a", "desktop", true).unwrap();
+        notifications.set_enabled("arc-b", "desktop", true).unwrap();
+        notifications.set_enabled("arc-b", "phone", true).unwrap();
 
-        notifications.remove_sessions(&["cr-a".into()]).unwrap();
+        notifications.remove_sessions(&["arc-a".into()]).unwrap();
         notifications.remove_device("desktop").unwrap();
 
-        assert_eq!(notifications.list_watched_session_names(), ["cr-b"]);
-        assert!(notifications.is_enabled("cr-b", "phone"));
-        assert!(!notifications.is_enabled("cr-b", "desktop"));
+        assert_eq!(notifications.list_watched_session_names(), ["arc-b"]);
+        assert!(notifications.is_enabled("arc-b", "phone"));
+        assert!(!notifications.is_enabled("arc-b", "desktop"));
     }
 
     #[tokio::test]
     async fn a_notification_goes_only_to_the_devices_whose_bell_is_on() {
         let directory = tempfile::tempdir().unwrap();
         let notifications = open_in(&directory);
-        notifications.set_enabled("cr-a", "desktop", true).unwrap();
+        notifications.set_enabled("arc-a", "desktop", true).unwrap();
 
-        notifications.add(finished("cr-a"));
-        notifications.add(finished("cr-b"));
+        notifications.add(finished("arc-a"));
+        notifications.add(finished("arc-b"));
 
         assert_eq!(
             notifications.wait_for("desktop", Duration::ZERO).await,
-            [finished("cr-a")]
+            [finished("arc-a")]
         );
         assert!(
             notifications
@@ -258,7 +258,7 @@ mod tests {
     async fn a_waiting_device_gets_a_notification_as_soon_as_it_is_added() {
         let directory = tempfile::tempdir().unwrap();
         let notifications = std::sync::Arc::new(open_in(&directory));
-        notifications.set_enabled("cr-a", "desktop", true).unwrap();
+        notifications.set_enabled("arc-a", "desktop", true).unwrap();
 
         let waiter = {
             let notifications = std::sync::Arc::clone(&notifications);
@@ -269,19 +269,19 @@ mod tests {
             })
         };
         tokio::task::yield_now().await;
-        notifications.add(finished("cr-a"));
+        notifications.add(finished("arc-a"));
 
-        assert_eq!(waiter.await.unwrap(), [finished("cr-a")]);
+        assert_eq!(waiter.await.unwrap(), [finished("arc-a")]);
     }
 
     #[test]
     fn only_the_newest_notifications_are_kept_for_a_device_not_collecting_them() {
         let directory = tempfile::tempdir().unwrap();
         let notifications = open_in(&directory);
-        notifications.set_enabled("cr-a", "phone", true).unwrap();
+        notifications.set_enabled("arc-a", "phone", true).unwrap();
 
         for _ in 0..MAX_WAITING_PER_DEVICE + 5 {
-            notifications.add(finished("cr-a"));
+            notifications.add(finished("arc-a"));
         }
 
         assert_eq!(

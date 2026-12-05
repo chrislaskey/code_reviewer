@@ -624,25 +624,25 @@ mod tests {
     async fn adds_a_worktree_on_a_new_or_existing_branch() {
         let directory = TestDirectory::create("add");
         let repository = directory.init_repository("repo").await;
-        git(&repository, &["branch", "cr-existing"]).await;
+        git(&repository, &["branch", "arc-existing"]).await;
 
-        let created = add_worktree(&repository, "cr-feature", "main")
+        let created = add_worktree(&repository, "arc-feature", "main")
             .await
             .expect("the worktree is added");
-        let checked_out = add_worktree(&repository, "cr-existing", "main")
+        let checked_out = add_worktree(&repository, "arc-existing", "main")
             .await
             .expect("the worktree is added");
-        let again = add_worktree(&repository, "cr-feature", "main").await;
+        let again = add_worktree(&repository, "arc-feature", "main").await;
         let worktrees = git(&repository, &["worktree", "list"]).await;
         let status = git(&repository, &["status", "--porcelain"]).await;
         let exclude = std::fs::read_to_string(repository.join(".git/info/exclude"))
             .expect("the exclude file exists");
 
-        assert_eq!(created.path, repository.join(".worktrees/cr-feature"));
+        assert_eq!(created.path, repository.join(".worktrees/arc-feature"));
         assert!(created.branch_created);
         assert!(!checked_out.branch_created);
         assert!(created.path.join("README.md").exists());
-        assert!(worktrees.contains("[cr-feature]") && worktrees.contains("[cr-existing]"));
+        assert!(worktrees.contains("[arc-feature]") && worktrees.contains("[arc-existing]"));
         assert!(again.is_err_and(|error| error.contains("already exists")));
         assert_eq!(status, "", "the worktrees directory is ignored");
         assert!(exclude.ends_with("/.worktrees/\n"));
@@ -660,15 +660,15 @@ mod tests {
         .await;
         git(&repository, &["checkout", "-q", "main"]).await;
 
-        let added = add_worktree(&repository, "cr-fix", "release")
+        let added = add_worktree(&repository, "arc-fix", "release")
             .await
             .expect("the worktree is added");
         let subject = git(&added.path, &["log", "-1", "--format=%s"]).await;
-        let missing = add_worktree(&repository, "cr-other", "no-such-branch").await;
+        let missing = add_worktree(&repository, "arc-other", "no-such-branch").await;
 
         let recorded = git(
             &repository,
-            &["config", "--get", "branch.cr-fix.arcBaseBranch"],
+            &["config", "--get", "branch.arc-fix.arcBaseBranch"],
         )
         .await;
 
@@ -682,13 +682,13 @@ mod tests {
         let directory = TestDirectory::create("merge-base");
         let repository = directory.init_repository("repo").await;
         git(&repository, &["branch", "release"]).await;
-        let parent = add_worktree(&repository, "cr-parent", "main")
+        let parent = add_worktree(&repository, "arc-parent", "main")
             .await
             .expect("the worktree is added");
-        let onto_release = add_worktree(&repository, "cr-onto-release", "release")
+        let onto_release = add_worktree(&repository, "arc-onto-release", "release")
             .await
             .expect("the worktree is added");
-        let onto_parent = add_worktree(&repository, "cr-onto-parent", "cr-parent")
+        let onto_parent = add_worktree(&repository, "arc-onto-parent", "arc-parent")
             .await
             .expect("the worktree is added");
         for path in [&onto_release.path, &onto_parent.path] {
@@ -696,14 +696,14 @@ mod tests {
         }
 
         merge_worktree(
-            &worktree_named(&directory.path, "cr-onto-release").await,
+            &worktree_named(&directory.path, "arc-onto-release").await,
             "release",
         )
         .await
         .expect("release is moved");
         merge_worktree(
-            &worktree_named(&directory.path, "cr-onto-parent").await,
-            "cr-parent",
+            &worktree_named(&directory.path, "arc-onto-parent").await,
+            "arc-parent",
         )
         .await
         .expect("the parent worktree is fast-forwarded");
@@ -711,7 +711,7 @@ mod tests {
         let parent_subject = git(&parent.path, &["log", "-1", "--format=%s"]).await;
         let parent_status = git(&parent.path, &["status", "--porcelain"]).await;
         let main_subject = git(&repository, &["log", "-1", "--format=%s", "main"]).await;
-        let branches = git(&repository, &["branch", "--list", "cr-onto-*"]).await;
+        let branches = git(&repository, &["branch", "--list", "arc-onto-*"]).await;
 
         assert_eq!(release_subject.trim(), "Work");
         assert_eq!(parent_subject.trim(), "Work");
@@ -727,7 +727,7 @@ mod tests {
         std::fs::create_dir_all(&root).expect("the directory is created");
         git(&root, &["init", "-q"]).await;
 
-        let result = add_worktree(&root, "cr-feature", "main").await;
+        let result = add_worktree(&root, "arc-feature", "main").await;
         assert!(result.is_err_and(|error| error.contains("no commits")));
     }
 
@@ -736,18 +736,21 @@ mod tests {
         let directory = TestDirectory::create("list");
         let repository = directory.init_repository("repo").await;
         std::fs::create_dir_all(directory.path.join("not-a-repo")).expect("created");
-        add_worktree(&repository, "cr-feature", "main")
+        add_worktree(&repository, "arc-feature", "main")
             .await
             .expect("the worktree is added");
 
         let worktrees = list_worktrees(std::slice::from_ref(&directory.path)).await;
 
         assert_eq!(worktrees.len(), 1);
-        assert_eq!(worktrees[0].name, "cr-feature");
-        assert_eq!(worktrees[0].branch.as_deref(), Some("cr-feature"));
+        assert_eq!(worktrees[0].name, "arc-feature");
+        assert_eq!(worktrees[0].branch.as_deref(), Some("arc-feature"));
         assert_eq!(
             Path::new(&worktrees[0].path).canonicalize().ok(),
-            repository.join(".worktrees/cr-feature").canonicalize().ok()
+            repository
+                .join(".worktrees/arc-feature")
+                .canonicalize()
+                .ok()
         );
         assert_eq!(
             Path::new(&worktrees[0].repository).canonicalize().ok(),
@@ -767,19 +770,19 @@ mod tests {
     async fn merges_a_worktrees_branch_and_removes_it() {
         let directory = TestDirectory::create("merge");
         let repository = directory.init_repository("repo").await;
-        let added = add_worktree(&repository, "cr-done", "main")
+        let added = add_worktree(&repository, "arc-done", "main")
             .await
             .expect("the worktree is added");
         std::fs::write(added.path.join("work.txt"), "done").expect("the file is written");
         git(&added.path, &["add", "work.txt"]).await;
         git(&added.path, &["commit", "-q", "-m", "Work"]).await;
-        let worktree = worktree_named(&directory.path, "cr-done").await;
+        let worktree = worktree_named(&directory.path, "arc-done").await;
 
         merge_worktree(&worktree, "main")
             .await
             .expect("the branch is merged");
         let latest_subject = git(&repository, &["log", "-1", "--format=%s", "main"]).await;
-        let branches = git(&repository, &["branch", "--list", "cr-done"]).await;
+        let branches = git(&repository, &["branch", "--list", "arc-done"]).await;
 
         assert_eq!(latest_subject.trim(), "Work");
         assert!(repository.join("work.txt").exists());
@@ -791,11 +794,11 @@ mod tests {
     async fn commits_every_change_and_refuses_when_there_is_none() {
         let directory = TestDirectory::create("commit");
         let repository = directory.init_repository("repo").await;
-        let added = add_worktree(&repository, "cr-commit", "main")
+        let added = add_worktree(&repository, "arc-commit", "main")
             .await
             .expect("the worktree is added");
         std::fs::write(added.path.join("new.txt"), "new").expect("the file is written");
-        let worktree = worktree_named(&directory.path, "cr-commit").await;
+        let worktree = worktree_named(&directory.path, "arc-commit").await;
 
         let commit = commit_all(&worktree, "Add new file").await;
         let subject = git(&added.path, &["log", "-1", "--format=%s"]).await;
@@ -810,7 +813,7 @@ mod tests {
     async fn rebases_onto_a_moved_branch_and_aborts_on_a_conflict() {
         let directory = TestDirectory::create("rebase");
         let repository = directory.init_repository("repo").await;
-        let added = add_worktree(&repository, "cr-rebase", "main")
+        let added = add_worktree(&repository, "arc-rebase", "main")
             .await
             .expect("the worktree is added");
         std::fs::write(added.path.join("a.txt"), "mine").expect("the file is written");
@@ -819,7 +822,7 @@ mod tests {
         std::fs::write(repository.join("b.txt"), "other").expect("the file is written");
         git(&repository, &["add", "b.txt"]).await;
         git(&repository, &["commit", "-q", "-m", "Add b"]).await;
-        let worktree = worktree_named(&directory.path, "cr-rebase").await;
+        let worktree = worktree_named(&directory.path, "arc-rebase").await;
 
         let rebased = rebase_worktree(&worktree, "main").await;
         let again = rebase_worktree(&worktree, "main").await;
@@ -847,11 +850,11 @@ mod tests {
     async fn refuses_to_finish_a_worktree_with_changes_or_behind_main() {
         let directory = TestDirectory::create("refuse");
         let repository = directory.init_repository("repo").await;
-        let added = add_worktree(&repository, "cr-dirty", "main")
+        let added = add_worktree(&repository, "arc-dirty", "main")
             .await
             .expect("the worktree is added");
         std::fs::write(added.path.join("new.txt"), "").expect("the file is written");
-        let dirty = worktree_named(&directory.path, "cr-dirty").await;
+        let dirty = worktree_named(&directory.path, "arc-dirty").await;
 
         let close_dirty = close_worktree(&dirty, "main").await;
         std::fs::remove_file(added.path.join("new.txt")).expect("the file is removed");
@@ -865,20 +868,20 @@ mod tests {
         .await;
         let merge_diverged = merge_worktree(&dirty, "main").await;
         let close_clean = close_worktree(&dirty, "main").await;
-        let branches = git(&repository, &["branch", "--list", "cr-dirty"]).await;
+        let branches = git(&repository, &["branch", "--list", "arc-dirty"]).await;
 
         assert!(close_dirty.is_err_and(|error| error.contains("uncommitted changes")));
         assert!(merge_diverged.is_err_and(|error| error.contains("cannot fast-forward")));
         assert_eq!(close_clean, Ok(()));
         assert!(!added.path.exists());
-        assert!(branches.contains("cr-dirty"), "the branch is kept");
+        assert!(branches.contains("arc-dirty"), "the branch is kept");
     }
 
     #[tokio::test]
     async fn merge_reports_gits_error_when_the_main_checkout_has_changes_in_the_way() {
         let directory = TestDirectory::create("blocked");
         let repository = directory.init_repository("repo").await;
-        let added = add_worktree(&repository, "cr-blocked", "main")
+        let added = add_worktree(&repository, "arc-blocked", "main")
             .await
             .expect("the worktree is added");
         std::fs::write(added.path.join("README.md"), "from the branch")
@@ -886,7 +889,7 @@ mod tests {
         git(&added.path, &["commit", "-q", "-am", "Work"]).await;
         std::fs::write(repository.join("README.md"), "uncommitted in main")
             .expect("the file is written");
-        let worktree = worktree_named(&directory.path, "cr-blocked").await;
+        let worktree = worktree_named(&directory.path, "arc-blocked").await;
 
         let merge_blocked = merge_worktree(&worktree, "main").await;
 
@@ -899,15 +902,15 @@ mod tests {
     #[test]
     fn parses_worktree_list_output() {
         let output = "worktree /code/repo\nHEAD abc\nbranch refs/heads/main\n\n\
-            worktree /code/repo/.worktrees/cr-feature\nHEAD def\nbranch refs/heads/cr-feature\n\n\
-            worktree /code/repo/.worktrees/cr-pinned\nHEAD 123\ndetached\n\n";
+            worktree /code/repo/.worktrees/arc-feature\nHEAD def\nbranch refs/heads/arc-feature\n\n\
+            worktree /code/repo/.worktrees/arc-pinned\nHEAD 123\ndetached\n\n";
         let worktrees = parse_worktree_list(output);
 
         assert_eq!(worktrees.len(), 2);
-        assert_eq!(worktrees[0].name, "cr-feature");
-        assert_eq!(worktrees[0].branch.as_deref(), Some("cr-feature"));
+        assert_eq!(worktrees[0].name, "arc-feature");
+        assert_eq!(worktrees[0].branch.as_deref(), Some("arc-feature"));
         assert_eq!(worktrees[0].repository, "/code/repo");
-        assert_eq!(worktrees[1].name, "cr-pinned");
+        assert_eq!(worktrees[1].name, "arc-pinned");
         assert_eq!(worktrees[1].branch, None);
         assert_eq!(parse_worktree_list(""), Vec::new());
     }

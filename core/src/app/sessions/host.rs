@@ -282,7 +282,7 @@ impl SessionHost {
     }
 
     /// The address of a session's artifacts on the server, such as
-    /// `/artifacts/arc/cr-x/`; an error when the server doesn't
+    /// `/artifacts/arc/arc-x/`; an error when the server doesn't
     /// run in a git checkout.
     pub async fn artifacts_url_get(&self, name: &str) -> Result<String, SessionError> {
         sessions::get_session_artifacts_url(self.settings().await, self.artifacts.as_ref(), name)
@@ -540,18 +540,18 @@ mod tests {
         let laptop_id = accounts_tokens::hash(&laptop.token);
         for device_id in [&phone_id, &laptop_id] {
             host.notifications(&deployment)
-                .set_enabled("cr-fix", device_id, true)
+                .set_enabled("arc-fix", device_id, true)
                 .expect("a bell");
         }
 
         crate::accounts::sign_out(&deployment, &laptop.token)
             .await
             .expect("signed out");
-        host.remove_signed_out_devices(&deployment, "cr-fix").await;
+        host.remove_signed_out_devices(&deployment, "arc-fix").await;
 
         assert_eq!(
             host.notifications(&deployment)
-                .list_device_ids_for("cr-fix"),
+                .list_device_ids_for("arc-fix"),
             vec![phone_id]
         );
     }
@@ -576,13 +576,13 @@ mod tests {
                 .await
                 .expect("its push token");
             host.notifications(&deployment)
-                .set_enabled("cr-fix", &accounts_tokens::hash(&sign_in), bell)
+                .set_enabled("arc-fix", &accounts_tokens::hash(&sign_in), bell)
                 .expect("a bell");
         }
 
         let notification = SessionNotification {
-            session_name: "cr-fix".to_string(),
-            title: "cr-fix".to_string(),
+            session_name: "arc-fix".to_string(),
+            title: "arc-fix".to_string(),
             body: "Done".to_string(),
         };
         host.send_push_notifications(&deployment, &notification)
@@ -592,6 +592,6 @@ mod tests {
         assert_eq!(sent.len(), 1, "only the phone whose bell is on");
         assert_eq!(sent[0].0, "abc123");
         assert_eq!(sent[0].1.body, "Done");
-        assert_eq!(sent[0].1.path, "/sessions/cr-fix");
+        assert_eq!(sent[0].1.path, "/sessions/arc-fix");
     }
 }
