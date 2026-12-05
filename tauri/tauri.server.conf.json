@@ -1,0 +1,11 @@
+{
+  "build": {
+    "features": ["server"]
+  },
+  "bundle": {
+    "resources": {
+      "../svelte/dist/": "pages/dist/",
+      "../svelte/dist-ops/": "pages/dist-ops/"
+    }
+  }
+}

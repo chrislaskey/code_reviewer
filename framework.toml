@@ -334,5 +334,9 @@ path = "svelte/src/static/site.webmanifest"
 reason = "Name the app in the home screen manifest"
 
 [[divergence]]
+path = "bin/build"
+reason = "--macos-config, so Arc's DMG can turn on its server feature; send upstream once settled"
+
+[[divergence]]
 path = "tauri/src/server_urls.rs"
 reason = "Arc's desktop with the server feature syncs with the server it runs, see docs/plans/desktop-runs-web-server.md"

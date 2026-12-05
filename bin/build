@@ -17,6 +17,8 @@ Usage: $0 [TARGET...] [OPTIONS]
 
   --docker-build=remote|local  Use Fly's remote builder (default) or local Docker.
   --app-store-config=FILE      Also build a Mac App Store package.
+  --macos-config=FILE          Merge FILE into the DMG's Tauri config, not the
+                               App Store package's.
 
 Fly's registry stores the web image. The macOS app uses SYNC_SERVER_URL
 from the environment or SERVER_URL in fly.toml. The DMG requires a
@@ -30,6 +32,7 @@ release_option_read() {
   case "$1" in
     --docker-build=remote|--docker-build=local) docker_build="${1#*=}" ;;
     --app-store-config=?*) app_store_config="${1#*=}" ;;
+    --macos-config=?*) macos_config="${1#*=}" ;;
     *) fail "unknown option '$1'; see $0 --help" ;;
   esac
 }
@@ -92,7 +95,7 @@ print(json.dumps({"version": sys.argv[2], "plugins": {"starter-pack": {
     # Notarize the disk image after Tauri packages and signs it.
     unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID APPLE_API_KEY APPLE_API_ISSUER APPLE_API_KEY_PATH
     CARGO_TARGET_DIR="$ROOT/target" cargo tauri build --target "$macos_target" \
-      --bundles dmg --config "$tauri_config"
+      --bundles dmg --config "$tauri_config" ${macos_config:+--config "$macos_config"}
   )
   bundle_dir="$ROOT/target/$macos_target/release/bundle"
   set -- "$bundle_dir/dmg/"*.dmg
@@ -117,12 +120,18 @@ print(json.dumps({"version": sys.argv[2], "plugins": {"starter-pack": {
 
 docker_build=""
 app_store_config=""
+macos_config=""
 release_targets_read "$@"
 if [ -n "$docker_build" ]; then
   release_target_selected web || fail "--docker-build requires the web target"
 fi
 if release_target_selected macos; then
   [ -n "${MACOS_NOTARY_PROFILE:-}" ] || fail "set MACOS_NOTARY_PROFILE to a notarytool keychain profile"
+fi
+if [ -n "$macos_config" ]; then
+  release_target_selected macos || fail "--macos-config requires the macos target"
+  [ -f "$macos_config" ] || fail "macOS config file not found: $macos_config"
+  macos_config="$(cd "$(dirname "$macos_config")" && pwd)/$(basename "$macos_config")"
 fi
 if [ -n "$app_store_config" ]; then
   release_target_selected macos || fail "--app-store-config requires the macos target"

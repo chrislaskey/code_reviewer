@@ -1,8 +1,8 @@
 # The desktop app runs the web server: options
 
-Status: option A chosen. Step 1, the starter pack change, is built
-(template branch `app-web-library`), not pushed yet. Written 2026-12-04, decisions
-the same day, see "Decisions".
+Status: option A chosen. Steps 1 to 7 are built (2026-12-04); step 7's
+checks on a signed DMG and a clean Mac account are left to do by hand.
+Written 2026-12-04, decisions the same day, see "Decisions".
 
 ## The ask
 
@@ -478,10 +478,10 @@ The aim is to change none:
   from the starter pack change below, so Arc changes none of them.
 - **`axum/src/jobs.rs` and `axum/src/server_tasks.rs`** (framework)
   stop with `shutdown`, from the starter pack change.
-- **`bin/build`** (framework) needs no change. The desktop's server
-  address comes from its running server, not from `syncServerUrl` (step
-  6), and the feature is turned on by an Arc build script that calls
-  `bin/build`.
+- **`bin/build`** (framework) gained `--macos-config=FILE`, a
+  `[[divergence]]` (step 7): the Tauri CLI reads `build.features` only
+  from a config file passed to it. The desktop's server address comes
+  from its running server, not from `syncServerUrl` (step 6).
 - **`core/src/app/sessions/host.rs`** (Arc's): its `DATA_DIRECTORY` comes
   from the server's config. No divergence.
 - **`tauri/src/lib.rs` and `tauri/Cargo.toml`** are not framework files.
@@ -641,6 +641,23 @@ Each step is small and leaves dev working.
    clean Mac account: start, close the window, quit, force-quit,
    relaunch, change the port in `server.toml`, and reach it from the
    phone.
+   Done: `bin/build-macos-server` runs `bin/build macos
+   --macos-config=tauri/tauri.server.conf.json`. The Tauri CLI takes
+   `build.features` only from a config file it is given, not from
+   `TAURI_CONFIG`, so `bin/build` gained `--macos-config=FILE`, a
+   `[[divergence]]` worth sending to the template. The pages ship as
+   `Resources/pages/dist` and `pages/dist-ops`. The bundled binary is the
+   Tauri app, which takes no commands, so the first account is made from
+   a checkout for now (README, "Arc's DMG with its own server"). An
+   unsigned release `Arc.app` built with this config was checked under a
+   temporary `HOME`: it serves the pages and the API on 4821, keeps its
+   files in Application Support and its log in `~/Library/Logs`, turns
+   `tailscale serve` on and off, and after a force-quit the port is free
+   at once and a relaunch works. `tailscale serve` stays on after a
+   force-quit until the next start and quit. Still to
+   do by hand, on a clean Mac account with a signed DMG: start, close the
+   window, click the Dock icon, quit, force-quit, relaunch, change the
+   port, and reach it from the phone.
 
 Later, apart from this:
 

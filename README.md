@@ -839,6 +839,28 @@ repository. To copy the installer locally, pass a directory using
 `--publish-to`. Relative directories resolve from where you invoke the
 command.
 
+#### Arc's DMG with its own server
+
+`bin/build-macos-server` builds the DMG whose app runs the web server
+while it is open (`docs/plans/desktop-runs-web-server.md`). It runs
+`bin/build macos` with `--macos-config=tauri/tauri.server.conf.json`,
+which turns on `app_tauri`'s `server` feature and ships the pages in the
+app's Resources. It takes `bin/build`'s options and the same signing and
+notarizing settings, but not `--app-store-config`.
+
+The app keeps its server's settings in `server.toml` in its data folder,
+`~/Library/Application Support/com.chrislaskey.arc/`, written on first
+start with `port = 4821`. It reads no environment variables. The
+database is `server/app.db` beside it, and the log is
+`~/Library/Logs/com.chrislaskey.arc/server.log`. While the app runs,
+`tailscale serve` passes `https://<mac>.<tailnet>.ts.net:4821` to it.
+Until the app makes the first account itself, make it from a checkout:
+
+```sh
+DATABASE_URL="sqlite:$HOME/Library/Application Support/com.chrislaskey.arc/server/app.db" \
+  cargo run -p app_web -- accounts users create you@example.com
+```
+
 #### Mac App Store package
 
 Use `bin/build macos --app-store-config=/path/to/tauri.appstore.conf.json`
