@@ -10,6 +10,18 @@ edition.workspace = true
 name = "app_tauri_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# The desktop app runs the web server while it is open, see
+# src/web_server.rs; Arc's Developer ID build for macOS only, never the
+# phones or the App Store
+server = [
+    "dep:app_web",
+    "dep:tauri-plugin-single-instance",
+    "dep:tauri-plugin-dialog",
+    "dep:tracing",
+    "dep:tracing-subscriber",
+]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -40,6 +52,12 @@ tauri-plugin-oauth = "2"
 # The desktop shows its session notifications itself, see
 # src/app/session_notifications.rs; a phone gets them pushed by Apple
 tauri-plugin-notification = "2"
+# The web server, run in the app with the `server` feature
+app_web = { path = "../axum", optional = true }
+tauri-plugin-single-instance = { version = "2", optional = true }
+tauri-plugin-dialog = { version = "2", optional = true }
+tracing = { version = "0.1", optional = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter"], optional = true }
 
 # The clipboard's image types, see src/clipboard/, and the quick picker,
 # see src/quick_picker/ and src/macos/

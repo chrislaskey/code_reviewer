@@ -611,6 +611,12 @@ Each step is small and leaves dev working.
    On exit: shut down with a timeout of about 3 seconds. Add the
    single-instance plugin, and log to a file. A server that fails to
    start (a busy port, a bad file) shows a dialog with the message.
+   Done: `tauri/src/web_server.rs`. The pages are read from
+   `<Resources>/pages/dist` when the bundle has them, else the checkout's.
+   `SERVER_URL` is `http://localhost:<port>` unless the file names one.
+   The log is `server.log` in the app's log folder. The workspace's
+   clippy does not build the feature: check it with
+   `cargo clippy -p app_tauri --all-targets --features server`.
 4. **The window closes, the app stays.** On the main window's close,
    hide it instead of quitting, and show it again from the Dock icon
    (`RunEvent::Reopen`). ⌘Q quits.

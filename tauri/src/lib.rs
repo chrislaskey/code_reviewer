@@ -10,7 +10,9 @@
 //! server, see `sync`. A sign-in happens in the system browser, see
 //! `accounts`. On iOS the bar above the keyboard is
 //! hidden, see `keyboard_accessory_bar`, and the web view is shortened
-//! to above the keyboard, see `web_view_keyboard_resize`.
+//! to above the keyboard, see `web_view_keyboard_resize`. With the
+//! `server` feature the desktop runs the web server while it is open,
+//! see `web_server`.
 
 mod accounts;
 mod app;
@@ -27,6 +29,8 @@ mod servers;
 mod sync;
 mod updates;
 mod user_auth;
+#[cfg(all(feature = "server", desktop))]
+mod web_server;
 #[cfg(target_os = "ios")]
 mod web_view_keyboard_resize;
 
@@ -41,6 +45,15 @@ pub fn run() {
     #[cfg(all(debug_assertions, desktop))]
     dev_directories::apply(&mut context);
     let builder = tauri::Builder::default();
+    // First, so a second copy of the app shows this one's window and quits
+    #[cfg(all(feature = "server", desktop))]
+    let builder = builder
+        .plugin(tauri_plugin_single_instance::init(
+            |app, _arguments, _cwd| {
+                show_main_window(app);
+            },
+        ))
+        .plugin(tauri_plugin_dialog::init());
     #[cfg(target_os = "ios")]
     let builder = builder
         .plugin(tauri_plugin_storekit::init())
@@ -51,6 +64,9 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
+            // Before the sync, which reaches the server
+            #[cfg(all(feature = "server", desktop))]
+            web_server::start(app);
             #[cfg(target_os = "ios")]
             keyboard_accessory_bar::hide();
             #[cfg(target_os = "ios")]
@@ -185,8 +201,24 @@ pub fn run() {
             app::sessions::sessions_bell_get,
             app::sessions::sessions_bell_update
         ])
-        .run(context)
-        .expect("error while running tauri application");
+        .build(context)
+        .expect("error while building tauri application")
+        .run(|_app, _event| {
+            #[cfg(all(feature = "server", desktop))]
+            if let tauri::RunEvent::Exit = _event {
+                web_server::stop(_app);
+            }
+        });
+}
+
+/// Shows the main window and brings it to the front.
+#[cfg(all(feature = "server", desktop))]
+fn show_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
 }
 
 /// The window gained focus, or the app resumed on a phone, which Tauri
