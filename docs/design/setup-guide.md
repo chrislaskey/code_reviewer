@@ -641,7 +641,22 @@ the template.
      one as an account's last visited page. `AppLayout` draws them in
      `.setup-layout`, with no header or navigation.
 4. **Hooks**: `app_opened` in the router, `signed_in` in
-   `pageAfterSignInUrl`, the Settings link.
+   `pageAfterSignInUrl`, the Settings link. **Built 2026-12-05.**
+   - `app_opened`: the router asks once a launch, on the first page
+     that is not a `/setup` page and not in the iPhone's sign-in sheet.
+     A failure shows as a flash message, and the page opens.
+   - `signed_in`: `pageAfterSignInUrl()` stays a plain seam. The
+     account pages pass what it returns through
+     `setupGuideUrlAt("signed_in", url)` in
+     `svelte/src/lib/setup_guide.js`, after a sign-in, a sign-up, a
+     trial, Skip (a local user), a move's answer, and a switch of
+     accounts (with its last visited page). On an error it returns the
+     URL it was given.
+   - `settings_page`: Settings links to `/setup?from=settings_page`
+     when the guide's `shown` is true.
+   - `required_check`: `setupGuideRequiredPending()` and
+     `setupGuideRequiredUrl(returnTo)` in the same module. The answer
+     is kept until the guide marks a step or a step's action runs.
 5. **Examples**: Welcome and Notifications, with the native check
    and action.
 6. **Close-out**: this doc becomes the built design, and the

@@ -17,6 +17,7 @@
   import { currentUser, currentUserForget } from "../lib/current_user.svelte.js";
   import { navigateToUrl } from "../lib/router.js";
   import { pageAfterSignInUrl } from "../lib/pages.js";
+  import { setupGuideUrlAt } from "../lib/setup_guide.js";
   import AccountsDeviceCode from "./components/AccountsDeviceCode.svelte";
   import AccountsGuestRow from "./components/AccountsGuestRow.svelte";
   import AccountsSignInSteps from "./components/AccountsSignInSteps.svelte";
@@ -80,7 +81,7 @@
       return;
     }
     currentUserForget();
-    await navigateToUrl(pageAfterSignInUrl());
+    await navigateToUrl(await setupGuideUrlAt("signed_in", pageAfterSignInUrl()));
   }
 
   /** @param {SubmitEvent} event */

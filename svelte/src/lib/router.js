@@ -15,13 +15,14 @@
 // for a community's feed. In the app, each page loaded is kept as the
 // active account's last visited page, which a switch back to that account
 // opens; the device's own pages, such as the accounts page, are not kept,
-// nor the setup guide's, which anyone may open, see
-// docs/design/setup-guide.md.
+// nor the setup guide's, which anyone may open. On its first page since
+// the app started, the router asks whether the setup guide opens, and
+// opens it first, see docs/design/setup-guide.md.
 import { Navigation, createRouter } from "sv-router";
 import { t } from "ttag";
 import AppLayout from "./layouts/AppLayout.svelte";
 import { APP_PAGES, APP_PAGES_REQUIRED_SETTINGS } from "./pages.js";
-import { hasDeviceAccounts, lastVisitedPageUpdate } from "./core/index.js";
+import { hasDeviceAccounts, lastVisitedPageUpdate, setupGuideGet } from "./core/index.js";
 import { currentServerHasSingleCommunity, currentServerLoad } from "./current_server.svelte.js";
 import { currentUserLoad } from "./current_user.svelte.js";
 import { errorMessageOf } from "./error_message.js";
@@ -59,7 +60,11 @@ import {
   accountsSignInUrl,
   homeUrl,
   isSetupPath,
+  setupIndexUrl,
 } from "./routes.js";
+
+/** Whether the setup guide was asked about at `app_opened` since the app started. */
+let setupGuideAsked = false;
 
 /** The device's own pages, never kept as an account's last visited page. */
 const DEVICE_PATHS = [ACCOUNTS_INDEX_PATH, ACCOUNTS_SIGN_IN_PATH, ACCOUNTS_TRIAL_PATH, ACCOUNTS_BACK_TO_APP_PATH];
@@ -67,7 +72,7 @@ const DEVICE_PATHS = [ACCOUNTS_INDEX_PATH, ACCOUNTS_SIGN_IN_PATH, ACCOUNTS_TRIAL
 const { navigate, route } = createRouter({
   layout: AppLayout,
   hooks: {
-    async beforeLoad({ pathname }) {
+    async beforeLoad({ pathname, search }) {
       flashMessagesClear();
       // `/` is the public website's on the web; the app's home is its own path
       if (pathname === PUBLIC_HOME_PATH) throw navigateToUrl(homeUrl());
@@ -75,6 +80,21 @@ const { navigate, route } = createRouter({
       const webOnly = [ACCOUNTS_SIGN_IN_PATH, ACCOUNTS_TRIAL_PATH];
       if (hasDeviceAccounts && webOnly.includes(pathname)) {
         throw navigateToUrl(accountsIndexUrl());
+      }
+      // Once a launch, on the first page, unless in the iPhone's sign-in sheet
+      if (!setupGuideAsked && !isSetupPath(pathname) && !("app_scheme" in search)) {
+        setupGuideAsked = true;
+        const query = new URLSearchParams(Object.entries(search).map(([name, value]) => [name, String(value)])).toString();
+        const returnTo = query ? `${pathname}?${query}` : pathname;
+        const shown = await setupGuideGet("app_opened").then(
+          (guide) => guide.shown,
+          (problem) => {
+            const reason = errorMessageOf(problem);
+            flashMessageShow(t`Could not check the setup guide: ${reason}`, { tone: "error" });
+            return false;
+          },
+        );
+        if (shown) throw navigateToUrl(setupIndexUrl({ from: "app_opened", returnTo }));
       }
       if (OPEN_PATHS.includes(pathname) || isSetupPath(pathname)) return;
       let user;

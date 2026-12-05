@@ -1,10 +1,12 @@
 <!-- The settings, at /settings, which anyone sees: the app's version, the
-     links to the public website, and the theme. Someone signed in sees
+     links to the public website, the setup guide when the app says so
+     (docs/design/setup-guide.md), and the theme. Someone signed in sees
      the account menu's content below them, AccountMenuContent. -->
 <script>
   import { t } from "ttag";
-  import { publicPagesOpen, versionGet } from "../lib/core/index.js";
+  import { publicPagesOpen, setupGuideGet, versionGet } from "../lib/core/index.js";
   import { loaded } from "../lib/loaded.svelte.js";
+  import { SETTINGS_INDEX_PATH, setupIndexUrl } from "../lib/routes.js";
   import { currentUser } from "../lib/current_user.svelte.js";
   import { translationsShown } from "../lib/translations.js";
   import AccountMenuContent from "../lib/layouts/AccountMenuContent.svelte";
@@ -12,6 +14,7 @@
   import { ErrorMessage, Heading, Link, Page, Text } from "../lib/components/index.js";
 
   const version = loaded(versionGet);
+  const setupGuide = loaded(() => setupGuideGet("settings_page"));
   const locale = translationsShown();
   const prefix = locale === "en" ? "" : `/${locale}`;
 
@@ -31,6 +34,9 @@
   <ul class="flex flex-col gap-2">
     <li><Link href={prefix || "/"} onclick={(event) => open(event, "home")}>{t`Website`}</Link></li>
     <li><Link href={`${prefix}/terms`} onclick={(event) => open(event, "terms")}>{t`Terms of Service`}</Link></li>
+    {#if setupGuide.value?.shown}
+      <li><Link href={setupIndexUrl({ from: "settings_page", returnTo: SETTINGS_INDEX_PATH })}>{t`Setup guide`}</Link></li>
+    {/if}
   </ul>
   <Heading level={2}>{t`Theme`}</Heading>
   <ul class="menu w-full max-w-xs p-0">

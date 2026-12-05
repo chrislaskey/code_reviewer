@@ -10,6 +10,7 @@
   import { navigateToUrl } from "../lib/router.js";
   import { accountsSignInUrl } from "../lib/routes.js";
   import { pageAfterSignInUrl } from "../lib/pages.js";
+  import { setupGuideUrlAt } from "../lib/setup_guide.js";
   import { Button, ErrorMessage, Heading, Link, Page, Text } from "../lib/components/index.js";
 
   /** Whether a trial can start; null until the server answered. */
@@ -28,7 +29,7 @@
     try {
       await accountsTrialCreate();
       currentUserForget();
-      await navigateToUrl(pageAfterSignInUrl());
+      await navigateToUrl(await setupGuideUrlAt("signed_in", pageAfterSignInUrl()));
     } catch (problem) {
       error = errorMessageOf(problem);
     } finally {

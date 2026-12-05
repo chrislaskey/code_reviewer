@@ -24,11 +24,11 @@ msgstr ""
 #: src/lib/layouts/CurrentCommunityMenu.svelte:65
 #: src/lib/layouts/FlashMessages.svelte:10
 #: src/lib/layouts/FlashMessages.svelte:11
-#: src/setup/SetupShowPage.svelte:118
+#: src/setup/SetupShowPage.svelte:126
 msgid "Close"
 msgstr ""
 
-#: src/setup/SetupShowPage.svelte:121
+#: src/setup/SetupShowPage.svelte:129
 #, javascript-format
 msgid "This step has no page: ${ key }"
 msgstr ""
@@ -36,26 +36,26 @@ msgstr ""
 #: src/lib/layouts/AppHeader.svelte:21
 #: src/lib/layouts/AppHeader.svelte:22
 #: src/lib/layouts/BottomBar.svelte:52
-#: src/setup/SetupShowPage.svelte:125
+#: src/setup/SetupShowPage.svelte:133
 msgid "Back"
 msgstr ""
 
-#: src/setup/SetupShowPage.svelte:128
+#: src/setup/SetupShowPage.svelte:136
 msgid "Skip all"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:245
+#: src/accounts/AccountsIndexPage.svelte:246
 #: src/files/components/FilesNewRow.svelte:25
-#: src/setup/SetupShowPage.svelte:131
+#: src/setup/SetupShowPage.svelte:139
 msgid "Skip"
 msgstr ""
 
-#: src/setup/SetupShowPage.svelte:134
+#: src/setup/SetupShowPage.svelte:142
 msgid "Next"
 msgstr ""
 
 #: src/accounts/components/AccountsSignInDialog.svelte:52
-#: src/setup/SetupShowPage.svelte:134
+#: src/setup/SetupShowPage.svelte:142
 msgid "Finish"
 msgstr ""
 
@@ -66,32 +66,36 @@ msgstr ""
 
 #: src/lib/layouts/AppNav.svelte:99
 #: src/lib/layouts/BottomBar.svelte:42
-#: src/settings/SettingsIndexPage.svelte:22
+#: src/settings/SettingsIndexPage.svelte:24
 msgid "Settings"
 msgstr ""
 
-#: src/settings/SettingsIndexPage.svelte:24
+#: src/settings/SettingsIndexPage.svelte:26
 #, javascript-format
 msgid "Version ${ version.value }"
 msgstr ""
 
-#: src/settings/SettingsIndexPage.svelte:27
+#: src/settings/SettingsIndexPage.svelte:29
 msgid "Website"
 msgstr ""
 
 #: src/lib/PublicPagesLinks.svelte:18
-#: src/settings/SettingsIndexPage.svelte:30
+#: src/settings/SettingsIndexPage.svelte:32
 msgid "Terms of Service"
 msgstr ""
 
+#: src/settings/SettingsIndexPage.svelte:34
+msgid "Setup guide"
+msgstr ""
+
 #: src/lib/layouts/BottomBar.svelte:43
-#: src/settings/SettingsIndexPage.svelte:32
+#: src/settings/SettingsIndexPage.svelte:36
 msgid "Theme"
 msgstr ""
 
 #: src/accounts/current/AccountsCurrentShowPage.svelte:25
 #: src/lib/layouts/AccountMenu.svelte:37
-#: src/settings/SettingsIndexPage.svelte:34
+#: src/settings/SettingsIndexPage.svelte:38
 msgid "Account"
 msgstr ""
 
@@ -161,7 +165,7 @@ msgid ""
 "it on your other devices."
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:53
+#: src/accounts/AccountsIndexPage.svelte:54
 #: src/lib/AccountsNeeded.svelte:16
 #: src/profile/ProfileEditPage.svelte:153
 msgid "Sign up or log in"
@@ -340,12 +344,17 @@ msgstr ""
 msgid "Delete this comment?"
 msgstr ""
 
-#: src/lib/router.js:85
+#: src/lib/router.js:93
+#, javascript-format
+msgid "Could not check the setup guide: ${ reason }"
+msgstr ""
+
+#: src/lib/router.js:105
 #, javascript-format
 msgid "Could not check who is signed in: ${ reason }"
 msgstr ""
 
-#: src/lib/router.js:106
+#: src/lib/router.js:126
 #, javascript-format
 msgid "This page could not load: ${ reason }"
 msgstr ""
@@ -668,7 +677,7 @@ msgstr ""
 msgid "Guest"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:223
+#: src/accounts/AccountsIndexPage.svelte:224
 #: src/lib/layouts/AccountMenuContent.svelte:36
 msgid "On this device only"
 msgstr ""
@@ -689,10 +698,10 @@ msgstr ""
 msgid "Account, as a guest"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:53
-#: src/accounts/AccountsIndexPage.svelte:236
-#: src/accounts/AccountsSignInPage.svelte:89
-#: src/accounts/AccountsSignInPage.svelte:99
+#: src/accounts/AccountsIndexPage.svelte:54
+#: src/accounts/AccountsIndexPage.svelte:237
+#: src/accounts/AccountsSignInPage.svelte:90
+#: src/accounts/AccountsSignInPage.svelte:100
 #: src/accounts/components/AccountsSignInSteps.svelte:30
 #: src/lib/layouts/AccountMenu.svelte:42
 msgid "Log in"
@@ -1382,9 +1391,9 @@ msgstr ""
 msgid "Invite someone"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:95
-#: src/accounts/AccountsSignInPage.svelte:106
+#: src/accounts/AccountsSignInPage.svelte:96
 #: src/accounts/AccountsSignInPage.svelte:107
+#: src/accounts/AccountsSignInPage.svelte:108
 #: src/communities/components/CommunitiesInviteForm.svelte:35
 msgid "Email"
 msgstr ""
@@ -1460,123 +1469,123 @@ msgstr ""
 msgid "${ money } / year"
 msgstr ""
 
-#: src/accounts/AccountsTrialPage.svelte:36
+#: src/accounts/AccountsTrialPage.svelte:37
 msgid "Try it now"
 msgstr ""
 
-#: src/accounts/AccountsTrialPage.svelte:37
+#: src/accounts/AccountsTrialPage.svelte:38
 msgid "Guest visits are not available right now."
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:89
-#: src/accounts/AccountsTrialPage.svelte:39
-#: src/accounts/AccountsTrialPage.svelte:47
+#: src/accounts/AccountsSignInPage.svelte:90
+#: src/accounts/AccountsTrialPage.svelte:40
+#: src/accounts/AccountsTrialPage.svelte:48
 msgid "Log in or sign up"
 msgstr ""
 
-#: src/accounts/AccountsTrialPage.svelte:40
+#: src/accounts/AccountsTrialPage.svelte:41
 msgid ""
 "Use the app for 24 hours with no account. What you make is deleted after "
 "that, unless you sign up, which keeps all of it."
 msgstr ""
 
-#: src/accounts/AccountsTrialPage.svelte:41
+#: src/accounts/AccountsTrialPage.svelte:42
 msgid ""
 "A guest stays in this browser, and has no files or picture until they sign "
 "up."
 msgstr ""
 
-#: src/accounts/AccountsTrialPage.svelte:45
+#: src/accounts/AccountsTrialPage.svelte:46
 #: src/accounts/components/AccountsGuestRow.svelte:29
 msgid "Continue as guest"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:89
+#: src/accounts/AccountsSignInPage.svelte:90
 msgid "Check your email"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:90
+#: src/accounts/AccountsSignInPage.svelte:91
 msgid "Logging in for the app on your device."
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:93
+#: src/accounts/AccountsSignInPage.svelte:94
 #: src/accounts/products/AccountsProductsIndexPage.svelte:43
 msgid "or"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:96
+#: src/accounts/AccountsSignInPage.svelte:97
 #: src/accounts/current/AccountsCurrentShowPage.svelte:32
 msgid "Password"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:102
+#: src/accounts/AccountsSignInPage.svelte:103
 msgid "Email a code instead"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:103
+#: src/accounts/AccountsSignInPage.svelte:104
 #: src/accounts/components/AccountsSignInSteps.svelte:96
 msgid "Keep me logged in"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:104
+#: src/accounts/AccountsSignInPage.svelte:105
 msgid "Forgot your password? Use a code, then change it in Account settings."
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:105
+#: src/accounts/AccountsSignInPage.svelte:106
 msgid "Forgot your password? Ask whoever runs this server."
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:110
+#: src/accounts/AccountsSignInPage.svelte:111
 msgid "Email a code"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:113
+#: src/accounts/AccountsSignInPage.svelte:114
 msgid "Use my password"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:114
+#: src/accounts/AccountsSignInPage.svelte:115
 msgid "This server takes no new sign-ups."
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:115
+#: src/accounts/AccountsSignInPage.svelte:116
 #, javascript-format
 msgid "By continuing, you accept the ${ publicPagesLinks }."
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:218
+#: src/accounts/AccountsIndexPage.svelte:219
 msgid "Accounts on this device"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:220
+#: src/accounts/AccountsIndexPage.svelte:221
 msgid "No account yet."
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:229
+#: src/accounts/AccountsIndexPage.svelte:230
 #: src/accounts/subscriptions/subscription_status.js:8
 msgid "Active"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:232
+#: src/accounts/AccountsIndexPage.svelte:233
 #: src/accounts/products/AccountsProductsShowPage.svelte:99
 #: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:102
 #: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:112
 msgid "Switch"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:233
+#: src/accounts/AccountsIndexPage.svelte:234
 msgid "Logged out"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:239
+#: src/accounts/AccountsIndexPage.svelte:240
 #: src/accounts/components/AccountsRemoveDialog.svelte:19
 msgid "Remove from device"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:242
+#: src/accounts/AccountsIndexPage.svelte:243
 msgid "Add account"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:246
+#: src/accounts/AccountsIndexPage.svelte:247
 msgid "Use the app on this device only, with no account. You can sign up later."
 msgstr ""
 

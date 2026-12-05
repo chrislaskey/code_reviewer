@@ -12,6 +12,7 @@
   import { setupGuideGet, setupGuideStepsUpdate } from "../lib/core/index.js";
   import { errorMessageOf } from "../lib/error_message.js";
   import { loaded } from "../lib/loaded.svelte.js";
+  import { setupGuideRequiredForget } from "../lib/setup_guide.js";
   import { navigateToUrl, pathParams } from "../lib/router.js";
   import { setupIndexUrl, setupShowUrl } from "../lib/routes.js";
   import { Button, ErrorMessage, Page } from "../lib/components/index.js";
@@ -53,7 +54,14 @@
 
   /** @param {SetupGuideStep} step @param {"done" | "skipped"} status */
   function mark(step, status) {
+    setupGuideRequiredForget();
     return setupGuideStepsUpdate(step.key, step.scope, status);
+  }
+
+  /** After a step's action, such as asking for a permission. */
+  function changed() {
+    setupGuideRequiredForget();
+    return guide.reload();
   }
 
   /** What Next does to a step still pending: done when it has nothing to check, else skipped. @param {SetupGuideStep} step */
@@ -136,7 +144,7 @@
   {#if step}
     <div class="flex grow flex-col gap-4">
       {#if StepComponent}
-        <StepComponent {step} {moment} onchange={guide.reload} />
+        <StepComponent {step} {moment} onchange={changed} />
       {:else}
         <ErrorMessage message={t`This step has no page: ${key}`} />
       {/if}
