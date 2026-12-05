@@ -1,9 +1,10 @@
 //! The app's setup guide, see `setup_guide`: the steps it has and when
 //! it opens. A step is a `StepDefinition`, listed by `steps` in order;
 //! `setup_guide::get` gives each its status and puts the required ones
-//! first. The template's two steps are examples, `welcome_step` and
-//! `notifications_step`, on the desktop and the phone; an app replaces them,
-//! and with no steps the guide never opens.
+//! first. Arc's one step is `first_account_step`, on a desktop that runs
+//! its own server; with no steps the guide never opens. The template's
+//! example steps, `welcome_step` and `notifications_step`, are kept but
+//! not listed.
 
 pub mod first_account_step;
 pub mod notifications_step;
@@ -18,14 +19,10 @@ pub async fn steps(context: &Context) -> Result<Vec<StepDefinition>, SetupGuideE
     if context.platform == Platform::Web {
         return Ok(vec![]);
     }
-    Ok([
-        first_account_step::step(context),
-        welcome_step::step(context),
-        notifications_step::step(context),
-    ]
-    .into_iter()
-    .flatten()
-    .collect())
+    Ok([first_account_step::step(context)]
+        .into_iter()
+        .flatten()
+        .collect())
 }
 
 /// Whether the guide opens at the context's moment; at the settings
@@ -42,9 +39,15 @@ pub fn shown(context: &Context, steps: &[Step]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::setup_guide::{self, DeviceFacts, Progress, StepStatus};
+    use crate::setup_guide::{self, DeviceFact, DeviceFacts, Progress};
 
-    fn context(moment: Moment, platform: Platform) -> Context {
+    fn context(moment: Moment, platform: Platform, server_has_account: bool) -> Context {
+        let mut device = DeviceFacts::default();
+        let fact = match server_has_account {
+            true => DeviceFact::Granted,
+            false => DeviceFact::NotAsked,
+        };
+        device.0.insert(first_account_step::KEY.to_string(), fact);
         Context {
             moment,
             platform,
@@ -52,39 +55,26 @@ mod tests {
             user: None,
             community_id: None,
             progress: Progress::default(),
-            device: DeviceFacts::default(),
+            device,
         }
     }
 
     #[tokio::test]
-    async fn setup_guide_examples_open_at_start_until_done_and_never_on_the_web() {
-        let guide = setup_guide::get(&context(Moment::AppOpened, Platform::Desktop))
+    async fn setup_guide_has_only_the_first_account_step_and_never_opens_on_the_web() {
+        let guide = setup_guide::get(&context(Moment::AppOpened, Platform::Desktop, false))
             .await
             .expect("the guide");
         assert!(guide.shown);
         let keys: Vec<_> = guide.steps.iter().map(|step| step.key).collect();
-        assert_eq!(keys, ["welcome"], "no notifications on the desktop");
+        assert_eq!(keys, [first_account_step::KEY]);
 
-        let mut done = context(Moment::AppOpened, Platform::Desktop);
-        done.progress = Progress {
-            device: [(
-                welcome_step::KEY.to_string(),
-                setup_guide::StoredStep {
-                    status: setup_guide::StoredStatus::Done,
-                    updated_at: chrono::Utc::now(),
-                },
-            )]
-            .into(),
-            account: Default::default(),
-        };
-        let guide = setup_guide::get(&done).await.expect("the guide");
-        assert_eq!(guide.steps[0].status, StepStatus::Done);
-        assert!(!guide.shown);
-        done.moment = Moment::SettingsPage;
-        assert!(setup_guide::get(&done).await.expect("the guide").shown);
+        let guide = setup_guide::get(&context(Moment::AppOpened, Platform::Desktop, true))
+            .await
+            .expect("the guide");
+        assert!(!guide.shown, "done once the server has an account");
 
         for moment in [Moment::AppOpened, Moment::SettingsPage] {
-            let guide = setup_guide::get(&context(moment, Platform::Web))
+            let guide = setup_guide::get(&context(moment, Platform::Web, false))
                 .await
                 .expect("the guide");
             assert!(!guide.shown);

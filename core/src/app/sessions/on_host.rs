@@ -33,7 +33,9 @@ use futures_util::future::join_all;
 use serde::{Deserialize, Serialize};
 use tokio::process::Command;
 
-use crate::app::sessions::artifacts::{ArtifactsFolder, ArtifactsServer};
+use crate::app::sessions::artifacts::{
+    ArtifactsFolder, ArtifactsRepositories, ArtifactsServer, find_checkout_artifacts,
+};
 use crate::app::sessions::history::{self, HistoryOption};
 use crate::services::agents::chat::ChatHistory;
 use crate::services::agents::claude_code::{self, ClaudeCodeSession};
@@ -632,18 +634,26 @@ fn validate_port(port: u16) -> Result<(), String> {
     Ok(())
 }
 
+/// The main checkouts of the repositories in the watched directories.
+pub async fn list_watched_main_checkouts(settings: &Settings) -> Vec<PathBuf> {
+    git_worktree::list_main_checkouts(&watched_directories(settings)).await
+}
+
 /// The app's worktrees (named with the prefix) in the repositories under the
 /// watched directories.
 pub async fn list_worktrees(settings: &Settings) -> Vec<Worktree> {
-    let directories: Vec<PathBuf> = settings
-        .watched_directories
-        .iter()
-        .map(|directory| expand_home(directory))
-        .collect();
-    git_worktree::list_worktrees(&directories)
+    git_worktree::list_worktrees(&watched_directories(settings))
         .await
         .into_iter()
         .filter(|worktree| has_session_name_prefix(&settings.session_name_prefix, &worktree.name))
+        .collect()
+}
+
+fn watched_directories(settings: &Settings) -> Vec<PathBuf> {
+    settings
+        .watched_directories
+        .iter()
+        .map(|directory| expand_home(directory))
         .collect()
 }
 
@@ -948,7 +958,6 @@ pub async fn continue_session(settings: &Settings, name: &str) -> Result<ShowOut
 /// Returns what was done, for the log.
 pub async fn merge_session(
     settings: &Settings,
-    artifacts: Option<&ArtifactsServer>,
     name: &str,
     into_branch: &str,
 ) -> Result<String, String> {
@@ -964,7 +973,7 @@ pub async fn merge_session(
         ));
     }
     git_worktree::merge_worktree(&worktree, into_branch).await?;
-    let artifacts_deleted = delete_worktree_artifacts(artifacts, &worktree).await;
+    let artifacts_deleted = delete_worktree_artifacts(&worktree).await;
     let session_closed = close_sessions_if_running(settings, &worktree.name, rex.as_ref()).await?;
     Ok(format!(
         "Merged {name} into {into_branch}, removed the worktree and deleted the branch{artifacts_deleted}{session_closed}"
@@ -1030,29 +1039,21 @@ pub async fn commit_session(
 /// Finishes a session by removing its worktree, keeping the branch, and
 /// closing its tmux session, like `bin/worktree close`. `name` is the
 /// worktree's name, prefix included. Returns what was done, for the log.
-pub async fn close_session(
-    settings: &Settings,
-    artifacts: Option<&ArtifactsServer>,
-    name: &str,
-) -> Result<String, String> {
+pub async fn close_session(settings: &Settings, name: &str) -> Result<String, String> {
     let SessionWorktree { worktree, rex } = find_session_worktree(settings, name).await?;
     git_worktree::close_worktree(&worktree, &settings.main_branch).await?;
-    let artifacts_deleted = delete_worktree_artifacts(artifacts, &worktree).await;
+    let artifacts_deleted = delete_worktree_artifacts(&worktree).await;
     let session_closed = close_sessions_if_running(settings, &worktree.name, rex.as_ref()).await?;
     Ok(format!(
         "Removed the worktree of {name}, keeping its branch{artifacts_deleted}{session_closed}"
     ))
 }
 
-/// Deletes the artifacts of a worktree that is gone. Returns a phrase for
-/// the log: the worktree is gone either way, so a failure is only reported.
-async fn delete_worktree_artifacts(
-    artifacts: Option<&ArtifactsServer>,
-    worktree: &Worktree,
-) -> String {
-    let Some(artifacts) = artifacts else {
-        return String::new();
-    };
+/// Deletes the artifacts of a worktree that is gone, kept in its
+/// repository's main checkout. Returns a phrase for the log: the worktree
+/// is gone either way, so a failure is only reported.
+async fn delete_worktree_artifacts(worktree: &Worktree) -> String {
+    let artifacts = ArtifactsServer::of_main_checkout(Path::new(&worktree.repository));
     let deleted = match ArtifactsFolder::new(Path::new(&worktree.repository), &worktree.name) {
         Ok(folder) => artifacts.delete_folder(&folder).await,
         Err(error) => Err(error),
@@ -1260,54 +1261,53 @@ pub async fn get_session_browser_url(settings: &Settings, name: &str) -> Result<
 }
 
 /// The address on the server of the artifacts of the checkout one of the
-/// app's sessions is in, to open in a browser.
+/// app's sessions is in, to open in a browser; an error when the server
+/// doesn't show its repository's.
 pub async fn get_session_artifacts_url(
     settings: &Settings,
-    artifacts: Option<&ArtifactsServer>,
+    repositories: &ArtifactsRepositories,
     name: &str,
 ) -> Result<String, String> {
-    let artifacts = require_artifacts(artifacts)?;
-    let folder = find_session_artifacts_folder(settings, name).await?;
+    let directory = find_session_directory(settings, name).await?;
+    let (artifacts, folder) = find_checkout_artifacts(&directory).await?;
+    if !repositories.contains(&artifacts) {
+        return Err(format!(
+            "{name}'s artifacts can't be shown: its repository isn't in {}, or another of the same name is",
+            settings.watched_directories.join(", ")
+        ));
+    }
     Ok(artifacts.folder_path(&folder))
 }
 
 /// Saves an image, sent as base64, in the artifacts of the checkout one of
-/// the app's sessions is in, and returns its path, for its agent to read.
+/// the app's sessions is in, kept in that repository's main checkout, and
+/// returns its path, for its agent to read.
 pub async fn save_prompt_image_for_session(
     settings: &Settings,
-    artifacts: Option<&ArtifactsServer>,
     name: &str,
     media_type: &str,
     data_base64: &str,
 ) -> Result<String, String> {
-    let artifacts = require_artifacts(artifacts)?;
     let bytes = BASE64_STANDARD
         .decode(data_base64)
         .map_err(|error| format!("The image isn't valid base64: {error}"))?;
-    let folder = find_session_artifacts_folder(settings, name).await?;
+    let directory = find_session_directory(settings, name).await?;
+    let (artifacts, folder) = find_checkout_artifacts(&directory).await?;
     let path = artifacts
         .save_prompt_image(&folder, media_type, &bytes)
         .await?;
     Ok(path.to_string_lossy().into_owned())
 }
 
-fn require_artifacts(artifacts: Option<&ArtifactsServer>) -> Result<&ArtifactsServer, String> {
-    artifacts.ok_or_else(|| {
-        "There are no artifacts: the server doesn't run in a git checkout".to_string()
-    })
-}
-
-async fn find_session_artifacts_folder(
-    settings: &Settings,
-    name: &str,
-) -> Result<ArtifactsFolder, String> {
+/// The directory the session `name` is working in.
+async fn find_session_directory(settings: &Settings, name: &str) -> Result<PathBuf, String> {
     if is_rex_block_id(name) {
         let terminal = find_rex_terminal(name).await?;
         let directory = rex::get_foreground(&terminal.block_id)
             .await?
             .map(|foreground| foreground.cwd)
             .ok_or_else(|| format!("{name} has no directory to find artifacts for"))?;
-        return ArtifactsFolder::of_directory(Path::new(&directory)).await;
+        return Ok(PathBuf::from(directory));
     }
     validate_app_session_name(settings, name)?;
     let tmux = Tmux::new(&settings.tmux_path);
@@ -1320,7 +1320,7 @@ async fn find_session_artifacts_folder(
     let directory = current_pane(&session_panes)
         .map(|pane| pane.current_path.clone())
         .ok_or_else(|| format!("{name} has no directory to find artifacts for"))?;
-    ArtifactsFolder::of_directory(Path::new(&directory)).await
+    Ok(PathBuf::from(directory))
 }
 
 fn localhost_url(port: u16) -> String {

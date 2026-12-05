@@ -390,6 +390,16 @@ pub async fn list_worktrees(directories: &[PathBuf]) -> Vec<Worktree> {
     worktrees
 }
 
+/// The main checkouts in `directories` and their first-level
+/// subdirectories: those whose `.git` is a directory, not a worktree's file.
+pub async fn list_main_checkouts(directories: &[PathBuf]) -> Vec<PathBuf> {
+    find_repositories(directories)
+        .await
+        .into_iter()
+        .filter(|repository| repository.join(".git").is_dir())
+        .collect()
+}
+
 /// `directories` and their first-level subdirectories that have a `.git`
 /// entry (a directory, or a file in worktrees). Hidden subdirectories are
 /// skipped.

@@ -12,7 +12,7 @@ use std::time::Duration;
 use thiserror::Error;
 use tokio::sync::OnceCell;
 
-use crate::app::sessions::artifacts::{ArtifactsServer, FoundArtifact};
+use crate::app::sessions::artifacts::{ArtifactsRepositories, FoundArtifact};
 use crate::app::sessions::history::HistoryOption;
 use crate::app::sessions::notifications::{SessionNotification, SessionNotifications};
 use crate::app::sessions::summaries::{SessionSummaries, SessionSummaryCache};
@@ -24,8 +24,16 @@ use crate::database::Database;
 use crate::deployment::{Deployment, now};
 use crate::services::agents::chat::ChatHistory;
 use crate::services::agents::recent_writes::OpenFileCache;
+use crate::services::git_worktree;
 use crate::services::push::{Push, PushError};
 use crate::services::terminal_app::ShowOutcome;
+
+/// The main checkout of the repository the server runs in, whichever
+/// worktree it runs in.
+fn find_current_main_checkout() -> Option<PathBuf> {
+    let directory = std::env::current_dir().ok()?;
+    git_worktree::find_main_checkout_blocking(&directory)
+}
 
 /// The server's data folder when its database is not a SQLite file:
 /// `axum/data/`, where dev's SQLite file is.
@@ -50,9 +58,10 @@ pub struct SessionHost {
     /// The file each Cursor or Codex process writes, so `lsof` isn't run
     /// on every refresh.
     open_files: Arc<OpenFileCache>,
-    /// Where the artifacts are kept; `None` when the server doesn't run
-    /// in a git checkout.
-    artifacts: Option<ArtifactsServer>,
+    /// The main checkout of the repository the server runs in, its
+    /// artifacts shown first; `None` outside a repository, as the
+    /// installed app runs.
+    main_checkout: Option<PathBuf>,
     /// Each device's bells, and the notifications it hasn't collected,
     /// read on first use from the server's data folder.
     notifications: OnceLock<SessionNotifications>,
@@ -65,7 +74,7 @@ impl Default for SessionHost {
             settings: OnceCell::new(),
             summaries: SessionSummaryCache::new(Arc::clone(&open_files)),
             open_files,
-            artifacts: ArtifactsServer::from_current_directory(),
+            main_checkout: find_current_main_checkout(),
             notifications: OnceLock::new(),
         }
     }
@@ -167,8 +176,7 @@ impl SessionHost {
         deployment: &Deployment,
         name: &str,
     ) -> Result<String, SessionError> {
-        let closed =
-            sessions::close_session(self.settings().await, self.artifacts.as_ref(), name).await;
+        let closed = sessions::close_session(self.settings().await, name).await;
         self.summaries.forget().await;
         self.remove_bells_after(deployment, &closed, name);
         closed.map_err(SessionError)
@@ -189,7 +197,7 @@ impl SessionHost {
     }
 
     /// Saves an image, sent as base64, in the artifacts of a session's
-    /// checkout, and answers its path, to put in a prompt.
+    /// checkout, in its own repository, and answers its path, to put in a prompt.
     pub async fn prompt_images_create(
         &self,
         name: &str,
@@ -198,7 +206,6 @@ impl SessionHost {
     ) -> Result<String, SessionError> {
         sessions::save_prompt_image_for_session(
             self.settings().await,
-            self.artifacts.as_ref(),
             name,
             media_type,
             data_base64,
@@ -255,13 +262,7 @@ impl SessionHost {
         name: &str,
         into_branch: &str,
     ) -> Result<String, SessionError> {
-        let merged = sessions::merge_session(
-            self.settings().await,
-            self.artifacts.as_ref(),
-            name,
-            into_branch,
-        )
-        .await;
+        let merged = sessions::merge_session(self.settings().await, name, into_branch).await;
         self.summaries.forget().await;
         self.remove_bells_after(deployment, &merged, name);
         merged.map_err(SessionError)
@@ -285,19 +286,27 @@ impl SessionHost {
     /// `/artifacts/arc/arc-x/`; an error when the server doesn't
     /// run in a git checkout.
     pub async fn artifacts_url_get(&self, name: &str) -> Result<String, SessionError> {
-        sessions::get_session_artifacts_url(self.settings().await, self.artifacts.as_ref(), name)
+        let repositories = self.artifacts_repositories().await;
+        sessions::get_session_artifacts_url(self.settings().await, &repositories, name)
             .await
             .map_err(SessionError)
     }
 
     /// What an address below `/artifacts/` shows, `path` decoded.
     pub async fn artifacts_find(&self, path: String) -> FoundArtifact {
-        let Some(artifacts) = self.artifacts.clone() else {
-            return FoundArtifact::Missing;
-        };
-        tokio::task::spawn_blocking(move || artifacts.find(&path))
+        let repositories = self.artifacts_repositories().await;
+        tokio::task::spawn_blocking(move || repositories.find(&path))
             .await
             .unwrap_or(FoundArtifact::Missing)
+    }
+
+    /// The artifacts shown: the server's own repository's, then those of
+    /// the repositories in the watched directories, found again each time.
+    async fn artifacts_repositories(&self) -> ArtifactsRepositories {
+        let watched = sessions::list_watched_main_checkouts(self.settings().await).await;
+        let main_checkouts: Vec<PathBuf> =
+            self.main_checkout.iter().cloned().chain(watched).collect();
+        ArtifactsRepositories::new(&main_checkouts)
     }
 
     /// The bells and the notifications waiting, read on first use from

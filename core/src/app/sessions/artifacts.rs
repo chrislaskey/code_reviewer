@@ -1,18 +1,26 @@
-//! Artifacts: files made while working in a checkout, such as screenshots
-//! and page previews, kept in the main checkout of the repository the
-//! server runs in, under `artifacts/<project>/<worktree>/`, and served by
-//! the server at `/artifacts/` (see `artifacts/README.md`).
+//! Artifacts: files made while working in a checkout, such as screenshots,
+//! page previews and images pasted into a prompt, kept in the main
+//! checkout of the checkout's repository, under
+//! `artifacts/<project>/<worktree>/` (see `artifacts/README.md`). The
+//! server shows the artifacts of every repository it knows at
+//! `/artifacts/`, each at `/artifacts/<project>/`, so they show wherever
+//! the server runs, the installed app's too.
 
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-use crate::services::git_worktree::{find_checkout, find_main_checkout_blocking};
+use crate::services::git_worktree::{Checkout, find_checkout};
 
 /// The folder in the main checkout that holds them.
 const ARTIFACTS_FOLDER: &str = "artifacts";
-/// The page that lists the files below a folder's address.
-const INDEX_FILE: &str = "index.html";
+/// Written in a repository's artifacts folder when it has none, so git
+/// ignores everything saved there.
+const GITIGNORE_FILE: &str = ".gitignore";
+const GITIGNORE_CONTENTS: &str = "*\n";
+/// The page that lists the files below a folder's address, built in so it
+/// shows when the server runs in no checkout.
+pub const INDEX_PAGE: &str = include_str!("../../../../artifacts/index.html");
 /// The address of the list of every artifact the index reads.
 const FILE_LIST_PATH: &str = "files.json";
 /// The folder of the work done in a main checkout, not a linked worktree.
@@ -22,10 +30,17 @@ const PROMPT_IMAGES_FOLDER: &str = "prompt-images";
 /// How many names a new prompt image tries before giving up.
 const MAX_PROMPT_IMAGE_NAME_ATTEMPTS: u32 = 100;
 
-/// Where the artifacts are kept.
+/// Where one repository's artifacts are kept.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ArtifactsServer {
     pub directory: PathBuf,
+}
+
+/// The artifacts the server shows, one repository's at each
+/// `/artifacts/<project>/`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ArtifactsRepositories {
+    repositories: Vec<ArtifactsServer>,
 }
 
 /// What an address below `/artifacts/` shows.
@@ -33,7 +48,9 @@ pub struct ArtifactsServer {
 pub enum FoundArtifact {
     /// Every artifact, for the index.
     FileList(Vec<ArtifactFile>),
-    /// A file to send: an artifact, or the index for a folder's address.
+    /// The index, `INDEX_PAGE`, for `/artifacts/` and a folder's address.
+    Index,
+    /// An artifact to send.
     File(PathBuf),
     Missing,
 }
@@ -48,25 +65,32 @@ pub struct ArtifactFile {
     pub modified: f64,
 }
 
-impl ArtifactsServer {
-    /// The artifacts of the main checkout of the repository the server
-    /// runs in, whichever worktree it runs in; `None` outside a repository.
-    pub fn from_current_directory() -> Option<Self> {
-        let directory = std::env::current_dir().ok()?;
-        let main_checkout = find_main_checkout_blocking(&directory)?;
-        Some(Self {
-            directory: main_checkout.join(ARTIFACTS_FOLDER),
-        })
+impl ArtifactsRepositories {
+    /// The artifacts of the repositories whose main checkouts are
+    /// `main_checkouts`. Of two with the same name, the first; one whose
+    /// name can't be in an address is left out.
+    pub fn new(main_checkouts: &[PathBuf]) -> Self {
+        let mut repositories: Vec<ArtifactsServer> = Vec::new();
+        for main_checkout in main_checkouts {
+            let repository = ArtifactsServer::of_main_checkout(main_checkout);
+            let project = repository.project();
+            let known = repositories.iter().any(|known| known.project() == project);
+            if !known && validate_folder_name(&project).is_ok() {
+                repositories.push(repository);
+            }
+        }
+        Self { repositories }
     }
 
-    /// The address of a folder's index on the server.
-    pub fn folder_path(&self, folder: &ArtifactsFolder) -> String {
-        format!("/artifacts/{}/{}/", folder.project, folder.worktree)
+    /// Whether `repository`'s artifacts are among those shown.
+    pub fn contains(&self, repository: &ArtifactsServer) -> bool {
+        self.repositories.contains(repository)
     }
 
     /// What `path`, below `/artifacts/` and decoded, shows: the list of
-    /// files, the index for a folder, or a file. Never a hidden file or one
-    /// outside the folder. Reads the disk, so call it off the async threads.
+    /// files, the index, or a file, from the repository its first segment
+    /// names. Never a hidden file or one outside a repository's project
+    /// folder. Reads the disk, so call it off the async threads.
     pub fn find(&self, path: &str) -> FoundArtifact {
         if path == FILE_LIST_PATH {
             return FoundArtifact::FileList(self.list_files());
@@ -78,11 +102,60 @@ impl ArtifactsServer {
         if segments.iter().any(|segment| !is_plain_segment(segment)) {
             return FoundArtifact::Missing;
         }
+        let Some(project) = segments.first() else {
+            return FoundArtifact::Index;
+        };
+        match self
+            .repositories
+            .iter()
+            .find(|repository| repository.project() == *project)
+        {
+            Some(repository) => repository.find(&segments),
+            None => FoundArtifact::Missing,
+        }
+    }
+
+    /// Every repository's files, newest first.
+    fn list_files(&self) -> Vec<ArtifactFile> {
+        let mut files: Vec<ArtifactFile> = self
+            .repositories
+            .iter()
+            .flat_map(ArtifactsServer::list_files)
+            .collect();
+        files.sort_by(|a, b| b.modified.total_cmp(&a.modified));
+        files
+    }
+}
+
+impl ArtifactsServer {
+    /// The artifacts of the repository whose main checkout is `main_checkout`.
+    pub fn of_main_checkout(main_checkout: &Path) -> Self {
+        Self {
+            directory: main_checkout.join(ARTIFACTS_FOLDER),
+        }
+    }
+
+    /// The name of the repository's main checkout, its folder's name.
+    fn project(&self) -> String {
+        self.directory
+            .parent()
+            .and_then(Path::file_name)
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    }
+
+    /// The address of a folder's index on the server.
+    pub fn folder_path(&self, folder: &ArtifactsFolder) -> String {
+        format!("/artifacts/{}/{}/", folder.project, folder.worktree)
+    }
+
+    /// The index for a folder or the file at `segments`, checked plain.
+    fn find(&self, segments: &[&str]) -> FoundArtifact {
         let found = segments
             .iter()
             .fold(self.directory.clone(), |path, segment| path.join(segment));
         if found.is_dir() {
-            FoundArtifact::File(self.directory.join(INDEX_FILE))
+            FoundArtifact::Index
         } else if found.is_file() {
             FoundArtifact::File(found)
         } else {
@@ -90,12 +163,15 @@ impl ArtifactsServer {
         }
     }
 
-    /// The files in the projects' folders, newest first, without hidden ones.
+    /// The files in the repository's own project folder, without hidden ones.
     fn list_files(&self) -> Vec<ArtifactFile> {
+        let project = self.project();
         let mut files = Vec::new();
-        list_files_below(&self.directory, "", &mut files);
-        files.retain(|file| file.path.contains('/'));
-        files.sort_by(|a, b| b.modified.total_cmp(&a.modified));
+        list_files_below(
+            &self.directory.join(&project),
+            &format!("{project}/"),
+            &mut files,
+        );
         files
     }
 
@@ -126,6 +202,7 @@ impl ArtifactsServer {
         tokio::fs::create_dir_all(&directory)
             .await
             .map_err(|error| format!("Could not create {}: {error}", directory.display()))?;
+        self.create_gitignore_if_missing().await?;
         let stem = format!("image-{}", chrono::Local::now().format("%Y%m%d-%H%M%S-%3f"));
         for attempt in 1..=MAX_PROMPT_IMAGE_NAME_ATTEMPTS {
             let file_name = match attempt {
@@ -146,6 +223,31 @@ impl ArtifactsServer {
             directory.display()
         ))
     }
+
+    /// Makes git ignore the artifacts of a repository that doesn't
+    /// already say what to ignore in them, such as one not made from the
+    /// template.
+    async fn create_gitignore_if_missing(&self) -> Result<(), String> {
+        let path = self.directory.join(GITIGNORE_FILE);
+        match write_new_file(&path, GITIGNORE_CONTENTS.as_bytes()).await {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+            Err(error) => Err(format!("Could not save {}: {error}", path.display())),
+        }
+    }
+}
+
+/// The artifacts of the repository `directory` is in, and the folder in
+/// them of the checkout it is in.
+pub async fn find_checkout_artifacts(
+    directory: &Path,
+) -> Result<(ArtifactsServer, ArtifactsFolder), String> {
+    let checkout = find_checkout(directory).await?;
+    let folder = ArtifactsFolder::of_checkout(&checkout)?;
+    Ok((
+        ArtifactsServer::of_main_checkout(&checkout.main_checkout),
+        folder,
+    ))
 }
 
 /// The file extension of an image type an agent can read.
@@ -233,7 +335,11 @@ impl ArtifactsFolder {
 
     /// The folder of the checkout `directory` is in.
     pub async fn of_directory(directory: &Path) -> Result<Self, String> {
-        let checkout = find_checkout(directory).await?;
+        Self::of_checkout(&find_checkout(directory).await?)
+    }
+
+    /// The folder of `checkout`.
+    pub fn of_checkout(checkout: &Checkout) -> Result<Self, String> {
         if checkout.path == checkout.main_checkout {
             return Self::new(&checkout.main_checkout, MAIN_CHECKOUT_FOLDER);
         }
@@ -335,6 +441,29 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn prompt_images_are_ignored_by_git_keeping_an_existing_gitignore() {
+        let directory = tempfile::tempdir().unwrap();
+        let folder = ArtifactsFolder::new(Path::new("/code/other"), "main").unwrap();
+        let gitignore = directory.path().join(".gitignore");
+
+        server(directory.path())
+            .save_prompt_image(&folder, "image/png", b"one")
+            .await
+            .unwrap();
+        assert_eq!(std::fs::read_to_string(&gitignore).unwrap(), "*\n");
+
+        std::fs::write(&gitignore, "*\n!README.md\n").unwrap();
+        server(directory.path())
+            .save_prompt_image(&folder, "image/png", b"two")
+            .await
+            .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&gitignore).unwrap(),
+            "*\n!README.md\n"
+        );
+    }
+
+    #[tokio::test]
     async fn refuses_prompt_images_of_other_types() {
         let directory = tempfile::tempdir().unwrap();
         let folder = ArtifactsFolder::new(Path::new("/code/arc"), "arc-x").unwrap();
@@ -365,41 +494,81 @@ mod tests {
         assert_eq!(folder.worktree, "main");
     }
 
+    /// A main checkout named `project` in `directory`, with its artifacts
+    /// folder.
+    fn main_checkout(directory: &Path, project: &str) -> PathBuf {
+        let main_checkout = directory.join(project);
+        std::fs::create_dir_all(main_checkout.join(ARTIFACTS_FOLDER)).unwrap();
+        main_checkout
+    }
+
     #[test]
     fn finds_files_the_index_for_folders_and_nothing_hidden_or_outside() {
         let directory = tempfile::tempdir().unwrap();
-        let artifacts = directory.path().join("artifacts");
+        let arc = main_checkout(directory.path(), "arc");
+        let artifacts = arc.join(ARTIFACTS_FOLDER);
         let worktree = artifacts.join("arc/arc-x");
         std::fs::create_dir_all(&worktree).unwrap();
-        std::fs::write(artifacts.join("index.html"), "index").unwrap();
         std::fs::write(worktree.join("shot.png"), "png").unwrap();
         std::fs::write(worktree.join(".secret"), "hidden").unwrap();
-        std::fs::write(directory.path().join("outside.txt"), "outside").unwrap();
-        let server = server(&artifacts);
+        std::fs::write(artifacts.join("outside.txt"), "outside").unwrap();
+        let repositories = ArtifactsRepositories::new(&[arc]);
 
         assert_eq!(
-            server.find("arc/arc-x/shot.png"),
+            repositories.find("arc/arc-x/shot.png"),
             FoundArtifact::File(worktree.join("shot.png"))
         );
+        assert_eq!(repositories.find("arc/arc-x/"), FoundArtifact::Index);
+        assert_eq!(repositories.find(""), FoundArtifact::Index);
         assert_eq!(
-            server.find("arc/arc-x/"),
-            FoundArtifact::File(artifacts.join("index.html"))
+            repositories.find("arc/arc-x/.secret"),
+            FoundArtifact::Missing
+        );
+        assert_eq!(repositories.find("../outside.txt"), FoundArtifact::Missing);
+        assert_eq!(
+            repositories.find("arc/../outside.txt"),
+            FoundArtifact::Missing
+        );
+        assert_eq!(repositories.find("arc/missing.png"), FoundArtifact::Missing);
+        assert_eq!(repositories.find("other/main/"), FoundArtifact::Missing);
+    }
+
+    #[test]
+    fn finds_each_projects_files_in_its_own_repository() {
+        let directory = tempfile::tempdir().unwrap();
+        let arc = main_checkout(directory.path(), "arc");
+        let other = main_checkout(directory.path(), "other");
+        let other_shot = other.join("artifacts/other/main/shot.png");
+        std::fs::create_dir_all(other_shot.parent().unwrap()).unwrap();
+        std::fs::write(&other_shot, "png").unwrap();
+        let stale = arc.join("artifacts/other/main/stale.png");
+        std::fs::create_dir_all(stale.parent().unwrap()).unwrap();
+        std::fs::write(&stale, "png").unwrap();
+        let repositories = ArtifactsRepositories::new(&[arc.clone(), other, arc.clone()]);
+
+        assert_eq!(
+            repositories.find("other/main/shot.png"),
+            FoundArtifact::File(other_shot)
         );
         assert_eq!(
-            server.find(""),
-            FoundArtifact::File(artifacts.join("index.html"))
+            repositories.find("other/main/stale.png"),
+            FoundArtifact::Missing
         );
-        assert_eq!(server.find("arc/arc-x/.secret"), FoundArtifact::Missing);
-        assert_eq!(server.find("../outside.txt"), FoundArtifact::Missing);
-        assert_eq!(server.find("arc/missing.png"), FoundArtifact::Missing);
+        let FoundArtifact::FileList(files) = repositories.find("files.json") else {
+            panic!("expected the list");
+        };
+        let paths: Vec<&str> = files.iter().map(|file| file.path.as_str()).collect();
+        assert_eq!(paths, ["other/main/shot.png"]);
+        assert!(repositories.contains(&ArtifactsServer::of_main_checkout(&arc)));
     }
 
     #[test]
     fn lists_the_projects_files_newest_first() {
         let directory = tempfile::tempdir().unwrap();
-        let worktree = directory.path().join("arc/arc-x");
+        let arc = main_checkout(directory.path(), "arc");
+        let worktree = arc.join("artifacts/arc/arc-x");
         std::fs::create_dir_all(&worktree).unwrap();
-        std::fs::write(directory.path().join("README.md"), "readme").unwrap();
+        std::fs::write(arc.join("artifacts/README.md"), "readme").unwrap();
         std::fs::write(worktree.join("older.png"), "old").unwrap();
         std::fs::write(worktree.join(".hidden"), "hidden").unwrap();
         let older = std::fs::OpenOptions::new()
@@ -411,7 +580,8 @@ mod tests {
             .unwrap();
         std::fs::write(worktree.join("newer.png"), "newer").unwrap();
 
-        let FoundArtifact::FileList(files) = server(directory.path()).find("files.json") else {
+        let FoundArtifact::FileList(files) = ArtifactsRepositories::new(&[arc]).find("files.json")
+        else {
             panic!("expected the list");
         };
 

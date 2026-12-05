@@ -8,12 +8,12 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::{Path, Request, State};
 use axum::http::{HeaderValue, StatusCode, header};
-use axum::response::{IntoResponse, Response};
+use axum::response::{Html, IntoResponse, Response};
 use tower::ServiceExt;
 use tower_http::services::ServeFile;
 
 use app_core::app::server_state::ServerState;
-use app_core::app::sessions::artifacts::FoundArtifact;
+use app_core::app::sessions::artifacts::{self, FoundArtifact};
 
 /// Scripts run, on an opaque origin with no cookie of the server's.
 const SANDBOX_POLICY: &str = "sandbox allow-scripts allow-popups allow-downloads";
@@ -35,6 +35,7 @@ pub async fn get(
 async fn answer(state: &ServerState, path: String, request: Request) -> Response {
     let mut response = match state.sessions.artifacts_find(path).await {
         FoundArtifact::FileList(files) => Json(files).into_response(),
+        FoundArtifact::Index => Html(artifacts::INDEX_PAGE).into_response(),
         FoundArtifact::File(file) => match ServeFile::new(file).oneshot(request).await {
             Ok(response) => response.into_response(),
             Err(never) => match never {},
