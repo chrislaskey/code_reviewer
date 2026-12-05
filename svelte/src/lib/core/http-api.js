@@ -699,14 +699,55 @@ export function conflictsDelete(_id) {
 }
 
 
+// The steps marked done or skipped on this page since it opened: the web
+// stores no setup guide progress, so they last until the page reloads,
+// see docs/design/setup-guide.md.
+const setupGuideMarked = { done: new Set(), skipped: new Set() };
+
 /**
- * Opens a public page, `terms` or `privacy`, in a new tab, in the
+ * The setup guide at a moment: whether it opens, its steps in order, and
+ * the keys of the required steps not done.
+ * @typedef {{key: string, required: boolean, scope: "device" | "account", checked: boolean, status: "pending" | "done" | "skipped"}} SetupGuideStep
+ * @typedef {{shown: boolean, steps: SetupGuideStep[], required_pending: string[]}} SetupGuide
+ * @param {"app_opened" | "signed_in" | "settings_page" | "required_check"} moment
+ * @returns {Promise<SetupGuide>}
+ */
+export function setupGuideGet(moment) {
+  const query = new URLSearchParams({
+    moment,
+    done: [...setupGuideMarked.done].join(","),
+    skipped: [...setupGuideMarked.skipped].join(","),
+  });
+  return send("GET", `/api/setup-guide?${query}`);
+}
+
+/**
+ * Marks a step done or skipped.
+ * @param {string} key
+ * @param {"device" | "account"} _scope
+ * @param {"done" | "skipped"} status
+ */
+export function setupGuideStepsUpdate(key, _scope, status) {
+  setupGuideMarked.done.delete(key);
+  setupGuideMarked.skipped.delete(key);
+  setupGuideMarked[status].add(key);
+  return Promise.resolve(null);
+}
+
+/** The app's version, such as `0.1.0`: one for every release. */
+export function versionGet() {
+  return send("GET", "/api/version");
+}
+
+/**
+ * Opens a public page, `home`, `terms` or `privacy`, in a new tab, in the
  * language the pages show: `/es/terms`, or `/terms` in English.
- * @param {"terms" | "privacy"} page
+ * @param {"home" | "terms" | "privacy"} page
  * @param {string} locale
  */
 export function publicPagesOpen(page, locale) {
-  window.open(locale === "en" ? `/${page}` : `/${locale}/${page}`, "_blank", "noopener");
+  const path = page === "home" ? "" : `/${page}`;
+  window.open(locale === "en" ? path || "/" : `/${locale}${path}`, "_blank", "noopener");
   return Promise.resolve();
 }
 
@@ -739,6 +780,11 @@ export function accountsPushTokensAvailable() {
 
 export function accountsPushTokensUpdate() {
   return Promise.reject(new Error("a browser has no phone to push to"));
+}
+
+/** A browser has no notification settings to open. */
+export function notificationsSettingsOpen() {
+  return Promise.reject(new Error("Only the app can open the notification settings"));
 }
 
 /** @param {(path: string) => unknown} _callback */

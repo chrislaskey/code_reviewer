@@ -30,6 +30,7 @@ export const accountsPreferencesGet = core.accountsPreferencesGet;
 export const accountsPreferencesUpdate = core.accountsPreferencesUpdate;
 export const accountsPushTokensAvailable = core.accountsPushTokensAvailable;
 export const accountsPushTokensUpdate = core.accountsPushTokensUpdate;
+export const notificationsSettingsOpen = core.notificationsSettingsOpen;
 export const onPushTapped = core.onPushTapped;
 export const accountsDeletionsCodeCreate = core.accountsDeletionsCodeCreate;
 export const accountsDeletionsCreate = core.accountsDeletionsCreate;
@@ -138,6 +139,9 @@ export const conflictsTryAgain = core.conflictsTryAgain;
 export const conflictsDelete = core.conflictsDelete;
 export const pendingChangesList = core.pendingChangesList;
 export const publicPagesOpen = core.publicPagesOpen;
+export const versionGet = core.versionGet;
+export const setupGuideGet = core.setupGuideGet;
+export const setupGuideStepsUpdate = core.setupGuideStepsUpdate;
 
 /**
  * Uploads the picture straight to object storage, then makes it the

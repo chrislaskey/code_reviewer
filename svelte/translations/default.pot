@@ -245,6 +245,120 @@ msgstr ""
 msgid "Nothing here yet."
 msgstr ""
 
+#: src/lib/components/Dialog.svelte:25
+#: src/lib/layouts/CurrentCommunityMenu.svelte:65
+#: src/lib/layouts/FlashMessages.svelte:10
+#: src/lib/layouts/FlashMessages.svelte:11
+#: src/setup/SetupShowPage.svelte:126
+msgid "Close"
+msgstr ""
+
+#: src/setup/SetupShowPage.svelte:129
+#, javascript-format
+msgid "This step has no page: ${ key }"
+msgstr ""
+
+#: src/lib/layouts/AppHeader.svelte:21
+#: src/lib/layouts/AppHeader.svelte:22
+#: src/lib/layouts/BottomBar.svelte:57
+#: src/setup/SetupShowPage.svelte:133
+msgid "Back"
+msgstr ""
+
+#: src/setup/SetupShowPage.svelte:136
+msgid "Skip all"
+msgstr ""
+
+#: src/accounts/AccountsIndexPage.svelte:246
+#: src/setup/SetupShowPage.svelte:139
+msgid "Skip"
+msgstr ""
+
+#: src/setup/SetupShowPage.svelte:142
+msgid "Next"
+msgstr ""
+
+#: src/accounts/components/AccountsSignInDialog.svelte:52
+#: src/setup/SetupShowPage.svelte:142
+msgid "Finish"
+msgstr ""
+
+#: src/setup/steps/WelcomeStep.svelte:6
+msgid "Welcome"
+msgstr ""
+
+#: src/setup/steps/WelcomeStep.svelte:7
+msgid ""
+"A few steps get the app ready on this device. You can come back to them "
+"from Settings."
+msgstr ""
+
+#: src/setup/steps/NotificationsStep.svelte:35
+msgid "Notifications"
+msgstr ""
+
+#: src/setup/steps/NotificationsStep.svelte:36
+msgid ""
+"Get notified of what happens in your communities, even when the app is "
+"closed."
+msgstr ""
+
+#: src/setup/steps/NotificationsStep.svelte:37
+msgid "Notifications are on."
+msgstr ""
+
+#: src/setup/steps/NotificationsStep.svelte:40
+msgid "Allow notifications"
+msgstr ""
+
+#: src/setup/steps/NotificationsStep.svelte:41
+msgid "If you turned them off before, turn them on in Settings."
+msgstr ""
+
+#: src/setup/steps/NotificationsStep.svelte:43
+msgid "Open Settings"
+msgstr ""
+
+#: src/setup/components/SetupGuideDots.svelte:12
+#, javascript-format
+msgid "Step ${ number } of ${ count }"
+msgstr ""
+
+#: src/lib/layouts/AppNav.svelte:101
+#: src/lib/layouts/BottomBar.svelte:45
+#: src/settings/SettingsIndexPage.svelte:24
+msgid "Settings"
+msgstr ""
+
+#: src/settings/SettingsIndexPage.svelte:26
+#, javascript-format
+msgid "Version ${ version.value }"
+msgstr ""
+
+#: src/settings/SettingsIndexPage.svelte:29
+msgid "Website"
+msgstr ""
+
+#: src/lib/PublicPagesLinks.svelte:18
+#: src/settings/SettingsIndexPage.svelte:32
+msgid "Terms of Service"
+msgstr ""
+
+#: src/settings/SettingsIndexPage.svelte:34
+msgid "Setup guide"
+msgstr ""
+
+#: src/lib/layouts/BottomBar.svelte:48
+#: src/settings/SettingsIndexPage.svelte:36
+msgid "Theme"
+msgstr ""
+
+#: src/accounts/current/AccountsCurrentShowPage.svelte:25
+#: src/lib/layouts/AccountMenu.svelte:37
+#: src/settings/SettingsIndexPage.svelte:38
+msgid "Account"
+msgstr ""
+
 #: src/sessions/session_actions.js:19
 msgid "Brought its window to the front"
 msgstr ""
@@ -480,78 +594,78 @@ msgstr ""
 msgid "The size of the chat's text"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:158
+#: src/sessions/SessionsShowPage.svelte:159
 msgid "The current size."
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:158
+#: src/sessions/SessionsShowPage.svelte:159
 msgid "Makes the chat's text this size."
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:164
+#: src/sessions/SessionsShowPage.svelte:165
 msgid "Which messages the chat shows"
 msgstr ""
 
 #: src/reviews/ReviewsShowPage.svelte:135
-#: src/sessions/SessionsShowPage.svelte:165
+#: src/sessions/SessionsShowPage.svelte:166
 msgid "Show"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:174
+#: src/sessions/SessionsShowPage.svelte:175
 msgid "No session"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:175
+#: src/sessions/SessionsShowPage.svelte:176
 msgid ""
 "The session's status and actions, and the agent's chat history. Refreshes "
 "every 5 seconds."
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:176
+#: src/sessions/SessionsShowPage.svelte:177
 msgid "The address names no session."
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:177
+#: src/sessions/SessionsShowPage.svelte:178
 #, javascript-format
 msgid "${ sessionError }. Showing it as it was last seen."
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:179
-#: src/sessions/SessionsShowPage.svelte:207
+#: src/sessions/SessionsShowPage.svelte:180
+#: src/sessions/SessionsShowPage.svelte:208
 msgid "Loading…"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:180
+#: src/sessions/SessionsShowPage.svelte:181
 msgid "Chat"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:182
+#: src/sessions/SessionsShowPage.svelte:183
 #, javascript-format
 msgid "${ total } message"
 msgid_plural "${ total } messages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/sessions/SessionsShowPage.svelte:183
+#: src/sessions/SessionsShowPage.svelte:184
 #, javascript-format
 msgid "${ shown } of ${ total } message"
 msgid_plural "${ shown } of ${ total } messages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/sessions/SessionsShowPage.svelte:184
+#: src/sessions/SessionsShowPage.svelte:185
 msgid "Context window used"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:186
+#: src/sessions/SessionsShowPage.svelte:187
 msgid "What the chat holds, and how prompts are sent"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:187
+#: src/sessions/SessionsShowPage.svelte:188
 msgid "Read from the transcript the agent writes as it works, once it has one."
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:188
+#: src/sessions/SessionsShowPage.svelte:189
 msgid ""
 "A prompt is typed into the agent's tmux pane or Rex terminal, then Enter, "
 "as if you typed it there. Nothing is sent until you press Enter or Send, "
@@ -561,20 +675,20 @@ msgid ""
 msgstr ""
 
 #: src/sessions/SessionsIndexPage.svelte:146
-#: src/sessions/SessionsShowPage.svelte:191
+#: src/sessions/SessionsShowPage.svelte:192
 msgid "Refresh"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:198
+#: src/sessions/SessionsShowPage.svelte:199
 #, javascript-format
 msgid "${ title }: ${ message }"
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:205
+#: src/sessions/SessionsShowPage.svelte:206
 msgid "No chat history without a running session."
 msgstr ""
 
-#: src/sessions/SessionsShowPage.svelte:206
+#: src/sessions/SessionsShowPage.svelte:207
 msgid "No agent is running in the session."
 msgstr ""
 
@@ -624,7 +738,7 @@ msgstr ""
 msgid ""
 "Creates a git worktree of a repository and a tmux or Rex session, both "
 "named ${ prefix }-…, running your shell in the worktree with a command "
-"typed in, and shows it in your terminal app or Rex."
+"typed in, then shows its page here."
 msgstr ""
 
 #: src/sessions/SessionsNewPage.svelte:67
@@ -637,9 +751,9 @@ msgstr ""
 
 #: src/sessions/SessionsNewPage.svelte:69
 msgid ""
-"tmux opens the session in your terminal app. Rex opens it as a session in "
-"the Rex app, its tab labeled with the port. Both show here side by side, "
-"with the agent's chat."
+"tmux runs the session in your terminal app. Rex runs it as a session in the "
+"Rex app, its tab labeled with the port. Both show here side by side, with "
+"the agent's chat."
 msgstr ""
 
 #: src/communities/components/CommunitiesForm.svelte:55
@@ -780,7 +894,7 @@ msgid "${ name }: agent ${ from } → ${ to }"
 msgstr ""
 
 #: src/home/HomePage.svelte:13
-#: src/lib/layouts/BottomBar.svelte:42
+#: src/lib/layouts/BottomBar.svelte:46
 #: src/sessions/SessionsIndexPage.svelte:129
 msgid "Sessions"
 msgstr ""
@@ -917,42 +1031,42 @@ msgstr ""
 msgid "Trace a test through the changes in Traces"
 msgstr ""
 
-#: src/sessions/PromptForm.svelte:67
+#: src/sessions/PromptForm.svelte:73
 msgid "No readable image found. Choose a PNG, JPEG, GIF or WebP file."
 msgstr ""
 
-#: src/sessions/PromptForm.svelte:104
+#: src/sessions/PromptForm.svelte:110
 msgid "Write to the agent. Enter sends, Shift+Enter starts a new line."
 msgstr ""
 
-#: src/sessions/PromptForm.svelte:110
+#: src/sessions/PromptForm.svelte:116
 msgid "Add an image: its path is put in the prompt. You can also paste or drop one."
 msgstr ""
 
-#: src/sessions/PromptForm.svelte:113
+#: src/sessions/PromptForm.svelte:119
 msgid "Adding…"
 msgstr ""
 
-#: src/sessions/PromptForm.svelte:113
+#: src/sessions/PromptForm.svelte:119
 msgid "Add"
 msgstr ""
 
-#: src/sessions/PromptForm.svelte:114
-#: src/sessions/PromptForm.svelte:115
-#: src/sessions/PromptForm.svelte:117
+#: src/sessions/PromptForm.svelte:120
+#: src/sessions/PromptForm.svelte:121
+#: src/sessions/PromptForm.svelte:123
 msgid "Send"
 msgstr ""
 
-#: src/sessions/PromptForm.svelte:117
+#: src/sessions/PromptForm.svelte:123
 msgid "Sending…"
 msgstr ""
 
-#: src/sessions/PromptForm.svelte:49
+#: src/sessions/PromptForm.svelte:55
 #, javascript-format
 msgid "Could not add ${ file.name }. See recent logs for details."
 msgstr ""
 
-#: src/sessions/PromptForm.svelte:51
+#: src/sessions/PromptForm.svelte:57
 #, javascript-format
 msgid "Could not add ${ file.name }: ${ error }"
 msgstr ""
@@ -1837,7 +1951,7 @@ msgid_plural "${ functions.length } changed functions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/lib/layouts/AccountMenu.svelte:67
+#: src/lib/layouts/AccountMenuContent.svelte:39
 #: src/profile/ProfileEditPage.svelte:149
 msgid "Profile"
 msgstr ""
@@ -1853,7 +1967,7 @@ msgid ""
 "it on your other devices."
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:53
+#: src/accounts/AccountsIndexPage.svelte:54
 #: src/lib/AccountsNeeded.svelte:16
 #: src/profile/ProfileEditPage.svelte:153
 msgid "Sign up or log in"
@@ -1909,18 +2023,19 @@ msgstr ""
 msgid "Save picture"
 msgstr ""
 
-#: src/lib/router.js:80
+#: src/lib/router.js:101
+#, javascript-format
+msgid "Could not check the setup guide: ${ reason }"
+msgstr ""
+
+#: src/lib/router.js:113
 #, javascript-format
 msgid "Could not check who is signed in: ${ reason }"
 msgstr ""
 
-#: src/lib/router.js:101
+#: src/lib/router.js:134
 #, javascript-format
 msgid "This page could not load: ${ reason }"
-msgstr ""
-
-#: src/lib/PublicPagesLinks.svelte:18
-msgid "Terms of Service"
 msgstr ""
 
 #: src/lib/PublicPagesLinks.svelte:21
@@ -2063,16 +2178,6 @@ msgstr ""
 msgid "No reactions yet."
 msgstr ""
 
-#: src/lib/layouts/ThemeMenu.svelte:27
-#, javascript-format
-msgid "Theme: ${ current }"
-msgstr ""
-
-#: src/lib/layouts/BottomBar.svelte:44
-#: src/lib/layouts/ThemeMenu.svelte:28
-msgid "Theme"
-msgstr ""
-
 #: src/lib/layouts/ThemeChoices.svelte:36
 msgid "System"
 msgstr ""
@@ -2137,13 +2242,6 @@ msgstr ""
 msgid "Work offline"
 msgstr ""
 
-#: src/lib/components/Dialog.svelte:25
-#: src/lib/layouts/CurrentCommunityMenu.svelte:65
-#: src/lib/layouts/FlashMessages.svelte:10
-#: src/lib/layouts/FlashMessages.svelte:11
-msgid "Close"
-msgstr ""
-
 #: src/lib/layouts/CurrentCommunityMenu.svelte:63
 msgid "No community"
 msgstr ""
@@ -2172,29 +2270,23 @@ msgstr ""
 msgid "Join / Manage Communities"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:34
+#: src/lib/layouts/BottomBar.svelte:35
 msgid "Close menu"
 msgstr ""
 
-#: src/lib/layouts/BottomBar.svelte:36
-#: src/lib/layouts/BottomBar.svelte:60
+#: src/lib/layouts/BottomBar.svelte:37
+#: src/lib/layouts/BottomBar.svelte:64
 msgid "Menu"
 msgstr ""
 
-#: src/lib/layouts/AppNav.svelte:87
-#: src/lib/layouts/BottomBar.svelte:46
+#: src/lib/layouts/AppNav.svelte:92
+#: src/lib/layouts/BottomBar.svelte:50
 msgid "Main"
-msgstr ""
-
-#: src/lib/layouts/AppHeader.svelte:21
-#: src/lib/layouts/AppHeader.svelte:22
-#: src/lib/layouts/BottomBar.svelte:53
-msgid "Back"
 msgstr ""
 
 #: src/lib/layouts/AppHeader.svelte:25
 #: src/lib/layouts/AppHeader.svelte:26
-#: src/lib/layouts/BottomBar.svelte:56
+#: src/lib/layouts/BottomBar.svelte:60
 msgid "Forward"
 msgstr ""
 
@@ -2224,55 +2316,50 @@ msgstr ""
 msgid "Update your payment"
 msgstr ""
 
-#: src/lib/layouts/AccountMenu.svelte:57
-msgid "Account, as a guest"
-msgstr ""
-
-#: src/accounts/current/AccountsCurrentShowPage.svelte:25
-#: src/lib/layouts/AccountMenu.svelte:57
-msgid "Account"
-msgstr ""
-
-#: src/lib/layouts/AccountMenu.svelte:60
+#: src/lib/layouts/AccountMenuContent.svelte:32
 msgid "Guest"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:223
-#: src/lib/layouts/AccountMenu.svelte:64
+#: src/accounts/AccountsIndexPage.svelte:224
+#: src/lib/layouts/AccountMenuContent.svelte:36
 msgid "On this device only"
 msgstr ""
 
-#: src/lib/layouts/AccountMenu.svelte:70
+#: src/lib/layouts/AccountMenuContent.svelte:42
 msgid "Account settings"
 msgstr ""
 
-#: src/lib/layouts/AccountMenu.svelte:73
+#: src/lib/layouts/AccountMenuContent.svelte:45
 msgid "Switch account"
 msgstr ""
 
-#: src/lib/layouts/AccountMenu.svelte:76
+#: src/lib/layouts/AccountMenuContent.svelte:48
 msgid "Log out"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:53
-#: src/accounts/AccountsIndexPage.svelte:236
-#: src/accounts/AccountsSignInPage.svelte:89
-#: src/accounts/AccountsSignInPage.svelte:99
+#: src/lib/layouts/AccountMenu.svelte:37
+msgid "Account, as a guest"
+msgstr ""
+
+#: src/accounts/AccountsIndexPage.svelte:54
+#: src/accounts/AccountsIndexPage.svelte:237
+#: src/accounts/AccountsSignInPage.svelte:90
+#: src/accounts/AccountsSignInPage.svelte:100
 #: src/accounts/components/AccountsSignInSteps.svelte:30
-#: src/lib/layouts/AccountMenu.svelte:79
+#: src/lib/layouts/AccountMenu.svelte:42
 msgid "Log in"
 msgstr ""
 
-#: src/lib/layouts/AccountMenu.svelte:81
+#: src/lib/layouts/AccountMenu.svelte:44
 msgid "Start"
 msgstr ""
 
-#: src/lib/layouts/AccountMenu.svelte:47
+#: src/lib/layouts/AccountMenu.svelte:27
 #, javascript-format
 msgid "Switched to ${ name }"
 msgstr ""
 
-#: src/lib/layouts/AccountMenu.svelte:51
+#: src/lib/layouts/AccountMenu.svelte:31
 #, javascript-format
 msgid "Could not switch accounts: ${ reason }"
 msgstr ""
@@ -2324,15 +2411,15 @@ msgstr ""
 msgid "The upload could not reach the storage; try again"
 msgstr ""
 
-#: src/lib/core/http-api.js:765
+#: src/lib/core/http-api.js:811
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:769
+#: src/lib/core/http-api.js:815
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:773
+#: src/lib/core/http-api.js:819
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
@@ -2780,9 +2867,9 @@ msgstr ""
 msgid "Invite someone"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:95
-#: src/accounts/AccountsSignInPage.svelte:106
+#: src/accounts/AccountsSignInPage.svelte:96
 #: src/accounts/AccountsSignInPage.svelte:107
+#: src/accounts/AccountsSignInPage.svelte:108
 #: src/communities/components/CommunitiesInviteForm.svelte:35
 msgid "Email"
 msgstr ""
@@ -2858,127 +2945,123 @@ msgstr ""
 msgid "${ money } / year"
 msgstr ""
 
-#: src/accounts/AccountsTrialPage.svelte:36
+#: src/accounts/AccountsTrialPage.svelte:37
 msgid "Try it now"
 msgstr ""
 
-#: src/accounts/AccountsTrialPage.svelte:37
+#: src/accounts/AccountsTrialPage.svelte:38
 msgid "Guest visits are not available right now."
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:89
-#: src/accounts/AccountsTrialPage.svelte:39
-#: src/accounts/AccountsTrialPage.svelte:47
+#: src/accounts/AccountsSignInPage.svelte:90
+#: src/accounts/AccountsTrialPage.svelte:40
+#: src/accounts/AccountsTrialPage.svelte:48
 msgid "Log in or sign up"
 msgstr ""
 
-#: src/accounts/AccountsTrialPage.svelte:40
+#: src/accounts/AccountsTrialPage.svelte:41
 msgid ""
 "Use the app for 24 hours with no account. What you make is deleted after "
 "that, unless you sign up, which keeps all of it."
 msgstr ""
 
-#: src/accounts/AccountsTrialPage.svelte:41
+#: src/accounts/AccountsTrialPage.svelte:42
 msgid ""
 "A guest stays in this browser, and has no files or picture until they sign "
 "up."
 msgstr ""
 
-#: src/accounts/AccountsTrialPage.svelte:45
+#: src/accounts/AccountsTrialPage.svelte:46
 #: src/accounts/components/AccountsGuestRow.svelte:29
 msgid "Continue as guest"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:89
+#: src/accounts/AccountsSignInPage.svelte:90
 msgid "Check your email"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:90
+#: src/accounts/AccountsSignInPage.svelte:91
 msgid "Logging in for the app on your device."
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:93
+#: src/accounts/AccountsSignInPage.svelte:94
 #: src/accounts/products/AccountsProductsIndexPage.svelte:43
 msgid "or"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:96
+#: src/accounts/AccountsSignInPage.svelte:97
 #: src/accounts/current/AccountsCurrentShowPage.svelte:32
 msgid "Password"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:102
+#: src/accounts/AccountsSignInPage.svelte:103
 msgid "Email a code instead"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:103
+#: src/accounts/AccountsSignInPage.svelte:104
 #: src/accounts/components/AccountsSignInSteps.svelte:96
 msgid "Keep me logged in"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:104
+#: src/accounts/AccountsSignInPage.svelte:105
 msgid "Forgot your password? Use a code, then change it in Account settings."
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:105
+#: src/accounts/AccountsSignInPage.svelte:106
 msgid "Forgot your password? Ask whoever runs this server."
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:110
+#: src/accounts/AccountsSignInPage.svelte:111
 msgid "Email a code"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:113
+#: src/accounts/AccountsSignInPage.svelte:114
 msgid "Use my password"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:114
+#: src/accounts/AccountsSignInPage.svelte:115
 msgid "This server takes no new sign-ups."
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:115
+#: src/accounts/AccountsSignInPage.svelte:116
 #, javascript-format
 msgid "By continuing, you accept the ${ publicPagesLinks }."
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:218
+#: src/accounts/AccountsIndexPage.svelte:219
 msgid "Accounts on this device"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:220
+#: src/accounts/AccountsIndexPage.svelte:221
 msgid "No account yet."
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:229
+#: src/accounts/AccountsIndexPage.svelte:230
 #: src/accounts/subscriptions/subscription_status.js:8
 msgid "Active"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:232
+#: src/accounts/AccountsIndexPage.svelte:233
 #: src/accounts/products/AccountsProductsShowPage.svelte:99
 #: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:102
 #: src/accounts/subscriptions/AccountsSubscriptionsShowPage.svelte:112
 msgid "Switch"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:233
+#: src/accounts/AccountsIndexPage.svelte:234
 msgid "Logged out"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:239
+#: src/accounts/AccountsIndexPage.svelte:240
 #: src/accounts/components/AccountsRemoveDialog.svelte:19
 msgid "Remove from device"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:242
+#: src/accounts/AccountsIndexPage.svelte:243
 msgid "Add account"
 msgstr ""
 
-#: src/accounts/AccountsIndexPage.svelte:245
-msgid "Skip"
-msgstr ""
-
-#: src/accounts/AccountsIndexPage.svelte:246
+#: src/accounts/AccountsIndexPage.svelte:247
 msgid "Use the app on this device only, with no account. You can sign up later."
 msgstr ""
 
@@ -3450,10 +3533,6 @@ msgstr ""
 
 #: src/accounts/components/AccountsSignInDialog.svelte:50
 msgid "Open the browser again"
-msgstr ""
-
-#: src/accounts/components/AccountsSignInDialog.svelte:52
-msgid "Finish"
 msgstr ""
 
 #: src/accounts/components/AccountsRemoveDialog.svelte:18

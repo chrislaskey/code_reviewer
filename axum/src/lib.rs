@@ -44,12 +44,14 @@ mod router;
 mod server_tasks;
 mod servers;
 pub mod settings;
+mod setup_guide;
 mod state;
 mod sync;
 #[cfg(test)]
 mod tests;
 mod updates;
 mod user_auth;
+mod version;
 
 use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;

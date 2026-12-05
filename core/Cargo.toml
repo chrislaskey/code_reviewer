@@ -118,6 +118,10 @@ tree-sitter-rust = { version = "0.24", optional = true }
 url = "2"
 uuid = { version = "1", features = ["v7", "serde"] }
 
+[build-dependencies]
+# Reads the app's version, see build.rs
+serde_json = { workspace = true }
+
 [dev-dependencies]
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "macros", "net"] }

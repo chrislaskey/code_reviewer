@@ -14,12 +14,15 @@
 // as do the communities pages on a server with a single community, but
 // for a community's feed. In the app, each page loaded is kept as the
 // active account's last visited page, which a switch back to that account
-// opens; the device's own pages, such as the accounts page, are not kept.
+// opens; the device's own pages, such as the accounts page, are not kept,
+// nor the setup guide's, which anyone may open. On its first page since
+// the app started, the router asks whether the setup guide opens, and
+// opens it first, see docs/design/setup-guide.md.
 import { Navigation, createRouter } from "sv-router";
 import { t } from "ttag";
 import AppLayout from "./layouts/AppLayout.svelte";
-import { APP_PAGES, APP_PAGES_REQUIRED_SETTINGS } from "./pages.js";
-import { hasDeviceAccounts, lastVisitedPageUpdate } from "./core/index.js";
+import { APP_PAGES, APP_PAGES_REQUIRED_SETTINGS, APP_PAGES_SETUP_GUIDE_PASSED } from "./pages.js";
+import { hasDeviceAccounts, lastVisitedPageUpdate, setupGuideGet } from "./core/index.js";
 import { currentServerHasSingleCommunity, currentServerLoad } from "./current_server.svelte.js";
 import { currentUserLoad } from "./current_user.svelte.js";
 import { errorMessageOf } from "./error_message.js";
@@ -51,10 +54,24 @@ import {
   INVITES_SHOW_PATH,
   OPEN_PATHS,
   PUBLIC_HOME_PATH,
+  SETUP_INDEX_PATH,
+  SETUP_SHOW_PATH,
   accountsIndexUrl,
   accountsSignInUrl,
   homeUrl,
+  isSetupPath,
+  setupIndexUrl,
 } from "./routes.js";
+
+/** Whether the setup guide was asked about at `app_opened` since the app started. */
+let setupGuideAsked = false;
+
+/**
+ * The pages a person reaches from an email or a browser, which the setup
+ * guide never opens before; the router asks on the next page instead.
+ * The app's own are in pages.js.
+ */
+const SETUP_GUIDE_PASSED_PATHS = [ACCOUNTS_UNSUBSCRIBES_NEW_PATH, ACCOUNTS_BACK_TO_APP_PATH, ...APP_PAGES_SETUP_GUIDE_PASSED];
 
 /** The device's own pages, never kept as an account's last visited page. */
 const DEVICE_PATHS = [ACCOUNTS_INDEX_PATH, ACCOUNTS_SIGN_IN_PATH, ACCOUNTS_TRIAL_PATH, ACCOUNTS_BACK_TO_APP_PATH];
@@ -62,7 +79,7 @@ const DEVICE_PATHS = [ACCOUNTS_INDEX_PATH, ACCOUNTS_SIGN_IN_PATH, ACCOUNTS_TRIAL
 const { navigate, route } = createRouter({
   layout: AppLayout,
   hooks: {
-    async beforeLoad({ pathname }) {
+    async beforeLoad({ pathname, search }) {
       flashMessagesClear();
       // `/` is the public website's on the web; the app's home is its own path
       if (pathname === PUBLIC_HOME_PATH) throw navigateToUrl(homeUrl());
@@ -71,7 +88,23 @@ const { navigate, route } = createRouter({
       if (hasDeviceAccounts && webOnly.includes(pathname)) {
         throw navigateToUrl(accountsIndexUrl());
       }
-      if (OPEN_PATHS.includes(pathname)) return;
+      // Once a launch, on the first page the guide may open before
+      const setupGuidePassed = isSetupPath(pathname) || SETUP_GUIDE_PASSED_PATHS.includes(pathname) || "app_scheme" in search;
+      if (!setupGuideAsked && !setupGuidePassed) {
+        setupGuideAsked = true;
+        const query = new URLSearchParams(Object.entries(search).map(([name, value]) => [name, String(value)])).toString();
+        const returnTo = query ? `${pathname}?${query}` : pathname;
+        const shown = await setupGuideGet("app_opened").then(
+          (guide) => guide.shown,
+          (problem) => {
+            const reason = errorMessageOf(problem);
+            flashMessageShow(t`Could not check the setup guide: ${reason}`, { tone: "error" });
+            return false;
+          },
+        );
+        if (shown) throw navigateToUrl(setupIndexUrl({ from: "app_opened", returnTo }));
+      }
+      if (OPEN_PATHS.includes(pathname) || isSetupPath(pathname)) return;
       let user;
       try {
         user = await currentUserLoad();
@@ -90,7 +123,7 @@ const { navigate, route } = createRouter({
     },
     afterLoad() {
       const { pathname, search } = window.location;
-      if (!hasDeviceAccounts || DEVICE_PATHS.includes(pathname)) return;
+      if (!hasDeviceAccounts || DEVICE_PATHS.includes(pathname) || isSetupPath(pathname)) return;
       // Nobody may be active yet; the page shows either way
       lastVisitedPageUpdate(pathname + search).catch(() => {});
     },
@@ -113,6 +146,8 @@ const { navigate, route } = createRouter({
   [USERS_CURRENT_FEED_SHOW_PATH]: () => import("../users/current/feed/UsersCurrentFeedShowPage.svelte"),
   [INVITES_SHOW_PATH]: () => import("../invites/InvitesShowPage.svelte"),
   [CONFLICTS_INDEX_PATH]: () => import("../conflicts/ConflictsIndexPage.svelte"),
+  [SETUP_INDEX_PATH]: () => import("../setup/SetupIndexPage.svelte"),
+  [SETUP_SHOW_PATH]: () => import("../setup/SetupShowPage.svelte"),
   [ACCOUNTS_CURRENT_SHOW_PATH]: () => import("../accounts/current/AccountsCurrentShowPage.svelte"),
   [ACCOUNTS_CURRENT_PASSWORD_EDIT_PATH]: () => import("../accounts/current/password/AccountsCurrentPasswordEditPage.svelte"),
   [ACCOUNTS_DELETIONS_NEW_PATH]: () => import("../accounts/deletions/AccountsDeletionsNewPage.svelte"),
@@ -175,15 +210,17 @@ export function currentPathname() {
 }
 
 // The router types its paths; ours come from routes.js, so any path goes.
-const navigateToPath = /** @type {(pathname: string, options?: {search?: string}) => Promise<unknown>} */ (/** @type {unknown} */ (navigate));
+const navigateToPath = /** @type {(pathname: string, options?: {search?: string, replace?: boolean}) => Promise<unknown>} */ (/** @type {unknown} */ (navigate));
 
 /**
  * Shows the page at a URL from routes.js in place of the current one, and
- * adds it to the history as a link would.
+ * adds it to the history as a link would, or with `replace`, takes the
+ * current page's place in it.
  * @param {string} url
+ * @param {{replace?: boolean}} [options]
  */
-export function navigateToUrl(url) {
+export function navigateToUrl(url, { replace = false } = {}) {
   const queryStart = url.indexOf("?");
-  if (queryStart === -1) return navigateToPath(url);
-  return navigateToPath(url.slice(0, queryStart), { search: url.slice(queryStart) });
+  if (queryStart === -1) return navigateToPath(url, { replace });
+  return navigateToPath(url.slice(0, queryStart), { search: url.slice(queryStart), replace });
 }

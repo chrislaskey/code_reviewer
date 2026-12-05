@@ -27,6 +27,7 @@ use app_core::app::memberships::MembershipError;
 use app_core::app::users::UserError;
 use app_core::entitlements::{self, NeedsEntitlement};
 use app_core::helpers::field_errors::FieldErrors;
+use app_core::setup_guide::SetupGuideError;
 use app_core::sync::SyncError;
 use app_core::sync::conflicts::ConflictError;
 use app_core::sync::pending_changes::PendingChangeError;
@@ -117,6 +118,7 @@ from_message!(
     OnlineError,
     PendingChangeError,
     PreferenceError,
+    SetupGuideError,
     SyncError,
     UserError,
     UserProductGrantError,

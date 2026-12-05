@@ -28,7 +28,9 @@ use crate::app::{
 use crate::state::AppState;
 use crate::sync;
 use crate::updates;
-use crate::{accounts, feature_flags, ops, public_pages, rate_limits, servers};
+use crate::{
+    accounts, feature_flags, ops, public_pages, rate_limits, servers, setup_guide, version,
+};
 
 pub fn router(svelte_dist: &Path, ops_dist: &Path, state: AppState) -> Router {
     let pages = ServeDir::new(svelte_dist).fallback(ServeFile::new(svelte_dist.join("index.html")));
@@ -36,6 +38,8 @@ pub fn router(svelte_dist: &Path, ops_dist: &Path, state: AppState) -> Router {
         .merge(app_api())
         .merge(sync_api(&state))
         .merge(accounts_api(&state))
+        .route("/api/version", get(version::get))
+        .route("/api/setup-guide", get(setup_guide::get))
         .merge(servers_api(&state))
         .merge(ops::api(state.clone()))
         .route("/api", any(api_not_found))

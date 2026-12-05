@@ -3,7 +3,9 @@
      as they swap, and the page below the header beside the navigation.
      Above the page, the flash messages (FlashMessages). Someone whose
      plan's payment failed sees that banner above every page;
-     a guest's notice is in the account menu instead, see AccountMenu. -->
+     a guest's notice is in the account menu instead, see AccountMenu.
+     The setup guide's pages fill the window, with no header or
+     navigation, see docs/design/setup-guide.md. -->
 <script>
   import { APP_NAVIGATION } from "../app_navigation.js";
   import AccountsPaymentFailedBanner from "./AccountsPaymentFailedBanner.svelte";
@@ -15,6 +17,7 @@
   import { onSynced } from "../core/index.js";
   import { currentUser, currentUserLoad, currentUserReload } from "../current_user.svelte.js";
   import { currentPathname } from "../router.js";
+  import { isSetupPath } from "../routes.js";
   import { syncModesLoad } from "../sync_modes.svelte.js";
 
   let { children } = $props();
@@ -38,18 +41,27 @@
   );
 </script>
 
-<div class="app-shell" data-app-navigation={APP_NAVIGATION}>
-  <AppHeader />
-  <AppNav />
-  <div class="app-layout">
-    {#if currentUser.value?.payment_failed_subscription_id}
-      <div class="app-banner">
-        <AccountsPaymentFailedBanner subscriptionId={currentUser.value.payment_failed_subscription_id} />
-      </div>
-    {/if}
+{#if isSetupPath(currentPathname())}
+  <div class="setup-layout">
     <FlashMessages />
     <RemountPageOnNavigation>
       {@render children()}
     </RemountPageOnNavigation>
   </div>
-</div>
+{:else}
+  <div class="app-shell" data-app-navigation={APP_NAVIGATION}>
+    <AppHeader />
+    <AppNav />
+    <div class="app-layout">
+      {#if currentUser.value?.payment_failed_subscription_id}
+        <div class="app-banner">
+          <AccountsPaymentFailedBanner subscriptionId={currentUser.value.payment_failed_subscription_id} />
+        </div>
+      {/if}
+      <FlashMessages />
+      <RemountPageOnNavigation>
+        {@render children()}
+      </RemountPageOnNavigation>
+    </div>
+  </div>
+{/if}

@@ -18,6 +18,77 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-05: A setup guide
+
+Commits: e9e01a8, d76812b, 4800230, 5a28b69, 3b8d013, c5f0b64,
+961a462, fc5028f, e9783b1, 938a4b4 and this one.
+
+- **What changed**. A full-screen guide of steps that gets the app
+  ready on a device, at `/setup` and `/setup/:step`, see
+  `docs/design/setup-guide.md`. `app_core::setup_guide::get` answers
+  every caller: whether the guide opens at a moment (`app_opened`,
+  `signed_in`, `settings_page`, `required_check`), its steps with their
+  status, required first, and the required steps not done. Progress is
+  kept in `device.db`, in a new table, `device_setup_guide_steps`; the
+  web keeps none. The router asks once a launch, the account pages ask
+  after every way in, through `setupGuideUrlAt` in
+  `svelte/src/lib/setup_guide.js`, and Settings links to the guide when
+  it says so. `setupGuideRequiredUrl(returnTo)` is there for a page that
+  needs setup done. `navigateToUrl` takes `{replace}`. Three new seams:
+  `core/src/app/setup_guide.rs` (the steps and when the guide opens),
+  `svelte/src/setup/steps/index.js` (each step's component) and
+  `tauri/src/app/setup_guide_facts.rs` (the device's native answers).
+  `notificationsSettingsOpen()`, the `notifications_settings_open`
+  command, opens the system's notification settings for the app.
+  The template's two steps, Welcome and Notifications, are examples,
+  shown on the desktop and the phone.
+- **What an app does**.
+  - Required: merge `svelte/src/settings/SettingsIndexPage.svelte`,
+    `routes.js`, `lib/core/`, `tauri/src/lib.rs`, `tauri/src/app.rs`,
+    `tauri/src/command_error.rs`, `axum/src/router.rs`,
+    `axum/src/api_error.rs`, `core/src/app.rs` and `pages.js` (seams) by
+    hand if the app changed them: the setup guide's link, paths, page
+    functions, commands, route, errors, module and
+    `APP_PAGES_SETUP_GUIDE_PASSED`.
+  - Optional: list in `APP_PAGES_SETUP_GUIDE_PASSED` the app's pages a
+    person reaches from an email or a browser, so the guide never opens
+    before them.
+  - Optional: to use the guide, list the app's steps in
+    `core/src/app/setup_guide.rs`, with a component for each in
+    `svelte/src/setup/steps/index.js`, and any native question in
+    `tauri/src/app/setup_guide_facts.rs`.
+  - Optional: to go without it, or without the examples, delete
+    `core/src/app/setup_guide/`, `WelcomeStep.svelte` and
+    `NotificationsStep.svelte`, and make `steps` answer no steps; the
+    guide then never opens.
+
+## 2026-12-05: A settings page and the app's version
+
+Commits: this one.
+
+- **What changed**. `/settings`, which anyone sees, shows the app's
+  version, links to the website and the terms, and the theme choices;
+  someone signed in also sees the account menu's content,
+  `AccountMenuContent.svelte`, now shared with the header's menu. The
+  Settings tile replaces the theme menu (`ThemeMenu.svelte`, removed) in
+  the navigation gutter, and Settings is a link in the small-window
+  menu. The version is `tauri/tauri.conf.json`'s, read by
+  `core/build.rs` into `app_core::version::VERSION`, and answered by
+  `GET /api/version` and the `version_get` command. A test fails when
+  the workspace's `Cargo.toml` or `svelte/package.json` has another
+  version. `publicPagesOpen` takes `home` as a page.
+- **What an app does**.
+  - Required: keep `version` in `tauri/tauri.conf.json`,
+    `[workspace.package]` of `Cargo.toml` and `svelte/package.json` the
+    same; `cargo test` checks it.
+  - Remove any other use of `ThemeMenu.svelte`.
+  - Merge `AppNav.svelte`, `BottomBar.svelte`, `routes.js`, `pages.js`
+    and `lib/core/` (seams) by hand if the app changed them: add the
+    Settings tile and link, the `/settings` path and page, and
+    `versionGet`.
+  - Optional: add the app's own settings to
+    `svelte/src/settings/SettingsIndexPage.svelte`.
+
 ## 2026-12-04: `bin/build` merges a Tauri config into the DMG's
 
 Commits: this one.

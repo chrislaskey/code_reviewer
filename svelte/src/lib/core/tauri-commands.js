@@ -156,6 +156,15 @@ export function accountsPushTokensUpdate() {
 }
 
 /**
+ * Opens the system's notification settings for this app: this app's page
+ * in an iPhone's Settings, or the Notifications pane of a Mac's System
+ * Settings (../../../../tauri/src/notifications_settings.rs).
+ */
+export function notificationsSettingsOpen() {
+  return invoke("notifications_settings_open");
+}
+
+/**
  * Calls back with the page a tapped notification opens, also when the
  * tap launched the app; nothing on a device that is not pushed to.
  * @param {(path: string) => unknown} callback
@@ -681,10 +690,37 @@ export function conflictsDelete(id) {
 
 
 /**
- * Opens a public page, `terms` or `privacy`, in the system browser, since
+ * The setup guide at a moment: whether it opens, its steps in order, and
+ * the keys of the required steps not done.
+ * @typedef {{key: string, required: boolean, scope: "device" | "account", checked: boolean, status: "pending" | "done" | "skipped"}} SetupGuideStep
+ * @typedef {{shown: boolean, steps: SetupGuideStep[], required_pending: string[]}} SetupGuide
+ * @param {"app_opened" | "signed_in" | "settings_page" | "required_check"} moment
+ * @returns {Promise<SetupGuide>}
+ */
+export function setupGuideGet(moment) {
+  return invoke("setup_guide_get", { moment });
+}
+
+/**
+ * Marks a step done or skipped: of the device, or of the active account.
+ * @param {string} key
+ * @param {"device" | "account"} scope
+ * @param {"done" | "skipped"} status
+ */
+export function setupGuideStepsUpdate(key, scope, status) {
+  return invoke("setup_guide_steps_update", { key, scope, status });
+}
+
+/** The app's version, such as `0.1.0`: one for every release. */
+export function versionGet() {
+  return invoke("version_get");
+}
+
+/**
+ * Opens a public page, `home`, `terms` or `privacy`, in the system browser, since
  * the app never shows one (../../../../tauri/src/public_pages.rs), in the
  * language the pages show.
- * @param {"terms" | "privacy"} page
+ * @param {"home" | "terms" | "privacy"} page
  * @param {string} locale
  */
 export function publicPagesOpen(page, locale) {

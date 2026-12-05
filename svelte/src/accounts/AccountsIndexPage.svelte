@@ -35,6 +35,7 @@
   import { currentServer, currentServerLoad } from "../lib/current_server.svelte.js";
   import { navigateToUrl } from "../lib/router.js";
   import { pageAfterSignInUrl } from "../lib/pages.js";
+  import { setupGuideUrlAt } from "../lib/setup_guide.js";
   import AccountsCustomServer from "./components/AccountsCustomServer.svelte";
   import AccountsMoveDialog from "./components/AccountsMoveDialog.svelte";
   import AccountsRemoveDialog from "./components/AccountsRemoveDialog.svelte";
@@ -94,7 +95,7 @@
     return doThen(async () => {
       const switched = await deviceAccountsSwitch(account.id);
       currentUserForget();
-      await navigateToUrl(switched.last_visited_page ?? pageAfterSignInUrl());
+      await navigateToUrl(await setupGuideUrlAt("signed_in", switched.last_visited_page ?? pageAfterSignInUrl()));
     });
   }
 
@@ -154,7 +155,7 @@
       return;
     }
     currentUserForget();
-    await navigateToUrl(pageAfterSignInUrl());
+    await navigateToUrl(await setupGuideUrlAt("signed_in", pageAfterSignInUrl()));
   }
 
   $effect(() =>
@@ -180,7 +181,7 @@
     return doThen(async () => {
       await localUsersCreate();
       currentUserForget();
-      await navigateToUrl(pageAfterSignInUrl());
+      await navigateToUrl(await setupGuideUrlAt("signed_in", pageAfterSignInUrl()));
     });
   }
 
@@ -196,7 +197,7 @@
       }
       pendingMove = null;
       currentUserForget();
-      await navigateToUrl(pageAfterSignInUrl());
+      await navigateToUrl(await setupGuideUrlAt("signed_in", pageAfterSignInUrl()));
     });
   }
 

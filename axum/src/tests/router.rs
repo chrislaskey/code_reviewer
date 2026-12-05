@@ -1,6 +1,7 @@
 //! What every route shares: the bearer token, API paths with no route, and the pages.
 
 use super::*;
+use crate::user_auth::TOKEN_COOKIE;
 
 #[tokio::test]
 async fn a_bearer_token_names_the_user_and_an_unknown_one_is_401() {
@@ -97,4 +98,37 @@ async fn public_pages_answer_at_their_file_names() {
             assert_eq!(body, json!(format!("<html>{page}</html>")));
         }
     }
+}
+
+#[tokio::test]
+async fn setup_guide_answers_signed_in_or_not() {
+    let router = test_router().await;
+    let path = "/api/setup-guide?moment=app_opened&skipped=welcome";
+    let (status, body) = send_as(&router.router, None, Method::GET, path, None).await;
+    assert_eq!(status, StatusCode::OK);
+    let empty = json!({ "shown": false, "steps": [], "required_pending": [] });
+    assert_eq!(body, empty, "the template has no steps");
+
+    let cookie = format!("{TOKEN_COOKIE}={}", router.token);
+    let (status, _, body) = send_with(
+        &router.router,
+        None,
+        Some(&cookie),
+        Method::GET,
+        "/api/setup-guide?moment=signed_in",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, empty);
+
+    let (status, _) = send_as(
+        &router.router,
+        None,
+        Method::GET,
+        "/api/setup-guide?moment=sometime",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
 }

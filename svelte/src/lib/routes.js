@@ -31,6 +31,11 @@ export const COMMUNITIES_FEED_SHOW_PATH = "/communities/:id/feed";
 export const CONFLICTS_INDEX_PATH = "/conflicts";
 export const INVITES_SHOW_PATH = "/invites/:code";
 export const PROFILE_EDIT_PATH = "/profile/edit";
+export const SETTINGS_INDEX_PATH = "/settings";
+// The setup guide, see docs/design/setup-guide.md: open to anyone, since
+// it may run before anyone is signed in.
+export const SETUP_INDEX_PATH = "/setup";
+export const SETUP_SHOW_PATH = "/setup/:step";
 export const USERS_CURRENT_FEED_SHOW_PATH = "/users/current/feed";
 // The other apps, each under its own path, see docs/design/multi-app.md.
 export const SUPPORT_INDEX_PATH = "/support";
@@ -42,6 +47,7 @@ export const OPS_HOME_PATH = "/ops";
 /** The pages anyone sees; every other page needs someone signed in. */
 export const OPEN_PATHS = [
   HOME_PATH,
+  SETTINGS_INDEX_PATH,
   ACCOUNTS_INDEX_PATH,
   ACCOUNTS_SIGN_IN_PATH,
   ACCOUNTS_TRIAL_PATH,
@@ -125,6 +131,31 @@ function withQuery(path, values) {
   return string ? `${path}?${string}` : path;
 }
 
+/**
+ * The setup guide, which opens its first step to show. `from` is the
+ * moment it was opened at, "settings_page" for every step and a Close;
+ * `returnTo` is where it goes when it ends, Home when absent.
+ * @typedef {{from?: "app_opened" | "signed_in" | "settings_page", returnTo?: string}} SetupQuery
+ * @param {SetupQuery} [query]
+ */
+export function setupIndexUrl({ from, returnTo } = {}) {
+  return withQuery(SETUP_INDEX_PATH, { from, return_to: returnTo });
+}
+
+/**
+ * One step of the setup guide.
+ * @param {string} step its key
+ * @param {SetupQuery} [query]
+ */
+export function setupShowUrl(step, { from, returnTo } = {}) {
+  return withQuery(SETUP_SHOW_PATH.replace(":step", encodeURIComponent(step)), { from, return_to: returnTo });
+}
+
+/** Whether a path is one of the setup guide's pages. @param {string} pathname */
+export function isSetupPath(pathname) {
+  return pathname === SETUP_INDEX_PATH || pathname.startsWith(`${SETUP_INDEX_PATH}/`);
+}
+
 export function communitiesIndexUrl() {
   return COMMUNITIES_INDEX_PATH;
 }
@@ -160,6 +191,10 @@ export function invitesShowUrl(code) {
 
 export function conflictsIndexUrl() {
   return CONFLICTS_INDEX_PATH;
+}
+
+export function settingsIndexUrl() {
+  return SETTINGS_INDEX_PATH;
 }
 
 export function profileEditUrl() {

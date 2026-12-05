@@ -18,4 +18,5 @@ pub mod reviews;
 #[cfg(desktop)]
 pub mod session_notifications;
 pub mod sessions;
+pub mod setup_guide_facts;
 pub mod traces;

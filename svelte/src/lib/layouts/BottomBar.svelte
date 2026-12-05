@@ -1,6 +1,6 @@
 <!-- The app's navigation on small windows, where the gutter is hidden: a
      bar along the window's bottom edge with Home, Back, Forward and Menu.
-     Menu slides up a sheet with the navigation links, the sessions with their
+     Menu slides up a sheet with the navigation links, Settings, the sessions with their
      agents' status (SessionChoices) for someone signed in, and the theme
      choices; it closes on Menu, a tap above it, a choice and Escape. `links` and
      `current` are AppNav's; `current` marks the open tab in the sheet. -->
@@ -10,6 +10,7 @@
   import Icon from "../components/Icon.svelte";
   import ThemeChoices from "./ThemeChoices.svelte";
   import SessionChoices from "../../sessions/SessionChoices.svelte";
+  import { settingsIndexUrl } from "../routes.js";
   import {
     goBackInHistory,
     goForwardInHistory,
@@ -52,6 +53,12 @@
           </a>
         </li>
       {/each}
+      <li>
+        <a href={settingsIndexUrl()} class="sheet-link" class:current={current === "settings"} onclick={close}>
+          <Icon name="hero-cog-6-tooth" class="size-6" />
+          {t`Settings`}
+        </a>
+      </li>
     </ul>
     {#if showsSessions}
       {#if sessions?.length}

@@ -13,6 +13,7 @@ import {
   SESSIONS_INDEX_PATH,
   SESSIONS_NEW_PATH,
   SESSIONS_SHOW_PATH,
+  SETTINGS_INDEX_PATH,
   SUPPORT_INDEX_PATH,
   TRACES_NEW_PATH,
   TRACES_SHOW_PATH,
@@ -24,6 +25,7 @@ export const APP_PAGES = {
   [PUBLIC_HOME_PATH]: () => import("../home/HomePage.svelte"),
   [HOME_PATH]: () => import("../home/HomePage.svelte"),
   [PROFILE_EDIT_PATH]: () => import("../profile/ProfileEditPage.svelte"),
+  [SETTINGS_INDEX_PATH]: () => import("../settings/SettingsIndexPage.svelte"),
   [SUPPORT_INDEX_PATH]: () => import("../support/SupportIndexPage.svelte"),
   [FORUM_INDEX_PATH]: () => import("../forum/ForumIndexPage.svelte"),
   [REVIEWS_NEW_PATH]: () => import("../reviews/ReviewsNewPage.svelte"),
@@ -43,6 +45,13 @@ export const APP_PAGES_REQUIRED_SETTINGS = {
   [SUPPORT_INDEX_PATH]: "support",
   [FORUM_INDEX_PATH]: "forum",
 };
+
+// The app's pages a person reaches from an email or a browser, such as a
+// link to confirm something, which the setup guide never opens before:
+// the router asks about it on the next page instead, see
+// docs/design/setup-guide.md. The template's own are in router.js.
+/** @type {string[]} */
+export const APP_PAGES_SETUP_GUIDE_PASSED = [];
 
 /**
  * Where a person lands once signed in, signed up, or started as a guest:

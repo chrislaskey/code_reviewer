@@ -18,20 +18,22 @@ use crate::server_urls;
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PublicPage {
+    Home,
     Terms,
     Privacy,
 }
 
 impl PublicPage {
     /// The page's path in the language, `/es/terms`, or in English when
-    /// the pages are not in it.
+    /// the pages are not in it. The home page is `/` and `/es`.
     fn path(self, locale: &str) -> String {
         let page = match self {
+            PublicPage::Home => "/",
             PublicPage::Terms => "/terms",
             PublicPage::Privacy => "/privacy",
         };
         if locale != locales::DEFAULT && locales::is_supported(locale) {
-            format!("/{locale}{page}")
+            format!("/{locale}{}", page.trim_end_matches('/'))
         } else {
             page.to_string()
         }

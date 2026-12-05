@@ -24,12 +24,15 @@ mod device_accounts;
 mod feature_flags;
 #[cfg(target_os = "ios")]
 mod keyboard_accessory_bar;
+mod notifications_settings;
 mod public_pages;
 mod server_urls;
 mod servers;
+mod setup_guide;
 mod sync;
 mod updates;
 mod user_auth;
+mod version;
 #[cfg(all(feature = "server", desktop))]
 mod web_server;
 #[cfg(target_os = "ios")]
@@ -167,6 +170,10 @@ pub fn run() {
             servers::servers_current_get,
             feature_flags::feature_flags_current_list,
             servers::servers_get,
+            version::version_get,
+            notifications_settings::notifications_settings_open,
+            setup_guide::setup_guide_get,
+            setup_guide::setup_guide_steps_update,
             app::local_users::local_users_can_create,
             app::local_users::local_users_create,
             app::local_users::local_users_move,
