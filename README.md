@@ -43,6 +43,7 @@ Inside the Tauri app each is a command of the same name
 | `postsDelete(id)` | `DELETE /api/posts/:id`, 204 |
 | `communitiesList({name, membership, offset, limit})` | `GET /api/communities?name=&membership=all\|mine&offset=&limit=`, `{total, rows, permitted_ids}`: a page by name, each with the user's membership or null, see `docs/design/search.md` |
 | `communitiesGet(id)` | `GET /api/communities/:id`, `{row, permitted_ids}`, with the user's membership or null |
+| `setupGuideGet(moment)` | `GET /api/setup-guide?moment=&done=&skipped=`, `{shown, steps, required_pending}`, signed in or not, see `docs/design/setup-guide.md` |
 | `communitiesCreate({name, visibility, join_policy})` | `POST /api/communities` with the same, 201, the maker its admin; public and open unless chosen |
 | `communitiesUpdate(id, {name, visibility, join_policy})` | `PUT /api/communities/:id` with the fields to change; an admin only, else 403; going private removes it from non-members' devices |
 | `communitiesSettingsUpdate(id, settings)` | `PUT /api/communities/:id/settings` with the settings whole, the keys of `core/src/app/community_settings.rs`; an admin only, else 403; an unknown key 422 |
@@ -601,6 +602,25 @@ text caret, a grid of the signed-in person's images
 one copies it and pastes it where the person was typing; with nobody
 signed in it sends them to the app to sign in. The design, its limits
 and how to test it by hand: `docs/design/quick-picker.md`.
+
+### Setup guide
+
+A full-screen guide of steps that gets the app ready on a device, such
+as permissions, at `/setup` and `/setup/:step`, with a dot per step and
+Back, Skip, Skip all, Next and Close. It is not a tour of the app. The
+app lists its steps and decides when the guide opens in
+`core/src/app/setup_guide.rs`, and draws each step with a component
+listed in `svelte/src/setup/steps/index.js`. `app_core::setup_guide`
+gives each step its status, from its own check and what the person
+marked done or skipped, kept in `device.db`, and puts the required
+steps first. The router asks once a launch (`app_opened`), the account
+pages after a sign-in (`signed_in`), and Settings whether to link to it
+(`settings_page`); a page that needs setup done asks
+`setupGuideRequiredUrl` (`svelte/src/lib/setup_guide.js`). What only
+the device knows, such as whether notifications are allowed, the Tauri
+app answers in `tauri/src/app/setup_guide_facts.rs`. The template's two
+steps, Welcome and Notifications, are examples. The design:
+`docs/design/setup-guide.md`.
 
 ### Full bleed
 

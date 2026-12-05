@@ -1,9 +1,10 @@
 # Setup guide
 
-**Status: planned, 2026-12-05; being built phase by phase.** Every
-decision is settled, each with its date. Each phase is committed on its
-own, and its outcome noted under "Phases". Nothing beyond the plan is
-built; ideas go to `docs/suggestions/setup-guide.md`. The build follows the
+**Status: built, 2026-12-05.** Every decision below is settled, each
+with its date. The six phases were committed one by one; what each
+built, and where the code differs from the plan's first sketch, is
+under "Phases". Where the code and this doc differ in a name, the code
+is right. Ideas left out are in `docs/suggestions/setup-guide.md`. The build follows the
 phases at the end. Each phase ends with its checks passing and a commit
 the user makes.
 
@@ -678,4 +679,5 @@ the template.
      `NotificationsStep.svelte`, listed in `steps/index.js`.
 6. **Close-out**: this doc becomes the built design, and the
    `FRAMEWORK_CHANGELOG.md` entry, `framework.toml` sorting, README
-   and the lock are updated.
+   and the lock are updated. **Built 2026-12-05.** The README's
+   "Setup guide", and the changelog's "A setup guide".
