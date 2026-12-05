@@ -14,7 +14,9 @@
 // as do the communities pages on a server with a single community, but
 // for a community's feed. In the app, each page loaded is kept as the
 // active account's last visited page, which a switch back to that account
-// opens; the device's own pages, such as the accounts page, are not kept.
+// opens; the device's own pages, such as the accounts page, are not kept,
+// nor the setup guide's, which anyone may open, see
+// docs/design/setup-guide.md.
 import { Navigation, createRouter } from "sv-router";
 import { t } from "ttag";
 import AppLayout from "./layouts/AppLayout.svelte";
@@ -51,9 +53,12 @@ import {
   INVITES_SHOW_PATH,
   OPEN_PATHS,
   PUBLIC_HOME_PATH,
+  SETUP_INDEX_PATH,
+  SETUP_SHOW_PATH,
   accountsIndexUrl,
   accountsSignInUrl,
   homeUrl,
+  isSetupPath,
 } from "./routes.js";
 
 /** The device's own pages, never kept as an account's last visited page. */
@@ -71,7 +76,7 @@ const { navigate, route } = createRouter({
       if (hasDeviceAccounts && webOnly.includes(pathname)) {
         throw navigateToUrl(accountsIndexUrl());
       }
-      if (OPEN_PATHS.includes(pathname)) return;
+      if (OPEN_PATHS.includes(pathname) || isSetupPath(pathname)) return;
       let user;
       try {
         user = await currentUserLoad();
@@ -90,7 +95,7 @@ const { navigate, route } = createRouter({
     },
     afterLoad() {
       const { pathname, search } = window.location;
-      if (!hasDeviceAccounts || DEVICE_PATHS.includes(pathname)) return;
+      if (!hasDeviceAccounts || DEVICE_PATHS.includes(pathname) || isSetupPath(pathname)) return;
       // Nobody may be active yet; the page shows either way
       lastVisitedPageUpdate(pathname + search).catch(() => {});
     },
@@ -113,6 +118,8 @@ const { navigate, route } = createRouter({
   [USERS_CURRENT_FEED_SHOW_PATH]: () => import("../users/current/feed/UsersCurrentFeedShowPage.svelte"),
   [INVITES_SHOW_PATH]: () => import("../invites/InvitesShowPage.svelte"),
   [CONFLICTS_INDEX_PATH]: () => import("../conflicts/ConflictsIndexPage.svelte"),
+  [SETUP_INDEX_PATH]: () => import("../setup/SetupIndexPage.svelte"),
+  [SETUP_SHOW_PATH]: () => import("../setup/SetupShowPage.svelte"),
   [ACCOUNTS_CURRENT_SHOW_PATH]: () => import("../accounts/current/AccountsCurrentShowPage.svelte"),
   [ACCOUNTS_CURRENT_PASSWORD_EDIT_PATH]: () => import("../accounts/current/password/AccountsCurrentPasswordEditPage.svelte"),
   [ACCOUNTS_DELETIONS_NEW_PATH]: () => import("../accounts/deletions/AccountsDeletionsNewPage.svelte"),
@@ -175,15 +182,17 @@ export function currentPathname() {
 }
 
 // The router types its paths; ours come from routes.js, so any path goes.
-const navigateToPath = /** @type {(pathname: string, options?: {search?: string}) => Promise<unknown>} */ (/** @type {unknown} */ (navigate));
+const navigateToPath = /** @type {(pathname: string, options?: {search?: string, replace?: boolean}) => Promise<unknown>} */ (/** @type {unknown} */ (navigate));
 
 /**
  * Shows the page at a URL from routes.js in place of the current one, and
- * adds it to the history as a link would.
+ * adds it to the history as a link would, or with `replace`, takes the
+ * current page's place in it.
  * @param {string} url
+ * @param {{replace?: boolean}} [options]
  */
-export function navigateToUrl(url) {
+export function navigateToUrl(url, { replace = false } = {}) {
   const queryStart = url.indexOf("?");
-  if (queryStart === -1) return navigateToPath(url);
-  return navigateToPath(url.slice(0, queryStart), { search: url.slice(queryStart) });
+  if (queryStart === -1) return navigateToPath(url, { replace });
+  return navigateToPath(url.slice(0, queryStart), { search: url.slice(queryStart), replace });
 }

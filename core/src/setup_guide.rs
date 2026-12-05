@@ -181,6 +181,9 @@ pub struct Step {
     pub key: &'static str,
     pub required: bool,
     pub scope: Scope,
+    /// Whether it has a check of its own. Next marks one without as
+    /// done, and skips a skippable one with a check not yet done.
+    pub checked: bool,
     pub status: StepStatus,
 }
 
@@ -203,6 +206,7 @@ impl Step {
             key: definition.key,
             required: definition.required,
             scope: definition.scope,
+            checked: definition.check != Check::Unchecked,
             status,
         }
     }
@@ -299,6 +303,7 @@ mod tests {
             key,
             required,
             scope: Scope::Device,
+            checked: true,
             status,
         }
     }
@@ -344,6 +349,7 @@ mod tests {
         for (check, required, progress, status) in cases {
             let step = Step::of(definition("a", required, check), progress);
             assert_eq!(step.status, status, "{check:?} required {required}");
+            assert_eq!(step.checked, check != Check::Unchecked);
         }
     }
 

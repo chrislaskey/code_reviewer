@@ -20,6 +20,50 @@ msgstr ""
 msgid "Nothing here yet."
 msgstr ""
 
+#: src/lib/components/Dialog.svelte:25
+#: src/lib/layouts/CurrentCommunityMenu.svelte:65
+#: src/lib/layouts/FlashMessages.svelte:10
+#: src/lib/layouts/FlashMessages.svelte:11
+#: src/setup/SetupShowPage.svelte:118
+msgid "Close"
+msgstr ""
+
+#: src/setup/SetupShowPage.svelte:121
+#, javascript-format
+msgid "This step has no page: ${ key }"
+msgstr ""
+
+#: src/lib/layouts/AppHeader.svelte:21
+#: src/lib/layouts/AppHeader.svelte:22
+#: src/lib/layouts/BottomBar.svelte:52
+#: src/setup/SetupShowPage.svelte:125
+msgid "Back"
+msgstr ""
+
+#: src/setup/SetupShowPage.svelte:128
+msgid "Skip all"
+msgstr ""
+
+#: src/accounts/AccountsIndexPage.svelte:245
+#: src/files/components/FilesNewRow.svelte:25
+#: src/setup/SetupShowPage.svelte:131
+msgid "Skip"
+msgstr ""
+
+#: src/setup/SetupShowPage.svelte:134
+msgid "Next"
+msgstr ""
+
+#: src/accounts/components/AccountsSignInDialog.svelte:52
+#: src/setup/SetupShowPage.svelte:134
+msgid "Finish"
+msgstr ""
+
+#: src/setup/components/SetupGuideDots.svelte:12
+#, javascript-format
+msgid "Step ${ number } of ${ count }"
+msgstr ""
+
 #: src/lib/layouts/AppNav.svelte:99
 #: src/lib/layouts/BottomBar.svelte:42
 #: src/settings/SettingsIndexPage.svelte:22
@@ -296,12 +340,12 @@ msgstr ""
 msgid "Delete this comment?"
 msgstr ""
 
-#: src/lib/router.js:80
+#: src/lib/router.js:85
 #, javascript-format
 msgid "Could not check who is signed in: ${ reason }"
 msgstr ""
 
-#: src/lib/router.js:101
+#: src/lib/router.js:106
 #, javascript-format
 msgid "This page could not load: ${ reason }"
 msgstr ""
@@ -539,13 +583,6 @@ msgstr ""
 msgid "Work offline"
 msgstr ""
 
-#: src/lib/components/Dialog.svelte:25
-#: src/lib/layouts/CurrentCommunityMenu.svelte:65
-#: src/lib/layouts/FlashMessages.svelte:10
-#: src/lib/layouts/FlashMessages.svelte:11
-msgid "Close"
-msgstr ""
-
 #: src/lib/layouts/CurrentCommunityMenu.svelte:63
 msgid "No community"
 msgstr ""
@@ -586,12 +623,6 @@ msgstr ""
 #: src/lib/layouts/AppNav.svelte:90
 #: src/lib/layouts/BottomBar.svelte:45
 msgid "Main"
-msgstr ""
-
-#: src/lib/layouts/AppHeader.svelte:21
-#: src/lib/layouts/AppHeader.svelte:22
-#: src/lib/layouts/BottomBar.svelte:52
-msgid "Back"
 msgstr ""
 
 #: src/lib/layouts/AppHeader.svelte:25
@@ -772,15 +803,15 @@ msgstr ""
 msgid "Could not read the image (${ response.status })"
 msgstr ""
 
-#: src/lib/core/http-api.js:1066
+#: src/lib/core/http-api.js:1101
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:1070
+#: src/lib/core/http-api.js:1105
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:1074
+#: src/lib/core/http-api.js:1109
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
@@ -1044,11 +1075,6 @@ msgstr ""
 
 #: src/files/components/FilesNewRow.svelte:25
 msgid "Create a copy"
-msgstr ""
-
-#: src/accounts/AccountsIndexPage.svelte:245
-#: src/files/components/FilesNewRow.svelte:25
-msgid "Skip"
 msgstr ""
 
 #: src/files/components/FilesNewRow.svelte:26
@@ -2022,10 +2048,6 @@ msgstr ""
 
 #: src/accounts/components/AccountsSignInDialog.svelte:50
 msgid "Open the browser again"
-msgstr ""
-
-#: src/accounts/components/AccountsSignInDialog.svelte:52
-msgid "Finish"
 msgstr ""
 
 #: src/accounts/components/AccountsRemoveDialog.svelte:18

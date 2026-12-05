@@ -18,6 +18,47 @@ msgstr "Soporte"
 msgid "Nothing here yet."
 msgstr "Todavía no hay nada aquí."
 
+#: src/lib/components/Dialog.svelte:25
+#: src/lib/layouts/CurrentCommunityMenu.svelte:65
+#: src/lib/layouts/FlashMessages.svelte:10
+#: src/lib/layouts/FlashMessages.svelte:11 src/setup/SetupShowPage.svelte:118
+msgid "Close"
+msgstr "Cerrar"
+
+#: src/setup/SetupShowPage.svelte:121
+#, javascript-format
+msgid "This step has no page: ${ key }"
+msgstr "Este paso no tiene página: ${ key }"
+
+#: src/lib/layouts/AppHeader.svelte:21 src/lib/layouts/AppHeader.svelte:22
+#: src/lib/layouts/BottomBar.svelte:52 src/setup/SetupShowPage.svelte:125
+msgid "Back"
+msgstr "Atrás"
+
+#: src/setup/SetupShowPage.svelte:128
+msgid "Skip all"
+msgstr "Omitir todo"
+
+#: src/accounts/AccountsIndexPage.svelte:245
+#: src/files/components/FilesNewRow.svelte:25
+#: src/setup/SetupShowPage.svelte:131
+msgid "Skip"
+msgstr "Omitir"
+
+#: src/setup/SetupShowPage.svelte:134
+msgid "Next"
+msgstr "Siguiente"
+
+#: src/accounts/components/AccountsSignInDialog.svelte:52
+#: src/setup/SetupShowPage.svelte:134
+msgid "Finish"
+msgstr "Terminar"
+
+#: src/setup/components/SetupGuideDots.svelte:12
+#, javascript-format
+msgid "Step ${ number } of ${ count }"
+msgstr "Paso ${ number } de ${ count }"
+
 #: src/lib/layouts/AppNav.svelte:99 src/lib/layouts/BottomBar.svelte:42
 #: src/settings/SettingsIndexPage.svelte:22
 msgid "Settings"
@@ -283,12 +324,12 @@ msgstr "Comentar"
 msgid "Delete this comment?"
 msgstr "¿Eliminar este comentario?"
 
-#: src/lib/router.js:80
+#: src/lib/router.js:85
 #, javascript-format
 msgid "Could not check who is signed in: ${ reason }"
 msgstr "No se pudo comprobar quién inició sesión: ${ reason }"
 
-#: src/lib/router.js:101
+#: src/lib/router.js:106
 #, javascript-format
 msgid "This page could not load: ${ reason }"
 msgstr "Esta página no se pudo cargar: ${ reason }"
@@ -531,13 +572,6 @@ msgstr "Sincronizar ahora"
 msgid "Work offline"
 msgstr "Trabajar sin conexión"
 
-#: src/lib/components/Dialog.svelte:25
-#: src/lib/layouts/CurrentCommunityMenu.svelte:65
-#: src/lib/layouts/FlashMessages.svelte:10
-#: src/lib/layouts/FlashMessages.svelte:11
-msgid "Close"
-msgstr "Cerrar"
-
 #: src/lib/layouts/CurrentCommunityMenu.svelte:63
 msgid "No community"
 msgstr "Sin comunidad"
@@ -577,11 +611,6 @@ msgstr "Menú"
 #: src/lib/layouts/AppNav.svelte:90 src/lib/layouts/BottomBar.svelte:45
 msgid "Main"
 msgstr "Principal"
-
-#: src/lib/layouts/AppHeader.svelte:21 src/lib/layouts/AppHeader.svelte:22
-#: src/lib/layouts/BottomBar.svelte:52
-msgid "Back"
-msgstr "Atrás"
 
 #: src/lib/layouts/AppHeader.svelte:25 src/lib/layouts/AppHeader.svelte:26
 #: src/lib/layouts/BottomBar.svelte:55
@@ -767,15 +796,15 @@ msgstr "La subida no pudo llegar al almacenamiento; inténtalo de nuevo"
 msgid "Could not read the image (${ response.status })"
 msgstr "No se pudo leer la imagen (${ response.status })"
 
-#: src/lib/core/http-api.js:1066
+#: src/lib/core/http-api.js:1101
 msgid "On the web, plans and products are bought through Stripe"
 msgstr "En la web, los planes y productos se compran a través de Stripe"
 
-#: src/lib/core/http-api.js:1070
+#: src/lib/core/http-api.js:1105
 msgid "Restoring purchases is in the iPhone app"
 msgstr "Restaurar compras está en la app de iPhone"
 
-#: src/lib/core/http-api.js:1074
+#: src/lib/core/http-api.js:1109
 msgid "A plan from a phone's store is managed on the phone"
 msgstr "Un plan de la tienda de un teléfono se administra en el teléfono"
 
@@ -1054,11 +1083,6 @@ msgstr "Ponerlo en las comunidades elegidas"
 #: src/files/components/FilesNewRow.svelte:25
 msgid "Create a copy"
 msgstr "Crear una copia"
-
-#: src/accounts/AccountsIndexPage.svelte:245
-#: src/files/components/FilesNewRow.svelte:25
-msgid "Skip"
-msgstr "Omitir"
 
 #: src/files/components/FilesNewRow.svelte:26
 msgid "Waiting"
@@ -2074,10 +2098,6 @@ msgstr "Código del navegador"
 #: src/accounts/components/AccountsSignInDialog.svelte:50
 msgid "Open the browser again"
 msgstr "Abrir el navegador de nuevo"
-
-#: src/accounts/components/AccountsSignInDialog.svelte:52
-msgid "Finish"
-msgstr "Terminar"
 
 #: src/accounts/components/AccountsRemoveDialog.svelte:18
 msgid "Remove the account that is only on this device?"

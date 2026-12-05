@@ -91,6 +91,20 @@ body {
   max-width: 980px;
 }
 
+/* The setup guide (AppLayout): the window's full height, the page in a
+   narrow column with its buttons at the bottom. */
+.setup-layout {
+  min-height: calc(100dvh - var(--page-inset-top) - var(--page-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+
+.setup-layout .page {
+  flex-grow: 1;
+  width: 100%;
+  max-width: 32rem;
+}
+
 /* Small windows: the see-through header and the page read as one, with
    no line to keep clear of, so the page starts closer below it. */
 @media (width < 40rem) {

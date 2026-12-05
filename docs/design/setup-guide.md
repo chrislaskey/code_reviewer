@@ -313,10 +313,13 @@ svelte/src/setup/
   steps/NotificationsStep.svelte # example
 ```
 
-A step component gets `{ step, context, onchange }`:
+A step component gets `{ step, moment, onchange }`:
 
-- `step` is its key, status and whether it is required.
-- `context` is the user, the platform and the moment.
+- `step` is its key, scope, status, whether it is required, and
+  whether it has a check.
+- `moment` is what the guide was opened at. The user is
+  `currentUser.value`, and the platform is
+  `document.documentElement.dataset.app`, as on every page.
 - `onchange()` asks core for the guide again after the step's action.
 
 A step without a check to derive "done" from (a welcome screen) is
@@ -617,7 +620,26 @@ the template.
      `setupGuideStepsUpdate(key, scope, status)`.
 3. **Page**: `/setup` and `/setup/:step`,
    `SetupGuideDots`, the buttons, the step list, and `AppLayout`
-   without the nav on those paths.
+   without the nav on those paths. **Built 2026-12-05.**
+   - `SetupIndexPage` opens the first pending step (the first step from
+     Settings), or goes straight to `return_to` when there are none.
+   - `SetupShowPage` draws the step's component from
+     `svelte/src/setup/steps/index.js` (`SETUP_STEPS`, a seam, empty
+     for now), the dots and the buttons. A step key not in the guide,
+     or one past a required pending step, goes back to `/setup`.
+   - The query's `from` carries the moment the guide was opened at
+     (`app_opened`, `signed_in`, `settings_page`), so the page asks the
+     guide at the same moment as the hook did. Without it, the page asks
+     at `required_check`. `return_to` must be one of the app's paths,
+     else Home.
+   - Each `Step` also carries `checked`, whether it has a check of its
+     own. Next marks a pending step without one as done, and a
+     skippable one with one as skipped.
+   - `navigateToUrl` takes `{replace}`, used when the guide ends and
+     when `/setup` opens a step.
+   - The router treats `/setup` paths as open to anyone and never keeps
+     one as an account's last visited page. `AppLayout` draws them in
+     `.setup-layout`, with no header or navigation.
 4. **Hooks**: `app_opened` in the router, `signed_in` in
    `pageAfterSignInUrl`, the Settings link.
 5. **Examples**: Welcome and Notifications, with the native check

@@ -1002,7 +1002,7 @@ const setupGuideMarked = { done: new Set(), skipped: new Set() };
 /**
  * The setup guide at a moment: whether it opens, its steps in order, and
  * the keys of the required steps not done.
- * @typedef {{key: string, required: boolean, scope: "device" | "account", status: "pending" | "done" | "skipped"}} SetupGuideStep
+ * @typedef {{key: string, required: boolean, scope: "device" | "account", checked: boolean, status: "pending" | "done" | "skipped"}} SetupGuideStep
  * @typedef {{shown: boolean, steps: SetupGuideStep[], required_pending: string[]}} SetupGuide
  * @param {"app_opened" | "signed_in" | "settings_page" | "required_check"} moment
  * @returns {Promise<SetupGuide>}

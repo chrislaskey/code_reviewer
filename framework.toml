@@ -217,6 +217,10 @@ framework = [
     "svelte/src/accounts/**",
     "svelte/src/communities/**",
     "svelte/src/conflicts/**",
+    "svelte/src/setup/SetupIndexPage.svelte",
+    "svelte/src/setup/SetupShowPage.svelte",
+    "svelte/src/setup/setup_query.js",
+    "svelte/src/setup/components/**",
     "svelte/src/ops/**",
 ]
 
@@ -256,6 +260,7 @@ seams = [
     "svelte/src/lib/routes.js",
     "svelte/src/lib/pages.js",
     "svelte/src/settings/SettingsIndexPage.svelte",
+    "svelte/src/setup/steps/index.js",
     "svelte/src/lib/app_navigation.js",
     "svelte/src/lib/layouts/AppNav.svelte",
     "svelte/src/lib/layouts/BottomBar.svelte",
