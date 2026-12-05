@@ -229,19 +229,34 @@ pub struct SetupGuide {
 /// required ones first, and the app's decision whether it shows.
 pub async fn get(context: &Context) -> Result<SetupGuide, SetupGuideError> {
     let definitions = app::setup_guide::steps(context).await?;
-    let steps = ordered(
-        definitions
-            .into_iter()
-            .map(|definition| Step::of(definition, &context.progress))
-            .collect(),
-    );
-    let shown = app::setup_guide::shown(context, &steps);
-    let required_pending = required_pending(&steps).map(|step| step.key).collect();
-    Ok(SetupGuide {
-        shown,
-        steps,
-        required_pending,
-    })
+    Ok(SetupGuide::of(definitions, &context.progress, |steps| {
+        app::setup_guide::shown(context, steps)
+    }))
+}
+
+impl SetupGuide {
+    /// The guide of the steps listed: each with its status, the
+    /// required ones first, whether it shows by `shown`, and the
+    /// required steps not done.
+    pub fn of(
+        definitions: Vec<StepDefinition>,
+        progress: &Progress,
+        shown: impl FnOnce(&[Step]) -> bool,
+    ) -> SetupGuide {
+        let steps = ordered(
+            definitions
+                .into_iter()
+                .map(|definition| Step::of(definition, progress))
+                .collect(),
+        );
+        let shown = shown(&steps);
+        let required_pending = required_pending(&steps).map(|step| step.key).collect();
+        SetupGuide {
+            shown,
+            steps,
+            required_pending,
+        }
+    }
 }
 
 /// The steps with the required ones first, each group in its own order.
@@ -418,5 +433,51 @@ mod tests {
             .insert("notifications".to_string(), DeviceFact::Denied);
         assert_eq!(facts.get("notifications"), DeviceFact::Denied);
         assert_eq!(facts.get("git_installed"), DeviceFact::NotApplicable);
+    }
+
+    #[test]
+    fn setup_guide_of_steps_listed_orders_them_and_finds_the_required_pending() {
+        let mut progress = stored("intro", StoredStatus::Done, Utc::now());
+        progress.device.insert(
+            "theme".to_string(),
+            StoredStep {
+                status: StoredStatus::Skipped,
+                updated_at: Utc::now(),
+            },
+        );
+        let definitions = vec![
+            definition("intro", false, Check::Unchecked),
+            definition("theme", false, Check::NotDone),
+            definition("account", true, Check::NotDone),
+            definition("permission", true, Check::Done),
+            definition("folder", true, Check::NotDone),
+            definition("tips", false, Check::NotDone),
+        ];
+        let guide = SetupGuide::of(definitions, &progress, |steps| {
+            assert_eq!(steps.len(), 6, "shown sees every step");
+            any_required_pending(steps)
+        });
+        let statuses: Vec<_> = guide
+            .steps
+            .iter()
+            .map(|step| (step.key, step.status))
+            .collect();
+        assert_eq!(
+            statuses,
+            [
+                ("account", StepStatus::Pending),
+                ("permission", StepStatus::Done),
+                ("folder", StepStatus::Pending),
+                ("intro", StepStatus::Done),
+                ("theme", StepStatus::Skipped),
+                ("tips", StepStatus::Pending),
+            ]
+        );
+        assert!(guide.shown);
+        assert_eq!(guide.required_pending, ["account", "folder"]);
+
+        let none = SetupGuide::of(vec![], &progress, |_| false);
+        assert!(!none.shown);
+        assert!(none.steps.is_empty() && none.required_pending.is_empty());
     }
 }

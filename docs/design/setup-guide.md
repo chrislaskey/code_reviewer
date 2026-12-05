@@ -199,8 +199,11 @@ A check wins over what was stored, so a permission taken back makes its
 step pending again. A required step is never skipped.
 
 `setup_guide::get(&context)` is the one function every caller uses. It
-asks the app for its steps, gives each its status, puts the required
-ones first, asks the app's `shown`, and fills `required_pending`.
+asks the app for its steps and hands them to `SetupGuide::of`, which
+gives each its status, puts the required ones first, asks the app's
+`shown`, and fills `required_pending`. The framework's tests call
+`SetupGuide::of` with steps of their own, so they hold whatever steps
+an app lists.
 
 The helpers:
 

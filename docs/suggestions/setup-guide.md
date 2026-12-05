@@ -29,6 +29,3 @@ Found while building it, 2026-12-05:
   returns a boxed error, as a recurring job does, and `?` works on any
   error. Deferred 2026-12-05.
 - **Skip all in one call**: it stores each step on its own today.
-- **A framework test of `get` with steps of its own**: the template's
-  tests of `get` go through the app's example steps, so an app that
-  replaces them keeps only its own.
