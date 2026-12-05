@@ -22,6 +22,7 @@ use app_core::app::sessions::notifications::SessionNotification;
 use app_core::app::sessions::summaries::SessionSummaries;
 use app_core::app::sessions::{DetectedSettings, SessionKind, SessionStatus};
 use app_core::data::accounts_tokens;
+use app_core::deployment::Deployment;
 use app_core::services::agents::chat::ChatHistory;
 use app_core::services::terminal_app::ShowOutcome;
 
@@ -114,10 +115,16 @@ pub async fn default_port_get(
 
 pub async fn list(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     CurrentToken(token): CurrentToken,
 ) -> Result<Json<SessionSummaries>, ApiError> {
-    Ok(Json(state.sessions.list(&device_id_of(&token)).await?))
+    Ok(Json(
+        state
+            .sessions
+            .list(&deployment, &device_id_of(&token))
+            .await?,
+    ))
 }
 
 pub async fn create(
@@ -149,10 +156,11 @@ pub async fn get(
 
 pub async fn delete(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     Path(name): Path<String>,
 ) -> Result<Json<String>, ApiError> {
-    Ok(Json(state.sessions.delete(&name).await?))
+    Ok(Json(state.sessions.delete(&deployment, &name).await?))
 }
 
 pub async fn chat_get(
@@ -225,6 +233,7 @@ pub async fn rebases_create(
 
 pub async fn merges_create(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     Path(name): Path<String>,
     Json(new): Json<NewMerge>,
@@ -232,7 +241,7 @@ pub async fn merges_create(
     Ok(Json(
         state
             .sessions
-            .merges_create(&name, &new.into_branch)
+            .merges_create(&deployment, &name, &new.into_branch)
             .await?,
     ))
 }
@@ -270,6 +279,7 @@ pub async fn artifacts_url_get(
 
 pub async fn bell_get(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     CurrentToken(token): CurrentToken,
     Path(name): Path<String>,
@@ -277,13 +287,14 @@ pub async fn bell_get(
     Ok(Json(
         state
             .sessions
-            .bell_get(&device_id_of(&token), &name)
+            .bell_get(&deployment, &device_id_of(&token), &name)
             .await?,
     ))
 }
 
 pub async fn bell_update(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     CurrentToken(token): CurrentToken,
     Path(name): Path<String>,
@@ -291,7 +302,7 @@ pub async fn bell_update(
 ) -> Result<Json<bool>, ApiError> {
     let enabled = state
         .sessions
-        .bell_update(&device_id_of(&token), &name, fields.enabled)
+        .bell_update(&deployment, &device_id_of(&token), &name, fields.enabled)
         .await?;
     Ok(Json(enabled))
 }
@@ -300,13 +311,14 @@ pub async fn bell_update(
 /// 25 seconds, else none.
 pub async fn notifications_waiting_list(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     CurrentToken(token): CurrentToken,
 ) -> Json<Vec<SessionNotification>> {
     Json(
         state
             .sessions
-            .notifications_wait(&device_id_of(&token))
+            .notifications_wait(&deployment, &device_id_of(&token))
             .await,
     )
 }

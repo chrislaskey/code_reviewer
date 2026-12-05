@@ -61,7 +61,7 @@ async fn check_watched_sessions(
     host: &SessionHost,
     detector: &mut FinishDetector,
 ) {
-    let notifications = host.notifications();
+    let notifications = host.notifications(deployment);
     let watched = notifications.list_watched_session_names();
     if watched.is_empty() {
         detector.sessions.clear();

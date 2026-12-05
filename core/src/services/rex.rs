@@ -286,10 +286,10 @@ pub async fn show_session(session_id: &str) -> Result<usize, String> {
 
 /// Activates the Rex app, as clicking its Dock icon does.
 async fn bring_app_to_front() {
-    if cfg!(target_os = "macos") {
-        if let Err(error) = Command::new("open").args(["-a", "Rex"]).status().await {
-            tracing::debug!(%error, "Bringing Rex to the front failed");
-        }
+    if cfg!(target_os = "macos")
+        && let Err(error) = Command::new("open").args(["-a", "Rex"]).status().await
+    {
+        tracing::debug!(%error, "Bringing Rex to the front failed");
     }
 }
 

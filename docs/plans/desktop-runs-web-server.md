@@ -597,6 +597,10 @@ Each step is small and leaves dev working.
 2. **Arc's sessions folder from the config.** `DATA_DIRECTORY` in
    `core/src/app/sessions/host.rs` becomes a path the server is given,
    with today's value as the dev default. The bell files move with it.
+   Done: the folder is the one of the server's SQLite file, which
+   `DATABASE_URL` names (`host::data_directory`), read on the bells'
+   first use, so no framework file changes. A server on PostgreSQL keeps
+   `axum/data/`.
 3. **The desktop starts it.** Add a `server` feature in `app_tauri`,
    desktop targets only. In `setup`:
    - write `<app data>/server.toml` with `port = 4821` when it is missing;

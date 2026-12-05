@@ -2,11 +2,11 @@
 //! the routes call, one method each, with the state they share kept in
 //! `ServerState` for as long as the server is up. A device, for its bells
 //! and the notifications it collects, is the hash of its sign-in's token;
-//! its bells are kept in the server's data folder, `DATA_DIRECTORY`. A
+//! its bells are kept in the server's data folder, `data_directory`. A
 //! phone's push tokens are the template's, kept under the same sign-in.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use thiserror::Error;
@@ -20,15 +20,16 @@ use crate::app::sessions::{self, DetectedSettings, SessionKind, SessionStatus, S
 use crate::data::accounts_push_tokens::{self, PushToken};
 use crate::data::accounts_tokens::{self, Context};
 use crate::data::app_users;
+use crate::database::Database;
 use crate::deployment::{Deployment, now};
 use crate::services::agents::chat::ChatHistory;
 use crate::services::agents::recent_writes::OpenFileCache;
 use crate::services::push::{Push, PushError};
 use crate::services::terminal_app::ShowOutcome;
 
-/// The server's data folder, beside its SQLite file (`axum/data/`): the
-/// bells.
-const DATA_DIRECTORY: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../axum/data");
+/// The server's data folder when its database is not a SQLite file:
+/// `axum/data/`, where dev's SQLite file is.
+const DEFAULT_DATA_DIRECTORY: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../axum/data");
 /// How long a device's request for notifications waits for one.
 const NOTIFICATIONS_WAIT: Duration = Duration::from_secs(25);
 /// Which pushes a phone shows together.
@@ -52,27 +53,30 @@ pub struct SessionHost {
     /// Where the artifacts are kept; `None` when the server doesn't run
     /// in a git checkout.
     artifacts: Option<ArtifactsServer>,
-    /// Each device's bells, and the notifications it hasn't collected.
-    notifications: SessionNotifications,
+    /// Each device's bells, and the notifications it hasn't collected,
+    /// read on first use from the server's data folder.
+    notifications: OnceLock<SessionNotifications>,
 }
 
 impl Default for SessionHost {
     fn default() -> SessionHost {
-        SessionHost::open(&PathBuf::from(DATA_DIRECTORY))
-    }
-}
-
-impl SessionHost {
-    /// The sessions' state, with the bells in `data_directory`.
-    pub fn open(data_directory: &Path) -> SessionHost {
         let open_files = Arc::new(OpenFileCache::new());
         SessionHost {
             settings: OnceCell::new(),
             summaries: SessionSummaryCache::new(Arc::clone(&open_files)),
             open_files,
             artifacts: ArtifactsServer::from_current_directory(),
-            notifications: open_notifications(data_directory),
+            notifications: OnceLock::new(),
         }
+    }
+}
+
+impl SessionHost {
+    /// The sessions' state, with the bells in `data_directory`.
+    pub fn open(data_directory: &Path) -> SessionHost {
+        let host = SessionHost::default();
+        let _ = host.notifications.set(open_notifications(data_directory));
+        host
     }
 
     async fn detected_settings(&self) -> &DetectedSettings {
@@ -99,10 +103,15 @@ impl SessionHost {
     /// The tmux sessions the app started, each with its agent status and
     /// `device_id`'s bell, and its worktrees without a session, as found up
     /// to a few seconds ago.
-    pub async fn list(&self, device_id: &str) -> Result<SessionSummaries, SessionError> {
+    pub async fn list(
+        &self,
+        deployment: &Deployment,
+        device_id: &str,
+    ) -> Result<SessionSummaries, SessionError> {
         let mut summaries = self.list_without_bells().await?;
+        let notifications = self.notifications(deployment);
         for session in &mut summaries.sessions {
-            session.notifications_enabled = self.notifications.is_enabled(&session.name, device_id);
+            session.notifications_enabled = notifications.is_enabled(&session.name, device_id);
         }
         Ok(summaries)
     }
@@ -153,11 +162,15 @@ impl SessionHost {
 
     /// Removes a session's worktree, keeping its branch, and closes its
     /// tmux session. Answers what was done.
-    pub async fn delete(&self, name: &str) -> Result<String, SessionError> {
+    pub async fn delete(
+        &self,
+        deployment: &Deployment,
+        name: &str,
+    ) -> Result<String, SessionError> {
         let closed =
             sessions::close_session(self.settings().await, self.artifacts.as_ref(), name).await;
         self.summaries.forget().await;
-        self.remove_bells_after(&closed, name);
+        self.remove_bells_after(deployment, &closed, name);
         closed.map_err(SessionError)
     }
 
@@ -238,6 +251,7 @@ impl SessionHost {
     /// session. Answers what was done.
     pub async fn merges_create(
         &self,
+        deployment: &Deployment,
         name: &str,
         into_branch: &str,
     ) -> Result<String, SessionError> {
@@ -249,7 +263,7 @@ impl SessionHost {
         )
         .await;
         self.summaries.forget().await;
-        self.remove_bells_after(&merged, name);
+        self.remove_bells_after(deployment, &merged, name);
         merged.map_err(SessionError)
     }
 
@@ -286,27 +300,35 @@ impl SessionHost {
             .unwrap_or(FoundArtifact::Missing)
     }
 
-    /// The bells and the notifications waiting, for the watcher.
-    pub fn notifications(&self) -> &SessionNotifications {
-        &self.notifications
+    /// The bells and the notifications waiting, read on first use from
+    /// `deployment`'s data folder, see `data_directory`.
+    pub fn notifications(&self, deployment: &Deployment) -> &SessionNotifications {
+        self.notifications
+            .get_or_init(|| open_notifications(&data_directory(deployment)))
     }
 
     /// Whether `device_id`'s bell is on for a session.
-    pub async fn bell_get(&self, device_id: &str, name: &str) -> Result<bool, SessionError> {
+    pub async fn bell_get(
+        &self,
+        deployment: &Deployment,
+        device_id: &str,
+        name: &str,
+    ) -> Result<bool, SessionError> {
         self.validate_bell_session_name(name).await?;
-        Ok(self.notifications.is_enabled(name, device_id))
+        Ok(self.notifications(deployment).is_enabled(name, device_id))
     }
 
     /// Turns `device_id`'s bell for a session on or off: while on, the
     /// device is notified each time the session's agent finishes.
     pub async fn bell_update(
         &self,
+        deployment: &Deployment,
         device_id: &str,
         name: &str,
         enabled: bool,
     ) -> Result<bool, SessionError> {
         self.validate_bell_session_name(name).await?;
-        self.notifications
+        self.notifications(deployment)
             .set_enabled(name, device_id, enabled)
             .map_err(SessionError)?;
         Ok(enabled)
@@ -322,8 +344,12 @@ impl SessionHost {
 
     /// The notifications waiting for `device_id`, else the next ones within
     /// 25 seconds, else none: for the device to ask again at once.
-    pub async fn notifications_wait(&self, device_id: &str) -> Vec<SessionNotification> {
-        self.notifications
+    pub async fn notifications_wait(
+        &self,
+        deployment: &Deployment,
+        device_id: &str,
+    ) -> Vec<SessionNotification> {
+        self.notifications(deployment)
             .wait_for(device_id, NOTIFICATIONS_WAIT)
             .await
     }
@@ -347,7 +373,7 @@ impl SessionHost {
             path: format!("/sessions/{}", notification.session_name),
         };
         for device_id in self
-            .notifications
+            .notifications(deployment)
             .list_device_ids_for(&notification.session_name)
         {
             let tokens = match push_tokens_of_device(deployment, &device_id).await {
@@ -375,11 +401,12 @@ impl SessionHost {
     /// Turns off every bell of each device with a bell on for `name` whose
     /// sign-in no longer works: it signed out, or its account was deleted.
     pub async fn remove_signed_out_devices(&self, deployment: &Deployment, name: &str) {
-        for device_id in self.notifications.list_device_ids_for(name) {
+        let notifications = self.notifications(deployment);
+        for device_id in notifications.list_device_ids_for(name) {
             match device_signs_in(deployment, &device_id).await {
                 Ok(true) => {}
                 Ok(false) => {
-                    if let Err(error) = self.notifications.remove_device(&device_id) {
+                    if let Err(error) = notifications.remove_device(&device_id) {
                         tracing::warn!("Forgetting a signed-out device failed: {error}");
                     }
                 }
@@ -388,9 +415,16 @@ impl SessionHost {
         }
     }
 
-    fn remove_bells_after(&self, finished: &Result<String, String>, name: &str) {
+    fn remove_bells_after(
+        &self,
+        deployment: &Deployment,
+        finished: &Result<String, String>,
+        name: &str,
+    ) {
         if finished.is_ok()
-            && let Err(error) = self.notifications.remove_sessions(&[name.to_string()])
+            && let Err(error) = self
+                .notifications(deployment)
+                .remove_sessions(&[name.to_string()])
         {
             tracing::warn!("Turning off the bells of {name} failed: {error}");
         }
@@ -437,6 +471,18 @@ async fn push_token_delete(deployment: &Deployment, token: &str) -> Result<(), s
     tx.commit().await
 }
 
+/// The server's data folder: the folder of its SQLite file, which
+/// `DATABASE_URL` names, else `DEFAULT_DATA_DIRECTORY`.
+pub fn data_directory(deployment: &Deployment) -> PathBuf {
+    if let Database::Sqlite(pool) = &deployment.database
+        && let Some(folder) = pool.connect_options().get_filename().parent()
+        && !folder.as_os_str().is_empty()
+    {
+        return folder.to_path_buf();
+    }
+    PathBuf::from(DEFAULT_DATA_DIRECTORY)
+}
+
 fn open_notifications(data_directory: &Path) -> SessionNotifications {
     SessionNotifications::open(data_directory).unwrap_or_else(|error| {
         tracing::warn!("The bells could not be read, so they start empty: {error}");
@@ -448,9 +494,30 @@ fn open_notifications(data_directory: &Path) -> SessionNotifications {
 mod tests {
     use super::*;
     use crate::accounts::push_tokens::PushTokenNew;
-    use crate::database::Database;
     use crate::deployment::Role;
     use crate::services::push::PushSender;
+
+    #[tokio::test]
+    async fn session_host_data_directory_is_the_folder_of_the_sqlite_file() {
+        let directory = tempfile::tempdir().expect("a directory");
+        let database = Database::open_sqlite_file(&directory.path().join("server/app.db"))
+            .await
+            .expect("a database");
+        let deployment = Deployment::new(database, Role::Server);
+
+        assert_eq!(data_directory(&deployment), directory.path().join("server"));
+    }
+
+    #[tokio::test]
+    async fn session_host_data_directory_of_a_database_in_memory_is_the_default() {
+        let database = Database::open_sqlite_in_memory().await.expect("a database");
+        let deployment = Deployment::new(database, Role::Server);
+
+        assert_eq!(
+            data_directory(&deployment),
+            PathBuf::from(DEFAULT_DATA_DIRECTORY)
+        );
+    }
 
     #[tokio::test]
     async fn session_host_turns_off_the_bells_of_a_device_that_signed_out() {
@@ -472,7 +539,7 @@ mod tests {
         let phone_id = accounts_tokens::hash(&phone.token);
         let laptop_id = accounts_tokens::hash(&laptop.token);
         for device_id in [&phone_id, &laptop_id] {
-            host.notifications()
+            host.notifications(&deployment)
                 .set_enabled("cr-fix", device_id, true)
                 .expect("a bell");
         }
@@ -483,7 +550,8 @@ mod tests {
         host.remove_signed_out_devices(&deployment, "cr-fix").await;
 
         assert_eq!(
-            host.notifications().list_device_ids_for("cr-fix"),
+            host.notifications(&deployment)
+                .list_device_ids_for("cr-fix"),
             vec![phone_id]
         );
     }
@@ -507,7 +575,7 @@ mod tests {
             crate::accounts::push_tokens::update(&deployment, &sign_in, &user, &phone)
                 .await
                 .expect("its push token");
-            host.notifications()
+            host.notifications(&deployment)
                 .set_enabled("cr-fix", &accounts_tokens::hash(&sign_in), bell)
                 .expect("a bell");
         }
