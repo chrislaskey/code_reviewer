@@ -169,79 +169,71 @@ route.** The page asks `setupGuideGet(moment)` and gets back
 **Settled 2026-12-05: A.** Core owns the step list and the decision.
 JS maps a step's key to its component and draws it.
 
-### Shape (a sketch, names to settle)
+### Shape (built in phase 1)
 
-The framework, `core/src/setup_guide.rs`, defines:
+The framework, `core/src/setup_guide.rs`, has the types, called
+through the module (`setup_guide::Moment`):
 
-```rust
-/// When a hook asks.
-pub enum SetupGuideMoment { AppOpened, SignedIn, SettingsPage, RequiredCheck }
+- `Moment`: `AppOpened`, `SignedIn`, `SettingsPage`, `RequiredCheck`.
+- `Platform`: `Desktop`, `Phone`, `Web`.
+- `Context`: the moment, the platform, the signed-in account's
+  `Deployment` (none before anyone signs in on a device), the
+  `CurrentUser` (the `User` and their `Kind`), the community's id, the
+  stored `Progress`, and the `DeviceFacts`.
+- `StepDefinition`: a step as the app lists it, with its `key`,
+  `required`, `scope` (`Device` or `Account`), and `check`. The check
+  is `Done`, `NotDone`, or `Unchecked` when there is nothing to check.
+- `Step`: the same with a `status`, `Pending`, `Done` or `Skipped`.
+- `SetupGuide`: the answer, `{shown, steps, required_pending}`.
 
-pub enum Platform { Desktop, Phone, Web }
+The app gives each step's check. The framework gives each step its
+status, in `Step::of`, by these rules:
 
-pub struct SetupGuideContext<'a> {
-    pub moment: SetupGuideMoment,
-    pub platform: Platform,
-    pub user: Option<&'a User>,          // with kind
-    pub community_id: Option<Uuid>,
-    pub progress: &'a SetupGuideProgress, // what is stored
-    pub device: &'a DeviceFacts,          // native answers, see below
-}
+- A check of `Done` is done, whatever was stored.
+- An `Unchecked` step is done when it was stored as done.
+- Otherwise, a skippable step stored as skipped is skipped.
+- Otherwise, it is pending.
 
-pub enum StepStatus { Pending, Done, Skipped }
+A check wins over what was stored, so a permission taken back makes its
+step pending again. A required step is never skipped.
 
-pub struct Step {
-    pub key: &'static str,  // also the page's step component and URL
-    pub required: bool,
-    pub status: StepStatus,
-}
+`setup_guide::get(&context)` is the one function every caller uses. It
+asks the app for its steps, gives each its status, puts the required
+ones first, asks the app's `shown`, and fills `required_pending`.
 
-pub struct SetupGuide {
-    pub shown: bool,
-    pub steps: Vec<Step>,
-    pub required_pending: Vec<&'static str>,
-}
-```
+The helpers:
 
-It also holds the helpers:
+- `ordered(steps)`: required first, each group in its own order.
+- `required_pending(&steps)`, `any_required_pending(&steps)` and
+  `any_pending(&steps)`.
+- `next_pending(&steps, after)`: the first pending step after a key.
+- `skipped_before(&progress, key, scope, time)`: for an app that offers
+  a skipped step again after a while.
 
-- `ordered(steps)`: required first, in a stable order.
-- `any_required_pending(&steps)` and `any_pending(&steps)`.
-- `required_pending(&steps)`: the required steps still pending, see
-  "A standard check for required steps".
-- `skipped_before(&progress, key, duration)`.
-- `next_pending(&steps, after)`.
-
-The app's seam, `core/src/app/setup_guide.rs`, has two functions:
+The app's seam, `core/src/app/setup_guide.rs`:
 
 ```rust
-/// The steps that apply in this context, in order, each with its status.
-pub async fn steps(tx, context) -> Result<Vec<Step>, …>;
-/// Whether the guide shows at this moment.
-pub fn shown(context, &steps) -> bool;
+/// The steps that apply in this context, in order.
+pub async fn steps(context: &Context) -> Result<Vec<StepDefinition>, SetupGuideError>;
+/// Whether the guide opens at the context's moment.
+pub fn shown(context: &Context, steps: &[Step]) -> bool;
 ```
 
-The template's default seam has no steps, and `shown` returns false.
-Rust has one function per step, so `steps()` reads as a list:
-
-```rust
-vec![welcome::step(ctx), notifications::step(ctx).await?, account::step(ctx), theme::step(ctx)]
-    .into_iter().flatten()
-```
-
-A step returns `None` when it does not apply in this context.
+The template's default has no steps, and `shown` returns false. A step
+that does not apply in a context is left out of the list.
 
 Here is how the user's examples come out:
 
 - *"Most apps show it after sign-in"*:
-  `shown = moment == SignedIn && any_required_pending(steps)`.
-- *"Before users exist"*: `moment == AppOpened && user.is_none() &&
-  any_pending(steps)`.
-- *"The guide creates the user"*: the account step is required. It is
-  done when `user.is_some()`. Its component shows the existing
-  sign-in or Skip buttons.
+  `context.moment == SignedIn && any_required_pending(steps)`.
+- *"Before users exist"*: `context.moment == AppOpened &&
+  context.user.is_none() && any_pending(steps)`.
+- *"The guide creates the user"*: the account step is required, with a
+  check of `Done` when `context.user.is_some()`. Its component shows
+  the existing sign-in or Skip buttons.
 - *Settings link only when signed in*:
-  `moment == SettingsPage && user.is_some() && !steps.is_empty()`.
+  `context.moment == SettingsPage && context.user.is_some() &&
+  !steps.is_empty()`.
 
 ### Settled 2026-12-05: the moment names
 
@@ -604,7 +596,7 @@ the template.
 1. **Core**: `setup_guide.rs` with its types and helpers
    (`required_pending` included), the app seam
    with no steps, and `DeviceFacts` as a plain map. Tests for the
-   ordering and helpers.
+   ordering and helpers. **Built 2026-12-05.**
 2. **Progress**: the `device.db` table (approved, additive), the Tauri
    commands, and the Axum route (derived only). The functions go in
    `svelte/src/lib/core/` both ways.

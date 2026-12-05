@@ -23,6 +23,8 @@
 //!   `entitlements.toml`, see `docs/design/entitlements.md`.
 //! - `jobs`, `server_tasks`: what the server runs by itself, recurring
 //!   jobs and the tasks it runs while it is up, see `docs/design/jobs.md`.
+//! - `setup_guide`: the steps that get the app ready on a device, and
+//!   when they open, see `docs/design/setup-guide.md`.
 //! - `updates`: what the server tells a signed-in client at once, that
 //!   something it shows changed, see `docs/design/updates.md`.
 //!
@@ -47,6 +49,7 @@ pub mod permissions;
 pub mod server_tasks;
 pub mod servers;
 pub mod services;
+pub mod setup_guide;
 pub mod sync;
 pub mod updates;
 pub mod version;

@@ -31,5 +31,6 @@ pub mod reactions;
 pub mod server_settings;
 pub mod server_state;
 pub mod server_tasks;
+pub mod setup_guide;
 pub mod synced_tables;
 pub mod users;

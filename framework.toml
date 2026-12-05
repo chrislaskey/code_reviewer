@@ -43,6 +43,7 @@ framework = [
     "core/src/notifications/**",
     "core/src/permissions.rs",
     "core/src/server_tasks.rs",
+    "core/src/setup_guide.rs",
     "core/src/sync.rs",
     "core/src/sync/**",
     "core/src/updates.rs",
@@ -234,6 +235,7 @@ seams = [
     "core/src/app/server_settings.rs",
     "core/src/app/community_settings.rs",
     "core/src/app/server_state.rs",
+    "core/src/app/setup_guide.rs",
     "core/src/services.rs",
     "core/src/app/locales.rs",
 
