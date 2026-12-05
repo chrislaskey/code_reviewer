@@ -641,8 +641,9 @@ Each step is small and leaves dev working.
    clean Mac account: start, close the window, quit, force-quit,
    relaunch, change the port in `server.toml`, and reach it from the
    phone.
-   Done: `bin/build-macos-server` runs `bin/build macos
-   --macos-config=tauri/tauri.server.conf.json`. The Tauri CLI takes
+   Done: `bin/build desktop` adds `tauri/tauri.server.conf.json` to the
+   `macos` build, and `bin/build desktop-only` builds the app alone
+   (`bin/build` and `bin/lib/release.sh` have a `[[divergence]]`). The Tauri CLI takes
    `build.features` only from a config file it is given, not from
    `TAURI_CONFIG`, so `bin/build` gained `--macos-config=FILE`, a
    `[[divergence]]` worth sending to the template. The pages ship as

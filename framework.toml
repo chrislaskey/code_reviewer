@@ -377,3 +377,11 @@ reason = "exists_live, for the first account, see docs/plans/first-account-deskt
 [[divergence]]
 path = "core/src/data/accounts_users/postgres.rs"
 reason = "exists_live, for the first account, see docs/plans/first-account-desktop.md"
+
+[[divergence]]
+path = "bin/build"
+reason = "desktop builds Arc's DMG that runs its own server, with tauri/tauri.server.conf.json; desktop-only builds the app alone"
+
+[[divergence]]
+path = "bin/lib/release.sh"
+reason = "The desktop-only target, and desktop turning on Arc's server build"

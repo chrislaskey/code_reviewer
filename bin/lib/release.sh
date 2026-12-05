@@ -10,10 +10,13 @@ fail() {
 release_targets_read() {
   local argument target
   targets=()
+  macos_server=""
   for argument in "$@"; do
     case "$argument" in
       web|macos) target="$argument" ;;
-      desktop) target=macos ;;
+      # Arc's desktop runs its own server; desktop-only is the app alone
+      desktop) target=macos; macos_server=yes ;;
+      desktop-only) target=macos ;;
       help|-h|--help) help; exit 0 ;;
       --*) release_option_read "$argument"; continue ;;
       *) fail "unknown target '$argument'; see $0 --help" ;;

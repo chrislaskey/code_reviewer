@@ -867,12 +867,14 @@ The App Store package doesn't use this file.
 
 #### Arc's DMG with its own server
 
-`bin/build-macos-server` builds the DMG whose app runs the web server
-while it is open (`docs/plans/desktop-runs-web-server.md`). It runs
-`bin/build macos` with `--macos-config=tauri/tauri.server.conf.json`,
-which turns on `app_tauri`'s `server` feature and ships the pages in the
-app's Resources. It takes `bin/build`'s options and the same signing and
-notarizing settings, but not `--app-store-config`.
+`bin/build desktop` builds the DMG whose app runs the web server while
+it is open (`docs/plans/desktop-runs-web-server.md`). It adds
+`tauri/tauri.server.conf.json` to the `macos` build, which turns on
+`app_tauri`'s `server` feature and ships the pages in the app's
+Resources, and syncs with `http://127.0.0.1:4821` unless
+`SYNC_SERVER_URL` is set. It takes the same signing and notarizing
+settings, but not `--app-store-config`. `bin/build desktop-only`, the
+same as `bin/build macos`, builds the app alone, with no server.
 
 The app keeps its server's settings in `server.toml` in its data folder,
 `~/Library/Application Support/com.chrislaskey.arc/`, written on first
