@@ -59,6 +59,38 @@ msgstr ""
 msgid "Finish"
 msgstr ""
 
+#: src/setup/steps/WelcomeStep.svelte:6
+msgid "Welcome"
+msgstr ""
+
+#: src/setup/steps/WelcomeStep.svelte:7
+msgid ""
+"A few steps get the app ready on this device. You can come back to them "
+"from Settings."
+msgstr ""
+
+#: src/setup/steps/NotificationsStep.svelte:26
+msgid "Notifications"
+msgstr ""
+
+#: src/setup/steps/NotificationsStep.svelte:27
+msgid ""
+"Get notified of what happens in your communities, even when the app is "
+"closed."
+msgstr ""
+
+#: src/setup/steps/NotificationsStep.svelte:28
+msgid "Notifications are on."
+msgstr ""
+
+#: src/setup/steps/NotificationsStep.svelte:31
+msgid "Allow notifications"
+msgstr ""
+
+#: src/setup/steps/NotificationsStep.svelte:32
+msgid "If you turned them off before, turn them on in the iPhone's Settings."
+msgstr ""
+
 #: src/setup/components/SetupGuideDots.svelte:12
 #, javascript-format
 msgid "Step ${ number } of ${ count }"

@@ -268,6 +268,11 @@ seams = [
 ]
 
 examples = [
+    # The setup guide's two example steps, see docs/design/setup-guide.md.
+    "core/src/app/setup_guide/welcome_step.rs",
+    "core/src/app/setup_guide/notifications_step.rs",
+    "svelte/src/setup/steps/WelcomeStep.svelte",
+    "svelte/src/setup/steps/NotificationsStep.svelte",
     "core/src/app/posts.rs",
     "core/src/app/posts_communities.rs",
     "core/src/app/posts_reactions.rs",

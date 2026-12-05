@@ -658,7 +658,24 @@ the template.
      `setupGuideRequiredUrl(returnTo)` in the same module. The answer
      is kept until the guide marks a step or a step's action runs.
 5. **Examples**: Welcome and Notifications, with the native check
-   and action.
+   and action. **Built 2026-12-05.**
+   - `core/src/app/setup_guide.rs` lists `welcome` and `notifications`
+     (`core/src/app/setup_guide/welcome_step.rs` and
+     `notifications_step.rs`, named apart from any framework module so
+     the framework check can tell an example's name), on the desktop and the phone, none
+     on the web. The guide opens at `app_opened` and `signed_in` while
+     any step is pending. Settings links to it while it has steps.
+   - Welcome: skippable, the device's, nothing to check.
+   - Notifications: skippable, the device's, for someone signed up
+     (a full user), since the phone's push token goes to their account.
+     Its check is the device's `notifications` answer, which only an
+     iPhone gives (`tauri/src/app/setup_guide_facts.rs`, from the
+     notifications plugin's permission state). It is left out wherever
+     there is no answer, the desktop included, since only an iPhone is
+     notified today (`docs/design/notifications.md`). Its button is the
+     existing `accountsPushTokensUpdate()`.
+   - The pages are `svelte/src/setup/steps/WelcomeStep.svelte` and
+     `NotificationsStep.svelte`, listed in `steps/index.js`.
 6. **Close-out**: this doc becomes the built design, and the
    `FRAMEWORK_CHANGELOG.md` entry, `framework.toml` sorting, README
    and the lock are updated.

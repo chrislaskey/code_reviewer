@@ -316,18 +316,6 @@ mod tests {
         progress
     }
 
-    fn context(moment: Moment) -> Context {
-        Context {
-            moment,
-            platform: Platform::Desktop,
-            deployment: None,
-            user: None,
-            community_id: None,
-            progress: Progress::default(),
-            device: DeviceFacts::default(),
-        }
-    }
-
     #[test]
     fn setup_guide_step_status_from_check_and_progress() {
         let now = Utc::now();
@@ -430,25 +418,5 @@ mod tests {
             .insert("notifications".to_string(), DeviceFact::Denied);
         assert_eq!(facts.get("notifications"), DeviceFact::Denied);
         assert_eq!(facts.get("git_installed"), DeviceFact::NotApplicable);
-    }
-
-    #[tokio::test]
-    async fn setup_guide_get_without_steps_is_never_shown() {
-        for moment in [
-            Moment::AppOpened,
-            Moment::SignedIn,
-            Moment::SettingsPage,
-            Moment::RequiredCheck,
-        ] {
-            let guide = get(&context(moment)).await.expect("the guide");
-            assert_eq!(
-                guide,
-                SetupGuide {
-                    shown: false,
-                    steps: vec![],
-                    required_pending: vec![],
-                }
-            );
-        }
     }
 }
