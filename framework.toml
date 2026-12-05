@@ -137,7 +137,9 @@ framework = [
     "axum/src/sync/**",
     "axum/src/updates.rs",
     "axum/src/version.rs",
+    "axum/src/setup_guide.rs",
     "tauri/src/version.rs",
+    "tauri/src/setup_guide.rs",
     "axum/src/user_auth.rs",
     "axum/src/app/avatars.rs",
     "axum/src/app/avatars/**",
@@ -248,6 +250,7 @@ seams = [
     "tauri/src/lib.rs",
     "tauri/src/app.rs",
     "tauri/src/command_error.rs",
+    "tauri/src/app/setup_guide_facts.rs",
 
     "svelte/src/lib/core/**",
     "svelte/src/lib/routes.js",

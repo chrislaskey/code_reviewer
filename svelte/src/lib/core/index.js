@@ -151,6 +151,8 @@ export const quickPickerAccessibilityRequest = core.quickPickerAccessibilityRequ
 export const onQuickPickerOpened = core.onQuickPickerOpened;
 export const publicPagesOpen = core.publicPagesOpen;
 export const versionGet = core.versionGet;
+export const setupGuideGet = core.setupGuideGet;
+export const setupGuideStepsUpdate = core.setupGuideStepsUpdate;
 
 /**
  * Uploads the picture straight to object storage, then makes it the

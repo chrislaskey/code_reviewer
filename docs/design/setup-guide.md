@@ -599,7 +599,22 @@ the template.
    ordering and helpers. **Built 2026-12-05.**
 2. **Progress**: the `device.db` table (approved, additive), the Tauri
    commands, and the Axum route (derived only). The functions go in
-   `svelte/src/lib/core/` both ways.
+   `svelte/src/lib/core/` both ways. **Built 2026-12-05.**
+   - The table is `device_setup_guide_steps` (a new migration,
+     `20261205000000`), read and written by
+     `tauri/src/device_accounts/setup_guide_steps.rs`. An account's
+     rows name its device account id and go when it is removed.
+   - The Tauri commands, `tauri/src/setup_guide.rs`:
+     `setup_guide_get(moment)` and
+     `setup_guide_steps_update(key, scope, status)`. The page sends the
+     step's scope from the guide it was given. The native questions'
+     seam is `tauri/src/app/setup_guide_facts.rs`, empty for now.
+   - The web route, `GET /api/setup-guide?moment=…&done=…&skipped=…`
+     (`axum/src/setup_guide.rs`), needs no sign-in. The web stores
+     nothing: `http-api.js` keeps the page's marks until a reload and
+     sends them as the two comma-separated lists.
+   - The pages call `setupGuideGet(moment)` and
+     `setupGuideStepsUpdate(key, scope, status)`.
 3. **Page**: `/setup` and `/setup/:step`,
    `SetupGuideDots`, the buttons, the step list, and `AppLayout`
    without the nav on those paths.

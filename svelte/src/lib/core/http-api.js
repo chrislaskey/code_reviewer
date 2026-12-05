@@ -994,6 +994,41 @@ export function onQuickPickerOpened(_callback) {
   return () => {};
 }
 
+// The steps marked done or skipped on this page since it opened: the web
+// stores no setup guide progress, so they last until the page reloads,
+// see docs/design/setup-guide.md.
+const setupGuideMarked = { done: new Set(), skipped: new Set() };
+
+/**
+ * The setup guide at a moment: whether it opens, its steps in order, and
+ * the keys of the required steps not done.
+ * @typedef {{key: string, required: boolean, scope: "device" | "account", status: "pending" | "done" | "skipped"}} SetupGuideStep
+ * @typedef {{shown: boolean, steps: SetupGuideStep[], required_pending: string[]}} SetupGuide
+ * @param {"app_opened" | "signed_in" | "settings_page" | "required_check"} moment
+ * @returns {Promise<SetupGuide>}
+ */
+export function setupGuideGet(moment) {
+  const query = new URLSearchParams({
+    moment,
+    done: [...setupGuideMarked.done].join(","),
+    skipped: [...setupGuideMarked.skipped].join(","),
+  });
+  return send("GET", `/api/setup-guide?${query}`);
+}
+
+/**
+ * Marks a step done or skipped.
+ * @param {string} key
+ * @param {"device" | "account"} _scope
+ * @param {"done" | "skipped"} status
+ */
+export function setupGuideStepsUpdate(key, _scope, status) {
+  setupGuideMarked.done.delete(key);
+  setupGuideMarked.skipped.delete(key);
+  setupGuideMarked[status].add(key);
+  return Promise.resolve(null);
+}
+
 /** The app's version, such as `0.1.0`: one for every release. */
 export function versionGet() {
   return send("GET", "/api/version");

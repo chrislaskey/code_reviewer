@@ -29,6 +29,7 @@ mod public_pages;
 mod quick_picker;
 mod server_urls;
 mod servers;
+mod setup_guide;
 mod sync;
 mod updates;
 mod user_auth;
@@ -176,6 +177,8 @@ pub fn run() {
             feature_flags::feature_flags_current_list,
             servers::servers_get,
             version::version_get,
+            setup_guide::setup_guide_get,
+            setup_guide::setup_guide_steps_update,
             app::local_users::local_users_can_create,
             app::local_users::local_users_create,
             app::local_users::local_users_move,

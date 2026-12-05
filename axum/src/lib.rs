@@ -44,6 +44,7 @@ mod router;
 mod server_tasks;
 mod servers;
 pub mod settings;
+mod setup_guide;
 mod state;
 mod sync;
 #[cfg(test)]

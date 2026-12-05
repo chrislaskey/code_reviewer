@@ -50,6 +50,7 @@ use app_core::notifications::NotificationListError;
 use app_core::services::app_store::AppStoreError;
 use app_core::services::backend::BackendError;
 use app_core::services::stripe::StripeError;
+use app_core::setup_guide::SetupGuideError;
 use app_core::sync::SyncError;
 use app_core::sync::bytes::BytesError;
 use app_core::sync::events::RecordError;
@@ -809,6 +810,12 @@ impl From<NotificationListError> for ApiError {
             NotificationListError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         ApiError::new(status, error.to_string())
+    }
+}
+
+impl From<SetupGuideError> for ApiError {
+    fn from(error: SetupGuideError) -> Self {
+        ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, error.to_string())
     }
 }
 

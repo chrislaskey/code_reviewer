@@ -973,6 +973,28 @@ export function onQuickPickerOpened(callback) {
   };
 }
 
+/**
+ * The setup guide at a moment: whether it opens, its steps in order, and
+ * the keys of the required steps not done.
+ * @typedef {{key: string, required: boolean, scope: "device" | "account", status: "pending" | "done" | "skipped"}} SetupGuideStep
+ * @typedef {{shown: boolean, steps: SetupGuideStep[], required_pending: string[]}} SetupGuide
+ * @param {"app_opened" | "signed_in" | "settings_page" | "required_check"} moment
+ * @returns {Promise<SetupGuide>}
+ */
+export function setupGuideGet(moment) {
+  return invoke("setup_guide_get", { moment });
+}
+
+/**
+ * Marks a step done or skipped: of the device, or of the active account.
+ * @param {string} key
+ * @param {"device" | "account"} scope
+ * @param {"done" | "skipped"} status
+ */
+export function setupGuideStepsUpdate(key, scope, status) {
+  return invoke("setup_guide_steps_update", { key, scope, status });
+}
+
 /** The app's version, such as `0.1.0`: one for every release. */
 export function versionGet() {
   return invoke("version_get");

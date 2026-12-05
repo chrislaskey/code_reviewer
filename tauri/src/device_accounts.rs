@@ -17,6 +17,7 @@
 //! when the person signs up or in and moves what they made.
 
 pub mod servers;
+pub mod setup_guide_steps;
 
 use std::env;
 use std::path::{Path, PathBuf};
