@@ -40,8 +40,12 @@ async fn main() -> Result<(), String> {
         return app_web::run_command(config, &arguments).await;
     }
     let server = app_web::start(config).await?;
-    stop_signal().await;
-    tracing::info!("stopping");
+    let signal = stop_signal().await;
+    tracing::info!(
+        "stopping: received {signal} (pid {}, parent pid {})",
+        std::process::id(),
+        parent_process_id()
+    );
     server.shutdown(SHUTDOWN_TIMEOUT).await;
     Ok(())
 }
@@ -62,8 +66,21 @@ fn settings_file(arguments: &mut Vec<String>) -> Result<Option<PathBuf>, String>
         .map(PathBuf::from))
 }
 
+/// The id of the process that started this one, to tell who stopped it.
+#[cfg(unix)]
+fn parent_process_id() -> u32 {
+    std::os::unix::process::parent_id()
+}
+
+/// There is no parent id to read off Unix.
+#[cfg(not(unix))]
+fn parent_process_id() -> u32 {
+    0
+}
+
 /// Waits for Ctrl-C, or `SIGTERM`, the signal a host such as Fly stops with.
-async fn stop_signal() {
+/// Answers the name of the one that came.
+async fn stop_signal() -> &'static str {
     let ctrl_c = async {
         if let Err(error) = tokio::signal::ctrl_c().await {
             tracing::warn!("could not wait for Ctrl-C: {error}");
@@ -86,7 +103,7 @@ async fn stop_signal() {
     #[cfg(not(unix))]
     let terminate = std::future::pending::<()>();
     tokio::select! {
-        () = ctrl_c => {}
-        () = terminate => {}
+        () = ctrl_c => "SIGINT (Ctrl-C)",
+        () = terminate => "SIGTERM",
     }
 }
