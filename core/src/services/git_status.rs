@@ -91,14 +91,7 @@ pub fn base_branch_config_key(branch: &str) -> String {
 /// The base branch recorded for `branch` in the repository `directory` is
 /// in, see `base_branch_config_key`.
 pub async fn get_base_branch(directory: &str, branch: &str) -> Option<String> {
-    if let Some(base_branch) = read_base_branch(directory, &base_branch_config_key(branch)).await {
-        return Some(base_branch);
-    }
-    read_base_branch(
-        directory,
-        &format!("branch.{branch}.codeReviewerBaseBranch"),
-    )
-    .await
+    read_base_branch(directory, &base_branch_config_key(branch)).await
 }
 
 async fn read_base_branch(directory: &str, config_key: &str) -> Option<String> {
@@ -306,15 +299,6 @@ u UU N... 100644 100644 100644 100644 abc abc abc conflict.rs
         git(&["add", "staged.txt"]);
         std::fs::write(directory.join("staged.txt"), "two").expect("file is written");
         std::fs::write(directory.join("untracked.txt"), "new").expect("file is written");
-        assert!(git(&[
-            "config",
-            "branch.test-branch.codeReviewerBaseBranch",
-            "legacy-base",
-        ]));
-        assert_eq!(
-            get_base_branch(&path, "test-branch").await.as_deref(),
-            Some("legacy-base")
-        );
         assert!(git(&[
             "config",
             "branch.test-branch.arcBaseBranch",

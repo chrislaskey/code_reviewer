@@ -28,7 +28,7 @@ const STORAGE_KEY = "arc.review_form.v2";
 
 /** The form as it was last submitted, so the page opens on the same review. */
 export function loadForm() {
-  return loadComparisonForm(STORAGE_KEY, EMPTY_FORM, "code_reviewer.review_form.v2");
+  return loadComparisonForm(STORAGE_KEY, EMPTY_FORM);
 }
 
 export function saveForm(form) {

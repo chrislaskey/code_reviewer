@@ -26,7 +26,7 @@
 
   let form = $state(linkedRequest
     ? comparisonFormFromRequest(linkedRequest)
-    : loadForm(STORAGE_KEY, EMPTY_COMPARISON_FORM, "code_reviewer.trace_form.v1"));
+    : loadForm(STORAGE_KEY, EMPTY_COMPARISON_FORM));
   let refsError = $state(null);
 
   let request = $derived(buildComparison(form));
