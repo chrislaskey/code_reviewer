@@ -56,6 +56,13 @@ pub async fn get(
     Ok(row.map(AccountUser::from))
 }
 
+/// Whether any account is live.
+pub async fn exists_live(connection: &mut PgConnection) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM accounts_users WHERE deleted_at IS NULL)")
+        .fetch_one(connection)
+        .await
+}
+
 /// The live account with the email.
 pub async fn get_by_email(
     connection: &mut PgConnection,

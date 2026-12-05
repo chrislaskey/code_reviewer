@@ -11,6 +11,7 @@ pub mod current_community;
 pub mod feeds;
 pub mod feeds_kinds;
 pub mod feeds_viewed;
+pub mod first_account;
 #[cfg(feature = "host")]
 pub mod groups;
 pub mod identity;

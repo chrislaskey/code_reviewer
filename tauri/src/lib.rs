@@ -174,6 +174,7 @@ pub fn run() {
             notifications_settings::notifications_settings_open,
             setup_guide::setup_guide_get,
             setup_guide::setup_guide_steps_update,
+            app::first_account::first_account_create,
             app::local_users::local_users_can_create,
             app::local_users::local_users_create,
             app::local_users::local_users_move,

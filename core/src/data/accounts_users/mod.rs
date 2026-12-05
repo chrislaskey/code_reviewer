@@ -76,6 +76,11 @@ pub async fn get(tx: &mut Transaction, id: Uuid) -> Result<Option<AccountUser>, 
     Ok(query!(tx, get(id))?.filter(|account| account.deleted_at.is_none()))
 }
 
+/// Whether any account is live, a trial's too.
+pub async fn exists_live(tx: &mut Transaction) -> Result<bool, AccountUserError> {
+    Ok(query!(tx, exists_live())?)
+}
+
 /// The live account with the email as `checked_email` would keep it.
 pub async fn get_by_email(
     tx: &mut Transaction,

@@ -82,6 +82,18 @@ pub fn url(app: &AppHandle) -> Option<String> {
     Some(url_of(state.address))
 }
 
+/// The server's deployment, for the commands that call `app_core` on it
+/// with no route, such as the first account; none when it did not start
+/// or has stopped.
+pub fn deployment(app: &AppHandle) -> Option<app_core::deployment::Deployment> {
+    let state = app.try_state::<DesktopWebServer>()?;
+    let running = match state.running.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    running.as_ref().map(RunningServer::deployment)
+}
+
 /// Where the app reaches a server listening on `address`: `127.0.0.1`
 /// when it listens on every address.
 fn url_of(address: SocketAddr) -> String {

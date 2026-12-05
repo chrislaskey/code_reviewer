@@ -37,6 +37,7 @@ export const accountsDeletionsCreate = core.accountsDeletionsCreate;
 export const accountsDeletionsPreview = core.accountsDeletionsPreview;
 export const accountsUnsubscribesCreate = core.accountsUnsubscribesCreate;
 export const accountsSignInStart = core.accountsSignInStart;
+export const firstAccountCreate = core.firstAccountCreate;
 export const accountsSignInPending = core.accountsSignInPending;
 export const accountsSignInFinish = core.accountsSignInFinish;
 export const accountsSignInCancel = core.accountsSignInCancel;

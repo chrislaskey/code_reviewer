@@ -323,6 +323,55 @@ msgstr "Si las desactivaste antes, actívalas en Ajustes."
 msgid "Open Settings"
 msgstr "Abrir Ajustes"
 
+#: src/setup/steps/FirstAccountStep.svelte:33
+msgid "Create your account"
+msgstr "Crea tu cuenta"
+
+#: src/setup/steps/FirstAccountStep.svelte:34
+msgid "Your account is ready."
+msgstr "Tu cuenta está lista."
+
+#: src/setup/steps/FirstAccountStep.svelte:35
+msgid ""
+"This is the first account on this computer's server. Use the email and "
+"password to log in again if you are ever logged out."
+msgstr ""
+"Esta es la primera cuenta del servidor de este equipo. Usa el correo y la "
+"contraseña para volver a iniciar sesión si alguna vez se cierra tu sesión."
+
+#: src/accounts/AccountsSignInPage.svelte:96
+#: src/accounts/AccountsSignInPage.svelte:107
+#: src/accounts/AccountsSignInPage.svelte:108
+#: src/communities/components/CommunitiesInviteForm.svelte:35
+#: src/setup/steps/FirstAccountStep.svelte:37
+#: src/setup/steps/FirstAccountStep.svelte:38
+msgid "Email"
+msgstr "Correo electrónico"
+
+#: src/accounts/AccountsSignInPage.svelte:97
+#: src/accounts/current/AccountsCurrentShowPage.svelte:32
+#: src/setup/steps/FirstAccountStep.svelte:39
+msgid "Password"
+msgstr "Contraseña"
+
+#: src/setup/steps/FirstAccountStep.svelte:40
+msgid "Password, 12 characters or more"
+msgstr "Contraseña, de 12 caracteres o más"
+
+#: src/setup/steps/FirstAccountStep.svelte:41
+#: src/setup/steps/FirstAccountStep.svelte:42
+msgid "Password again"
+msgstr "Repite la contraseña"
+
+#: src/setup/steps/FirstAccountStep.svelte:43
+msgid "We don't email you unless you turn on mail for the server."
+msgstr "No te enviamos correos a menos que actives el correo del servidor."
+
+#: src/accounts/components/AccountsSignInSteps.svelte:30
+#: src/setup/steps/FirstAccountStep.svelte:46
+msgid "Create account"
+msgstr "Crear cuenta"
+
 #: src/setup/components/SetupGuideDots.svelte:12
 #, javascript-format
 msgid "Step ${ number } of ${ count }"
@@ -2535,19 +2584,19 @@ msgstr "La subida falló con ${ request.status }; inténtalo de nuevo"
 msgid "The upload could not reach the storage; try again"
 msgstr "La subida no pudo llegar al almacenamiento; inténtalo de nuevo"
 
-#: src/lib/core/http-api.js:811
+#: src/lib/core/http-api.js:818
 msgid "On the web, plans and products are bought through Stripe"
 msgstr "En la web, los planes y productos se compran a través de Stripe"
 
-#: src/lib/core/http-api.js:815
+#: src/lib/core/http-api.js:822
 msgid "Restoring purchases is in the iPhone app"
 msgstr "Restaurar compras está en la app de iPhone"
 
-#: src/lib/core/http-api.js:819
+#: src/lib/core/http-api.js:826
 msgid "A plan from a phone's store is managed on the phone"
 msgstr "Un plan de la tienda de un teléfono se administra en el teléfono"
 
-#: src/lib/core/http-api.js:445
+#: src/lib/core/http-api.js:452
 msgid "Could not copy the image"
 msgstr "No se pudo copiar la imagen"
 
@@ -3008,13 +3057,6 @@ msgstr "Invitación de ${ inviter }"
 msgid "Invite someone"
 msgstr "Invitar a alguien"
 
-#: src/accounts/AccountsSignInPage.svelte:96
-#: src/accounts/AccountsSignInPage.svelte:107
-#: src/accounts/AccountsSignInPage.svelte:108
-#: src/communities/components/CommunitiesInviteForm.svelte:35
-msgid "Email"
-msgstr "Correo electrónico"
-
 #: src/communities/components/CommunitiesInviteForm.svelte:38
 msgid "Send invite"
 msgstr "Enviar invitación"
@@ -3134,11 +3176,6 @@ msgstr "Iniciando sesión para la app de tu dispositivo."
 #: src/accounts/products/AccountsProductsIndexPage.svelte:43
 msgid "or"
 msgstr "o"
-
-#: src/accounts/AccountsSignInPage.svelte:97
-#: src/accounts/current/AccountsCurrentShowPage.svelte:32
-msgid "Password"
-msgstr "Contraseña"
 
 #: src/accounts/AccountsSignInPage.svelte:103
 msgid "Email a code instead"
@@ -3660,10 +3697,6 @@ msgstr "Tu contraseña está guardada."
 #: src/accounts/current/password/AccountsCurrentPasswordEditPage.svelte:48
 msgid "Create password"
 msgstr "Crear contraseña"
-
-#: src/accounts/components/AccountsSignInSteps.svelte:30
-msgid "Create account"
-msgstr "Crear cuenta"
 
 #: src/accounts/components/AccountsSignInSteps.svelte:84
 #, javascript-format

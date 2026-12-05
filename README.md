@@ -880,7 +880,11 @@ start with `port = 4821`. It reads no environment variables. The
 database is `server/app.db` beside it, and the log is
 `~/Library/Logs/com.chrislaskey.arc/server.log`. While the app runs,
 `tailscale serve` passes `https://<mac>.<tailnet>.ts.net:4821` to it.
-Until the app makes the first account itself, make it from a checkout:
+The first time it opens with no account, its setup guide asks for the
+owner's email and password (a required step), makes the account on the
+server it runs and signs the app in. Only the app's own window can do
+this; no route makes it. For another account, or a forgotten password,
+make it from a checkout:
 
 ```sh
 DATABASE_URL="sqlite:$HOME/Library/Application Support/com.chrislaskey.arc/server/app.db" \

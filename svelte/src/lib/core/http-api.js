@@ -219,6 +219,13 @@ export function accountsSignInStart(_email, _serverId) {
   return Promise.reject(new Error("the web signs in on its own page"));
 }
 
+// Only the desktop app that runs the server makes its first account.
+
+/** @param {string} [_email] @param {string} [_password] @param {string} [_passwordAgain] */
+export function firstAccountCreate(_email, _password, _passwordAgain) {
+  return Promise.reject(new Error("Open the app on your computer to make the first account"));
+}
+
 export function accountsSignInPending() {
   return Promise.resolve(null);
 }

@@ -196,6 +196,17 @@ export function accountsSignInStart(email, serverId) {
   return invoke("accounts_sign_in_start", { email: email || null, serverId: serverId || null });
 }
 
+/**
+ * Makes the server's first account, in the app that runs the server, and
+ * signs this device in to it. Refused once the server has an account.
+ * @param {string} email
+ * @param {string} password
+ * @param {string} passwordAgain
+ */
+export function firstAccountCreate(email, password, passwordAgain) {
+  return invoke("first_account_create", { email, password, passwordAgain });
+}
+
 /** The sign-in waiting on the browser, `{email, started_at}`, or null. */
 export function accountsSignInPending() {
   return invoke("accounts_sign_in_pending");

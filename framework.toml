@@ -357,3 +357,19 @@ reason = "Name the app in the home screen manifest"
 [[divergence]]
 path = "tauri/src/server_urls.rs"
 reason = "Arc's desktop with the server feature syncs with the server it runs, see docs/plans/desktop-runs-web-server.md"
+
+[[divergence]]
+path = "axum/src/lib.rs"
+reason = "RunningServer::deployment, so the desktop runs core on its own server with no route, see docs/plans/first-account-desktop.md; send upstream once settled"
+
+[[divergence]]
+path = "core/src/data/accounts_users/mod.rs"
+reason = "exists_live, for the first account, see docs/plans/first-account-desktop.md"
+
+[[divergence]]
+path = "core/src/data/accounts_users/sqlite.rs"
+reason = "exists_live, for the first account, see docs/plans/first-account-desktop.md"
+
+[[divergence]]
+path = "core/src/data/accounts_users/postgres.rs"
+reason = "exists_live, for the first account, see docs/plans/first-account-desktop.md"

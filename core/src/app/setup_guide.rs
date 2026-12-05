@@ -5,6 +5,7 @@
 //! `notifications_step`, on the desktop and the phone; an app replaces them,
 //! and with no steps the guide never opens.
 
+pub mod first_account_step;
 pub mod notifications_step;
 pub mod welcome_step;
 
@@ -18,6 +19,7 @@ pub async fn steps(context: &Context) -> Result<Vec<StepDefinition>, SetupGuideE
         return Ok(vec![]);
     }
     Ok([
+        first_account_step::step(context),
         welcome_step::step(context),
         notifications_step::step(context),
     ]

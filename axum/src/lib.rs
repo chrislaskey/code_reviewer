@@ -146,6 +146,7 @@ pub struct RunningServer {
     served: JoinHandle<std::io::Result<()>>,
     background: JoinSet<()>,
     database: Database,
+    deployment: Deployment,
 }
 
 impl RunningServer {
@@ -153,6 +154,12 @@ impl RunningServer {
     /// asked for 0.
     pub fn address(&self) -> SocketAddr {
         self.address
+    }
+
+    /// The server's deployment, for a program that runs the server in
+    /// its own process and calls `app_core` on it, with no route.
+    pub fn deployment(&self) -> Deployment {
+        self.deployment.clone()
     }
 
     /// Stops taking connections, waits up to `timeout` for the open
@@ -214,6 +221,7 @@ pub async fn start(config: ServerConfig) -> Result<RunningServer, String> {
         updates.clone(),
     );
     let database = deployment.database.clone();
+    let running_deployment = deployment.clone();
     let state = AppState {
         deployment,
         mailer: config.mailer,
@@ -248,6 +256,7 @@ pub async fn start(config: ServerConfig) -> Result<RunningServer, String> {
         served,
         background,
         database,
+        deployment: running_deployment,
     })
 }
 

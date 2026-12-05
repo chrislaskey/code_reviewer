@@ -319,6 +319,53 @@ msgstr ""
 msgid "Open Settings"
 msgstr ""
 
+#: src/setup/steps/FirstAccountStep.svelte:33
+msgid "Create your account"
+msgstr ""
+
+#: src/setup/steps/FirstAccountStep.svelte:34
+msgid "Your account is ready."
+msgstr ""
+
+#: src/setup/steps/FirstAccountStep.svelte:35
+msgid ""
+"This is the first account on this computer's server. Use the email and "
+"password to log in again if you are ever logged out."
+msgstr ""
+
+#: src/accounts/AccountsSignInPage.svelte:96
+#: src/accounts/AccountsSignInPage.svelte:107
+#: src/accounts/AccountsSignInPage.svelte:108
+#: src/communities/components/CommunitiesInviteForm.svelte:35
+#: src/setup/steps/FirstAccountStep.svelte:37
+#: src/setup/steps/FirstAccountStep.svelte:38
+msgid "Email"
+msgstr ""
+
+#: src/accounts/AccountsSignInPage.svelte:97
+#: src/accounts/current/AccountsCurrentShowPage.svelte:32
+#: src/setup/steps/FirstAccountStep.svelte:39
+msgid "Password"
+msgstr ""
+
+#: src/setup/steps/FirstAccountStep.svelte:40
+msgid "Password, 12 characters or more"
+msgstr ""
+
+#: src/setup/steps/FirstAccountStep.svelte:41
+#: src/setup/steps/FirstAccountStep.svelte:42
+msgid "Password again"
+msgstr ""
+
+#: src/setup/steps/FirstAccountStep.svelte:43
+msgid "We don't email you unless you turn on mail for the server."
+msgstr ""
+
+#: src/accounts/components/AccountsSignInSteps.svelte:30
+#: src/setup/steps/FirstAccountStep.svelte:46
+msgid "Create account"
+msgstr ""
+
 #: src/setup/components/SetupGuideDots.svelte:12
 #, javascript-format
 msgid "Step ${ number } of ${ count }"
@@ -2411,19 +2458,19 @@ msgstr ""
 msgid "The upload could not reach the storage; try again"
 msgstr ""
 
-#: src/lib/core/http-api.js:811
+#: src/lib/core/http-api.js:818
 msgid "On the web, plans and products are bought through Stripe"
 msgstr ""
 
-#: src/lib/core/http-api.js:815
+#: src/lib/core/http-api.js:822
 msgid "Restoring purchases is in the iPhone app"
 msgstr ""
 
-#: src/lib/core/http-api.js:819
+#: src/lib/core/http-api.js:826
 msgid "A plan from a phone's store is managed on the phone"
 msgstr ""
 
-#: src/lib/core/http-api.js:445
+#: src/lib/core/http-api.js:452
 msgid "Could not copy the image"
 msgstr ""
 
@@ -2867,13 +2914,6 @@ msgstr ""
 msgid "Invite someone"
 msgstr ""
 
-#: src/accounts/AccountsSignInPage.svelte:96
-#: src/accounts/AccountsSignInPage.svelte:107
-#: src/accounts/AccountsSignInPage.svelte:108
-#: src/communities/components/CommunitiesInviteForm.svelte:35
-msgid "Email"
-msgstr ""
-
 #: src/communities/components/CommunitiesInviteForm.svelte:38
 msgid "Send invite"
 msgstr ""
@@ -2987,11 +3027,6 @@ msgstr ""
 #: src/accounts/AccountsSignInPage.svelte:94
 #: src/accounts/products/AccountsProductsIndexPage.svelte:43
 msgid "or"
-msgstr ""
-
-#: src/accounts/AccountsSignInPage.svelte:97
-#: src/accounts/current/AccountsCurrentShowPage.svelte:32
-msgid "Password"
 msgstr ""
 
 #: src/accounts/AccountsSignInPage.svelte:103
@@ -3478,10 +3513,6 @@ msgstr ""
 
 #: src/accounts/current/password/AccountsCurrentPasswordEditPage.svelte:48
 msgid "Create password"
-msgstr ""
-
-#: src/accounts/components/AccountsSignInSteps.svelte:30
-msgid "Create account"
 msgstr ""
 
 #: src/accounts/components/AccountsSignInSteps.svelte:84
