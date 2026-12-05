@@ -1,6 +1,6 @@
 # The SHA-256 of each framework file as the template ships it, see
 # framework.toml. Written by `cargo run -p framework_check -- lock`.
-98d63ad3eefae05cfa172a5eae408880c0a2092f6f438c63d48a3e726bbb1a14  FRAMEWORK_CHANGELOG.md
+b07aeb35ecdce120803297c0afdc25b2301b6ab834cfef2d38d5b73fea19f566  FRAMEWORK_CHANGELOG.md
 bcbd008d9b9fefdfc6bc7ce74a53efdacf5c01ffd371594a46a2a35758555fc3  axum/app_web.example.toml
 8eb07b6753c6f1922e352fa0a1dd8aae716a428eefbb055bb55778360dfa491f  axum/src/accounts.rs
 dfdf353a942c730f3c0cea40c9e89a737bcf5fbf06960b91baab16578564a327  axum/src/accounts/app_store_notifications.rs

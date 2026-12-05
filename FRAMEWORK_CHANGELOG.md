@@ -20,8 +20,8 @@ completes.
 
 ## 2026-12-05: A setup guide
 
-Commits: e9e01a8, d76812b, 4800230, 5a28b69, 3b8d013, c5f0b64 and this
-one.
+Commits: e9e01a8, d76812b, 4800230, 5a28b69, 3b8d013, c5f0b64,
+961a462, fc5028f, e9783b1, 938a4b4 and this one.
 
 - **What changed**. A full-screen guide of steps that gets the app
   ready on a device, at `/setup` and `/setup/:step`, see
