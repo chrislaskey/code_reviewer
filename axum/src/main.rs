@@ -1,69 +1,25 @@
-//! The web server: `app_core` over a JSON API under `/api`, the sync
-//! endpoints the apps converge with under `/api/sync`, the public website's
-//! pages, see `public_pages`, and the Svelte pages (`../svelte/dist`) at
-//! every other path. Every request is from a user, see `user_auth`.
-//! Listens on `HOST`, 127.0.0.1 when unset, and `PORT`, 4000 when unset,
-//! and opens the database `DATABASE_URL` names: a SQLite file, under `data/`
-//! beside this crate when unset, or a PostgreSQL database. With
-//! `BACKEND=remote` it opens none, and a remote backend owns the data,
-//! see `config::backend`. The email it
-//! sends goes where `MAILER` says, see `config::mailer`, pictures go to the bucket
-//! `STORAGE_BUCKET` names and files' bytes to `STORAGE_PRIVATE_BUCKET`'s,
-//! see `config::storage`, and its accounts routes are rate limited, see
-//! `rate_limits`. It sells through Stripe with `STRIPE_SECRET_KEY` and
-//! `STRIPE_TAX`, see `config::stripe`, whose webhook needs
-//! `STRIPE_WEBHOOK_SECRET`, and whose return links start with
-//! `SERVER_URL`. It tells the apps what it is, `SERVER_NAME` and
-//! `SERVER_DISPLAY_NAME`, and which other servers it lists,
-//! `LISTED_SERVERS`, see `servers`; every setting is read at start, see
-//! `config`.
-//!
-//! It runs the recurring jobs as they come due, see `jobs`, and the
-//! app's tasks while it is up, see `server_tasks`. With
-//! arguments it runs a command on that database instead and exits:
-//! `jobs run` runs the jobs due, `jobs run <name>` that job now,
-//! `ops staff create <email>` makes that account staff,
-//! `accounts users create <email>` makes an account with a password,
-//! `password <email>` gives it a new one and `delete <email>` deletes it,
-//! `sync feed renew` gives the sync feed a new id after a restore, and
-//! `accounts products sync` copies Stripe's catalog, see `command_line`.
-//!
-//! The routes mirror core: a handler sits at the path of the core module
-//! it calls, `app::posts` for `app_core::app::posts`, see
-//! `docs/design/code-organization-axum-tauri-svelte.md`.
-
-mod accounts;
-mod api_error;
-mod app;
-mod command_line;
-mod config;
-mod feature_flags;
-mod jobs;
-mod ops;
-mod public_pages;
-mod rate_limits;
-mod request_locale;
-mod router;
-mod server_tasks;
-mod servers;
-mod state;
-mod sync;
-#[cfg(test)]
-mod tests;
-mod updates;
-mod user_auth;
+//! `app_web`: the web server, see the library, configured by the
+//! environment, or by a settings file with the environment over it:
+//! `app_web --config <path>`, or the `APP_WEB_CONFIG` variable, see
+//! `settings`. It serves until Ctrl-C or `SIGTERM`, then lets the open
+//! requests finish. With other arguments it runs a command on the
+//! database instead and exits: `jobs run` runs the jobs due,
+//! `jobs run <name>` that job now, `ops staff create <email>` makes that
+//! account staff, `accounts users create <email>` makes an account with a
+//! password, `password <email>` gives it a new one and `delete <email>`
+//! deletes it, `sync feed renew` gives the sync feed a new id after a
+//! restore, and `accounts products sync` copies Stripe's catalog, see
+//! `command_line`.
 
 use std::env;
-use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::time::Duration;
 
-use app_core::deployment::{FileStore, Mailing};
-use app_core::servers::settings::SettingsDocument;
-use app_core::updates::Updates;
+use app_web::ServerConfig;
+use app_web::settings::Settings;
 
-use crate::config::{ServerUrl, TrialUsersMax};
-use crate::rate_limits::RateLimits;
-use crate::state::AppState;
+/// How long a stop waits for the open requests.
+const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3);
 
 #[tokio::main]
 async fn main() -> Result<(), String> {
@@ -74,86 +30,63 @@ async fn main() -> Result<(), String> {
         )
         .init();
 
-    let deployment = config::backend::open().await?;
-    let mailer = config::mailer::open()?;
-    let server_url = ServerUrl::open()?;
-    let deployment = deployment.with_mailing(Mailing {
-        mailer: mailer.clone(),
-        server_url: server_url.0.trim_end_matches('/').to_string(),
-    });
-    let deployment = match config::storage::open_public()? {
-        Some(public) => deployment.with_avatar_bucket(public),
-        None => deployment,
+    let mut arguments: Vec<String> = env::args().skip(1).collect();
+    let settings = match settings_file(&mut arguments)? {
+        Some(path) => Settings::from_file_and_environment(&path)?,
+        None => Settings::from_environment(),
     };
-    let deployment = match config::storage::open_private()? {
-        Some(private) => deployment.with_file_store(FileStore::Bucket(private)),
-        None => deployment,
-    };
-    let stripe = config::stripe::open()?;
-    let deployment = match &stripe {
-        Some(stripe) => deployment.with_stripe(stripe.clone()),
-        None => deployment,
-    };
-    let deployment = match config::app_store::open()? {
-        Some(app_store) => deployment.with_app_store(app_store),
-        None => deployment,
-    };
-    let deployment = match config::push::open()? {
-        Some(push) => deployment.with_push(push),
-        None => deployment,
-    };
-    let arguments: Vec<String> = env::args().skip(1).collect();
+    let config = ServerConfig::from_settings(&settings)?;
     if !arguments.is_empty() {
-        if deployment.has_remote_backend() {
-            return Err("with BACKEND=remote, run commands on the backend".to_string());
-        }
-        return command_line::run(&deployment, stripe.as_ref(), &arguments).await;
+        return app_web::run_command(config, &arguments).await;
     }
+    let server = app_web::start(config).await?;
+    stop_signal().await;
+    tracing::info!("stopping");
+    server.shutdown(SHUTDOWN_TIMEOUT).await;
+    Ok(())
+}
 
-    let rate_limits = RateLimits::new();
-    let forgetting = rate_limits.clone();
-    tokio::spawn(async move {
-        loop {
-            tokio::time::sleep(Duration::from_secs(60 * 60)).await;
-            forgetting.forget_old();
+/// The settings file: `--config <path>` before any command, taken out of
+/// the arguments, else `APP_WEB_CONFIG`, else none.
+fn settings_file(arguments: &mut Vec<String>) -> Result<Option<PathBuf>, String> {
+    if arguments.first().map(String::as_str) == Some("--config") {
+        if arguments.len() < 2 {
+            return Err("--config needs a path".to_string());
         }
-    });
-    jobs::spawn(deployment.clone());
-    let server_state = std::sync::Arc::default();
-    let updates = Updates::default();
-    server_tasks::spawn(
-        deployment.clone(),
-        std::sync::Arc::clone(&server_state),
-        updates.clone(),
-    );
-    let server_settings = config::server_settings()?;
-    let state = AppState {
-        deployment,
-        mailer,
-        rate_limits,
-        trust_proxy_headers: config::trust_proxy_headers(),
-        trial_users_max: TrialUsersMax::open()?,
-        stripe_signing_secret: config::stripe::open_signing_secret(),
-        stripe,
-        server_url,
-        server_description: config::server_description(&server_settings)?,
-        server_settings: std::sync::Arc::new(SettingsDocument::of(server_settings)),
-        listed_servers: std::sync::Arc::new(config::listed_servers()?),
-        updates,
-        server_state,
+        let path = arguments.remove(1);
+        arguments.remove(0);
+        return Ok(Some(PathBuf::from(path)));
+    }
+    Ok(env::var_os("APP_WEB_CONFIG")
+        .filter(|path| !path.is_empty())
+        .map(PathBuf::from))
+}
+
+/// Waits for Ctrl-C, or `SIGTERM`, the signal a host such as Fly stops with.
+async fn stop_signal() {
+    let ctrl_c = async {
+        if let Err(error) = tokio::signal::ctrl_c().await {
+            tracing::warn!("could not wait for Ctrl-C: {error}");
+            std::future::pending::<()>().await;
+        }
     };
-
-    let address = SocketAddr::new(config::host()?, config::port()?);
-    let listener = tokio::net::TcpListener::bind(address)
-        .await
-        .map_err(|error| format!("could not listen on {address}: {error}"))?;
-    tracing::info!("listening on http://{address}");
-
-    let app = router::router(&config::svelte_dist(), &config::svelte_ops_dist(), state);
-    axum::serve(
-        listener,
-        app.into_make_service_with_connect_info::<SocketAddr>(),
-    )
-    .await
-    .map_err(|error| format!("server stopped: {error}"))
+    #[cfg(unix)]
+    let terminate = async {
+        use tokio::signal::unix::{SignalKind, signal};
+        match signal(SignalKind::terminate()) {
+            Ok(mut terminate) => {
+                terminate.recv().await;
+            }
+            Err(error) => {
+                tracing::warn!("could not wait for SIGTERM: {error}");
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+    tokio::select! {
+        () = ctrl_c => {}
+        () = terminate => {}
+    }
 }

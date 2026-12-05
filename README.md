@@ -742,6 +742,30 @@ the log mailer writes). The app reads `DATA_DIR`, `SYNC_SERVER_URL` and
 for a phone build.
 `pnpm check` in `svelte/` type-checks the pages.
 
+The web server can also read its settings from a TOML file, for a
+machine with no Fly secrets, such as a headless Mac:
+`app_web --config <path>`, or `APP_WEB_CONFIG=<path>`. Each key is a
+variable's name in lower case, `port` for `PORT`, with the same value;
+`server_settings` may also be a table. An unknown key stops the server
+at start, and so does a file holding a secret (`stripe_secret_key`,
+say) that other users can read, so `chmod 600` it. The environment wins
+over the file, and with no file the server reads the environment alone,
+as before. `axum/app_web.example.toml` lists every key. A relative
+`sqlite:` path is from `axum/`, so a file for a release gives an
+absolute one. The command line takes the file too:
+`app_web --config <path> accounts users create <email>`. On Ctrl-C or
+`SIGTERM` the server stops taking connections and gives the open
+requests 3 seconds to finish.
+
+A program can run the server itself with the `app_web` library. It reads
+a `Settings`, sets the values only it knows over them with
+`Settings::set`, such as the database's path, and calls
+`ServerConfig::from_settings`, then `app_web::start`. That answers a
+`RunningServer`, whose `shutdown` stops the server, its jobs and its
+tasks, and closes the database. `Settings::from_file` reads a file
+without the environment, for a program whose environment must not move
+its server.
+
 ### Mobile
 
 The Tauri crate is set up for mobile (`tauri::mobile_entry_point`, the

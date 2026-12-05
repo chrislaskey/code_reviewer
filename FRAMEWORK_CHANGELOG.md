@@ -18,6 +18,43 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-04: The web server is a library, and reads a settings file
+
+Commits: this one.
+
+- **What changed**. `app_web` is a library with a thin binary.
+  `axum/src/lib.rs` holds the module tree `main.rs` held, and
+  `ServerConfig::from_settings`, `start`, which answers a
+  `RunningServer` with `address()` and `shutdown(timeout)`, and
+  `run_command`. `shutdown` also stops the jobs and the server tasks:
+  `jobs::spawn` and `server_tasks::spawn` take the server's `JoinSet`.
+  The `config` functions read a `Settings` (`axum/src/settings.rs`)
+  instead of the environment, with the same names, defaults and
+  messages. A program that runs the server sets the values only it
+  knows with `Settings::set`, which wins over the file and the
+  environment. `app_web --config <path>`, or
+  `APP_WEB_CONFIG`, reads a TOML file, one key per variable in lower
+  case, with the environment over it; `axum/app_web.example.toml` lists
+  the keys. An unknown key, or a secret in a file others can read, stops
+  the server at start. With no file nothing changes. The binary now
+  stops on Ctrl-C or `SIGTERM`, giving open requests 3 seconds.
+- **What an app does**.
+  - Required: nothing. Environment variables work as before.
+  - Required when the app has a `[[divergence]]` on `axum/src/main.rs`:
+    its module lines are now in `axum/src/lib.rs`, and the rest of
+    `main` is `start` and `run_command` there. Move the change, or drop
+    it when this covers it.
+  - Required when the app reads a setting of its own in a `config`
+    module: read it with `settings.get(NAME)` and add the name to
+    `settings::NAMES`.
+  - Required when the app has a `[[divergence]]` on `axum/src/jobs.rs`
+    or `axum/src/server_tasks.rs`: spawn into the `background` set
+    they are given, not with `tokio::spawn`, so `shutdown` stops them.
+  - Optional: run a headless server from a file, `app_web --config
+    <path>`.
+  - Optional: start a real server in a test with `app_web::start`, as
+    `axum/src/tests/start.rs` does.
+
 ## 2026-12-04: A debug build keeps its data apart from the installed app's
 
 Commits: this one.
