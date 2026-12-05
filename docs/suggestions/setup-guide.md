@@ -18,17 +18,17 @@ Each waits for an app that needs it.
 
 Found while building it, 2026-12-05:
 
-- **Pages the `app_opened` check passes by**, such as the unsubscribe
-  page and the page back to the app, which a person reaches from an
-  email or a browser. Today the guide opens first, then returns there.
 - **"Open Settings" on a refused permission**: a Tauri command that
   opens the system's settings for the app, for a step whose
   permission was turned off.
 - **Notifications on the desktop**: the example step shows only on an
-  iPhone, since only an iPhone is notified today.
+  iPhone, since only an iPhone is notified today. Waits for the desktop
+  to be notified.
 - **An app step's own errors**: `SetupGuideError::Step` takes a boxed
   error, so a step that reads the database maps its error by hand. A
-  `From` for the common ones would save that.
+  `From` for the common ones would save that. Or the app's `steps`
+  returns a boxed error, as a recurring job does, and `?` works on any
+  error. Deferred 2026-12-05.
 - **Skip all in one call**: it stores each step on its own today.
 - **A framework test of `get` with steps of its own**: the template's
   tests of `get` go through the app's example steps, so an app that

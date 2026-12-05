@@ -48,6 +48,13 @@ export const APP_PAGES_REQUIRED_SETTINGS = {
   [FORUM_INDEX_PATH]: "forum",
 };
 
+// The app's pages a person reaches from an email or a browser, such as a
+// link to confirm something, which the setup guide never opens before:
+// the router asks about it on the next page instead, see
+// docs/design/setup-guide.md. The template's own are in router.js.
+/** @type {string[]} */
+export const APP_PAGES_SETUP_GUIDE_PASSED = [];
+
 /**
  * Where a person lands once signed in, signed up, or started as a guest:
  * Home. An app may send them elsewhere, for everyone or person by person.

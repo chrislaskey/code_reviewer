@@ -1,6 +1,6 @@
 # The SHA-256 of each framework file as the template ships it, see
 # framework.toml. Written by `cargo run -p framework_check -- lock`.
-7e446a8bffc7c8558b1c70170d83e82846ade6e289bae8409d3573f289a4730c  FRAMEWORK_CHANGELOG.md
+ebf3ad20014b709c1bbc592e38e21de20ba339f28f45aba6336e881e543b71b0  FRAMEWORK_CHANGELOG.md
 bcbd008d9b9fefdfc6bc7ce74a53efdacf5c01ffd371594a46a2a35758555fc3  axum/app_web.example.toml
 8eb07b6753c6f1922e352fa0a1dd8aae716a428eefbb055bb55778360dfa491f  axum/src/accounts.rs
 dfdf353a942c730f3c0cea40c9e89a737bcf5fbf06960b91baab16578564a327  axum/src/accounts/app_store_notifications.rs
@@ -422,7 +422,7 @@ a9d41b6233676365a202c085639e1124040df85e53387cbe786dee87a09e4113  svelte/src/lib
 b3590cd6cc206046438a7bec7e1be16b542ba42a77d224d6a3e416e6a3803999  svelte/src/lib/reactions/ReactionsPicker.svelte
 bc8c2aa11845df23d95fdc09d20b3f588c1181acc55ba3d98224e214dd9d640c  svelte/src/lib/reactions/ReactionsVisual.svelte
 c8933dc2403ed32114c50129da27f717bea1bdad0a0fad71e30b4781d3451cda  svelte/src/lib/reactions/reactions.js
-b583c2845fd15e3de9ab014b795c117127e516d168b5e09206de226e58b4e646  svelte/src/lib/router.js
+48aef2a8273b9713f6040b7da749784da22bf6ed6cf43f5f8d103c87d9a7ea97  svelte/src/lib/router.js
 baae0e5ceb284b7a2c73a46285d2f63271687be61b117c8d986cbd6b9ca6e777  svelte/src/lib/setup_guide.js
 45a415ab4fd8e5ab2677bacd32855aa1f46d54e8b367bca52e04eb1969c9d589  svelte/src/lib/sync_modes.svelte.js
 df634d824d3f757d0b43629387bdb0dc9f1236b63157c24b71b1ee47d5328fb2  svelte/src/lib/theme.css

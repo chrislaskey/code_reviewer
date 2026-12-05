@@ -21,7 +21,7 @@
 import { Navigation, createRouter } from "sv-router";
 import { t } from "ttag";
 import AppLayout from "./layouts/AppLayout.svelte";
-import { APP_PAGES, APP_PAGES_REQUIRED_SETTINGS } from "./pages.js";
+import { APP_PAGES, APP_PAGES_REQUIRED_SETTINGS, APP_PAGES_SETUP_GUIDE_PASSED } from "./pages.js";
 import { hasDeviceAccounts, lastVisitedPageUpdate, setupGuideGet } from "./core/index.js";
 import { currentServerHasSingleCommunity, currentServerLoad } from "./current_server.svelte.js";
 import { currentUserLoad } from "./current_user.svelte.js";
@@ -66,6 +66,13 @@ import {
 /** Whether the setup guide was asked about at `app_opened` since the app started. */
 let setupGuideAsked = false;
 
+/**
+ * The pages a person reaches from an email or a browser, which the setup
+ * guide never opens before; the router asks on the next page instead.
+ * The app's own are in pages.js.
+ */
+const SETUP_GUIDE_PASSED_PATHS = [ACCOUNTS_UNSUBSCRIBES_NEW_PATH, ACCOUNTS_BACK_TO_APP_PATH, ...APP_PAGES_SETUP_GUIDE_PASSED];
+
 /** The device's own pages, never kept as an account's last visited page. */
 const DEVICE_PATHS = [ACCOUNTS_INDEX_PATH, ACCOUNTS_SIGN_IN_PATH, ACCOUNTS_TRIAL_PATH, ACCOUNTS_BACK_TO_APP_PATH];
 
@@ -81,8 +88,9 @@ const { navigate, route } = createRouter({
       if (hasDeviceAccounts && webOnly.includes(pathname)) {
         throw navigateToUrl(accountsIndexUrl());
       }
-      // Once a launch, on the first page, unless in the iPhone's sign-in sheet
-      if (!setupGuideAsked && !isSetupPath(pathname) && !("app_scheme" in search)) {
+      // Once a launch, on the first page the guide may open before
+      const setupGuidePassed = isSetupPath(pathname) || SETUP_GUIDE_PASSED_PATHS.includes(pathname) || "app_scheme" in search;
+      if (!setupGuideAsked && !setupGuidePassed) {
         setupGuideAsked = true;
         const query = new URLSearchParams(Object.entries(search).map(([name, value]) => [name, String(value)])).toString();
         const returnTo = query ? `${pathname}?${query}` : pathname;

@@ -646,6 +646,11 @@ the template.
    - `app_opened`: the router asks once a launch, on the first page
      that is not a `/setup` page and not in the iPhone's sign-in sheet.
      A failure shows as a flash message, and the page opens.
+   - Pages reached from an email or a browser are passed by, and the
+     router asks on the next page instead (settled 2026-12-05): the
+     template's, the unsubscribe page and the page back to the app, in
+     `router.js`; the app's in `APP_PAGES_SETUP_GUIDE_PASSED`, in
+     `pages.js`.
    - `signed_in`: `pageAfterSignInUrl()` stays a plain seam. The
      account pages pass what it returns through
      `setupGuideUrlAt("signed_in", url)` in

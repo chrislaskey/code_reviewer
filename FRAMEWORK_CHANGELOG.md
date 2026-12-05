@@ -44,9 +44,13 @@ one.
   - Required: merge `svelte/src/settings/SettingsIndexPage.svelte`,
     `routes.js`, `lib/core/`, `tauri/src/lib.rs`, `tauri/src/app.rs`,
     `tauri/src/command_error.rs`, `axum/src/router.rs`,
-    `axum/src/api_error.rs` and `core/src/app.rs` (seams) by hand if the
-    app changed them: the setup guide's link, paths, page functions,
-    commands, route, errors and module.
+    `axum/src/api_error.rs`, `core/src/app.rs` and `pages.js` (seams) by
+    hand if the app changed them: the setup guide's link, paths, page
+    functions, commands, route, errors, module and
+    `APP_PAGES_SETUP_GUIDE_PASSED`.
+  - Optional: list in `APP_PAGES_SETUP_GUIDE_PASSED` the app's pages a
+    person reaches from an email or a browser, so the guide never opens
+    before them.
   - Optional: to use the guide, list the app's steps in
     `core/src/app/setup_guide.rs`, with a component for each in
     `svelte/src/setup/steps/index.js`, and any native question in
