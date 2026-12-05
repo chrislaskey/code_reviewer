@@ -23,6 +23,7 @@
 //! and passed to every call.
 
 use super::continue_command;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -295,7 +296,35 @@ async fn list_rex_session_agents(
             rex: Some(terminal),
         });
     }
+    if block_id.is_none() {
+        sessions = one_entry_per_rex_session(sessions);
+    }
     Ok(sessions)
+}
+
+/// Keeps each Rex session's terminals running an agent, else its first
+/// terminal, so a session's extra shell tabs aren't listed as sessions.
+fn one_entry_per_rex_session(sessions: Vec<SessionAgent>) -> Vec<SessionAgent> {
+    let session_ids_with_agent: HashSet<String> = sessions
+        .iter()
+        .filter(|session| session.agent.is_some())
+        .filter_map(|session| session.rex.as_ref())
+        .map(|terminal| terminal.session_id.clone())
+        .collect();
+    let mut kept_without_agent = HashSet::new();
+    sessions
+        .into_iter()
+        .filter(|session| {
+            let Some(terminal) = &session.rex else {
+                return true;
+            };
+            if session.agent.is_some() {
+                return true;
+            }
+            !session_ids_with_agent.contains(&terminal.session_id)
+                && kept_without_agent.insert(terminal.session_id.clone())
+        })
+        .collect()
 }
 
 /// The agent a Rex terminal's foreground process is: Claude Code, Codex or
