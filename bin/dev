@@ -292,6 +292,7 @@ tailscale_pid=""
 # finds the ports free.
 stop_all() {
   trap - EXIT INT TERM
+  echo "bin/dev: stopping at $(date -u +%Y-%m-%dT%H:%M:%SZ): ${1:-${stop_reason:-the script ended}}" >&2
   [ -n "$tailscale_pid" ] && pids+=("$tailscale_pid")
   for pid in ${pids[@]+"${pids[@]}"}; do
     pkill -P "$pid" 2>/dev/null || true
@@ -301,7 +302,9 @@ stop_all() {
     wait "$pid" 2>/dev/null || true
   done
 }
-trap stop_all EXIT INT TERM
+trap 'stop_all "received SIGINT (Ctrl-C)"' INT
+trap 'stop_all "received SIGTERM"' TERM
+trap stop_all EXIT
 
 # A new checkout or worktree has no .env, as git ignores it.
 if [ ! -f "$ROOT/.env" ] && [ -f "$ROOT/.env.example" ]; then
@@ -498,7 +501,10 @@ done
 # 3.2, has no `wait -n`, so this looks in on them.
 while true; do
   for pid in "${pids[@]}"; do
-    kill -0 "$pid" 2>/dev/null || exit 0
+    if ! kill -0 "$pid" 2>/dev/null; then
+      stop_reason="a target or the dev server (pid $pid) stopped"
+      exit 0
+    fi
   done
   if [ -n "$tailscale_pid" ] && ! kill -0 "$tailscale_pid" 2>/dev/null; then
     echo "bin/dev: warning: \`tailscale serve\` stopped, so a phone can't reach the web server; the rest runs on" >&2

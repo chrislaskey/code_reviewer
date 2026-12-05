@@ -351,6 +351,10 @@ path = "bin/dev"
 reason = "Name Arc in the help for per-worktree ports"
 
 [[divergence]]
+path = "axum/src/main.rs"
+reason = "Log which signal stopped the web server, to find what stops bin/dev web desktop; send upstream once settled"
+
+[[divergence]]
 path = "svelte/src/static/site.webmanifest"
 reason = "Name the app in the home screen manifest"
 
