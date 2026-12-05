@@ -820,7 +820,7 @@ to use its local cache or investigate the container build.
 
 The DMG is built on a Mac for that machine's architecture. The app uses
 `SERVER_URL` from `fly.toml` unless `SYNC_SERVER_URL` is set in the
-build environment.
+build environment. Change `SERVER_URL` to the app's own address before the first build: the template's, `https://starter-pack.fly.dev`, is where the app would sign people in.
 
 Configure Tauri with a Developer ID Application certificate, for example
 by setting `APPLE_SIGNING_IDENTITY` to a certificate in your keychain.
