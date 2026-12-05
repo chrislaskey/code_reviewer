@@ -12,7 +12,8 @@
 //! hidden, see `keyboard_accessory_bar`, and the web view is shortened
 //! to above the keyboard, see `web_view_keyboard_resize`. With the
 //! `server` feature the desktop runs the web server while it is open,
-//! see `web_server`.
+//! see `web_server`, and closing its window hides it: the app and the
+//! server stop when it quits.
 
 mod accounts;
 mod app;
@@ -86,6 +87,14 @@ pub fn run() {
         .on_window_event(|window, event| {
             if window.label() == MAIN_WINDOW && came_to_foreground(event) {
                 sync::spawn_on_foreground(window.app_handle());
+            }
+            // The server keeps running for the phone until the app quits
+            #[cfg(all(feature = "server", desktop))]
+            if window.label() == MAIN_WINDOW
+                && let WindowEvent::CloseRequested { api, .. } = event
+            {
+                api.prevent_close();
+                let _ = window.hide();
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -203,11 +212,13 @@ pub fn run() {
         ])
         .build(context)
         .expect("error while building tauri application")
-        .run(|_app, _event| {
+        .run(|_app, _event| match _event {
             #[cfg(all(feature = "server", desktop))]
-            if let tauri::RunEvent::Exit = _event {
-                web_server::stop(_app);
-            }
+            tauri::RunEvent::Exit => web_server::stop(_app),
+            // A click on the Dock icon shows the window closed before
+            #[cfg(all(feature = "server", target_os = "macos"))]
+            tauri::RunEvent::Reopen { .. } => show_main_window(_app),
+            _ => {}
         });
 }
 

@@ -620,6 +620,10 @@ Each step is small and leaves dev working.
 4. **The window closes, the app stays.** On the main window's close,
    hide it instead of quitting, and show it again from the Dock icon
    (`RunEvent::Reopen`). ⌘Q quits.
+   Done, with the `server` feature alone; without it, closing the window
+   still quits. Quitting was checked live. Closing the window and the
+   Dock icon are on step 7's list, since a test can't click them without
+   the Accessibility permission.
 5. **`tailscale serve`.** Find the command, check it is up, turn `serve`
    on at start and off at quit, on the configured port, as decision 4
    says.
