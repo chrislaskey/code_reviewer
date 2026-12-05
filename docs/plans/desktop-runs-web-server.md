@@ -626,7 +626,9 @@ Each step is small and leaves dev working.
    the Accessibility permission.
 5. **`tailscale serve`.** Find the command, check it is up, turn `serve`
    on at start and off at quit, on the configured port, as decision 4
-   says.
+   says. Done: `tauri/src/web_server/tailscale.rs`, checked live. It turns
+   serve on in the background after the server starts, and off again at
+   once when the app quit meanwhile.
 6. **The desktop's own server address.** In the `server` build,
    `server_urls::sync_server_url` answers
    `http://127.0.0.1:<the running server's port>`, so a changed port in

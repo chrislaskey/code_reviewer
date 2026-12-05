@@ -11,10 +11,13 @@
 //! file: the database under `server/` in its data folder and, in a
 //! bundle, the pages in its Resources. A debug build's data folder is
 //! `dev/`, see `dev_directories`. Its log, and the app's, go to
-//! `server.log` in the app's log folder, see `log_file`.
+//! `server.log` in the app's log folder, see `log_file`. A phone
+//! reaches it through `tailscale serve`, turned on while the app runs,
+//! see `tailscale`.
 
 mod log_file;
 mod settings_file;
+mod tailscale;
 
 use std::path::Path;
 use std::sync::Mutex;
@@ -24,6 +27,8 @@ use app_web::settings::Settings;
 use app_web::{RunningServer, ServerConfig};
 use tauri::{App, AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+
+use crate::web_server::tailscale::TailscaleServe;
 
 /// How long a quit waits for the server's open requests.
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3);
@@ -35,6 +40,7 @@ const PAGES_FOLDER: &str = "pages";
 /// The server the app started, until it quits.
 pub struct DesktopWebServer {
     running: Mutex<Option<RunningServer>>,
+    tailscale_serve: Mutex<Option<TailscaleServe>>,
 }
 
 /// Starts the server and keeps it in the app's state. A server that
@@ -47,9 +53,12 @@ pub fn start(app: &App) {
     }
     match start_server(handle) {
         Ok(server) => {
+            let port = server.address().port();
             app.manage(DesktopWebServer {
                 running: Mutex::new(Some(server)),
+                tailscale_serve: Mutex::new(None),
             });
+            spawn_tailscale_serve(handle.clone(), port);
         }
         Err(error) => {
             log::error!("The server did not start: {error}");
@@ -63,18 +72,59 @@ pub fn start(app: &App) {
     }
 }
 
-/// Stops the server, waiting up to `SHUTDOWN_TIMEOUT` for its requests.
+/// Turns `tailscale serve` off, then stops the server, waiting up to
+/// `SHUTDOWN_TIMEOUT` for its requests.
 pub fn stop(app: &AppHandle) {
     let Some(state) = app.try_state::<DesktopWebServer>() else {
         return;
     };
-    let running = match state.running.lock() {
-        Ok(mut running) => running.take(),
-        Err(poisoned) => poisoned.into_inner().take(),
-    };
+    // The server first, so a serve that starts now sees it stopped
+    let running = take(&state.running);
+    if let Some(serve) = take(&state.tailscale_serve) {
+        tauri::async_runtime::block_on(serve.stop());
+    }
     if let Some(server) = running {
         log::info!("Stopping the server");
         tauri::async_runtime::block_on(server.shutdown(SHUTDOWN_TIMEOUT));
+    }
+}
+
+/// Turns `tailscale serve` on for `port`, after the window is up, since
+/// asking the login shell and Tailscale takes a moment.
+fn spawn_tailscale_serve(app: AppHandle, port: u16) {
+    tauri::async_runtime::spawn(async move {
+        let Some(serve) = TailscaleServe::start(port).await else {
+            return;
+        };
+        let state = app.state::<DesktopWebServer>();
+        let serve = {
+            let mut tailscale_serve = match state.tailscale_serve.lock() {
+                Ok(guard) => guard,
+                Err(poisoned) => poisoned.into_inner(),
+            };
+            if is_running(&state) {
+                *tailscale_serve = Some(serve);
+                return;
+            }
+            serve
+        };
+        // The app quit while serve was starting
+        serve.stop().await;
+    });
+}
+
+fn is_running(state: &DesktopWebServer) -> bool {
+    match state.running.lock() {
+        Ok(guard) => guard.is_some(),
+        Err(poisoned) => poisoned.into_inner().is_some(),
+    }
+}
+
+/// What `value` holds, leaving none.
+fn take<T>(value: &Mutex<Option<T>>) -> Option<T> {
+    match value.lock() {
+        Ok(mut guard) => guard.take(),
+        Err(poisoned) => poisoned.into_inner().take(),
     }
 }
 
