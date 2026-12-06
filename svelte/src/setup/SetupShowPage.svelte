@@ -1,8 +1,8 @@
 <!-- One step of the setup guide, at /setup/:step: the step's own
      component (steps/index.js), the dots, and the buttons. The required
-     steps come first; Next waits on a required step until its check
-     passes, marks a step with nothing to check as done, and skips a
-     skippable one not done. Once only skippable steps are left, Skip all
+     steps come first; Back and Next move one step at a time. Next waits
+     on a required step until its check passes, marks a step with
+     nothing to check as done, and skips a skippable one not done. Once only skippable steps are left, Skip all
      ends the guide. Close shows once no required step is pending, or
      when opened from the settings page. The keys: Enter is Next, Escape
      is Close, the arrows are Back and Next. See
@@ -34,8 +34,7 @@
   let step = $derived(steps[index]);
   let StepComponent = $derived(step && SETUP_STEPS[step.key]);
   let requiredPending = $derived(steps.some((step) => step.required && step.status === "pending"));
-  let following = $derived(steps.slice(index + 1));
-  let next = $derived(fromSettings ? following[0] : following.find((step) => step.status === "pending"));
+  let next = $derived(steps[index + 1]);
   let pendingFromHere = $derived(steps.slice(index).filter((step) => step.status === "pending"));
   let nextBlocked = $derived(Boolean(step?.required && step.checked && step.status === "pending"));
   let closeShown = $derived(fromSettings || !requiredPending);
