@@ -454,6 +454,11 @@ Desktop.
   - **Skip all**, once the rest are all skippable.
   - **Next** on the right, primary, disabled on a pending required
     step. It is **Finish** on the last step.
+  - Back and Next move one step at a time, done steps included. Opening
+    the guide lands on the first pending step (`SetupIndexPage`), so a
+    fresh run starts where work is left. Next once went to the next
+    pending step, so after Back it closed the guide or jumped over a
+    done step (fixed 2026-12-05).
 - **Close** (top corner) only when no required step is pending, or
   when opened from Settings.
 - Keys: Enter is Next when enabled. Esc is Close when shown. Left and
