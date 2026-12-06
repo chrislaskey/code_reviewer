@@ -13,7 +13,8 @@
 //! to above the keyboard, see `web_view_keyboard_resize`. With the
 //! `server` feature the desktop runs the web server while it is open,
 //! see `web_server`, and closing its window hides it: the app and the
-//! server stop when it quits.
+//! server stop when it quits. A link in the app's scheme opens a phone's
+//! app with a server's address, see `server_links`.
 
 mod accounts;
 mod app;
@@ -26,6 +27,7 @@ mod feature_flags;
 mod keyboard_accessory_bar;
 mod notifications_settings;
 mod public_pages;
+mod server_links;
 mod server_urls;
 mod servers;
 mod setup_guide;
@@ -63,7 +65,8 @@ pub fn run() {
     let builder = builder
         .plugin(tauri_plugin_storekit::init())
         .plugin(tauri_plugin_web_auth_session::init())
-        .plugin(tauri_plugin_notifications::init());
+        .plugin(tauri_plugin_notifications::init())
+        .plugin(tauri_plugin_deep_link::init());
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_notification::init());
     builder
@@ -77,6 +80,9 @@ pub fn run() {
             #[cfg(target_os = "ios")]
             web_view_keyboard_resize::start(app)?;
             device_accounts::open_and_manage(app)?;
+            app.manage(server_links::ServerLinks::default());
+            #[cfg(target_os = "ios")]
+            server_links::start(app);
             #[cfg(desktop)]
             app.manage(accounts::sign_in_loopback::AccountsLoopback::default());
             // Before the sync, whose timer reads whether the stream is open
@@ -220,7 +226,8 @@ pub fn run() {
             app::sessions::sessions_artifacts_open,
             app::sessions::sessions_bell_get,
             app::sessions::sessions_bell_update,
-            web_server_phone_sign_in::web_server_phone_sign_in_get
+            web_server_phone_sign_in::web_server_phone_sign_in_get,
+            server_links::server_links_take
         ])
         .build(context)
         .expect("error while building tauri application")

@@ -1026,3 +1026,16 @@ export function webServerPhoneSignInGet() {
 export function onWebServerTailnetAddressChanged(_callback) {
   return () => {};
 }
+
+/**
+ * A browser is opened by no link of the app's scheme.
+ * @returns {Promise<string | null>}
+ */
+export function serverLinksTake() {
+  return Promise.resolve(null);
+}
+
+/** @param {() => unknown} _callback */
+export function onServerLinkOpened(_callback) {
+  return () => {};
+}

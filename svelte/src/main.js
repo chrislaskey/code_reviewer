@@ -4,9 +4,9 @@ import { isTauri } from "@tauri-apps/api/core";
 // Registers the pages with the router before it mounts.
 import "./lib/router.js";
 import { translationsStart } from "./lib/translations.js";
-import { onPushTapped, onSessionNotificationClicked } from "./lib/core/index.js";
+import { onPushTapped, onServerLinkOpened, onSessionNotificationClicked, serverLinksTake } from "./lib/core/index.js";
 import { navigateToUrl } from "./lib/router.js";
-import { sessionsShowUrl } from "./lib/routes.js";
+import { accountsIndexUrl, sessionsShowUrl } from "./lib/routes.js";
 
 // A clicked session notification opens the session's page.
 onSessionNotificationClicked((name) => navigateToUrl(sessionsShowUrl(name)));
@@ -31,3 +31,14 @@ translationsStart().then(() => mount(Router, { target: document.getElementById("
 
 // A tapped notification opens its page, see docs/design/notifications.md
 onPushTapped((path) => navigateToUrl(path)).catch(() => {});
+
+// A link with a server's address, such as the desktop's QR code, opens
+// Custom server filled in, see docs/plans/phone-sign-in-qr-code.md
+async function serverLinkOpen() {
+  const serverUrl = await serverLinksTake();
+  if (serverUrl) navigateToUrl(accountsIndexUrl(serverUrl));
+}
+onServerLinkOpened(() => serverLinkOpen().catch(() => {}));
+translationsStart()
+  .then(serverLinkOpen)
+  .catch(() => {});

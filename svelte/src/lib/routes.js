@@ -64,9 +64,13 @@ export function accountsTrialUrl() {
   return ACCOUNTS_TRIAL_PATH;
 }
 
-/** The accounts on this device, inside the app only. */
-export function accountsIndexUrl() {
-  return ACCOUNTS_INDEX_PATH;
+/**
+ * The accounts on this device, inside the app only; with `serverUrl`,
+ * its Custom server filled in and checked.
+ * @param {string} [serverUrl]
+ */
+export function accountsIndexUrl(serverUrl) {
+  return withQuery(ACCOUNTS_INDEX_PATH, { server_url: serverUrl });
 }
 
 // The account pages carry two things in their query, which every link

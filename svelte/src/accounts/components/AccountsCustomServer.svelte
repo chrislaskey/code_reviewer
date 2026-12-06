@@ -3,9 +3,13 @@
      docs/design/multi-server.md: the server's address, checked, then
      shown with its host, its name and whether the app's own server lists
      it, and signed in to once the person confirms. What is allowed is the
-     Rust side's to say; this only shows it. -->
+     Rust side's to say; this only shows it. A `server_url` in the page's
+     query, from a link that opened the app, opens it filled in and
+     checked (docs/plans/phone-sign-in-qr-code.md). -->
 <script>
+  import { untrack } from "svelte";
   import { t } from "ttag";
+  import { searchParams } from "sv-router";
   import { deviceServersCreate, serversGet } from "../../lib/core/index.js";
   import { errorMessageOf } from "../../lib/error_message.js";
   import { Alert, Badge, Button, ErrorMessage, Input, Label, Panel, Text } from "../../lib/components/index.js";
@@ -22,9 +26,26 @@
   let error = $state("");
   let checking = $state(false);
 
+  let linkedUrl = $derived(String(searchParams.get("server_url") ?? ""));
+
+  // Only the link's address reruns it, not the person's typing
+  $effect(() => {
+    const serverUrl = linkedUrl;
+    if (!serverUrl) return;
+    untrack(() => {
+      open = true;
+      url = serverUrl;
+      checkUrl();
+    });
+  });
+
   /** @param {SubmitEvent} event */
-  async function check(event) {
+  function check(event) {
     event.preventDefault();
+    checkUrl();
+  }
+
+  async function checkUrl() {
     checking = true;
     error = "";
     checked = null;

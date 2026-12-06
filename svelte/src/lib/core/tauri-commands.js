@@ -978,6 +978,26 @@ export async function onSessionNotificationClicked(callback) {
 }
 
 /**
+ * The server's address a link in the app's scheme opened the app with,
+ * once, else null (../../../../tauri/src/server_links.rs).
+ * @returns {Promise<string | null>}
+ */
+export function serverLinksTake() {
+  return invoke("server_links_take");
+}
+
+/**
+ * Calls `callback` when a link brings a server's address to take.
+ * @param {() => unknown} callback
+ */
+export function onServerLinkOpened(callback) {
+  const stopping = listen("server_link_opened", () => callback());
+  return () => {
+    stopping.then((stop) => stop());
+  };
+}
+
+/**
  * @typedef {"no_server" | "starting" | "tailscale_not_installed" | "tailscale_not_up" | "tailscale_serve_failed"} PhoneSignInUnavailable
  * @typedef {{url: string, link: string, qr_code_svg: string} | {reason: PhoneSignInUnavailable}} PhoneSignIn
  */

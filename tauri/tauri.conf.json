@@ -59,6 +59,9 @@
     }
   },
   "plugins": {
+    "deep-link": {
+      "mobile": [{ "scheme": ["com.chrislaskey.arc"], "appLink": false }]
+    },
     "starter-pack": {
       "syncServerUrl": "http://localhost:4000",
       "browserSignInUrl": "",

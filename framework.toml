@@ -385,3 +385,7 @@ reason = "desktop builds Arc's DMG that runs its own server, with tauri/tauri.se
 [[divergence]]
 path = "bin/lib/release.sh"
 reason = "The desktop-only target, and desktop turning on Arc's server build"
+
+[[divergence]]
+path = "svelte/src/accounts/components/AccountsCustomServer.svelte"
+reason = "A server_url in the query opens Custom server filled in and checked, for the phone sign-in QR code, see docs/plans/phone-sign-in-qr-code.md; send upstream once settled"
