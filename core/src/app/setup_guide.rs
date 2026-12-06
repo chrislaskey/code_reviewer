@@ -1,14 +1,16 @@
 //! The app's setup guide, see `setup_guide`: the steps it has and when
 //! it opens. A step is a `StepDefinition`, listed by `steps` in order;
 //! `setup_guide::get` gives each its status and puts the required ones
-//! first. Arc's steps are `first_account_step` and then
-//! `repository_directories_step`, on a desktop that runs its own server;
+//! first. Arc's steps are `first_account_step`,
+//! `repository_directories_step` and `phone_sign_in_step`, on a desktop
+//! that runs its own server;
 //! with no steps the guide never opens. The template's
 //! example steps, `welcome_step` and `notifications_step`, are kept but
 //! not listed.
 
 pub mod first_account_step;
 pub mod notifications_step;
+pub mod phone_sign_in_step;
 pub mod repository_directories_step;
 pub mod welcome_step;
 
@@ -24,6 +26,7 @@ pub async fn steps(context: &Context) -> Result<Vec<StepDefinition>, SetupGuideE
     Ok([
         first_account_step::step(context),
         repository_directories_step::step(context),
+        phone_sign_in_step::step(context),
     ]
     .into_iter()
     .flatten()

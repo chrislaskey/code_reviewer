@@ -6,9 +6,9 @@
      docs/plans/phone-sign-in-qr-code.md. -->
 <script>
   import { t } from "ttag";
-  import { onWebServerTailnetAddressChanged, webServerPhoneSignInGet } from "../../lib/core/index.js";
-  import { loaded } from "../../lib/loaded.svelte.js";
-  import { Button, ErrorMessage, Heading, Text } from "../../lib/components/index.js";
+  import { onWebServerTailnetAddressChanged, webServerPhoneSignInGet } from "./core/index.js";
+  import { loaded } from "./loaded.svelte.js";
+  import { Button, ErrorMessage, Heading, Text } from "./components/index.js";
 
   /** @type {{title?: string}} */
   let { title } = $props();
@@ -30,7 +30,7 @@
     }
   }
 
-  /** @param {import("../../lib/core/tauri-commands.js").PhoneSignInUnavailable} reason */
+  /** @param {import("./core/tauri-commands.js").PhoneSignInUnavailable} reason */
   function reasonText(reason) {
     if (reason === "starting") return t`Finding this Mac's address on the tailnet…`;
     if (reason === "tailscale_not_installed")

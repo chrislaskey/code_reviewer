@@ -97,3 +97,10 @@ this one:
   the pages hide and could become the current one. Before the device
   leaves the server, every file's bytes must be on it, not only those
   it happened to keep.
+
+Found while planning the phone sign-in QR code, 2026-12-05
+(`docs/plans/phone-sign-in-qr-code.md`):
+
+- **Scanning the code inside the app**, with
+  `tauri-plugin-barcode-scanner`. The phone's own camera opens the link
+  today, with no camera permission for the app.

@@ -13,7 +13,7 @@
   import { translationsShown } from "../lib/translations.js";
   import AccountMenuContent from "../lib/layouts/AccountMenuContent.svelte";
   import ThemeChoices from "../lib/layouts/ThemeChoices.svelte";
-  import PhoneSignInQrCode from "./components/PhoneSignInQrCode.svelte";
+  import PhoneSignInQrCode from "../lib/PhoneSignInQrCode.svelte";
   import { ErrorMessage, Heading, Link, Page, Text } from "../lib/components/index.js";
 
   const version = loaded(versionGet);

@@ -29,3 +29,9 @@ Found while building it, 2026-12-05:
   returns a boxed error, as a recurring job does, and `?` works on any
   error. Deferred 2026-12-05.
 - **Skip all in one call**: it stores each step on its own today.
+
+Found while building Arc's phone sign-in step, 2026-12-05:
+
+- **A check for the phone sign-in step**: done once a phone has signed
+  in to this Mac's server, rather than when Next is pressed. See
+  `docs/plans/phone-sign-in-qr-code.md`.

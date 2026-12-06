@@ -8,10 +8,12 @@
 // WelcomeStep and NotificationsStep, are kept but not listed. See
 // docs/design/setup-guide.md.
 import FirstAccountStep from "./FirstAccountStep.svelte";
+import PhoneSignInStep from "./PhoneSignInStep.svelte";
 import RepositoryDirectoriesStep from "./RepositoryDirectoriesStep.svelte";
 
 /** @type {Record<string, import("svelte").Component<any>>} */
 export const SETUP_STEPS = {
   first_account: FirstAccountStep,
   repository_directories: RepositoryDirectoriesStep,
+  phone_sign_in: PhoneSignInStep,
 };

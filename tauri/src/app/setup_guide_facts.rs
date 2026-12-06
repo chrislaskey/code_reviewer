@@ -4,9 +4,10 @@
 //! same name. With no questions, every name reads as not applicable.
 //! The template's example asks one, on an iPhone: whether notifications
 //! are allowed, for `app_core::app::setup_guide::notifications_step`.
-//! Arc's desktop with its own server asks two more: whether the server has
-//! an account, for `first_account_step`, and whether it lists any
-//! repository directory, for `repository_directories_step`.
+//! Arc's desktop with its own server asks three more: whether the server
+//! has an account, for `first_account_step`, whether it lists any
+//! repository directory, for `repository_directories_step`, and whether it
+//! runs, for `phone_sign_in_step`.
 
 use tauri::AppHandle;
 
@@ -33,6 +34,11 @@ pub async fn get(app: &AppHandle) -> DeviceFacts {
     facts.0.insert(
         app_core::app::setup_guide::repository_directories_step::KEY.to_string(),
         server::repository_directories(app),
+    );
+    #[cfg(all(feature = "server", desktop))]
+    facts.0.insert(
+        app_core::app::setup_guide::phone_sign_in_step::KEY.to_string(),
+        server::phone_sign_in(app),
     );
     let _ = app;
     facts
@@ -76,6 +82,15 @@ mod server {
                 log::warn!("could not read the server's repository directories: {error}");
                 DeviceFact::NotApplicable
             }
+        }
+    }
+
+    /// `NotAsked` while the app's server runs, for a phone to sign in to,
+    /// else not applicable.
+    pub fn phone_sign_in(app: &AppHandle) -> DeviceFact {
+        match crate::web_server::deployment(app) {
+            Some(_) => DeviceFact::NotAsked,
+            None => DeviceFact::NotApplicable,
         }
     }
 }

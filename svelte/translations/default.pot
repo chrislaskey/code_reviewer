@@ -306,6 +306,17 @@ msgid ""
 "later in Settings."
 msgstr ""
 
+#: src/settings/SettingsIndexPage.svelte:38
+#: src/setup/steps/PhoneSignInStep.svelte:7
+msgid "Sign in from your phone"
+msgstr ""
+
+#: src/setup/steps/PhoneSignInStep.svelte:8
+msgid ""
+"Use Arc on your iPhone with this Mac's server. You can find this code later "
+"in Settings."
+msgstr ""
+
 #: src/setup/steps/NotificationsStep.svelte:35
 msgid "Notifications"
 msgstr ""
@@ -413,10 +424,6 @@ msgstr ""
 msgid "Theme"
 msgstr ""
 
-#: src/settings/SettingsIndexPage.svelte:38
-msgid "Sign in from your phone"
-msgstr ""
-
 #: src/home/HomePage.svelte:27
 #: src/lib/layouts/BottomBar.svelte:46
 #: src/sessions/SessionsIndexPage.svelte:129
@@ -428,46 +435,6 @@ msgstr ""
 #: src/lib/layouts/AccountMenu.svelte:37
 #: src/settings/SettingsIndexPage.svelte:44
 msgid "Account"
-msgstr ""
-
-#: src/settings/components/PhoneSignInQrCode.svelte:29
-msgid "Finding this Mac's address on the tailnet…"
-msgstr ""
-
-#: src/settings/components/PhoneSignInQrCode.svelte:31
-msgid ""
-"Install Tailscale on this Mac and on your phone, then reopen Arc. Your "
-"phone reaches this Mac's server through it."
-msgstr ""
-
-#: src/settings/components/PhoneSignInQrCode.svelte:32
-msgid "Tailscale is not connected on this Mac. Connect it, then reopen Arc."
-msgstr ""
-
-#: src/settings/components/PhoneSignInQrCode.svelte:34
-msgid ""
-"Tailscale could not share this Mac's server on the tailnet. Reopen Arc to "
-"try again; the server's log says why."
-msgstr ""
-
-#: src/settings/components/PhoneSignInQrCode.svelte:35
-msgid "This app runs no server of its own."
-msgstr ""
-
-#: src/settings/components/PhoneSignInQrCode.svelte:41
-msgid ""
-"Scan this code with your phone's camera. It opens Arc with this Mac's "
-"server filled in, ready to sign in."
-msgstr ""
-
-#: src/accounts/components/AccountsDeviceCode.svelte:28
-#: src/settings/components/PhoneSignInQrCode.svelte:45
-msgid "Copied"
-msgstr ""
-
-#: src/accounts/components/AccountsDeviceCode.svelte:28
-#: src/settings/components/PhoneSignInQrCode.svelte:45
-msgid "Copy"
 msgstr ""
 
 #: src/sessions/session_actions.js:19
@@ -2233,6 +2200,46 @@ msgstr ""
 #: src/lib/PublicPagesLinks.svelte:22
 #, javascript-format
 msgid "${ termsLink } and ${ privacyLink }"
+msgstr ""
+
+#: src/lib/PhoneSignInQrCode.svelte:29
+msgid "Finding this Mac's address on the tailnet…"
+msgstr ""
+
+#: src/lib/PhoneSignInQrCode.svelte:31
+msgid ""
+"Install Tailscale on this Mac and on your phone, then reopen Arc. Your "
+"phone reaches this Mac's server through it."
+msgstr ""
+
+#: src/lib/PhoneSignInQrCode.svelte:32
+msgid "Tailscale is not connected on this Mac. Connect it, then reopen Arc."
+msgstr ""
+
+#: src/lib/PhoneSignInQrCode.svelte:34
+msgid ""
+"Tailscale could not share this Mac's server on the tailnet. Reopen Arc to "
+"try again; the server's log says why."
+msgstr ""
+
+#: src/lib/PhoneSignInQrCode.svelte:35
+msgid "This app runs no server of its own."
+msgstr ""
+
+#: src/lib/PhoneSignInQrCode.svelte:41
+msgid ""
+"Scan this code with your phone's camera. It opens Arc with this Mac's "
+"server filled in, ready to sign in."
+msgstr ""
+
+#: src/accounts/components/AccountsDeviceCode.svelte:28
+#: src/lib/PhoneSignInQrCode.svelte:45
+msgid "Copied"
+msgstr ""
+
+#: src/accounts/components/AccountsDeviceCode.svelte:28
+#: src/lib/PhoneSignInQrCode.svelte:45
+msgid "Copy"
 msgstr ""
 
 #: src/lib/AnimationsToggle.svelte:12

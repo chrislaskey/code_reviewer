@@ -61,14 +61,18 @@ guide's Next after Back, found while testing.
   address or the reason. Serve starts after the window is up, so the
   page reloads to pick up the address once it is there.
 - **The command:** `web_server_phone_sign_in_get` in
-  `tauri/src/web_server.rs` (Arc's own file). It answers
-  `{ url, link, qr_code_svg }` or `{ reason }`. `link` is the scheme URL
-  from section 2. The QR code is made from `link`.
-- **The QR code:** a function in `core/src/helpers/` (generic: text in,
-  SVG out), unit-tested.
+  `tauri/src/web_server_phone_sign_in.rs`, compiled in every build so a
+  build with no server answers `{ reason: "no_server" }`
+  (`web_server.rs` is compiled only with the `server` feature). It
+  answers `{ url, link, qr_code_svg }` or `{ reason }`. `link` is the
+  scheme URL from section 2. The QR code is made from `link`.
+- **The QR code:** a function in the same file, with `qrcode` an
+  optional dependency of the `server` feature, unit-tested. Not in
+  `core/src/helpers/`: `helpers.rs` is a framework file, and only Arc
+  uses it (changed while building, 2026-12-05).
 - **Web:** none. The browser has no tailnet of its own to show, and
-  `svelte/src/lib/core/http-api.js` answers "not available here", as it
-  does for other desktop-only commands.
+  `svelte/src/lib/core/http-api.js` answers `no_server`, so the page
+  hides the section.
 
 ## 4. Desktop: the pages
 
@@ -85,8 +89,9 @@ guide's Next after Back, found while testing.
   - It is skippable, Scope `Device`.
   - Its page is `svelte/src/setup/steps/PhoneSignInStep.svelte`, listed
     in `steps/index.js`.
-- **A shared component:** `svelte/src/settings/components/PhoneSignInQrCode.svelte`,
-  used by both. It shows the code, the address, the Copy button and the
+- **A shared component:** `svelte/src/lib/PhoneSignInQrCode.svelte`,
+  used by both; in `lib/`, as AGENTS.md asks of a component shared
+  across folders. It shows the code, the address, the Copy button and the
   reason.
 - Every word goes through ttag. The Spanish `.po` is updated as for any
   page.
