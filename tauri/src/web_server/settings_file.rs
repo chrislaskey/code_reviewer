@@ -14,6 +14,18 @@ const EXAMPLE: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../axum/app_web.example.toml"
 ));
+/// Arc's own server settings, the same as `.env.example`'s for `bin/dev`:
+/// accounts made by hand, password alone, nothing sold, no support or
+/// forum, one community each.
+const SERVER_SETTINGS: &str = "\
+[server_settings]
+accounts_sign_up = false
+accounts_sign_in_code = false
+accounts_purchasing = false
+support = false
+forum = false
+communities = \"single\"
+";
 /// The keys the app sets over the file, see `web_server::set_app_values`.
 const KEYS_THE_APP_SETS: [&str; 3] = ["database_url", "svelte_dist", "svelte_ops_dist"];
 
@@ -45,13 +57,15 @@ pub fn write_if_missing(path: &Path, port: u16) -> Result<(), String> {
 }
 
 /// The header, then the example's keys after its own header, with `port`
-/// set and the keys the app sets left out.
+/// set and the keys the app sets left out, then Arc's `[server_settings]`
+/// in place of the example's commented one.
 fn text(port: u16) -> String {
     let keys = EXAMPLE
         .split_once("\n\n")
         .map_or(EXAMPLE, |(_header, keys)| keys);
     let lines: Vec<String> = keys
         .lines()
+        .take_while(|line| !line.starts_with("# server_settings,"))
         .filter(|line| {
             !KEYS_THE_APP_SETS
                 .iter()
@@ -65,11 +79,15 @@ fn text(port: u16) -> String {
             }
         })
         .collect();
-    format!("{HEADER}\n{}\n", lines.join("\n"))
+    format!(
+        "{HEADER}\n{}\n\n{SERVER_SETTINGS}",
+        lines.join("\n").trim_end()
+    )
 }
 
 #[cfg(test)]
 mod tests {
+    use app_core::app::server_settings::{Communities, ServerSettings};
     use app_web::settings::Settings;
 
     use super::*;
@@ -86,6 +104,19 @@ mod tests {
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(text.contains("# server_name ="), "{text}");
         assert!(!text.contains("database_url"), "{text}");
+    }
+
+    #[test]
+    fn settings_file_is_arcs_single_community_password_server() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("server.toml");
+        write_if_missing(&path, 4821).unwrap();
+
+        let settings = Settings::from_file(&path).unwrap();
+        let json = settings.get("SERVER_SETTINGS").unwrap();
+        let parsed = ServerSettings::parse_strict(&json).unwrap();
+        assert!(!parsed.accounts_sign_in_code);
+        assert_eq!(parsed.communities, Communities::Single);
     }
 
     #[test]
