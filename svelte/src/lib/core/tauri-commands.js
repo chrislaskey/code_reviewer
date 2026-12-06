@@ -976,3 +976,27 @@ export function sessionsBellUpdate(name, enabled) {
 export async function onSessionNotificationClicked(callback) {
   return listen("session_notification_clicked", (event) => callback(/** @type {string} */ (event.payload)));
 }
+
+/**
+ * @typedef {"no_server" | "starting" | "tailscale_not_installed" | "tailscale_not_up" | "tailscale_serve_failed"} PhoneSignInUnavailable
+ * @typedef {{url: string, link: string, qr_code_svg: string} | {reason: PhoneSignInUnavailable}} PhoneSignIn
+ */
+
+/**
+ * Where a phone signs in to the server this desktop app runs: its tailnet
+ * address, the link that opens Arc on the phone and its QR code, or why
+ * there is none (../../../../tauri/src/web_server_phone_sign_in.rs).
+ * @returns {Promise<PhoneSignIn>}
+ */
+export function webServerPhoneSignInGet() {
+  return invoke("web_server_phone_sign_in_get");
+}
+
+/**
+ * Calls `callback` once the tailnet address is known, or why there is
+ * none, since `tailscale serve` starts after the window.
+ * @param {() => unknown} callback
+ */
+export async function onWebServerTailnetAddressChanged(callback) {
+  return listen("web_server_tailnet_address_changed", () => callback());
+}

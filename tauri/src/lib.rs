@@ -35,6 +35,7 @@ mod user_auth;
 mod version;
 #[cfg(all(feature = "server", desktop))]
 mod web_server;
+mod web_server_phone_sign_in;
 #[cfg(target_os = "ios")]
 mod web_view_keyboard_resize;
 
@@ -218,7 +219,8 @@ pub fn run() {
             app::sessions::sessions_browser_open,
             app::sessions::sessions_artifacts_open,
             app::sessions::sessions_bell_get,
-            app::sessions::sessions_bell_update
+            app::sessions::sessions_bell_update,
+            web_server_phone_sign_in::web_server_phone_sign_in_get
         ])
         .build(context)
         .expect("error while building tauri application")

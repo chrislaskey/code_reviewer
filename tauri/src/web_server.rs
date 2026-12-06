@@ -17,7 +17,7 @@
 
 mod log_file;
 mod settings_file;
-mod tailscale;
+pub mod tailscale;
 
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::Path;
@@ -26,10 +26,10 @@ use std::time::Duration;
 
 use app_web::settings::Settings;
 use app_web::{RunningServer, ServerConfig};
-use tauri::{App, AppHandle, Manager};
+use tauri::{App, AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
-use crate::web_server::tailscale::TailscaleServe;
+use crate::web_server::tailscale::{TailscaleServe, TailscaleUnavailable};
 
 /// How long a quit waits for the server's open requests.
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3);
@@ -37,12 +37,25 @@ const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3);
 const DEFAULT_PORT: u16 = 4821;
 /// Where the bundle keeps the pages, in its Resources.
 const PAGES_FOLDER: &str = "pages";
+/// Emitted once the tailnet address is known, or why there is none.
+pub const TAILNET_ADDRESS_CHANGED_EVENT: &str = "web_server_tailnet_address_changed";
 
 /// The server the app started, until it quits.
 pub struct DesktopWebServer {
     address: SocketAddr,
     running: Mutex<Option<RunningServer>>,
     tailscale_serve: Mutex<Option<TailscaleServe>>,
+    tailnet_address: Mutex<TailnetAddress>,
+}
+
+/// Where a phone on the tailnet reaches the server.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TailnetAddress {
+    /// `tailscale serve` is still starting.
+    Starting,
+    /// `https://<mac>.<tailnet>.ts.net:<port>`.
+    Url(String),
+    Unavailable(TailscaleUnavailable),
 }
 
 /// Starts the server and keeps it in the app's state. A server that
@@ -60,6 +73,7 @@ pub fn start(app: &App) {
                 address: server.address(),
                 running: Mutex::new(Some(server)),
                 tailscale_serve: Mutex::new(None),
+                tailnet_address: Mutex::new(TailnetAddress::Starting),
             });
             spawn_tailscale_serve(handle.clone(), port);
         }
@@ -94,6 +108,17 @@ pub fn deployment(app: &AppHandle) -> Option<app_core::deployment::Deployment> {
     running.as_ref().map(RunningServer::deployment)
 }
 
+/// Where a phone on the tailnet reaches the server; none when it did not
+/// start.
+pub fn tailnet_address(app: &AppHandle) -> Option<TailnetAddress> {
+    let state = app.try_state::<DesktopWebServer>()?;
+    let address = match state.tailnet_address.lock() {
+        Ok(guard) => guard.clone(),
+        Err(poisoned) => poisoned.into_inner().clone(),
+    };
+    Some(address)
+}
+
 /// Where the app reaches a server listening on `address`: `127.0.0.1`
 /// when it listens on every address.
 fn url_of(address: SocketAddr) -> String {
@@ -125,24 +150,44 @@ pub fn stop(app: &AppHandle) {
 /// asking the login shell and Tailscale takes a moment.
 fn spawn_tailscale_serve(app: AppHandle, port: u16) {
     tauri::async_runtime::spawn(async move {
-        let Some(serve) = TailscaleServe::start(port).await else {
-            return;
-        };
         let state = app.state::<DesktopWebServer>();
-        let serve = {
+        let serve = match TailscaleServe::start(port).await {
+            Ok(serve) => serve,
+            Err(reason) => {
+                tailnet_address_update(&app, &state, TailnetAddress::Unavailable(reason));
+                return;
+            }
+        };
+        let url = serve.url().to_string();
+        let not_kept = {
             let mut tailscale_serve = match state.tailscale_serve.lock() {
                 Ok(guard) => guard,
                 Err(poisoned) => poisoned.into_inner(),
             };
             if is_running(&state) {
                 *tailscale_serve = Some(serve);
-                return;
+                None
+            } else {
+                Some(serve)
             }
-            serve
         };
-        // The app quit while serve was starting
-        serve.stop().await;
+        match not_kept {
+            None => tailnet_address_update(&app, &state, TailnetAddress::Url(url)),
+            // The app quit while serve was starting
+            Some(serve) => serve.stop().await,
+        }
     });
+}
+
+/// Keeps where a phone reaches the server and tells the pages.
+fn tailnet_address_update(app: &AppHandle, state: &DesktopWebServer, address: TailnetAddress) {
+    match state.tailnet_address.lock() {
+        Ok(mut guard) => *guard = address,
+        Err(poisoned) => *poisoned.into_inner() = address,
+    }
+    if let Err(error) = app.emit(TAILNET_ADDRESS_CHANGED_EVENT, ()) {
+        log::warn!("could not tell the pages the tailnet address changed: {error}");
+    }
 }
 
 fn is_running(state: &DesktopWebServer) -> bool {

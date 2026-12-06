@@ -1010,3 +1010,19 @@ export function sessionsBellUpdate(name, enabled) {
 export function onSessionNotificationClicked(_callback) {
   return Promise.resolve(() => {});
 }
+
+/**
+ * A browser runs no server of its own.
+ * @returns {Promise<import("./tauri-commands.js").PhoneSignIn>}
+ */
+export function webServerPhoneSignInGet() {
+  return Promise.resolve({ reason: "no_server" });
+}
+
+/**
+ * A browser runs no server of its own.
+ * @param {() => unknown} _callback
+ */
+export function onWebServerTailnetAddressChanged(_callback) {
+  return Promise.resolve(() => {});
+}
