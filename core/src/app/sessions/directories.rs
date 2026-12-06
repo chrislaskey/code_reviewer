@@ -1,8 +1,9 @@
 //! The directories the person lists for new sessions' repositories, kept
 //! in `session_directories.json` in the server's data folder. Each is a
 //! repository or a folder of them, looked into one level deep. They are
-//! the watched directories too, where the app's worktrees are found. With
-//! none listed, `~/code` is watched, as before the list.
+//! the watched directories too, where the app's worktrees are found, so a
+//! session is only ever made in a repository the list holds: one typed as
+//! a custom path is added to it. With none listed, nothing is watched.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -11,11 +12,11 @@ use std::sync::{Mutex, MutexGuard};
 use serde::{Deserialize, Serialize};
 
 use crate::app::sessions::expand_home;
+use crate::app::sessions::host::data_directory;
 use crate::app::sessions::private_file::{read_json_or_default, write_private_json};
+use crate::deployment::Deployment;
 use crate::services::git_worktree;
 
-/// What is watched while the list is empty.
-const DEFAULT_WATCHED_DIRECTORIES: [&str; 1] = ["~/code"];
 /// The most directories the list keeps.
 const MAX_DIRECTORIES: usize = 100;
 
@@ -49,14 +50,20 @@ impl SessionDirectories {
         lock(&self.directories).clone()
     }
 
-    /// The listed directories, else `DEFAULT_WATCHED_DIRECTORIES`.
-    pub fn list_watched(&self) -> Vec<String> {
+    /// Adds the repository whose main checkout is `main_checkout` to the
+    /// list, unless a listed directory holds it already. Answers whether
+    /// it was added.
+    pub async fn add_repository(&self, main_checkout: &Path) -> Result<bool, String> {
         let listed = self.list();
-        if listed.is_empty() {
-            DEFAULT_WATCHED_DIRECTORIES.map(str::to_string).to_vec()
-        } else {
-            listed
+        let expanded: Vec<PathBuf> = listed.iter().map(|path| expand_home(path)).collect();
+        let found = git_worktree::list_main_checkouts(&expanded).await;
+        if found.iter().any(|repository| repository == main_checkout) {
+            return Ok(false);
         }
+        let home = std::env::var("HOME").ok();
+        let added = shorten_home(main_checkout, home.as_deref());
+        self.update(listed.into_iter().chain([added]).collect())?;
+        Ok(true)
     }
 
     /// Replaces the list with `directories`, checked by `validate`, and
@@ -68,6 +75,13 @@ impl SessionDirectories {
         *kept = directories.clone();
         Ok(directories)
     }
+}
+
+/// Whether the server `deployment` runs lists any directory, read from
+/// its file in the server's data folder.
+pub fn is_any_listed(deployment: &Deployment) -> Result<bool, String> {
+    let directories = SessionDirectories::open(&data_directory(deployment))?;
+    Ok(!directories.list().is_empty())
 }
 
 /// The directories trimmed, the blank ones and repeats dropped. Each must
@@ -221,16 +235,38 @@ mod tests {
         assert!(validate(vec!["~code".to_string()]).is_err());
     }
 
-    #[test]
-    fn session_directories_watch_the_default_when_none_are_listed() {
+    #[tokio::test]
+    async fn session_directories_add_a_repository_unless_a_listed_directory_holds_it() {
         let folder = tempfile::tempdir().expect("a folder");
-        let directories = SessionDirectories::empty(folder.path());
-        assert_eq!(directories.list_watched(), ["~/code"]);
-
+        let root = folder.path().canonicalize().expect("canonical");
+        let code = root.join("code");
+        let listed_repository = code.join("one");
+        let other_repository = root.join("elsewhere").join("two");
+        for repository in [&listed_repository, &other_repository] {
+            std::fs::create_dir_all(repository.join(".git")).expect("made");
+        }
+        let directories = SessionDirectories::empty(&root);
         directories
-            .update(vec!["/opt/repos".to_string()])
+            .update(vec![code.display().to_string()])
             .expect("updated");
-        assert_eq!(directories.list_watched(), ["/opt/repos"]);
+
+        let added = directories
+            .add_repository(&listed_repository)
+            .await
+            .expect("checked");
+        assert!(!added, "~/code holds it");
+        let added = directories
+            .add_repository(&other_repository)
+            .await
+            .expect("checked");
+        assert!(added);
+        assert_eq!(
+            directories.list(),
+            [
+                code.display().to_string(),
+                other_repository.display().to_string()
+            ]
+        );
     }
 
     #[test]

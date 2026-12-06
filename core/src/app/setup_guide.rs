@@ -1,13 +1,15 @@
 //! The app's setup guide, see `setup_guide`: the steps it has and when
 //! it opens. A step is a `StepDefinition`, listed by `steps` in order;
 //! `setup_guide::get` gives each its status and puts the required ones
-//! first. Arc's one step is `first_account_step`, on a desktop that runs
-//! its own server; with no steps the guide never opens. The template's
+//! first. Arc's steps are `first_account_step` and then
+//! `repository_directories_step`, on a desktop that runs its own server;
+//! with no steps the guide never opens. The template's
 //! example steps, `welcome_step` and `notifications_step`, are kept but
 //! not listed.
 
 pub mod first_account_step;
 pub mod notifications_step;
+pub mod repository_directories_step;
 pub mod welcome_step;
 
 use crate::setup_guide::{
@@ -19,10 +21,13 @@ pub async fn steps(context: &Context) -> Result<Vec<StepDefinition>, SetupGuideE
     if context.platform == Platform::Web {
         return Ok(vec![]);
     }
-    Ok([first_account_step::step(context)]
-        .into_iter()
-        .flatten()
-        .collect())
+    Ok([
+        first_account_step::step(context),
+        repository_directories_step::step(context),
+    ]
+    .into_iter()
+    .flatten()
+    .collect())
 }
 
 /// Whether the guide opens at the context's moment; at the settings

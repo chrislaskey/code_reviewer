@@ -241,7 +241,8 @@ decision 28 for other agents).
 
 The worktrees are found in the repositories under watched directories: a
 list the person edits in Settings, Repository directories (kept in the
-server's data folder, see `sessions::directories`; `~/code` while empty),
+server's data folder, see `sessions::directories`; empty at first, and
+a custom path a session is made in is added to it),
 each looked at together with its first-level subdirectories, and `git
 worktree list --porcelain` run in every one that has a `.git` entry. Only
 worktrees whose directory is named `cr-…` count, as with the sessions. A

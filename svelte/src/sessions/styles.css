@@ -553,6 +553,11 @@ a.session-link {
   min-width: 14rem;
 }
 
+.new-session .field-hint {
+  font-weight: normal;
+  font-size: 0.8rem;
+}
+
 .new-session .port-field input {
   width: 7rem;
 }

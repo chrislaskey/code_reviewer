@@ -39,8 +39,6 @@ Ideas and template features not in the rewrite. None are planned.
 - Choose the directory with a folder picker instead of typing the path.
 - A searchable list of repositories on the new session page, in place of
   the plain select, once the repository directories hold many.
-- Watch the repository of a session made from a custom path, so its
-  worktree can be merged and closed from the list too.
 - More Review choices on a card: one commit of the branch, or the changes
   since the last review. The links are made in `ReviewMenu.svelte` through
   `routes.js`, so a choice is one more `reviewShowUrl` call.

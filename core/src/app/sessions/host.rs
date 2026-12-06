@@ -101,7 +101,7 @@ impl SessionHost {
             .get_or_init(sessions::detect_settings)
             .await
             .clone();
-        detected.settings.watched_directories = self.directories(deployment).list_watched();
+        detected.settings.watched_directories = self.directories(deployment).list();
         detected
     }
 
@@ -210,8 +210,34 @@ impl SessionHost {
             new.port,
         )
         .await;
+        if created.is_ok() {
+            self.directories_add_repository(deployment, &new.repository)
+                .await;
+        }
         self.summaries.forget().await;
         created.map_err(SessionError)
+    }
+
+    /// Adds a new session's repository to the listed directories when none
+    /// holds it, so its worktree is watched. A failure is logged, as the
+    /// session is made either way.
+    async fn directories_add_repository(&self, deployment: &Deployment, repository: &str) {
+        let directory = sessions::expand_home(repository.trim());
+        let added = match git_worktree::find_checkout(&directory).await {
+            Ok(checkout) => {
+                self.directories(deployment)
+                    .add_repository(&checkout.main_checkout)
+                    .await
+            }
+            Err(error) => Err(error),
+        };
+        match added {
+            Ok(true) => tracing::info!("Added {repository} to the session directories"),
+            Ok(false) => {}
+            Err(error) => {
+                tracing::warn!("Adding {repository} to the session directories failed: {error}")
+            }
+        }
     }
 
     /// Removes a session's worktree, keeping its branch, and closes its

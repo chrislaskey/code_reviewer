@@ -4,8 +4,9 @@
 //! same name. With no questions, every name reads as not applicable.
 //! The template's example asks one, on an iPhone: whether notifications
 //! are allowed, for `app_core::app::setup_guide::notifications_step`.
-//! Arc's desktop with its own server asks another: whether the server has
-//! an account, for `first_account_step`.
+//! Arc's desktop with its own server asks two more: whether the server has
+//! an account, for `first_account_step`, and whether it lists any
+//! repository directory, for `repository_directories_step`.
 
 use tauri::AppHandle;
 
@@ -28,6 +29,11 @@ pub async fn get(app: &AppHandle) -> DeviceFacts {
         app_core::app::setup_guide::first_account_step::KEY.to_string(),
         server::first_account(app).await,
     );
+    #[cfg(all(feature = "server", desktop))]
+    facts.0.insert(
+        app_core::app::setup_guide::repository_directories_step::KEY.to_string(),
+        server::repository_directories(app),
+    );
     let _ = app;
     facts
 }
@@ -37,6 +43,7 @@ mod server {
     use tauri::AppHandle;
 
     use app_core::app::first_account;
+    use app_core::app::sessions::directories;
     use app_core::setup_guide::DeviceFact;
 
     /// `Granted` when the app's server has an account, `NotAsked` when it
@@ -50,6 +57,23 @@ mod server {
             Ok(false) => DeviceFact::NotAsked,
             Err(error) => {
                 log::warn!("could not ask whether the server has an account: {error}");
+                DeviceFact::NotApplicable
+            }
+        }
+    }
+
+    /// `Granted` when the app's server lists a repository directory,
+    /// `NotAsked` when it lists none, and not applicable when it is not
+    /// running.
+    pub fn repository_directories(app: &AppHandle) -> DeviceFact {
+        let Some(deployment) = crate::web_server::deployment(app) else {
+            return DeviceFact::NotApplicable;
+        };
+        match directories::is_any_listed(&deployment) {
+            Ok(true) => DeviceFact::Granted,
+            Ok(false) => DeviceFact::NotAsked,
+            Err(error) => {
+                log::warn!("could not read the server's repository directories: {error}");
                 DeviceFact::NotApplicable
             }
         }

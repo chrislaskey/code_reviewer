@@ -293,6 +293,19 @@ msgid ""
 "from Settings."
 msgstr ""
 
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:8
+#: src/settings/SettingsIndexPage.svelte:40
+#: src/setup/steps/RepositoryDirectoriesStep.svelte:10
+msgid "Repository directories"
+msgstr ""
+
+#: src/setup/steps/RepositoryDirectoriesStep.svelte:11
+msgid ""
+"List where your repositories are, for new sessions to pick from: a "
+"repository, or a folder of repositories such as ~/code. You can change them "
+"later in Settings."
+msgstr ""
+
 #: src/setup/steps/NotificationsStep.svelte:35
 msgid "Notifications"
 msgstr ""
@@ -405,11 +418,6 @@ msgstr ""
 #: src/sessions/SessionsIndexPage.svelte:129
 #: src/settings/SettingsIndexPage.svelte:38
 msgid "Sessions"
-msgstr ""
-
-#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:71
-#: src/settings/SettingsIndexPage.svelte:40
-msgid "Repository directories"
 msgstr ""
 
 #: src/accounts/current/AccountsCurrentShowPage.svelte:25
@@ -863,8 +871,9 @@ msgstr ""
 #, javascript-format
 msgid ""
 "The repository to make the worktree of, from the ${ "
-"repositoryDirectoriesLink } in Settings, or a custom path. A leading ${ "
-"homeTilde } is your home directory."
+"repositoryDirectoriesLink } in Settings. Add a repository there, or a "
+"folder of them such as ~/code. A custom path is added there too. A leading "
+"${ homeTilde } is your home directory."
 msgstr ""
 
 #: src/sessions/SessionsNewPage.svelte:105
@@ -877,41 +886,46 @@ msgid "Repository path"
 msgstr ""
 
 #: src/sessions/SessionsNewPage.svelte:107
-msgid "Base branch"
+#, javascript-format
+msgid "It's added to the ${ repositoryDirectoriesLink }, to pick next time."
 msgstr ""
 
 #: src/sessions/SessionsNewPage.svelte:108
-msgid "What the base branch is"
+msgid "Base branch"
 msgstr ""
 
 #: src/sessions/SessionsNewPage.svelte:109
+msgid "What the base branch is"
+msgstr ""
+
+#: src/sessions/SessionsNewPage.svelte:110
 msgid ""
 "The branch a new worktree branch starts from. It's not used when a branch "
 "with the session's name already exists."
 msgstr ""
 
 #: src/sessions/ChatMessage.svelte:15
-#: src/sessions/SessionsNewPage.svelte:110
+#: src/sessions/SessionsNewPage.svelte:111
 msgid "Command"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:111
+#: src/sessions/SessionsNewPage.svelte:112
 msgid "What the command does"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:112
+#: src/sessions/SessionsNewPage.svelte:113
 msgid "The command typed into the shell. Leave it empty for a shell at a prompt."
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:113
+#: src/sessions/SessionsNewPage.svelte:114
 msgid "Port"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:114
+#: src/sessions/SessionsNewPage.svelte:115
 msgid "What the port is for"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:115
+#: src/sessions/SessionsNewPage.svelte:116
 #, javascript-format
 msgid ""
 "Set in the session's ${ portVariable } variable, for the servers started in "
@@ -920,15 +934,15 @@ msgid ""
 "holds."
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:116
+#: src/sessions/SessionsNewPage.svelte:117
 msgid "Finding…"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:118
+#: src/sessions/SessionsNewPage.svelte:119
 msgid "Creating…"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:118
+#: src/sessions/SessionsNewPage.svelte:119
 msgid "Create and open"
 msgstr ""
 
@@ -1731,57 +1745,21 @@ msgstr ""
 msgid "${ reported }, last changed ${ changedAgo }"
 msgstr ""
 
-#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:48
-msgid "Not found"
-msgstr ""
-
-#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:50
-msgid "No repositories"
-msgstr ""
-
-#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:51
-#, javascript-format
-msgid "${ count } repository"
-msgid_plural "${ count } repositories"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:72
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:9
 msgid ""
 "The new session page lists the repositories in these directories to pick "
-"from. Add a repository, or a folder of repositories such as ~/code. With "
-"none listed, the page asks for a path."
+"from. Add a repository, or a folder of repositories such as ~/code. A "
+"custom path a session is made in is added here too."
 msgstr ""
 
-#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:75
-msgid "Directory"
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:10
+msgid ""
+"Sessions in a directory you remove can no longer be merged or closed from "
+"the sessions list until it's added again."
 msgstr ""
 
-#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:77
-#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:78
-msgid "Remove"
-msgstr ""
-
-#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:82
-msgid "Add directory"
-msgstr ""
-
-#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:84
-msgid "Saving…"
-msgstr ""
-
-#: src/communities/CommunitiesEditPage.svelte:54
-#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:84
-msgid "Save"
-msgstr ""
-
-#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:88
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:12
 msgid "Back to Settings"
-msgstr ""
-
-#: src/communities/components/CommunitiesReactionsForm.svelte:63
-#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:62
-msgid "Saved."
 msgstr ""
 
 #: src/reviews/view_model.js:37
@@ -2160,6 +2138,48 @@ msgstr ""
 #: src/lib/router.js:134
 #, javascript-format
 msgid "This page could not load: ${ reason }"
+msgstr ""
+
+#: src/lib/SessionsDirectoriesForm.svelte:50
+msgid "Not found"
+msgstr ""
+
+#: src/lib/SessionsDirectoriesForm.svelte:52
+msgid "No repositories"
+msgstr ""
+
+#: src/lib/SessionsDirectoriesForm.svelte:53
+#, javascript-format
+msgid "${ count } repository"
+msgid_plural "${ count } repositories"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/lib/SessionsDirectoriesForm.svelte:75
+msgid "Directory"
+msgstr ""
+
+#: src/lib/SessionsDirectoriesForm.svelte:77
+#: src/lib/SessionsDirectoriesForm.svelte:78
+msgid "Remove"
+msgstr ""
+
+#: src/lib/SessionsDirectoriesForm.svelte:82
+msgid "Add directory"
+msgstr ""
+
+#: src/lib/SessionsDirectoriesForm.svelte:84
+msgid "Saving…"
+msgstr ""
+
+#: src/communities/CommunitiesEditPage.svelte:54
+#: src/lib/SessionsDirectoriesForm.svelte:84
+msgid "Save"
+msgstr ""
+
+#: src/communities/components/CommunitiesReactionsForm.svelte:63
+#: src/lib/SessionsDirectoriesForm.svelte:64
+msgid "Saved."
 msgstr ""
 
 #: src/lib/PublicPagesLinks.svelte:21

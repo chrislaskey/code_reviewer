@@ -2,7 +2,8 @@
      or Rex session named with the app's prefix in it, with a port of its own
      in PORT and a command typed in, and goes to the session's page. Rex is offered when it's installed.
      The repository is picked from those in the directories listed in
-     Settings, or typed as a custom path, from ~ when none are listed. -->
+     Settings, or typed as a custom path, from ~ when none are listed; the
+     server adds a custom path's repository to the list. -->
 <script>
   import { jt, t } from "ttag";
   import { Link, Page, TranslatedParts } from "../lib/components/index.js";
@@ -139,7 +140,7 @@
         <label for={repositories.length > 0 ? "new-session-repository-choice" : "new-session-repository"}>{t`Repository`}</label>
         <InfoPopover title={t`What the repository is`}>
           <TranslatedParts
-            parts={jt`The repository to make the worktree of, from the ${repositoryDirectoriesLink} in Settings, or a custom path. A leading ${homeTilde} is your home directory.`}
+            parts={jt`The repository to make the worktree of, from the ${repositoryDirectoriesLink} in Settings. Add a repository there, or a folder of them such as ~/code. A custom path is added there too. A leading ${homeTilde} is your home directory.`}
           />
         </InfoPopover>
       </span>
@@ -159,6 +160,9 @@
           spellcheck="false"
           aria-label={t`Repository path`}
         />
+        <span class="field-hint">
+          <TranslatedParts parts={jt`It's added to the ${repositoryDirectoriesLink}, to pick next time.`} />
+        </span>
       {/if}
     </div>
     <div class="field">
