@@ -18,6 +18,20 @@ Each entry: the date and a title, the commits, **What changed**, and
 in the commit that makes such a change, naming the earlier commits it
 completes.
 
+## 2026-12-05: Setup guide, Next goes to the step right after
+
+Commits: e35be4a and this one.
+
+- **What changed**. Next in the setup guide goes to the step right
+  after the current one, done steps included. It went to the next
+  pending step, so after Back it closed the guide or jumped over a done
+  step. Opening the guide still lands on the first pending step.
+- **What an app does**.
+  - Required, only for an app with a `[[divergence]]` for
+    `svelte/src/setup/SetupShowPage.svelte`: merge the change to `next`
+    by hand.
+  - Otherwise nothing.
+
 ## 2026-12-05: A setup guide
 
 Commits: e9e01a8, d76812b, 4800230, 5a28b69, 3b8d013, c5f0b64,
