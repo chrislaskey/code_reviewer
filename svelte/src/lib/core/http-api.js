@@ -1024,5 +1024,5 @@ export function webServerPhoneSignInGet() {
  * @param {() => unknown} _callback
  */
 export function onWebServerTailnetAddressChanged(_callback) {
-  return Promise.resolve(() => {});
+  return () => {};
 }

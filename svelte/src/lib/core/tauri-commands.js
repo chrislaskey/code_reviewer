@@ -994,9 +994,13 @@ export function webServerPhoneSignInGet() {
 
 /**
  * Calls `callback` once the tailnet address is known, or why there is
- * none, since `tailscale serve` starts after the window.
+ * none, since `tailscale serve` starts after the window. Returns the
+ * function that stops listening.
  * @param {() => unknown} callback
  */
-export async function onWebServerTailnetAddressChanged(callback) {
-  return listen("web_server_tailnet_address_changed", () => callback());
+export function onWebServerTailnetAddressChanged(callback) {
+  const stopping = listen("web_server_tailnet_address_changed", () => callback());
+  return () => {
+    stopping.then((stop) => stop());
+  };
 }

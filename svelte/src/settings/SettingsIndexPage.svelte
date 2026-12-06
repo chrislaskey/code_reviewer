@@ -1,6 +1,7 @@
 <!-- The settings, at /settings, which anyone sees: the app's version, the
      links to the public website, the setup guide when the app says so
-     (docs/design/setup-guide.md), and the theme. Someone signed in sees
+     (docs/design/setup-guide.md), the theme, and on a desktop with a
+     server of its own, the QR code a phone signs in with. Someone signed in sees
      the link to the sessions' repository directories and the account
      menu's content below them, AccountMenuContent. -->
 <script>
@@ -12,6 +13,7 @@
   import { translationsShown } from "../lib/translations.js";
   import AccountMenuContent from "../lib/layouts/AccountMenuContent.svelte";
   import ThemeChoices from "../lib/layouts/ThemeChoices.svelte";
+  import PhoneSignInQrCode from "./components/PhoneSignInQrCode.svelte";
   import { ErrorMessage, Heading, Link, Page, Text } from "../lib/components/index.js";
 
   const version = loaded(versionGet);
@@ -43,6 +45,7 @@
   <ul class="menu w-full max-w-xs p-0">
     <ThemeChoices />
   </ul>
+  <PhoneSignInQrCode title={t`Sign in from your phone`} />
   {#if currentUser.value}
     <Heading level={2}>{t`Sessions`}</Heading>
     <ul class="flex flex-col gap-2">

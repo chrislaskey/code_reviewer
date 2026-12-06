@@ -252,34 +252,34 @@ msgstr "Todavía no hay nada aquí."
 #: src/lib/components/Dialog.svelte:25
 #: src/lib/layouts/CurrentCommunityMenu.svelte:65
 #: src/lib/layouts/FlashMessages.svelte:10
-#: src/lib/layouts/FlashMessages.svelte:11 src/setup/SetupShowPage.svelte:126
+#: src/lib/layouts/FlashMessages.svelte:11 src/setup/SetupShowPage.svelte:125
 msgid "Close"
 msgstr "Cerrar"
 
-#: src/setup/SetupShowPage.svelte:129
+#: src/setup/SetupShowPage.svelte:128
 #, javascript-format
 msgid "This step has no page: ${ key }"
 msgstr "Este paso no tiene página: ${ key }"
 
 #: src/lib/layouts/AppHeader.svelte:21 src/lib/layouts/AppHeader.svelte:22
-#: src/lib/layouts/BottomBar.svelte:57 src/setup/SetupShowPage.svelte:133
+#: src/lib/layouts/BottomBar.svelte:57 src/setup/SetupShowPage.svelte:132
 msgid "Back"
 msgstr "Atrás"
 
-#: src/setup/SetupShowPage.svelte:136
+#: src/setup/SetupShowPage.svelte:135
 msgid "Skip all"
 msgstr "Omitir todo"
 
-#: src/accounts/AccountsIndexPage.svelte:246 src/setup/SetupShowPage.svelte:139
+#: src/accounts/AccountsIndexPage.svelte:246 src/setup/SetupShowPage.svelte:138
 msgid "Skip"
 msgstr "Omitir"
 
-#: src/setup/SetupShowPage.svelte:142
+#: src/setup/SetupShowPage.svelte:141
 msgid "Next"
 msgstr "Siguiente"
 
 #: src/accounts/components/AccountsSignInDialog.svelte:52
-#: src/setup/SetupShowPage.svelte:142
+#: src/setup/SetupShowPage.svelte:141
 msgid "Finish"
 msgstr "Terminar"
 
@@ -296,7 +296,7 @@ msgstr ""
 "ellos desde Ajustes."
 
 #: src/sessions/directories/SessionsDirectoriesEditPage.svelte:8
-#: src/settings/SettingsIndexPage.svelte:40
+#: src/settings/SettingsIndexPage.svelte:42
 #: src/setup/steps/RepositoryDirectoriesStep.svelte:10
 msgid "Repository directories"
 msgstr "Directorios de repositorios"
@@ -306,7 +306,10 @@ msgid ""
 "List where your repositories are, for new sessions to pick from: a "
 "repository, or a folder of repositories such as ~/code. You can change them "
 "later in Settings."
-msgstr "Indica dónde están tus repositorios, para elegirlos en las sesiones nuevas: un repositorio, o una carpeta de repositorios como ~/code. Puedes cambiarlos luego en Ajustes."
+msgstr ""
+"Indica dónde están tus repositorios, para elegirlos en las sesiones nuevas: "
+"un repositorio, o una carpeta de repositorios como ~/code. Puedes cambiarlos "
+"luego en Ajustes."
 
 #: src/setup/steps/NotificationsStep.svelte:35
 msgid "Notifications"
@@ -391,42 +394,92 @@ msgid "Step ${ number } of ${ count }"
 msgstr "Paso ${ number } de ${ count }"
 
 #: src/lib/layouts/AppNav.svelte:101 src/lib/layouts/BottomBar.svelte:45
-#: src/settings/SettingsIndexPage.svelte:24
+#: src/settings/SettingsIndexPage.svelte:25
 msgid "Settings"
 msgstr "Ajustes"
 
-#: src/settings/SettingsIndexPage.svelte:26
+#: src/settings/SettingsIndexPage.svelte:27
 #, javascript-format
 msgid "Version ${ version.value }"
 msgstr "Versión ${ version.value }"
 
-#: src/settings/SettingsIndexPage.svelte:29
+#: src/settings/SettingsIndexPage.svelte:30
 msgid "Website"
 msgstr "Sitio web"
 
-#: src/lib/PublicPagesLinks.svelte:18 src/settings/SettingsIndexPage.svelte:32
+#: src/lib/PublicPagesLinks.svelte:18 src/settings/SettingsIndexPage.svelte:33
 msgid "Terms of Service"
 msgstr "Términos del servicio"
 
-#: src/settings/SettingsIndexPage.svelte:34
+#: src/settings/SettingsIndexPage.svelte:35
 msgid "Setup guide"
 msgstr "Guía de configuración"
 
-#: src/lib/layouts/BottomBar.svelte:48 src/settings/SettingsIndexPage.svelte:36
+#: src/lib/layouts/BottomBar.svelte:48 src/settings/SettingsIndexPage.svelte:37
 msgid "Theme"
 msgstr "Tema"
 
+#: src/settings/SettingsIndexPage.svelte:38
+msgid "Sign in from your phone"
+msgstr "Inicia sesión desde tu teléfono"
+
 #: src/home/HomePage.svelte:27 src/lib/layouts/BottomBar.svelte:46
 #: src/sessions/SessionsIndexPage.svelte:129
-#: src/settings/SettingsIndexPage.svelte:38
+#: src/settings/SettingsIndexPage.svelte:40
 msgid "Sessions"
 msgstr "Sesiones"
 
 #: src/accounts/current/AccountsCurrentShowPage.svelte:25
 #: src/lib/layouts/AccountMenu.svelte:37
-#: src/settings/SettingsIndexPage.svelte:42
+#: src/settings/SettingsIndexPage.svelte:44
 msgid "Account"
 msgstr "Cuenta"
+
+#: src/settings/components/PhoneSignInQrCode.svelte:29
+msgid "Finding this Mac's address on the tailnet…"
+msgstr "Buscando la dirección de este Mac en la tailnet…"
+
+#: src/settings/components/PhoneSignInQrCode.svelte:31
+msgid ""
+"Install Tailscale on this Mac and on your phone, then reopen Arc. Your phone "
+"reaches this Mac's server through it."
+msgstr ""
+"Instala Tailscale en este Mac y en tu teléfono, y vuelve a abrir Arc. Tu "
+"teléfono llega al servidor de este Mac a través de él."
+
+#: src/settings/components/PhoneSignInQrCode.svelte:32
+msgid "Tailscale is not connected on this Mac. Connect it, then reopen Arc."
+msgstr "Tailscale no está conectado en este Mac. Conéctalo y vuelve a abrir Arc."
+
+#: src/settings/components/PhoneSignInQrCode.svelte:34
+msgid ""
+"Tailscale could not share this Mac's server on the tailnet. Reopen Arc to "
+"try again; the server's log says why."
+msgstr ""
+"Tailscale no pudo compartir el servidor de este Mac en la tailnet. Vuelve a "
+"abrir Arc para intentarlo de nuevo; el registro del servidor dice por qué."
+
+#: src/settings/components/PhoneSignInQrCode.svelte:35
+msgid "This app runs no server of its own."
+msgstr "Esta app no tiene un servidor propio."
+
+#: src/settings/components/PhoneSignInQrCode.svelte:41
+msgid ""
+"Scan this code with your phone's camera. It opens Arc with this Mac's server "
+"filled in, ready to sign in."
+msgstr ""
+"Escanea este código con la cámara de tu teléfono. Abre Arc con el servidor "
+"de este Mac ya puesto, listo para iniciar sesión."
+
+#: src/accounts/components/AccountsDeviceCode.svelte:28
+#: src/settings/components/PhoneSignInQrCode.svelte:45
+msgid "Copied"
+msgstr "Copiado"
+
+#: src/accounts/components/AccountsDeviceCode.svelte:28
+#: src/settings/components/PhoneSignInQrCode.svelte:45
+msgid "Copy"
+msgstr "Copiar"
 
 #: src/sessions/session_actions.js:19
 msgid "Brought its window to the front"
@@ -895,7 +948,11 @@ msgid ""
 "{ repositoryDirectoriesLink } in Settings. Add a repository there, or a "
 "folder of them such as ~/code. A custom path is added there too. A leading $"
 "{ homeTilde } is your home directory."
-msgstr "El repositorio del que se crea el worktree, de los ${ repositoryDirectoriesLink } en Ajustes. Añade ahí un repositorio, o una carpeta de repositorios como ~/code. Una ruta personalizada también se añade ahí. Un ${ homeTilde } inicial es tu directorio personal."
+msgstr ""
+"El repositorio del que se crea el worktree, de los $"
+"{ repositoryDirectoriesLink } en Ajustes. Añade ahí un repositorio, o una "
+"carpeta de repositorios como ~/code. Una ruta personalizada también se añade "
+"ahí. Un ${ homeTilde } inicial es tu directorio personal."
 
 #: src/sessions/SessionsNewPage.svelte:105
 msgid "Custom path…"
@@ -909,7 +966,8 @@ msgstr "Ruta del repositorio"
 #: src/sessions/SessionsNewPage.svelte:107
 #, javascript-format
 msgid "It's added to the ${ repositoryDirectoriesLink }, to pick next time."
-msgstr "Se añade a los ${ repositoryDirectoriesLink }, para elegirlo la próxima vez."
+msgstr ""
+"Se añade a los ${ repositoryDirectoriesLink }, para elegirlo la próxima vez."
 
 #: src/sessions/SessionsNewPage.svelte:108
 msgid "Base branch"
@@ -1851,13 +1909,18 @@ msgid ""
 "The new session page lists the repositories in these directories to pick "
 "from. Add a repository, or a folder of repositories such as ~/code. A custom "
 "path a session is made in is added here too."
-msgstr "La página de nueva sesión lista los repositorios de estos directorios para elegir uno. Añade un repositorio, o una carpeta de repositorios como ~/code. La ruta personalizada de una sesión también se añade aquí."
+msgstr ""
+"La página de nueva sesión lista los repositorios de estos directorios para "
+"elegir uno. Añade un repositorio, o una carpeta de repositorios como ~/code. "
+"La ruta personalizada de una sesión también se añade aquí."
 
 #: src/sessions/directories/SessionsDirectoriesEditPage.svelte:10
 msgid ""
 "Sessions in a directory you remove can no longer be merged or closed from "
 "the sessions list until it's added again."
-msgstr "Las sesiones de un directorio que quites ya no se pueden fusionar ni cerrar desde la lista de sesiones hasta que lo vuelvas a añadir."
+msgstr ""
+"Las sesiones de un directorio que quites ya no se pueden fusionar ni cerrar "
+"desde la lista de sesiones hasta que lo vuelvas a añadir."
 
 #: src/sessions/directories/SessionsDirectoriesEditPage.svelte:12
 msgid "Back to Settings"
@@ -3952,14 +4015,6 @@ msgid ""
 msgstr ""
 "Iniciaste sesión. Pega este código en la app para terminar allí; después "
 "puedes cerrar esta pestaña."
-
-#: src/accounts/components/AccountsDeviceCode.svelte:28
-msgid "Copied"
-msgstr "Copiado"
-
-#: src/accounts/components/AccountsDeviceCode.svelte:28
-msgid "Copy"
-msgstr "Copiar"
 
 #: src/accounts/components/AccountsDeviceCode.svelte:29
 msgid "The code works once and for five minutes."

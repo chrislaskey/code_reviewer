@@ -249,11 +249,11 @@ msgstr ""
 #: src/lib/layouts/CurrentCommunityMenu.svelte:65
 #: src/lib/layouts/FlashMessages.svelte:10
 #: src/lib/layouts/FlashMessages.svelte:11
-#: src/setup/SetupShowPage.svelte:126
+#: src/setup/SetupShowPage.svelte:125
 msgid "Close"
 msgstr ""
 
-#: src/setup/SetupShowPage.svelte:129
+#: src/setup/SetupShowPage.svelte:128
 #, javascript-format
 msgid "This step has no page: ${ key }"
 msgstr ""
@@ -261,25 +261,25 @@ msgstr ""
 #: src/lib/layouts/AppHeader.svelte:21
 #: src/lib/layouts/AppHeader.svelte:22
 #: src/lib/layouts/BottomBar.svelte:57
-#: src/setup/SetupShowPage.svelte:133
+#: src/setup/SetupShowPage.svelte:132
 msgid "Back"
 msgstr ""
 
-#: src/setup/SetupShowPage.svelte:136
+#: src/setup/SetupShowPage.svelte:135
 msgid "Skip all"
 msgstr ""
 
 #: src/accounts/AccountsIndexPage.svelte:246
-#: src/setup/SetupShowPage.svelte:139
+#: src/setup/SetupShowPage.svelte:138
 msgid "Skip"
 msgstr ""
 
-#: src/setup/SetupShowPage.svelte:142
+#: src/setup/SetupShowPage.svelte:141
 msgid "Next"
 msgstr ""
 
 #: src/accounts/components/AccountsSignInDialog.svelte:52
-#: src/setup/SetupShowPage.svelte:142
+#: src/setup/SetupShowPage.svelte:141
 msgid "Finish"
 msgstr ""
 
@@ -294,7 +294,7 @@ msgid ""
 msgstr ""
 
 #: src/sessions/directories/SessionsDirectoriesEditPage.svelte:8
-#: src/settings/SettingsIndexPage.svelte:40
+#: src/settings/SettingsIndexPage.svelte:42
 #: src/setup/steps/RepositoryDirectoriesStep.svelte:10
 msgid "Repository directories"
 msgstr ""
@@ -386,44 +386,88 @@ msgstr ""
 
 #: src/lib/layouts/AppNav.svelte:101
 #: src/lib/layouts/BottomBar.svelte:45
-#: src/settings/SettingsIndexPage.svelte:24
+#: src/settings/SettingsIndexPage.svelte:25
 msgid "Settings"
 msgstr ""
 
-#: src/settings/SettingsIndexPage.svelte:26
+#: src/settings/SettingsIndexPage.svelte:27
 #, javascript-format
 msgid "Version ${ version.value }"
 msgstr ""
 
-#: src/settings/SettingsIndexPage.svelte:29
+#: src/settings/SettingsIndexPage.svelte:30
 msgid "Website"
 msgstr ""
 
 #: src/lib/PublicPagesLinks.svelte:18
-#: src/settings/SettingsIndexPage.svelte:32
+#: src/settings/SettingsIndexPage.svelte:33
 msgid "Terms of Service"
 msgstr ""
 
-#: src/settings/SettingsIndexPage.svelte:34
+#: src/settings/SettingsIndexPage.svelte:35
 msgid "Setup guide"
 msgstr ""
 
 #: src/lib/layouts/BottomBar.svelte:48
-#: src/settings/SettingsIndexPage.svelte:36
+#: src/settings/SettingsIndexPage.svelte:37
 msgid "Theme"
+msgstr ""
+
+#: src/settings/SettingsIndexPage.svelte:38
+msgid "Sign in from your phone"
 msgstr ""
 
 #: src/home/HomePage.svelte:27
 #: src/lib/layouts/BottomBar.svelte:46
 #: src/sessions/SessionsIndexPage.svelte:129
-#: src/settings/SettingsIndexPage.svelte:38
+#: src/settings/SettingsIndexPage.svelte:40
 msgid "Sessions"
 msgstr ""
 
 #: src/accounts/current/AccountsCurrentShowPage.svelte:25
 #: src/lib/layouts/AccountMenu.svelte:37
-#: src/settings/SettingsIndexPage.svelte:42
+#: src/settings/SettingsIndexPage.svelte:44
 msgid "Account"
+msgstr ""
+
+#: src/settings/components/PhoneSignInQrCode.svelte:29
+msgid "Finding this Mac's address on the tailnet…"
+msgstr ""
+
+#: src/settings/components/PhoneSignInQrCode.svelte:31
+msgid ""
+"Install Tailscale on this Mac and on your phone, then reopen Arc. Your "
+"phone reaches this Mac's server through it."
+msgstr ""
+
+#: src/settings/components/PhoneSignInQrCode.svelte:32
+msgid "Tailscale is not connected on this Mac. Connect it, then reopen Arc."
+msgstr ""
+
+#: src/settings/components/PhoneSignInQrCode.svelte:34
+msgid ""
+"Tailscale could not share this Mac's server on the tailnet. Reopen Arc to "
+"try again; the server's log says why."
+msgstr ""
+
+#: src/settings/components/PhoneSignInQrCode.svelte:35
+msgid "This app runs no server of its own."
+msgstr ""
+
+#: src/settings/components/PhoneSignInQrCode.svelte:41
+msgid ""
+"Scan this code with your phone's camera. It opens Arc with this Mac's "
+"server filled in, ready to sign in."
+msgstr ""
+
+#: src/accounts/components/AccountsDeviceCode.svelte:28
+#: src/settings/components/PhoneSignInQrCode.svelte:45
+msgid "Copied"
+msgstr ""
+
+#: src/accounts/components/AccountsDeviceCode.svelte:28
+#: src/settings/components/PhoneSignInQrCode.svelte:45
+msgid "Copy"
 msgstr ""
 
 #: src/sessions/session_actions.js:19
@@ -3758,14 +3802,6 @@ msgstr ""
 msgid ""
 "You are logged in. Paste this code into the app to finish there, then you "
 "can close this tab."
-msgstr ""
-
-#: src/accounts/components/AccountsDeviceCode.svelte:28
-msgid "Copied"
-msgstr ""
-
-#: src/accounts/components/AccountsDeviceCode.svelte:28
-msgid "Copy"
 msgstr ""
 
 #: src/accounts/components/AccountsDeviceCode.svelte:29
