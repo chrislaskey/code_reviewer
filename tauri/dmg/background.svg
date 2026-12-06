@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 400" width="660" height="400">
+  <defs>
+    <radialGradient id="abyss" cx=".5" cy=".38" r=".8">
+      <stop offset="0" stop-color="#001a25"/>
+      <stop offset="1" stop-color="#000710"/>
+    </radialGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#1f7f6c" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#1f7f6c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f6dc8a" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#d9a21f"/>
+    </linearGradient>
+  </defs>
+  <rect width="660" height="400" fill="url(#abyss)"/>
+  <path d="M150 400 V250 A180 180 0 0 1 510 250 V400" fill="none" stroke="#8fd4b0" stroke-opacity=".05" stroke-width="40"/>
+  <ellipse cx="180" cy="170" rx="120" ry="110" fill="url(#glow)"/>
+  <ellipse cx="480" cy="170" rx="120" ry="110" fill="url(#glow)"/>
+  <path d="M272 162 Q330 128 388 162" fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 12"/>
+  <path d="M384 146 L390 163 L372 166" fill="none" stroke="#d9a21f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

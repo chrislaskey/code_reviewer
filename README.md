@@ -842,6 +842,13 @@ The DMG is built on a Mac for that machine's architecture. The app uses
 `SERVER_URL` from `fly.toml` unless `SYNC_SERVER_URL` is set in the
 build environment. Change `SERVER_URL` to the app's own address before the first build: the template's, `https://starter-pack.fly.dev`, is where the app would sign people in.
 
+The DMG's window shows `tauri/dmg/background.tiff`, set in
+`bundle.macOS.dmg` of `tauri/tauri.conf.json`. It is made from
+`background.svg` beside it, at 1x and 2x, joined with `tiffutil
+-cathidpicheck bg.png bg@2x.png -out background.tiff`. Finder draws the
+icons' names in black, in Dark Mode too, so on the dark background they
+are hard to read.
+
 Configure Tauri with a Developer ID Application certificate, for example
 by setting `APPLE_SIGNING_IDENTITY` to a certificate in your keychain.
 Create a keychain profile with `xcrun notarytool store-credentials` and
