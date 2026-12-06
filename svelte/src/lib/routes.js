@@ -387,6 +387,7 @@ export function traceRequestFromSearch(search) {
 export const SESSIONS_INDEX_PATH = "/sessions";
 export const SESSIONS_NEW_PATH = "/sessions/new";
 export const SESSIONS_SHOW_PATH = "/sessions/:name";
+export const SESSIONS_DIRECTORIES_EDIT_PATH = "/sessions/directories/edit";
 
 export function sessionsIndexUrl() {
   return SESSIONS_INDEX_PATH;
@@ -394,6 +395,10 @@ export function sessionsIndexUrl() {
 
 export function sessionsNewUrl() {
   return SESSIONS_NEW_PATH;
+}
+
+export function sessionsDirectoriesEditUrl() {
+  return SESSIONS_DIRECTORIES_EDIT_PATH;
 }
 
 /** @param {string} name the session's full name, prefix included */

@@ -875,6 +875,17 @@ export function sessionsSettingsGet() {
   return send("GET", "/api/sessions/settings");
 }
 
+export function sessionsDirectoriesGet() {
+  return send("GET", "/api/sessions/directories");
+}
+
+/**
+ * @param {{directories: string[]}} request
+ */
+export function sessionsDirectoriesUpdate(request) {
+  return send("PUT", "/api/sessions/directories", request);
+}
+
 export function sessionsDefaultPortGet() {
   return send("GET", "/api/sessions/default-port");
 }

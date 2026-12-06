@@ -56,9 +56,6 @@ use crate::services::tmux::{self, Pane, Session, Tmux};
 /// What the names of the sessions the app creates start with, as
 /// `<prefix>-<name>`. The list shows only sessions and worktrees named so.
 const SESSION_NAME_PREFIX: &str = "arc";
-/// Where the app's worktrees are looked for: these directories and their
-/// first-level subdirectories that are git repositories.
-const WATCHED_DIRECTORIES: [&str; 1] = ["~/code"];
 /// The branch a finished session's branch is merged into.
 const MAIN_BRANCH: &str = "main";
 /// The port the first session gets; the next free one after it for each
@@ -90,7 +87,9 @@ pub struct Settings {
     /// Sessions and worktrees the app creates are named
     /// `<session_name_prefix>-<name>`.
     pub session_name_prefix: String,
-    /// Where the app's worktrees are looked for, with `~` allowed.
+    /// Where the app's worktrees are looked for, with `~` allowed: these
+    /// directories and their first-level subdirectories that are git
+    /// repositories. Kept in `directories`, not detected.
     pub watched_directories: Vec<String>,
     /// The branch Merge fast-forwards with a session's branch.
     pub main_branch: String,
@@ -105,6 +104,21 @@ pub struct DetectedSettings {
     pub directory: String,
     /// Whether Rex is installed, for new sessions to run in.
     pub rex_installed: bool,
+}
+
+/// A session to create, as a page asks for it.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct NewSession {
+    /// What the session runs in, tmux unless the request says.
+    #[serde(default)]
+    pub kind: SessionKind,
+    pub name: String,
+    /// The repository to make the worktree of, `~` allowed.
+    pub repository: String,
+    pub base_branch: String,
+    /// What is typed into the session's shell; empty for none.
+    pub command: String,
+    pub port: u16,
 }
 
 /// What a new session runs in.
@@ -131,7 +145,7 @@ pub async fn detect_settings() -> DetectedSettings {
             terminal_app,
             tmux_path,
             session_name_prefix: SESSION_NAME_PREFIX.to_string(),
-            watched_directories: WATCHED_DIRECTORIES.map(str::to_string).to_vec(),
+            watched_directories: Vec::new(),
             main_branch: MAIN_BRANCH.to_string(),
         },
         terminal_apps,
@@ -1350,7 +1364,7 @@ fn find_git_root(directory: &Path) -> Option<PathBuf> {
 }
 
 /// Expands a leading `~` to the user's home directory, like a shell does.
-fn expand_home(path: &str) -> PathBuf {
+pub(crate) fn expand_home(path: &str) -> PathBuf {
     let Ok(home) = std::env::var("HOME") else {
         return PathBuf::from(path);
     };

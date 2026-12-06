@@ -517,8 +517,9 @@ a.session-link {
   padding: 1.25rem;
 }
 
-/* Main's field style, for the form's plain inputs. */
-.new-session input {
+/* Main's field style, for the form's plain inputs and selects. */
+.new-session input,
+.new-session select {
   font: inherit;
   padding: 0.55rem 0.8rem;
   border-radius: 8px;

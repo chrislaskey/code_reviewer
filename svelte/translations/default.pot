@@ -400,9 +400,21 @@ msgstr ""
 msgid "Theme"
 msgstr ""
 
+#: src/home/HomePage.svelte:27
+#: src/lib/layouts/BottomBar.svelte:46
+#: src/sessions/SessionsIndexPage.svelte:129
+#: src/settings/SettingsIndexPage.svelte:38
+msgid "Sessions"
+msgstr ""
+
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:71
+#: src/settings/SettingsIndexPage.svelte:40
+msgid "Repository directories"
+msgstr ""
+
 #: src/accounts/current/AccountsCurrentShowPage.svelte:25
 #: src/lib/layouts/AccountMenu.svelte:37
-#: src/settings/SettingsIndexPage.svelte:38
+#: src/settings/SettingsIndexPage.svelte:42
 msgid "Account"
 msgstr ""
 
@@ -631,7 +643,7 @@ msgstr ""
 msgid "No agent running in the session"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:55
+#: src/sessions/SessionsNewPage.svelte:65
 #: src/sessions/SessionsShowPage.svelte:143
 #, javascript-format
 msgid "Detecting the settings failed: ${ error }"
@@ -769,18 +781,27 @@ msgstr ""
 msgid "Saving the image for ${ title } failed: ${ error }"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:60
+#: src/sessions/SessionsNewPage.svelte:71
+#, javascript-format
+msgid "Listing the repositories failed: ${ error }"
+msgstr ""
+
+#: src/sessions/SessionsNewPage.svelte:76
 #, javascript-format
 msgid "Finding a free port failed: ${ error }"
 msgstr ""
 
+#: src/sessions/SessionsNewPage.svelte:81
+msgid "repository directories"
+msgstr ""
+
 #: src/sessions/SessionsIndexPage.svelte:132
 #: src/sessions/SessionsIndexPage.svelte:134
-#: src/sessions/SessionsNewPage.svelte:64
+#: src/sessions/SessionsNewPage.svelte:82
 msgid "New session"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:65
+#: src/sessions/SessionsNewPage.svelte:83
 #, javascript-format
 msgid ""
 "Creates a git worktree of a repository and a tmux or Rex session, both "
@@ -788,15 +809,15 @@ msgid ""
 "typed in, then shows its page here."
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:67
+#: src/sessions/SessionsNewPage.svelte:85
 msgid "Runs in"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:68
+#: src/sessions/SessionsNewPage.svelte:86
 msgid "What the session runs in"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:69
+#: src/sessions/SessionsNewPage.svelte:87
 msgid ""
 "tmux runs the session in your terminal app. Rex runs it as a session in the "
 "Rex app, its tab labeled with the port. Both show here side by side, with "
@@ -805,15 +826,15 @@ msgstr ""
 
 #: src/communities/components/CommunitiesForm.svelte:55
 #: src/profile/ProfileEditPage.svelte:158
-#: src/sessions/SessionsNewPage.svelte:73
+#: src/sessions/SessionsNewPage.svelte:91
 msgid "Name"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:74
+#: src/sessions/SessionsNewPage.svelte:92
 msgid "What the name sets"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:75
+#: src/sessions/SessionsNewPage.svelte:93
 #, javascript-format
 msgid ""
 "The worktree goes in the repository's ${ worktreeDirectory } directory, on "
@@ -822,70 +843,75 @@ msgid ""
 "made here."
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:76
+#: src/sessions/SessionsNewPage.svelte:94
 msgid "Sessions started here are named with this prefix"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:78
+#: src/sessions/SessionsNewPage.svelte:96
 msgid "fix-login"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:79
+#: src/sessions/SessionsNewPage.svelte:98
 msgid "Repository"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:80
+#: src/sessions/SessionsNewPage.svelte:99
 msgid "What the repository is"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:81
+#: src/sessions/SessionsNewPage.svelte:100
 #, javascript-format
 msgid ""
-"The repository to make the worktree of. A leading ${ homeTilde } is your "
-"home directory."
+"The repository to make the worktree of, from the ${ "
+"repositoryDirectoriesLink } in Settings, or a custom path. A leading ${ "
+"homeTilde } is your home directory."
 msgstr ""
 
-#: src/sessions/SessionsIndexPage.svelte:141
-#: src/sessions/SessionsNewPage.svelte:82
-msgid "Detecting…"
+#: src/sessions/SessionsNewPage.svelte:105
+msgid "Custom path…"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:83
+#: src/lib/arc/components/ComparisonFields.svelte:60
+#: src/sessions/SessionsNewPage.svelte:106
+msgid "Repository path"
+msgstr ""
+
+#: src/sessions/SessionsNewPage.svelte:107
 msgid "Base branch"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:84
+#: src/sessions/SessionsNewPage.svelte:108
 msgid "What the base branch is"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:85
+#: src/sessions/SessionsNewPage.svelte:109
 msgid ""
 "The branch a new worktree branch starts from. It's not used when a branch "
 "with the session's name already exists."
 msgstr ""
 
 #: src/sessions/ChatMessage.svelte:15
-#: src/sessions/SessionsNewPage.svelte:86
+#: src/sessions/SessionsNewPage.svelte:110
 msgid "Command"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:87
+#: src/sessions/SessionsNewPage.svelte:111
 msgid "What the command does"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:88
+#: src/sessions/SessionsNewPage.svelte:112
 msgid "The command typed into the shell. Leave it empty for a shell at a prompt."
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:89
+#: src/sessions/SessionsNewPage.svelte:113
 msgid "Port"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:90
+#: src/sessions/SessionsNewPage.svelte:114
 msgid "What the port is for"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:91
+#: src/sessions/SessionsNewPage.svelte:115
 #, javascript-format
 msgid ""
 "Set in the session's ${ portVariable } variable, for the servers started in "
@@ -894,19 +920,19 @@ msgid ""
 "holds."
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:92
+#: src/sessions/SessionsNewPage.svelte:116
 msgid "Finding…"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:94
+#: src/sessions/SessionsNewPage.svelte:118
 msgid "Creating…"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:94
+#: src/sessions/SessionsNewPage.svelte:118
 msgid "Create and open"
 msgstr ""
 
-#: src/sessions/SessionsNewPage.svelte:42
+#: src/sessions/SessionsNewPage.svelte:53
 #, javascript-format
 msgid "Creating ${ name } failed: ${ error }"
 msgstr ""
@@ -938,12 +964,6 @@ msgstr ""
 #: src/sessions/SessionsIndexPage.svelte:73
 #, javascript-format
 msgid "${ name }: agent ${ from } → ${ to }"
-msgstr ""
-
-#: src/home/HomePage.svelte:13
-#: src/lib/layouts/BottomBar.svelte:46
-#: src/sessions/SessionsIndexPage.svelte:129
-msgid "Sessions"
 msgstr ""
 
 #: src/sessions/SessionsIndexPage.svelte:130
@@ -996,6 +1016,10 @@ msgstr ""
 #: src/sessions/SessionsIndexPage.svelte:140
 #, javascript-format
 msgid "Detecting failed: ${ detectError }"
+msgstr ""
+
+#: src/sessions/SessionsIndexPage.svelte:141
+msgid "Detecting…"
 msgstr ""
 
 #: src/sessions/SessionsIndexPage.svelte:144
@@ -1707,6 +1731,59 @@ msgstr ""
 msgid "${ reported }, last changed ${ changedAgo }"
 msgstr ""
 
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:48
+msgid "Not found"
+msgstr ""
+
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:50
+msgid "No repositories"
+msgstr ""
+
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:51
+#, javascript-format
+msgid "${ count } repository"
+msgid_plural "${ count } repositories"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:72
+msgid ""
+"The new session page lists the repositories in these directories to pick "
+"from. Add a repository, or a folder of repositories such as ~/code. With "
+"none listed, the page asks for a path."
+msgstr ""
+
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:75
+msgid "Directory"
+msgstr ""
+
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:77
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:78
+msgid "Remove"
+msgstr ""
+
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:82
+msgid "Add directory"
+msgstr ""
+
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:84
+msgid "Saving…"
+msgstr ""
+
+#: src/communities/CommunitiesEditPage.svelte:54
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:84
+msgid "Save"
+msgstr ""
+
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:88
+msgid "Back to Settings"
+msgstr ""
+
+#: src/communities/components/CommunitiesReactionsForm.svelte:63
+#: src/sessions/directories/SessionsDirectoriesEditPage.svelte:62
+msgid "Saved."
+msgstr ""
+
 #: src/reviews/view_model.js:37
 msgid "All changes by group"
 msgstr ""
@@ -2397,6 +2474,7 @@ msgstr ""
 msgid "Log in"
 msgstr ""
 
+#: src/home/HomePage.svelte:24
 #: src/lib/layouts/AccountMenu.svelte:44
 msgid "Start"
 msgstr ""
@@ -2566,10 +2644,6 @@ msgstr ""
 msgid "Nothing logged yet. What the buttons on this page do shows up here."
 msgstr ""
 
-#: src/lib/arc/components/ComparisonFields.svelte:60
-msgid "Repository path"
-msgstr ""
-
 #: src/lib/arc/components/ComparisonFields.svelte:61
 msgid "/path/to/project"
 msgstr ""
@@ -2609,51 +2683,51 @@ msgstr ""
 msgid "Back to communities"
 msgstr ""
 
-#: src/home/HomePage.svelte:10
+#: src/home/HomePage.svelte:21
 msgid ""
 "Run Claude Code, Cursor or Codex agent sessions in tmux, review what a "
 "change did, and trace a test through it."
 msgstr ""
 
-#: src/home/HomePage.svelte:11
+#: src/home/HomePage.svelte:25
 msgid ""
 "Sessions, reviews and traces run in Arc's apps for the Mac and the iPhone. "
 "In a browser you can only manage your account."
 msgstr ""
 
-#: src/home/HomePage.svelte:14
+#: src/home/HomePage.svelte:28
 msgid "The agent sessions started here"
 msgstr ""
 
-#: src/home/HomePage.svelte:15
+#: src/home/HomePage.svelte:29
 msgid ""
 "See whether the agent is busy or idle in each tmux session this app "
 "started, open one in your terminal app, or start a new one."
 msgstr ""
 
-#: src/home/HomePage.svelte:17
+#: src/home/HomePage.svelte:31
 msgid "Reviews"
 msgstr ""
 
-#: src/home/HomePage.svelte:18
+#: src/home/HomePage.svelte:32
 msgid "Review the changes of a repository"
 msgstr ""
 
-#: src/home/HomePage.svelte:19
+#: src/home/HomePage.svelte:33
 msgid ""
 "Pick a git repository with Elixir or Rust code and what to compare: "
 "uncommitted changes, one commit, or one branch against another."
 msgstr ""
 
-#: src/home/HomePage.svelte:21
+#: src/home/HomePage.svelte:35
 msgid "Traces"
 msgstr ""
 
-#: src/home/HomePage.svelte:22
+#: src/home/HomePage.svelte:36
 msgid "Trace a test through the changes"
 msgstr ""
 
-#: src/home/HomePage.svelte:23
+#: src/home/HomePage.svelte:37
 msgid ""
 "Pick a test and read every call below it, top to bottom like a stack trace, "
 "with each function marked against the base of the comparison."
@@ -2815,10 +2889,6 @@ msgstr ""
 msgid "Editing a community needs a connection."
 msgstr ""
 
-#: src/communities/CommunitiesEditPage.svelte:54
-msgid "Save"
-msgstr ""
-
 #: src/communities/CommunitiesEditPage.svelte:57
 msgid "Once private, only its members see it. Invite others to join."
 msgstr ""
@@ -2850,10 +2920,6 @@ msgstr ""
 
 #: src/communities/components/CommunitiesReactionsForm.svelte:62
 msgid "Save reactions"
-msgstr ""
-
-#: src/communities/components/CommunitiesReactionsForm.svelte:63
-msgid "Saved."
 msgstr ""
 
 #: src/communities/components/CommunitiesMembers.svelte:34

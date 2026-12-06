@@ -67,7 +67,7 @@ async fn check_watched_sessions(
         detector.sessions.clear();
         return;
     }
-    let summaries = match host.list_without_bells().await {
+    let summaries = match host.list_without_bells(deployment).await {
         Ok(summaries) => summaries,
         Err(error) => {
             tracing::warn!("Checking the watched sessions failed: {error}");
@@ -90,7 +90,7 @@ async fn check_watched_sessions(
         tracing::info!("The agent in {name} finished; queueing its notification");
         host.remove_signed_out_devices(deployment, &name).await;
         let body = host
-            .chat_get(&name)
+            .chat_get(deployment, &name)
             .await
             .ok()
             .and_then(|chat| last_message_line(&chat.messages))

@@ -8,6 +8,8 @@ pub mod artifacts;
 #[cfg(feature = "host")]
 pub mod continue_command;
 #[cfg(feature = "host")]
+pub mod directories;
+#[cfg(feature = "host")]
 pub mod finished_sessions;
 #[cfg(feature = "host")]
 pub mod history;

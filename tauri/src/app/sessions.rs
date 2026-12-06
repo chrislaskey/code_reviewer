@@ -25,6 +25,29 @@ pub async fn sessions_settings_get(
 }
 
 #[tauri::command]
+pub async fn sessions_directories_get(
+    app: AppHandle,
+    device: State<'_, DeviceAccounts>,
+) -> Result<Value, CommandError> {
+    let (deployment, transport) = device.active_with_transport().await?;
+    online::directories_get(&deployment, &transport)
+        .await
+        .map_err(|error| sync::online_error(&app, error))
+}
+
+#[tauri::command]
+pub async fn sessions_directories_update(
+    app: AppHandle,
+    device: State<'_, DeviceAccounts>,
+    request: Value,
+) -> Result<Value, CommandError> {
+    let (deployment, transport) = device.active_with_transport().await?;
+    online::directories_update(&deployment, &transport, &request)
+        .await
+        .map_err(|error| sync::online_error(&app, error))
+}
+
+#[tauri::command]
 pub async fn sessions_default_port_get(
     app: AppHandle,
     device: State<'_, DeviceAccounts>,

@@ -36,6 +36,24 @@ pub async fn settings_get(deployment: &Deployment, server: &Http) -> Result<Valu
     ask(deployment, server, Method::GET, path, None).await
 }
 
+/// The directories listed for new sessions' repositories, and the
+/// repositories found in them.
+pub async fn directories_get(deployment: &Deployment, server: &Http) -> Result<Value, OnlineError> {
+    let path = "/api/sessions/directories";
+    ask(deployment, server, Method::GET, path, None).await
+}
+
+/// Replaces the listed directories: `request` has `directories`, a list
+/// of paths. Answers them with their repositories.
+pub async fn directories_update(
+    deployment: &Deployment,
+    server: &Http,
+    request: &Value,
+) -> Result<Value, OnlineError> {
+    let path = "/api/sessions/directories";
+    ask(deployment, server, Method::PUT, path, Some(request)).await
+}
+
 /// The port a new session gets unless the person picks one.
 pub async fn default_port_get(
     deployment: &Deployment,

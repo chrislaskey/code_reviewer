@@ -13,10 +13,11 @@ use thiserror::Error;
 use tokio::sync::OnceCell;
 
 use crate::app::sessions::artifacts::{ArtifactsRepositories, FoundArtifact};
+use crate::app::sessions::directories::{self, DirectoriesWithRepositories, SessionDirectories};
 use crate::app::sessions::history::HistoryOption;
 use crate::app::sessions::notifications::{SessionNotification, SessionNotifications};
 use crate::app::sessions::summaries::{SessionSummaries, SessionSummaryCache};
-use crate::app::sessions::{self, DetectedSettings, SessionKind, SessionStatus, Settings};
+use crate::app::sessions::{self, DetectedSettings, NewSession, SessionStatus, Settings};
 use crate::data::accounts_push_tokens::{self, PushToken};
 use crate::data::accounts_tokens::{self, Context};
 use crate::data::app_users;
@@ -65,6 +66,9 @@ pub struct SessionHost {
     /// Each device's bells, and the notifications it hasn't collected,
     /// read on first use from the server's data folder.
     notifications: OnceLock<SessionNotifications>,
+    /// The directories listed for new sessions, read on first use from
+    /// the server's data folder.
+    directories: OnceLock<SessionDirectories>,
 }
 
 impl Default for SessionHost {
@@ -76,6 +80,7 @@ impl Default for SessionHost {
             open_files,
             main_checkout: find_current_main_checkout(),
             notifications: OnceLock::new(),
+            directories: OnceLock::new(),
         }
     }
 }
@@ -85,26 +90,63 @@ impl SessionHost {
     pub fn open(data_directory: &Path) -> SessionHost {
         let host = SessionHost::default();
         let _ = host.notifications.set(open_notifications(data_directory));
+        let _ = host.directories.set(open_directories(data_directory));
         host
     }
 
-    async fn detected_settings(&self) -> &DetectedSettings {
-        self.settings.get_or_init(sessions::detect_settings).await
+    /// The detected settings, with the watched directories as listed now.
+    async fn detected_settings(&self, deployment: &Deployment) -> DetectedSettings {
+        let mut detected = self
+            .settings
+            .get_or_init(sessions::detect_settings)
+            .await
+            .clone();
+        detected.settings.watched_directories = self.directories(deployment).list_watched();
+        detected
     }
 
-    async fn settings(&self) -> &Settings {
-        &self.detected_settings().await.settings
+    async fn settings(&self, deployment: &Deployment) -> Settings {
+        self.detected_settings(deployment).await.settings
     }
 
     /// The detected shell, terminal app and tmux, and where new sessions start.
-    pub async fn settings_get(&self) -> DetectedSettings {
-        self.detected_settings().await.clone()
+    pub async fn settings_get(&self, deployment: &Deployment) -> DetectedSettings {
+        self.detected_settings(deployment).await
+    }
+
+    /// The directories listed for new sessions' repositories, and the
+    /// repositories found in them.
+    pub async fn directories_get(&self, deployment: &Deployment) -> DirectoriesWithRepositories {
+        let listed = self.directories(deployment).list();
+        directories::list_with_repositories(&listed).await
+    }
+
+    /// Replaces the listed directories, which are the watched directories
+    /// too, and answers them with their repositories.
+    pub async fn directories_update(
+        &self,
+        deployment: &Deployment,
+        directories: Vec<String>,
+    ) -> Result<DirectoriesWithRepositories, SessionError> {
+        let listed = self
+            .directories(deployment)
+            .update(directories)
+            .map_err(SessionError)?;
+        self.summaries.forget().await;
+        Ok(directories::list_with_repositories(&listed).await)
+    }
+
+    /// The listed directories, read on first use from `deployment`'s data
+    /// folder, see `data_directory`.
+    fn directories(&self, deployment: &Deployment) -> &SessionDirectories {
+        self.directories
+            .get_or_init(|| open_directories(&data_directory(deployment)))
     }
 
     /// The port a new session gets unless the user picks one: the lowest
     /// free one among the running sessions.
-    pub async fn default_port_get(&self) -> Result<u16, SessionError> {
-        sessions::get_default_session_port(self.settings().await)
+    pub async fn default_port_get(&self, deployment: &Deployment) -> Result<u16, SessionError> {
+        sessions::get_default_session_port(&self.settings(deployment).await)
             .await
             .map_err(SessionError)
     }
@@ -117,7 +159,7 @@ impl SessionHost {
         deployment: &Deployment,
         device_id: &str,
     ) -> Result<SessionSummaries, SessionError> {
-        let mut summaries = self.list_without_bells().await?;
+        let mut summaries = self.list_without_bells(deployment).await?;
         let notifications = self.notifications(deployment);
         for session in &mut summaries.sessions {
             session.notifications_enabled = notifications.is_enabled(&session.name, device_id);
@@ -126,17 +168,24 @@ impl SessionHost {
     }
 
     /// The sessions list as cached, with every bell off.
-    pub async fn list_without_bells(&self) -> Result<SessionSummaries, SessionError> {
+    pub async fn list_without_bells(
+        &self,
+        deployment: &Deployment,
+    ) -> Result<SessionSummaries, SessionError> {
         self.summaries
-            .list_session_summaries(self.settings().await)
+            .list_session_summaries(&self.settings(deployment).await)
             .await
             .map_err(SessionError)
     }
 
     /// One session, with its agent and git status. `name` is the full
     /// session name, prefix included.
-    pub async fn get(&self, name: &str) -> Result<SessionStatus, SessionError> {
-        sessions::get_session(self.settings().await, &self.open_files, name)
+    pub async fn get(
+        &self,
+        deployment: &Deployment,
+        name: &str,
+    ) -> Result<SessionStatus, SessionError> {
+        sessions::get_session(&self.settings(deployment).await, &self.open_files, name)
             .await
             .map_err(SessionError)
     }
@@ -148,21 +197,17 @@ impl SessionHost {
     /// named by: the tmux session's full name or the Rex terminal's block ID.
     pub async fn create(
         &self,
-        kind: SessionKind,
-        name: &str,
-        repository: &str,
-        base_branch: &str,
-        command: &str,
-        port: u16,
+        deployment: &Deployment,
+        new: &NewSession,
     ) -> Result<String, SessionError> {
         let created = sessions::create_session(
-            self.settings().await,
-            kind,
-            name,
-            repository,
-            base_branch,
-            command,
-            port,
+            &self.settings(deployment).await,
+            new.kind,
+            &new.name,
+            &new.repository,
+            &new.base_branch,
+            &new.command,
+            new.port,
         )
         .await;
         self.summaries.forget().await;
@@ -176,36 +221,51 @@ impl SessionHost {
         deployment: &Deployment,
         name: &str,
     ) -> Result<String, SessionError> {
-        let closed = sessions::close_session(self.settings().await, name).await;
+        let closed = sessions::close_session(&self.settings(deployment).await, name).await;
         self.summaries.forget().await;
         self.remove_bells_after(deployment, &closed, name);
         closed.map_err(SessionError)
     }
 
     /// The chat of the agent in a session, read from the transcript it writes.
-    pub async fn chat_get(&self, name: &str) -> Result<ChatHistory, SessionError> {
-        sessions::get_agent_chat_history(self.settings().await, &self.open_files, name)
+    pub async fn chat_get(
+        &self,
+        deployment: &Deployment,
+        name: &str,
+    ) -> Result<ChatHistory, SessionError> {
+        sessions::get_agent_chat_history(&self.settings(deployment).await, &self.open_files, name)
             .await
             .map_err(SessionError)
     }
 
     /// Types `prompt` into the agent's pane and presses Enter.
-    pub async fn prompts_create(&self, name: &str, prompt: &str) -> Result<(), SessionError> {
-        sessions::send_prompt_to_session(self.settings().await, &self.open_files, name, prompt)
-            .await
-            .map_err(SessionError)
+    pub async fn prompts_create(
+        &self,
+        deployment: &Deployment,
+        name: &str,
+        prompt: &str,
+    ) -> Result<(), SessionError> {
+        sessions::send_prompt_to_session(
+            &self.settings(deployment).await,
+            &self.open_files,
+            name,
+            prompt,
+        )
+        .await
+        .map_err(SessionError)
     }
 
     /// Saves an image, sent as base64, in the artifacts of a session's
     /// checkout, in its own repository, and answers its path, to put in a prompt.
     pub async fn prompt_images_create(
         &self,
+        deployment: &Deployment,
         name: &str,
         media_type: &str,
         data_base64: &str,
     ) -> Result<String, SessionError> {
         sessions::save_prompt_image_for_session(
-            self.settings().await,
+            &self.settings(deployment).await,
             name,
             media_type,
             data_base64,
@@ -216,8 +276,12 @@ impl SessionHost {
 
     /// Starts a tmux session again in a worktree, named after it, and opens
     /// it in the terminal app.
-    pub async fn continuations_create(&self, name: &str) -> Result<ShowOutcome, SessionError> {
-        let continued = sessions::continue_session(self.settings().await, name).await;
+    pub async fn continuations_create(
+        &self,
+        deployment: &Deployment,
+        name: &str,
+    ) -> Result<ShowOutcome, SessionError> {
+        let continued = sessions::continue_session(&self.settings(deployment).await, name).await;
         self.summaries.forget().await;
         continued.map_err(SessionError)
     }
@@ -226,12 +290,13 @@ impl SessionHost {
     /// saving the history `history` says in it. Answers what was done.
     pub async fn commits_create(
         &self,
+        deployment: &Deployment,
         name: &str,
         message: &str,
         history: HistoryOption,
     ) -> Result<String, SessionError> {
         let committed = sessions::commit_session(
-            self.settings().await,
+            &self.settings(deployment).await,
             &self.open_files,
             name,
             message,
@@ -245,10 +310,12 @@ impl SessionHost {
     /// Rebases a session's branch onto `onto_branch`. Answers what was done.
     pub async fn rebases_create(
         &self,
+        deployment: &Deployment,
         name: &str,
         onto_branch: &str,
     ) -> Result<String, SessionError> {
-        let rebased = sessions::rebase_session(self.settings().await, name, onto_branch).await;
+        let rebased =
+            sessions::rebase_session(&self.settings(deployment).await, name, onto_branch).await;
         self.summaries.forget().await;
         rebased.map_err(SessionError)
     }
@@ -262,22 +329,31 @@ impl SessionHost {
         name: &str,
         into_branch: &str,
     ) -> Result<String, SessionError> {
-        let merged = sessions::merge_session(self.settings().await, name, into_branch).await;
+        let merged =
+            sessions::merge_session(&self.settings(deployment).await, name, into_branch).await;
         self.summaries.forget().await;
         self.remove_bells_after(deployment, &merged, name);
         merged.map_err(SessionError)
     }
 
     /// Brings a session's terminal window to the front, or opens one.
-    pub async fn terminal_windows_create(&self, name: &str) -> Result<ShowOutcome, SessionError> {
-        sessions::show_session_in_terminal_app(self.settings().await, name)
+    pub async fn terminal_windows_create(
+        &self,
+        deployment: &Deployment,
+        name: &str,
+    ) -> Result<ShowOutcome, SessionError> {
+        sessions::show_session_in_terminal_app(&self.settings(deployment).await, name)
             .await
             .map_err(SessionError)
     }
 
     /// A session's `http://localhost:<port>`, to open in a browser.
-    pub async fn browser_url_get(&self, name: &str) -> Result<String, SessionError> {
-        sessions::get_session_browser_url(self.settings().await, name)
+    pub async fn browser_url_get(
+        &self,
+        deployment: &Deployment,
+        name: &str,
+    ) -> Result<String, SessionError> {
+        sessions::get_session_browser_url(&self.settings(deployment).await, name)
             .await
             .map_err(SessionError)
     }
@@ -285,16 +361,20 @@ impl SessionHost {
     /// The address of a session's artifacts on the server, such as
     /// `/artifacts/arc/arc-x/`; an error when the server doesn't
     /// run in a git checkout.
-    pub async fn artifacts_url_get(&self, name: &str) -> Result<String, SessionError> {
-        let repositories = self.artifacts_repositories().await;
-        sessions::get_session_artifacts_url(self.settings().await, &repositories, name)
+    pub async fn artifacts_url_get(
+        &self,
+        deployment: &Deployment,
+        name: &str,
+    ) -> Result<String, SessionError> {
+        let repositories = self.artifacts_repositories(deployment).await;
+        sessions::get_session_artifacts_url(&self.settings(deployment).await, &repositories, name)
             .await
             .map_err(SessionError)
     }
 
     /// What an address below `/artifacts/` shows, `path` decoded.
-    pub async fn artifacts_find(&self, path: String) -> FoundArtifact {
-        let repositories = self.artifacts_repositories().await;
+    pub async fn artifacts_find(&self, deployment: &Deployment, path: String) -> FoundArtifact {
+        let repositories = self.artifacts_repositories(deployment).await;
         tokio::task::spawn_blocking(move || repositories.find(&path))
             .await
             .unwrap_or(FoundArtifact::Missing)
@@ -302,8 +382,8 @@ impl SessionHost {
 
     /// The artifacts shown: the server's own repository's, then those of
     /// the repositories in the watched directories, found again each time.
-    async fn artifacts_repositories(&self) -> ArtifactsRepositories {
-        let watched = sessions::list_watched_main_checkouts(self.settings().await).await;
+    async fn artifacts_repositories(&self, deployment: &Deployment) -> ArtifactsRepositories {
+        let watched = sessions::list_watched_main_checkouts(&self.settings(deployment).await).await;
         let main_checkouts: Vec<PathBuf> =
             self.main_checkout.iter().cloned().chain(watched).collect();
         ArtifactsRepositories::new(&main_checkouts)
@@ -323,7 +403,7 @@ impl SessionHost {
         device_id: &str,
         name: &str,
     ) -> Result<bool, SessionError> {
-        self.validate_bell_session_name(name).await?;
+        self.validate_bell_session_name(deployment, name).await?;
         Ok(self.notifications(deployment).is_enabled(name, device_id))
     }
 
@@ -336,7 +416,7 @@ impl SessionHost {
         name: &str,
         enabled: bool,
     ) -> Result<bool, SessionError> {
-        self.validate_bell_session_name(name).await?;
+        self.validate_bell_session_name(deployment, name).await?;
         self.notifications(deployment)
             .set_enabled(name, device_id, enabled)
             .map_err(SessionError)?;
@@ -344,11 +424,16 @@ impl SessionHost {
     }
 
     /// A bell's session is a tmux session the app started or a Rex terminal.
-    async fn validate_bell_session_name(&self, name: &str) -> Result<(), SessionError> {
+    async fn validate_bell_session_name(
+        &self,
+        deployment: &Deployment,
+        name: &str,
+    ) -> Result<(), SessionError> {
         if sessions::is_rex_block_id(name) {
             return sessions::validate_rex_block_id(name).map_err(SessionError);
         }
-        sessions::validate_app_session_name(self.settings().await, name).map_err(SessionError)
+        sessions::validate_app_session_name(&self.settings(deployment).await, name)
+            .map_err(SessionError)
     }
 
     /// The notifications waiting for `device_id`, else the next ones within
@@ -496,6 +581,13 @@ fn open_notifications(data_directory: &Path) -> SessionNotifications {
     SessionNotifications::open(data_directory).unwrap_or_else(|error| {
         tracing::warn!("The bells could not be read, so they start empty: {error}");
         SessionNotifications::empty(data_directory)
+    })
+}
+
+fn open_directories(data_directory: &Path) -> SessionDirectories {
+    SessionDirectories::open(data_directory).unwrap_or_else(|error| {
+        tracing::warn!("The session directories could not be read, so none are listed: {error}");
+        SessionDirectories::empty(data_directory)
     })
 }
 

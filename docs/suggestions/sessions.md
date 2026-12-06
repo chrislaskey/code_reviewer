@@ -4,8 +4,7 @@ Ideas and template features not in the rewrite. None are planned.
 
 - A settings form to correct the detected shell, terminal app and tmux path,
   as the Starter Pack's tmux example had, and to change the prefix of the
-  sessions the app creates (`cr`), the directories looked in for worktrees
-  (`~/code`) and the
+  sessions the app creates (`cr`) and the
   branch Complete merges into (`main`), all constants in `sessions.rs` now. The app detects them once per run;
   restarting it detects again.
 - The per-pane rows the template showed: each window and pane with its
@@ -38,6 +37,10 @@ Ideas and template features not in the rewrite. None are planned.
 - Look deeper than the first level of the watched directories for
   repositories, or follow `git worktree list` from any one repository.
 - Choose the directory with a folder picker instead of typing the path.
+- A searchable list of repositories on the new session page, in place of
+  the plain select, once the repository directories hold many.
+- Watch the repository of a session made from a custom path, so its
+  worktree can be merged and closed from the list too.
 - More Review choices on a card: one commit of the branch, or the changes
   since the last review. The links are made in `ReviewMenu.svelte` through
   `routes.js`, so a choice is one more `reviewShowUrl` call.

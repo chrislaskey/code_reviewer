@@ -200,6 +200,8 @@ pub fn run() {
             app::traces::traces_tests_list,
             app::traces::traces_call_stacks_get,
             app::sessions::sessions_settings_get,
+            app::sessions::sessions_directories_get,
+            app::sessions::sessions_directories_update,
             app::sessions::sessions_default_port_get,
             app::sessions::sessions_list,
             app::sessions::sessions_create,

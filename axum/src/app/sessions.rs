@@ -17,10 +17,11 @@ use axum::http::{HeaderMap, StatusCode};
 use serde::Deserialize;
 
 use app_core::app::server_state::ServerState;
+use app_core::app::sessions::directories::DirectoriesWithRepositories;
 use app_core::app::sessions::history::HistoryOption;
 use app_core::app::sessions::notifications::SessionNotification;
 use app_core::app::sessions::summaries::SessionSummaries;
-use app_core::app::sessions::{DetectedSettings, SessionKind, SessionStatus};
+use app_core::app::sessions::{DetectedSettings, NewSession, SessionStatus};
 use app_core::data::accounts_tokens;
 use app_core::deployment::Deployment;
 use app_core::services::agents::chat::ChatHistory;
@@ -39,15 +40,8 @@ const TAILSCALE_USER_LOGIN_HEADER: &str = "tailscale-user-login";
 const FORWARDED_FOR_HEADER: &str = "x-forwarded-for";
 
 #[derive(Deserialize)]
-pub struct NewSession {
-    /// What the session runs in, tmux unless the request says.
-    #[serde(default)]
-    pub kind: SessionKind,
-    pub name: String,
-    pub repository: String,
-    pub base_branch: String,
-    pub command: String,
-    pub port: u16,
+pub struct DirectoriesFields {
+    pub directories: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -101,16 +95,40 @@ fn device_id_of(token: &str) -> String {
 
 pub async fn settings_get(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
 ) -> Json<DetectedSettings> {
-    Json(state.sessions.settings_get().await)
+    Json(state.sessions.settings_get(&deployment).await)
+}
+
+pub async fn directories_get(
+    State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
+    CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
+) -> Json<DirectoriesWithRepositories> {
+    Json(state.sessions.directories_get(&deployment).await)
+}
+
+pub async fn directories_update(
+    State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
+    CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
+    Json(fields): Json<DirectoriesFields>,
+) -> Result<Json<DirectoriesWithRepositories>, ApiError> {
+    Ok(Json(
+        state
+            .sessions
+            .directories_update(&deployment, fields.directories)
+            .await?,
+    ))
 }
 
 pub async fn default_port_get(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
 ) -> Result<Json<u16>, ApiError> {
-    Ok(Json(state.sessions.default_port_get().await?))
+    Ok(Json(state.sessions.default_port_get(&deployment).await?))
 }
 
 pub async fn list(
@@ -129,29 +147,20 @@ pub async fn list(
 
 pub async fn create(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     Json(new): Json<NewSession>,
 ) -> Result<Json<String>, ApiError> {
-    let name = state
-        .sessions
-        .create(
-            new.kind,
-            &new.name,
-            &new.repository,
-            &new.base_branch,
-            &new.command,
-            new.port,
-        )
-        .await?;
-    Ok(Json(name))
+    Ok(Json(state.sessions.create(&deployment, &new).await?))
 }
 
 pub async fn get(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     Path(name): Path<String>,
 ) -> Result<Json<SessionStatus>, ApiError> {
-    Ok(Json(state.sessions.get(&name).await?))
+    Ok(Json(state.sessions.get(&deployment, &name).await?))
 }
 
 pub async fn delete(
@@ -165,46 +174,59 @@ pub async fn delete(
 
 pub async fn chat_get(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     Path(name): Path<String>,
 ) -> Result<Json<ChatHistory>, ApiError> {
-    Ok(Json(state.sessions.chat_get(&name).await?))
+    Ok(Json(state.sessions.chat_get(&deployment, &name).await?))
 }
 
 pub async fn prompts_create(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     Path(name): Path<String>,
     Json(new): Json<NewPrompt>,
 ) -> Result<Json<()>, ApiError> {
     Ok(Json(
-        state.sessions.prompts_create(&name, &new.prompt).await?,
+        state
+            .sessions
+            .prompts_create(&deployment, &name, &new.prompt)
+            .await?,
     ))
 }
 
 pub async fn prompt_images_create(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     Path(name): Path<String>,
     Json(new): Json<NewPromptImage>,
 ) -> Result<Json<String>, ApiError> {
     let path = state
         .sessions
-        .prompt_images_create(&name, &new.media_type, &new.data_base64)
+        .prompt_images_create(&deployment, &name, &new.media_type, &new.data_base64)
         .await?;
     Ok(Json(path))
 }
 
 pub async fn continuations_create(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     Path(name): Path<String>,
 ) -> Result<Json<ShowOutcome>, ApiError> {
-    Ok(Json(state.sessions.continuations_create(&name).await?))
+    Ok(Json(
+        state
+            .sessions
+            .continuations_create(&deployment, &name)
+            .await?,
+    ))
 }
 
 pub async fn commits_create(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     Path(name): Path<String>,
     Json(new): Json<NewCommit>,
@@ -212,13 +234,14 @@ pub async fn commits_create(
     Ok(Json(
         state
             .sessions
-            .commits_create(&name, &new.message, new.history)
+            .commits_create(&deployment, &name, &new.message, new.history)
             .await?,
     ))
 }
 
 pub async fn rebases_create(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     Path(name): Path<String>,
     Json(new): Json<NewRebase>,
@@ -226,7 +249,7 @@ pub async fn rebases_create(
     Ok(Json(
         state
             .sessions
-            .rebases_create(&name, &new.onto_branch)
+            .rebases_create(&deployment, &name, &new.onto_branch)
             .await?,
     ))
 }
@@ -248,6 +271,7 @@ pub async fn merges_create(
 
 pub async fn terminal_windows_create(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     headers: HeaderMap,
     Path(name): Path<String>,
@@ -258,23 +282,34 @@ pub async fn terminal_windows_create(
             "The terminal app opens only on the computer running the server; copy the attach command to use the session from here",
         ));
     }
-    Ok(Json(state.sessions.terminal_windows_create(&name).await?))
+    Ok(Json(
+        state
+            .sessions
+            .terminal_windows_create(&deployment, &name)
+            .await?,
+    ))
 }
 
 pub async fn browser_url_get(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     Path(name): Path<String>,
 ) -> Result<Json<String>, ApiError> {
-    Ok(Json(state.sessions.browser_url_get(&name).await?))
+    Ok(Json(
+        state.sessions.browser_url_get(&deployment, &name).await?,
+    ))
 }
 
 pub async fn artifacts_url_get(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     CurrentUserFromBearerToken(_user): CurrentUserFromBearerToken,
     Path(name): Path<String>,
 ) -> Result<Json<String>, ApiError> {
-    Ok(Json(state.sessions.artifacts_url_get(&name).await?))
+    Ok(Json(
+        state.sessions.artifacts_url_get(&deployment, &name).await?,
+    ))
 }
 
 pub async fn bell_get(

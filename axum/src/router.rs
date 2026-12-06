@@ -126,6 +126,10 @@ fn app_api() -> Router<AppState> {
         .route("/api/sessions", get(sessions::list).post(sessions::create))
         .route("/api/sessions/settings", get(sessions::settings_get))
         .route(
+            "/api/sessions/directories",
+            get(sessions::directories_get).put(sessions::directories_update),
+        )
+        .route(
             "/api/sessions/default-port",
             get(sessions::default_port_get),
         )

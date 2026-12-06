@@ -13,6 +13,7 @@ import {
   SESSIONS_INDEX_PATH,
   SESSIONS_NEW_PATH,
   SESSIONS_SHOW_PATH,
+  SESSIONS_DIRECTORIES_EDIT_PATH,
   SETTINGS_INDEX_PATH,
   SUPPORT_INDEX_PATH,
   TRACES_NEW_PATH,
@@ -33,6 +34,7 @@ export const APP_PAGES = {
   [SESSIONS_INDEX_PATH]: () => import("../sessions/SessionsIndexPage.svelte"),
   [SESSIONS_NEW_PATH]: () => import("../sessions/SessionsNewPage.svelte"),
   [SESSIONS_SHOW_PATH]: () => import("../sessions/SessionsShowPage.svelte"),
+  [SESSIONS_DIRECTORIES_EDIT_PATH]: () => import("../sessions/directories/SessionsDirectoriesEditPage.svelte"),
   [TRACES_NEW_PATH]: () => import("../traces/TracesNewPage.svelte"),
   [TRACES_SHOW_PATH]: () => import("../traces/TracesShowPage.svelte"),
 };

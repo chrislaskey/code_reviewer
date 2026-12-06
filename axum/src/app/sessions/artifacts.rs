@@ -14,26 +14,37 @@ use tower_http::services::ServeFile;
 
 use app_core::app::server_state::ServerState;
 use app_core::app::sessions::artifacts::{self, FoundArtifact};
+use app_core::deployment::Deployment;
 
 /// Scripts run, on an opaque origin with no cookie of the server's.
 const SANDBOX_POLICY: &str = "sandbox allow-scripts allow-popups allow-downloads";
 
 /// `/artifacts/`, the index of every project.
-pub async fn index(State(state): State<Arc<ServerState>>, request: Request) -> Response {
-    answer(&state, String::new(), request).await
+pub async fn index(
+    State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
+    request: Request,
+) -> Response {
+    answer(&state, &deployment, String::new(), request).await
 }
 
 /// A file, a folder's index, or `files.json`, the list the index reads.
 pub async fn get(
     State(state): State<Arc<ServerState>>,
+    State(deployment): State<Deployment>,
     Path(path): Path<String>,
     request: Request,
 ) -> Response {
-    answer(&state, path, request).await
+    answer(&state, &deployment, path, request).await
 }
 
-async fn answer(state: &ServerState, path: String, request: Request) -> Response {
-    let mut response = match state.sessions.artifacts_find(path).await {
+async fn answer(
+    state: &ServerState,
+    deployment: &Deployment,
+    path: String,
+    request: Request,
+) -> Response {
+    let mut response = match state.sessions.artifacts_find(deployment, path).await {
         FoundArtifact::FileList(files) => Json(files).into_response(),
         FoundArtifact::Index => Html(artifacts::INDEX_PAGE).into_response(),
         FoundArtifact::File(file) => match ServeFile::new(file).oneshot(request).await {

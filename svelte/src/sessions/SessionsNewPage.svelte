@@ -1,23 +1,36 @@
 <!-- The new session page: creates a git worktree of a repository and a tmux
      or Rex session named with the app's prefix in it, with a port of its own
-     in PORT and a command typed in, and goes to the session's page. Rex is offered when it's installed. -->
+     in PORT and a command typed in, and goes to the session's page. Rex is offered when it's installed.
+     The repository is picked from those in the directories listed in
+     Settings, or typed as a custom path, from ~ when none are listed. -->
 <script>
   import { jt, t } from "ttag";
-  import { Page, TranslatedParts } from "../lib/components/index.js";
+  import { Link, Page, TranslatedParts } from "../lib/components/index.js";
   import { navigateToUrl } from "../lib/router.js";
-  import { sessionsShowUrl } from "../lib/routes.js";
+  import { sessionsDirectoriesEditUrl, sessionsShowUrl } from "../lib/routes.js";
   import { onMount } from "svelte";
   import Button from "../lib/components/Button.svelte";
   import Header from "../lib/arc/components/Header.svelte";
   import InfoPopover from "../lib/arc/components/InfoPopover.svelte";
   import SegmentedControl from "../lib/arc/components/SegmentedControl.svelte";
-  import { sessionsCreate, sessionsDefaultPortGet, sessionsSettingsGet } from "../lib/core/index.js";
+  import {
+    sessionsCreate,
+    sessionsDefaultPortGet,
+    sessionsDirectoriesGet,
+    sessionsSettingsGet,
+  } from "../lib/core/index.js";
   import { log } from "../lib/arc/log.svelte.js";
   import LogList from "../lib/arc/LogList.svelte";
   import StillWaves from "../lib/arc/components/StillWaves.svelte";
   import TopBackgroundPattern from "../lib/arc/components/TopBackgroundPattern.svelte";
 
-  let newSession = $state({ kind: "rex", name: "", repository: "", baseBranch: "", command: "claude", port: "" });
+  // The select's value for typing a path instead of picking a repository.
+  const CUSTOM_PATH = "";
+
+  let newSession = $state({ kind: "rex", name: "", repository: "~", baseBranch: "", command: "claude", port: "" });
+  /** @type {{path: string, label: string}[]} */
+  let repositories = $state([]);
+  let repositoryChoice = $state(CUSTOM_PATH);
   let creating = $state(false);
   let prefix = $state("");
   let rexInstalled = $state(false);
@@ -35,7 +48,7 @@
       const sessionName = await sessionsCreate({
         kind: newSession.kind,
         name,
-        repository: newSession.repository,
+        repository: repositoryChoice === CUSTOM_PATH ? newSession.repository : repositoryChoice,
         base_branch: newSession.baseBranch,
         command: newSession.command,
         port: Number(newSession.port),
@@ -52,10 +65,15 @@
       .then((detected) => {
         prefix = detected.settings.session_name_prefix;
         rexInstalled = detected.rex_installed;
-        if (newSession.repository === "") newSession.repository = detected.directory;
         if (newSession.baseBranch === "") newSession.baseBranch = detected.settings.main_branch;
       })
       .catch((error) => log(t`Detecting the settings failed: ${error}`));
+    sessionsDirectoriesGet()
+      .then((found) => {
+        repositories = found.repositories;
+        if (repositories.length > 0 && repositoryChoice === CUSTOM_PATH) repositoryChoice = repositories[0].path;
+      })
+      .catch((error) => log(t`Listing the repositories failed: ${error}`));
     sessionsDefaultPortGet()
       .then((port) => {
         if (newSession.port === "") newSession.port = String(port);
@@ -68,6 +86,7 @@
 {#snippet worktreeDirectory()}<code>.worktrees/{prefix}-&lt;name&gt;</code>{/snippet}
 <!-- untranslated: code -->
 {#snippet homeTilde()}<code>~</code>{/snippet}
+{#snippet repositoryDirectoriesLink()}<Link href={sessionsDirectoriesEditUrl()}>{t`repository directories`}</Link>{/snippet}
 <!-- untranslated: code -->
 {#snippet portVariable()}<code>PORT</code>{/snippet}
 
@@ -117,18 +136,30 @@
     </div>
     <div class="field directory-field">
       <span class="field-label">
-        <label for="new-session-repository">{t`Repository`}</label>
+        <label for={repositories.length > 0 ? "new-session-repository-choice" : "new-session-repository"}>{t`Repository`}</label>
         <InfoPopover title={t`What the repository is`}>
-          <TranslatedParts parts={jt`The repository to make the worktree of. A leading ${homeTilde} is your home directory.`} />
+          <TranslatedParts
+            parts={jt`The repository to make the worktree of, from the ${repositoryDirectoriesLink} in Settings, or a custom path. A leading ${homeTilde} is your home directory.`}
+          />
         </InfoPopover>
       </span>
-      <input
-        id="new-session-repository"
-        bind:value={newSession.repository}
-        required
-        spellcheck="false"
-        placeholder={t`Detecting…`}
-      />
+      {#if repositories.length > 0}
+        <select id="new-session-repository-choice" bind:value={repositoryChoice}>
+          {#each repositories as repository (repository.path)}
+            <option value={repository.path} title={repository.path}>{repository.label}</option>
+          {/each}
+          <option value={CUSTOM_PATH}>{t`Custom path…`}</option>
+        </select>
+      {/if}
+      {#if repositories.length === 0 || repositoryChoice === CUSTOM_PATH}
+        <input
+          id="new-session-repository"
+          bind:value={newSession.repository}
+          required
+          spellcheck="false"
+          aria-label={t`Repository path`}
+        />
+      {/if}
     </div>
     <div class="field">
       <span class="field-label">

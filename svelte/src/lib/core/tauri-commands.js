@@ -839,6 +839,17 @@ export function sessionsSettingsGet() {
   return invoke("sessions_settings_get");
 }
 
+export function sessionsDirectoriesGet() {
+  return invoke("sessions_directories_get");
+}
+
+/**
+ * @param {{directories: string[]}} request
+ */
+export function sessionsDirectoriesUpdate(request) {
+  return invoke("sessions_directories_update", { request });
+}
+
 export function sessionsDefaultPortGet() {
   return invoke("sessions_default_port_get");
 }

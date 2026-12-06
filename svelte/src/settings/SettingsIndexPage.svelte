@@ -1,12 +1,13 @@
 <!-- The settings, at /settings, which anyone sees: the app's version, the
      links to the public website, the setup guide when the app says so
      (docs/design/setup-guide.md), and the theme. Someone signed in sees
-     the account menu's content below them, AccountMenuContent. -->
+     the link to the sessions' repository directories and the account
+     menu's content below them, AccountMenuContent. -->
 <script>
   import { t } from "ttag";
   import { publicPagesOpen, setupGuideGet, versionGet } from "../lib/core/index.js";
   import { loaded } from "../lib/loaded.svelte.js";
-  import { SETTINGS_INDEX_PATH, setupIndexUrl } from "../lib/routes.js";
+  import { SETTINGS_INDEX_PATH, sessionsDirectoriesEditUrl, setupIndexUrl } from "../lib/routes.js";
   import { currentUser } from "../lib/current_user.svelte.js";
   import { translationsShown } from "../lib/translations.js";
   import AccountMenuContent from "../lib/layouts/AccountMenuContent.svelte";
@@ -43,6 +44,10 @@
     <ThemeChoices />
   </ul>
   {#if currentUser.value}
+    <Heading level={2}>{t`Sessions`}</Heading>
+    <ul class="flex flex-col gap-2">
+      <li><Link href={sessionsDirectoriesEditUrl()}>{t`Repository directories`}</Link></li>
+    </ul>
     <Heading level={2}>{t`Account`}</Heading>
     <div class="w-full max-w-xs"><AccountMenuContent /></div>
   {/if}
